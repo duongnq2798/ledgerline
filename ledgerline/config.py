@@ -31,6 +31,8 @@ def check_env_clean(env: Mapping[str, str]) -> None:
     for k, v in env.items():
         if not k.startswith("LEDGERLINE_"):
             continue
+        if v != v.strip("\t"):
+            raise ConfigError(f"{k} starts or ends with a tab: fix the env file")
         for ch in v:
             if ch == "\r":
                 raise ConfigError(f"{k} contains a carriage return: convert the env file to "

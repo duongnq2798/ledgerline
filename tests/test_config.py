@@ -156,3 +156,12 @@ def test_control_characters_in_env_values_are_rejected_not_stripped():
         miner_settings({"LEDGERLINE_WALLET_HOTKEY": "m", "LEDGERLINE_ALLOWLIST": "5" + "U" * 47,
                         "LEDGERLINE_HOST": "0.0.0.0\x00"}, "random")
     assert validator_settings({**base, "LEDGERLINE_NETWORK": "test"}).network == "test"
+
+
+def test_leading_or_trailing_tab_is_rejected_but_an_inner_tab_is_fine():
+    from ledgerline.config import ConfigError, check_env_clean
+
+    for bad in ("\tx", "x\t", "\t"):
+        with pytest.raises(ConfigError, match="LEDGERLINE_X.*tab"):
+            check_env_clean({"LEDGERLINE_X": bad})
+    check_env_clean({"LEDGERLINE_X": "a\tb", "OTHER": "\tx\r"})  # inner tab ok; not ours

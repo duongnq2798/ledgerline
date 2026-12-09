@@ -15,7 +15,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
-from .config import ConfigError, miner_settings, validator_settings
+from .config import ConfigError, check_env_clean, miner_settings, validator_settings
 from .miner.backends import BACKENDS, make_backend
 
 log = logging.getLogger("ledgerline")
@@ -324,6 +324,7 @@ def main(argv: list[str] | None = None) -> int:
         logging.getLogger(noisy).setLevel(logging.WARNING)
     args = build_parser().parse_args(argv)
     try:
+        check_env_clean(os.environ)  # every subcommand, incl. those reading os.environ directly
         return args.fn(args)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)

@@ -322,3 +322,12 @@ def test_wedged_renderer_exit_code_matches_main():
     assert _exit_code_for(ChainExhausted("x")) == 3
     assert _exit_code_for(ChainFailure("rpc")) == 1
     assert _exit_code_for(None) == 1
+
+
+def test_serve_public_rejects_a_crlf_env_value_and_creates_nothing(tmp_path, monkeypatch, capsys):
+    """The env check runs for every subcommand, including ones reading os.environ directly."""
+    target = tmp_path / "public"
+    monkeypatch.setenv("LEDGERLINE_PUBLIC_DIR", str(target) + "\r")
+    assert main(["serve-public"]) == 2
+    assert "LEDGERLINE_PUBLIC_DIR" in capsys.readouterr().err
+    assert sorted(p.name for p in tmp_path.iterdir()) == []
