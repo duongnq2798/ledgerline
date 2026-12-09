@@ -1,0 +1,84 @@
+# tests/validator/test_state.py
+import os
+import sys
+
+import pytest
+
+from ledgerline.score.aggregate import ScoreState, update_round
+from ledgerline.validator.randomness import make_anchor
+from ledgerline.validator.state import (
+    ValidatorState,
+    atomic_write,
+    load_anchor,
+    load_secret,
+    load_state,
+    save_anchor,
+    save_secret,
+    save_state,
+    state_from_dict,
+    state_to_dict,
+)
+
+
+def sample() -> ValidatorState:
+    s = update_round(ScoreState(), {"hkA": {"syn": [0.9, 0.8]}}, {"hkA": [1.0, 2.0]},
+                     {"syn": [0.3, 0.4]})
+    return ValidatorState(score=s, last_round=7, last_weights_block=1234,
+                          last_weights={3: 65535, 4: 100}, last_log_hash="ab" * 32, missed=[5])
+
+
+def test_roundtrip(tmp_path):
+    p = tmp_path / "state.json"
+    save_state(p, sample())
+    got = load_state(p)
+    assert state_to_dict(got) == state_to_dict(sample())
+    assert got.last_weights == {3: 65535, 4: 100}
+
+
+def test_missing_file_is_fresh(tmp_path):
+    vs = load_state(tmp_path / "nope.json")
+    assert vs.last_round == 0 and vs.last_weights_block == -1 and vs.score.miners == {}
+
+
+def test_corrupt_state_refuses(tmp_path):
+    p = tmp_path / "state.json"
+    p.write_text("{not json")
+    with pytest.raises(ValueError):
+        load_state(p)
+    d = state_to_dict(sample())
+    for bad in ({**d, "last_round": -1}, {**d, "last_log_hash": "zz"},
+                {**d, "last_weights": {"3": 70000}}, {**d, "version": 99}):
+        with pytest.raises(ValueError):
+            state_from_dict(bad)
+
+
+def test_atomic_write_keeps_old_file_on_failure(tmp_path, monkeypatch):
+    p = tmp_path / "f.bin"
+    atomic_write(p, b"old")
+
+    def boom(*a):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "replace", boom)
+    with pytest.raises(OSError):
+        atomic_write(p, b"new")
+    assert p.read_bytes() == b"old"
+
+
+def test_secret_and_anchor(tmp_path):
+    x = bytes(range(32))
+    save_secret(tmp_path / "secret.json", x)
+    assert load_secret(tmp_path / "secret.json") == x
+    with pytest.raises(FileExistsError):
+        save_secret(tmp_path / "secret.json", x)
+    a = make_anchor(x, r_start=1000)
+    save_anchor(tmp_path / "anchor.json", a)
+    assert load_anchor(tmp_path / "anchor.json") == a
+    with pytest.raises(FileExistsError):
+        save_anchor(tmp_path / "anchor.json", a)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
+def test_secret_is_owner_only(tmp_path):
+    save_secret(tmp_path / "secret.json", bytes(32))
+    assert (os.stat(tmp_path / "secret.json").st_mode & 0o777) == 0o600
