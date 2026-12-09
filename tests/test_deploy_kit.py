@@ -1,5 +1,8 @@
 import configparser
+import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -22,13 +25,13 @@ def conf():
 
 
 def parse_env(path: Path) -> dict[str, str]:
-    """Parse the KEY=VALUE lines the way `set -a; . file` would (no quoting, no spaces)."""
+    """Parse single-quoted KEY='value' lines the way `set -a; . file` would."""
     out: dict[str, str] = {}
     for line in path.read_text().splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
-        m = re.fullmatch(r"([A-Z][A-Z0-9_]*)=([A-Za-z0-9_./:,+-]*)", line)
-        assert m, f"{path.name}: not a plain KEY=VALUE line: {line!r}"
+        m = re.fullmatch(r"([A-Z][A-Z0-9_]*)='([^'\$`]*)'", line)
+        assert m, f"{path.name}: not a single-quoted KEY='value' line: {line!r}"
         out[m.group(1)] = m.group(2)
     return out
 
@@ -57,12 +60,12 @@ def test_programs_use_known_backends_and_their_own_env_files():
     c = conf()
     for m in MINERS:
         cmd = c.get(f"program:miner-{m}", "command")
-        assert f". {ROOT_DIR}/env/miner-{m}.env;" in cmd
+        assert f". {ROOT_DIR}/env/miner-{m}.env || exit 1;" in cmd
         backend = re.search(r"--backend (\S+?)'", cmd).group(1)
         assert backend in BACKENDS
         assert backend == ("copy" if m.startswith("copy") else m)
-    assert f". {ROOT_DIR}/env/validator.env;" in c.get("program:validator", "command")
-    assert "--port 8100" in c.get("program:public", "command")
+    assert f". {ROOT_DIR}/env/validator.env || exit 1;" in c.get("program:validator", "command")
+    assert "--host 127.0.0.1 --port 8100" in c.get("program:public", "command")
 
 
 def test_env_examples_hold_no_secrets():
@@ -74,7 +77,7 @@ def test_env_examples_hold_no_secrets():
                 continue
             key, _, value = line.partition("=")
             if re.search(r"(_KEY|MNEMONIC|SECRET|PASSWORD|TOKEN)$", key):
-                assert value == "", f"{f.name}: {key} must stay empty"
+                assert value in ("", "''"), f"{f.name}: {key} must stay empty"
 
 
 def test_env_examples_pin_every_path_outside_home():
@@ -96,6 +99,8 @@ def test_validator_example_loads_through_config():
 @pytest.mark.parametrize("backend", ["vlm", "vlm-b", "baseline", "copy", "perturb"])
 def test_miner_example_loads_through_config(backend):
     env = parse_env(ENV_DIR / "miner.env.example")
+    assert env["LEDGERLINE_WALLET_HOTKEY"] == "<set-me>"  # must not silently run as a real hotkey
+    env["LEDGERLINE_WALLET_HOTKEY"] = "m-test"
     s = miner_settings(env, backend)
     assert s.allowlist
     if backend in ("copy", "perturb"):
@@ -124,6 +129,65 @@ def test_lockfile_has_hashes_and_pins():
     assert re.search(r"^rapidocr==3\.10\.1", text, re.MULTILINE)
     assert re.search(r"^supervisor==", text, re.MULTILINE)
     assert re.search(r"^playwright==", text, re.MULTILINE)
+
+
+def test_public_binds_loopback_and_no_inet_http_server():
+    c = conf()
+    assert "--host 127.0.0.1" in c.get("program:public", "command")
+    assert "0.0.0.0" not in (ROOT / "deploy" / "supervisord.conf.template").read_text()
+    assert not c.has_section("inet_http_server")
+
+
+def test_log_caps_and_group_kill():
+    c = conf()
+    assert c.get("supervisord", "logfile_maxbytes") == "10MB"
+    assert c.get("supervisord", "logfile_backups") == "3"
+    for s in c.sections():
+        if s.startswith("program:"):
+            assert c.get(s, "redirect_stderr") == "true", s
+            assert c.get(s, "stdout_logfile_maxbytes") == "10MB", s
+            assert c.get(s, "stdout_logfile_backups") == "3", s
+            assert c.get(s, "stopasgroup") == "true" and c.get(s, "killasgroup") == "true", s
+
+
+ABS_OK = re.compile(r"^(/root/ledgerline(/|$)|/bin/bash$|/bin/sh$|/usr/bin/env$)")
+
+
+def test_absolute_paths_are_whitelisted():
+    for f in (ROOT / "deploy" / "supervisord.conf.template", ROOT / "scripts" / "deploy_push.sh"):
+        for line in f.read_text().splitlines():
+            if line.startswith("#!") or line.lstrip().startswith(("#", ";")):
+                continue
+            for path in re.findall(r"(?<![\w.:])(/[\w.-]+(?:/[\w.${}-]+)*)", line):
+                assert ABS_OK.match(path), f"{f.name}: {path} in {line!r}"
+
+
+def test_push_script_requires_host_and_confirm():
+    text = (ROOT / "scripts" / "deploy_push.sh").read_text()
+    code = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
+    assert not any("ledgerline-vps" in ln for ln in code)  # no default host
+    assert 'HOST="${1:-}"' in text and "LEDGERLINE_SSH" not in text
+    guard = text.index('"${LEDGERLINE_DEPLOY_CONFIRM:-}" != "$HOST"')
+    ssh_calls = [m.start() for m in re.finditer(r"^\s*ssh ", text, re.MULTILINE)]
+    assert ssh_calls and all(guard < i for i in ssh_calls)
+    assert guard < text.index("git archive --format")
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("no bash")
+    env = {k: v for k, v in os.environ.items() if k != "LEDGERLINE_DEPLOY_CONFIRM"}
+    # no args, no confirm: must exit non-zero at the guard, before any ssh
+    r = subprocess.run([bash, str(ROOT / "scripts" / "deploy_push.sh")], check=False, env=env,
+                       capture_output=True, text=True, timeout=30, cwd=ROOT)
+    assert r.returncode == 2 and "usage" in r.stderr
+
+
+def test_push_script_only_known_rm_forms():
+    for line in (ROOT / "scripts" / "deploy_push.sh").read_text().splitlines():
+        if line.lstrip().startswith("#") or not re.search(r"\brm\b", line):
+            continue
+        assert re.fullmatch(rf"rm -rf {ROOT_DIR}/app\.(new|prev)", line.strip()), line
+    sh = (ROOT / "scripts" / "deploy_push.sh").read_text()
+    assert not re.search(r"\b(rmdir|unlink|shred|dd)\b|-delete", sh)
 
 
 def test_push_script_stays_inside_our_dir():

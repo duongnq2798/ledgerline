@@ -29,7 +29,7 @@ or that holds `secret.bin`, `anchor.json`, `anchor_commit.json`, `state.json`, `
 | `supervisord.conf.template` | programs `validator`, `public` (8100), `miner-<name>` x9 (8091-8099) |
 | `env/validator.env.example`, `env/miner.env.example` | env templates (placeholders only) |
 | `requirements.lock.txt` | hashed lock, installed with `pip --require-hashes` |
-| `../scripts/deploy_push.sh` | ships a committed tree to the VPS |
+| `../scripts/deploy_push.sh` | ships a committed tree to the VPS (host argument + confirm variable required) |
 
 Ports: `miner-vlm` 8091, `vlm-b` 8092, `baseline` 8093, `random` 8094, `prior` 8095,
 `oversize` 8096, `copy-1` 8097, `copy-2` 8098, `perturb` 8099, `public` 8100.
@@ -51,12 +51,19 @@ itself is installed afterwards with `pip install --no-deps`.
 
 ### Env files
 
-Copy the examples to `/root/ledgerline/env/` and `chmod 600` them:
+Copy the examples from `/root/ledgerline/app/deploy/env/*.example` (after step 2) to
+`/root/ledgerline/env/` (`mkdir -p /root/ledgerline/env` first) and `chmod 600` them:
 `validator.env` and one `miner-<program>.env` per miner (`miner-vlm.env`, `miner-copy-1.env`, ...).
 The comments in `miner.env.example` give the wallet name and hotkey per program. The examples
 set `LEDGERLINE_WALLET_PATH`, `LEDGERLINE_DATA_DIR` and `LEDGERLINE_PUBLIC_DIR` explicitly,
 because `HOME` is not `~` and the `~/ledgerline/...` defaults would land under `home/`.
 Do not set `LEDGERLINE_PORT` in them; supervisord sets it.
+
+Values are single-quoted (`KEY='value'`) because the files are sourced by bash. Keep that for
+every value, especially `LEDGERLINE_VLM_API_KEY`, and never put a single quote inside a value.
+A missing env file aborts its program (`|| exit 1`). `miner.env.example` ships
+`LEDGERLINE_WALLET_HOTKEY='<set-me>'` on purpose: an unedited copy fails at wallet load
+instead of running under the wrong hotkey. `UPSTREAM_*` is only read for copy/perturb.
 
 The placeholders pass config validation but are not usable. These must be real for the config
 to load and to work: `LEDGERLINE_ALLOWLIST`, `LEDGERLINE_UPSTREAM_HOTKEY` and
@@ -82,11 +89,23 @@ report if any fails. If the venv has no pip (a `uv venv` has none), run
 scripts/deploy_push.sh HEAD
 ```
 
+There is no default host. The host alias is an argument and the run is refused unless
+`LEDGERLINE_DEPLOY_CONFIRM` equals that exact string:
+
+```
+LEDGERLINE_DEPLOY_CONFIRM=ledgerline-vps scripts/deploy_push.sh ledgerline-vps HEAD
+```
+
 It streams `git archive` of the commit, unpacks to `app.new`, installs the hashed lock and
 the project into the venv, then swaps `app.new` -> `app` (old tree kept as `app.prev`). The only
-deletions are `/root/ledgerline/app.new` and `/root/ledgerline/app.prev`. Set `LEDGERLINE_SSH`
-to use another host alias. The first install runs pip with build isolation, which fetches
+deletions are `/root/ledgerline/app.new` and `/root/ledgerline/app.prev`. The first install runs pip with build isolation, which fetches
 `hatchling` from PyPI.
+
+The shared `/root/ledgerline/.venv` is the live runtime, so a failed install can leave a mix of
+old and new dependencies. The recovery is to redeploy the previous SHA (`deploy_push.sh` with that
+ref). After every redeploy run
+`/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf restart all`;
+running processes keep the old code until restarted.
 
 ## 3. Playwright
 
@@ -151,9 +170,11 @@ ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline
 
 ## 11. Public leaderboard (D4 USER GATE)
 
-Port 8100 is only reachable from outside if the user opens it. The validator reaches miners at
-the VPS's own public IP, which stays on the host, so no inbound firewall change is needed for
-scoring.
+The `public` program binds `127.0.0.1:8100` in the template, so nothing is exposed. After the
+user approves D4, change `--host 127.0.0.1` to `--host 0.0.0.0` in
+`/root/ledgerline/supervisord.conf`, `supervisorctl ... restart public`, and (a separate user
+gate) open port 8100 in the firewall if one is in the way. The validator reaches miners at the
+VPS's own public IP, which stays on the host, so no inbound firewall change is needed for scoring.
 
 ## 12. Stop / roll back
 
@@ -161,6 +182,6 @@ scoring.
 ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf stop all'
 ```
 
-Roll back by moving `app.prev` back into place
-(`cd /root/ledgerline && mv app app.bad && mv app.prev app`); it touches nothing outside our dir.
-Reinstall the old tree's lock and project with the same two `pip install` lines the push script uses.
+Roll back by redeploying the previous SHA with `deploy_push.sh` (this reinstalls its lock and
+project into the shared venv), then `restart all`. `app.prev` keeps the previous tree on disk for
+reference; moving it back alone does not undo the venv install. All of it stays inside our dir.
