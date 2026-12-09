@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
@@ -45,6 +46,7 @@ def _zero(doc: RenderedDoc, hk: str, rid: str, reason: str, latency: float) -> J
 
 def judge_result(doc: RenderedDoc, hotkey: str, request_id: str, result: Any,
                  latency_s: float = 0.0) -> Judgement:
+    """Trusted-input path (the validator's own baseline). Miner replies must go through judge()."""
     if not isinstance(result, dict):
         return _zero(doc, hotkey, request_id, "no_result", latency_s)
     t0 = time.process_time()
@@ -59,7 +61,11 @@ def judge_result(doc: RenderedDoc, hotkey: str, request_id: str, result: Any,
 
 def judge(doc: RenderedDoc, hotkey: str, request_id: str, reply: Reply, *,
           verify: Verify = verify_response, timeout_s: float = 20.0) -> Judgement:
-    latency = timeout_s if reply.error == "timeout" else min(reply.latency_s, timeout_s)
+    lat = reply.latency_s
+    if reply.error == "timeout" or not math.isfinite(lat) or lat < 0:
+        latency = timeout_s
+    else:
+        latency = min(lat, timeout_s)
     if reply.error:
         return _zero(doc, hotkey, request_id, reply.error, latency)
     body = reply.body or b""

@@ -1,12 +1,15 @@
 import copy
 import json
+import math
 import time
 
 import pytest
 
 from ledgerline.gen.round import RenderedDoc, build_truth, doc_id, plan_round
 from ledgerline.protocol.caps import MAX_BODY, max_rows
-from ledgerline.validator.judge import judge, judge_result
+from ledgerline.protocol.signing import sign_response, verify_response
+from ledgerline.schemas.registry import MAX_STR, get_schema
+from ledgerline.validator.judge import CPU_BUDGET_S, judge, judge_result
 from ledgerline.validator.query import Reply
 
 RID = "ab" * 16
@@ -76,24 +79,78 @@ def test_judge_result_for_baseline():
     assert j.score == 0.0 and j.reason == "no_result"
 
 
-def test_worst_case_within_caps_scores_under_two_seconds():
-    """Spec §3.4 budget: the caps bound the work. Max rows of 1000-char strings."""
+def test_verify_receives_raw_body_and_sig():
     d = doc()
+    b = body(d, copy.deepcopy(d.truth))
+    seen = []
+
+    def rec(hk, rid, raw, sig):
+        seen.append((hk, rid, raw, sig))
+        return True
+
+    judge(d, "m1", RID, reply(b, sig="sig-xyz"), verify=rec)
+    assert seen == [("m1", RID, b, "sig-xyz")]
+
+
+@pytest.mark.chain
+def test_real_verify_response_wiring():
+    bt = pytest.importorskip("bittensor")
+    kp = bt.sp_core.Keypair.create_from_uri("//Alice")
+    d = doc()
+    b = body(d, copy.deepcopy(d.truth))
+    good = sign_response(kp, RID, b)
+    assert judge(d, kp.ss58_address, RID, reply(b, sig=good), verify=verify_response).valid
+    other = sign_response(kp, "cd" * 16, b)
+    j = judge(d, kp.ss58_address, RID, reply(b, sig=other), verify=verify_response)
+    assert j.reason == "bad_signature" and j.score == 0.0
+
+
+@pytest.mark.parametrize("lat", [float("nan"), -1.0, float("inf"), 99.0])
+def test_latency_is_clamped_finite(lat):
+    d = doc()
+    j = judge(d, "m1", RID, reply(body(d, copy.deepcopy(d.truth)), latency=lat), verify=ok_verify)
+    assert math.isfinite(j.latency_s) and 0.0 <= j.latency_s <= 20.0
+    json.dumps(j.to_dict(), allow_nan=False)
+
+
+def _text_paths(fields):
+    return [f.path for f in fields if f.type in ("text", "id")]
+
+
+def _fill(target, paths):
+    for path in paths:
+        *parents, leaf = path.split(".")
+        node = target
+        for p in parents:
+            node = node.get(p)
+            if not isinstance(node, dict):
+                break
+        else:
+            node[leaf] = "Đ" * MAX_STR
+
+
+def test_worst_case_within_caps_scores_under_budget():
+    """Spec 3.4 budget: the caps bound the work. A schema-VALID result with max rows and
+    max-length free-text strings must score fully (not exit early) in under 2 s of CPU."""
+    d = doc()
+    spec = get_schema(d.plan.schema_id)
     n_gt = len(d.truth.get("line_items") or [])
-    row = {"description": "đ" * 1000, "quantity": 1, "unit_price": 1, "amount": 1}
     result = copy.deepcopy(d.truth)
-    for k, v in list(result.items()):
-        if isinstance(v, str):
-            result[k] = "Ð" * 1000
+    _fill(result, _text_paths(spec.header))
+    template = (d.truth.get("line_items") or [{}])[0]
     rows = []
     for _ in range(max_rows(n_gt)):
-        r = dict(row)
-        for f in (d.truth.get("line_items") or [{}])[0]:
-            r.setdefault(f, None)
+        r = copy.deepcopy(template)
+        _fill(r, _text_paths(spec.line))
         rows.append(r)
     result["line_items"] = rows
-    b = body(d, result)
-    assert len(b) <= MAX_BODY
+    b = json.dumps({"request_id": RID, "schema_id": d.plan.schema_id, "result": result,
+                    "confidence": {}}, ensure_ascii=False).encode()
+    assert len(b) <= MAX_BODY, len(b)
     t0 = time.perf_counter()
     j = judge(d, "m1", RID, reply(b), verify=ok_verify)
-    assert time.perf_counter() - t0 < 2.0 and j.cpu_s < 2.0
+    wall = time.perf_counter() - t0
+    print(f"worst-case cpu_s={j.cpu_s:.4f} wall={wall:.4f} bytes={len(b)} rows={len(rows)}")
+    assert j.valid and j.reason == "" and j.flags == ()
+    assert 0.0 < j.cpu_s < CPU_BUDGET_S
+    assert wall < 2.0
