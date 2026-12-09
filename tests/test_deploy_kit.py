@@ -249,6 +249,10 @@ def test_deploy_archive_has_no_carriage_returns():
     import io
     import tarfile
 
+    inside = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=ROOT,
+                            capture_output=True, text=True, check=False)
+    if inside.returncode != 0 or inside.stdout.strip() != "true":
+        pytest.skip("not a git checkout (e.g. an extracted git archive): nothing to archive")
     push = (ROOT / "scripts" / "deploy_push.sh").read_text()
     assert "git -c core.autocrlf=false archive" in push
     data = subprocess.run(["git", "-c", "core.autocrlf=false", "archive", "--format=tar",

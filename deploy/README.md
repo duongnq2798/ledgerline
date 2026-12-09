@@ -138,8 +138,9 @@ Record N.
 
 ## 6. Registration (USER GATE: 10 registrations, validator + 9 miners)
 
-The burn starts at 0.1 tTAO and grows x1.26 per registration, decaying with a 360-block
-half-life (spec 12). Space the registrations out and run `subnets burn-cost N` before each one.
+Registrations start at the subnet's current burn, not 0.1 tTAO: 0.98 tTAO was observed on a
+fresh subnet. The burn grows x1.26 per registration and halves about every 360 blocks (spec 12),
+so space the registrations out and run `subnets burn-cost N` before each one.
 State the current burn x 10 as an upper estimate before starting, and stop if a single burn
 exceeds it. Register the validator first:
 `btcli -n test ... subnets register --netuid N --hotkey <name>` (with `-w ll-copy1` etc. for the
@@ -147,8 +148,19 @@ separate-coldkey miners).
 
 ## 7. Validator permit
 
-`btcli -n test subnets metagraph N`. If `vali` has no permit, a stake is needed
-(**USER GATE**: state the amount).
+**Recommended: run the validator on the subnet owner hotkey** (`LEDGERLINE_WALLET_HOTKEY=owner`,
+wallet name of the owner coldkey). Measured on testnet netuid 697: a new subnet's owner hotkey is
+uid 0, already holds a validator permit and a large stake weight (7,340: about 407k root TAO times
+tao_weight, plus 14 alpha), and sets no weights. A fresh validator hotkey would need about 15
+tTAO of alpha (price 0.002 tau/alpha, thin pool, so the 5% slippage guard trips) to outweigh it,
+and until the owner's activity cutoff (5,000 blocks after creation) a weightless owner would
+drag consensus to zero. Running the validator as the owner avoids both, and needs no `vali`
+registration (so one fewer registration in section 6). The miners' `LEDGERLINE_ALLOWLIST` must
+then be the owner hotkey's ss58.
+
+Alternative: keep `vali` and stake it. Check `btcli -n test subnets metagraph N`; if `vali` has
+no permit or too little weight, a stake is needed (**USER GATE**: state the amount), and on a
+thin pool `btcli stake add` needs `--no-slippage-protection` or a larger tolerance.
 
 ## 8. Env files
 

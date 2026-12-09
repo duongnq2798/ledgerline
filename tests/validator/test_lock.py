@@ -43,6 +43,16 @@ def _holder(data_dir):
     return p
 
 
+def _kill(p):
+    """Kill the holder and, on Windows, its child: a venv launcher may sit in between, and
+    killing only the launcher leaves the real process holding the lock (a source of flakes)."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True,
+                       check=False)
+    p.kill()
+    p.wait()
+
+
 def test_lock_held_by_another_process_and_freed_when_it_dies(tmp_path):
     p = _holder(tmp_path / "data")
     try:
@@ -50,8 +60,7 @@ def test_lock_held_by_another_process_and_freed_when_it_dies(tmp_path):
         with pytest.raises(DataDirLocked, match=r"\(pid [0-9]+\)"):
             DataDirLock(tmp_path / "data").acquire()
     finally:
-        p.kill()  # no clean release: the OS drops the lock, the file stays (not stale)
-        p.wait()
+        _kill(p)  # no clean release: the OS drops the lock, the file stays (not stale)
     assert (tmp_path / "data" / ".lock").exists()
     with DataDirLock(tmp_path / "data"):
         pass
@@ -71,7 +80,6 @@ def test_cli_refuses_a_second_validator_with_exit_2(tmp_path, monkeypatch, capsy
         # Exits before the wallet or chain is touched (bittensor is not even imported here).
         assert main(argv) == 2
     finally:
-        p.kill()
-        p.wait()
+        _kill(p)
     err = capsys.readouterr().err
     assert "another ledgerline validator process" in err and str(tmp_path / "data") in err
