@@ -1,0 +1,165 @@
+# ledgerline/validator/chain.py
+"""The only module that talks to the chain. bittensor is imported lazily (see Global Constraints)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+MAX_FIELDS = 3
+RAW_MAX = 128
+
+
+@dataclass(frozen=True)
+class Neuron:
+    uid: int
+    hotkey: str
+    coldkey: str
+    axon: str | None
+    validator_permit: bool
+    stake: float
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    block: int
+    tempo: int
+    neurons: tuple[Neuron, ...]
+
+    def by_hotkey(self) -> dict[str, Neuron]:
+        return {n.hotkey: n for n in self.neurons}
+
+
+@dataclass(frozen=True)
+class Hyper:
+    tempo: int
+    max_weights_limit: int
+    min_allowed_weights: int
+    weights_version: int
+    commit_reveal_period: int
+    commit_reveal_enabled: bool
+
+
+@dataclass(frozen=True)
+class Receipt:
+    block_hash: str | None
+    extrinsic_id: str | None
+
+    def to_dict(self) -> dict[str, str | None]:
+        return {"block_hash": self.block_hash, "extrinsic_id": self.extrinsic_id}
+
+
+class Chain(Protocol):
+    def block(self) -> int: ...
+    def snapshot(self) -> Snapshot: ...
+    def hyperparameters(self) -> Hyper: ...
+    def drand_last_round(self) -> int: ...
+    def drand_randomness(self, round_: int) -> bytes | None: ...
+    def commit(self, fields: list[tuple[str, bytes]]) -> Receipt: ...
+    def set_weights(self, uids: list[int], weights: list[float], version_key: int) -> Receipt: ...
+
+
+def neuron_from(n: Any) -> Neuron:
+    stake = getattr(getattr(n, "total_stake", None), "rao", 0) or 0
+    return Neuron(uid=int(n.uid), hotkey=str(n.hotkey), coldkey=str(n.coldkey),
+                  axon=n.axon if isinstance(n.axon, str) and n.axon else None,
+                  validator_permit=bool(n.validator_permit), stake=int(stake) / 1e9)
+
+
+def parse_pulse(v: Any) -> bytes | None:
+    if v is None:
+        return None
+    if not isinstance(v, dict) or "randomness" not in v:
+        raise ValueError(f"unexpected pulse shape: {type(v).__name__}")
+    r = v["randomness"]
+    raw = bytes.fromhex(r.removeprefix("0x")) if isinstance(r, str) else bytes(r)
+    if len(raw) != 32:
+        raise ValueError(f"drand randomness must be 32 bytes, got {len(raw)}")
+    return raw
+
+
+def commitment_info(fields: list[tuple[str, bytes]]) -> dict[str, Any]:
+    if not 1 <= len(fields) <= MAX_FIELDS:
+        raise ValueError(f"1..{MAX_FIELDS} commitment fields, got {len(fields)}")
+    out = []
+    for kind, data in fields:
+        if kind == "Sha256":
+            if len(data) != 32:
+                raise ValueError("Sha256 field needs 32 bytes")
+            out.append({"Sha256": bytes(data)})
+        elif kind == "Raw":
+            if not 0 < len(data) <= RAW_MAX:
+                raise ValueError(f"Raw field needs 1..{RAW_MAX} bytes")
+            out.append({f"Raw{len(data)}": bytes(data)})
+        else:
+            raise ValueError(f"unsupported commitment field kind {kind!r}")
+    return {"fields": out}
+
+
+def hyper_from(d: dict[str, Any]) -> Hyper:
+    try:
+        return Hyper(tempo=int(d["tempo"]), max_weights_limit=int(d["max_weights_limit"]),
+                     min_allowed_weights=int(d["min_allowed_weights"]),
+                     weights_version=int(d["weights_version"]),
+                     commit_reveal_period=int(d["commit_reveal_period"]),
+                     commit_reveal_enabled=bool(d["commit_reveal_weights_enabled"]))
+    except (KeyError, TypeError) as e:
+        raise ValueError(f"hyperparameters missing {e}") from e
+
+
+def receipt_from(res: Any) -> Receipt:
+    return Receipt(block_hash=getattr(res, "block_hash", None),
+                   extrinsic_id=getattr(res, "extrinsic_id", None))
+
+
+class BittensorChain:
+    """bittensor 11.3.8 SyncClient adapter. All writes are signed by the wallet's hotkey;
+    fees are charged to its coldkey (research/SDK_11_3_8_API.md §5–7)."""
+
+    def __init__(self, network: str, netuid: int, wallet: Any) -> None:
+        import bittensor as bt
+
+        self._bt = bt
+        self.netuid = netuid
+        self._wallet = wallet
+        self._cm = bt.SyncClient(network)
+        self._client = self._cm.__enter__()
+
+    def close(self) -> None:
+        self._cm.__exit__(None, None, None)
+
+    def block(self) -> int:
+        return int(self._client.block)
+
+    def snapshot(self) -> Snapshot:
+        mg = self._client.subnets.metagraph(self.netuid)
+        if mg is None:
+            raise LookupError(f"subnet {self.netuid} does not exist")
+        return Snapshot(block=int(mg.block), tempo=int(mg.tempo),
+                        neurons=tuple(neuron_from(n) for n in mg.neurons))
+
+    def hyperparameters(self) -> Hyper:
+        d = self._client.read("subnet_hyperparameters", netuid=self.netuid)
+        if d is None:
+            raise LookupError(f"subnet {self.netuid} does not exist")
+        return hyper_from(d)
+
+    def drand_last_round(self) -> int:
+        return int(self._client.query(self._bt.storage.Drand.LastStoredRound))
+
+    def drand_randomness(self, round_: int) -> bytes | None:
+        return parse_pulse(self._client.query(self._bt.storage.Drand.Pulses, [round_]))
+
+    def commit(self, fields: list[tuple[str, bytes]]) -> Receipt:
+        call = self._bt.calls.Commitments.set_commitment(netuid=self.netuid,
+                                                         info=commitment_info(fields))
+        res = self._client.submit_call(call, self._wallet, signer="hotkey")
+        res.raise_for_failure()
+        return receipt_from(res)
+
+    def set_weights(self, uids: list[int], weights: list[float], version_key: int) -> Receipt:
+        intent = self._bt.SetWeights(netuid=self.netuid, uids=list(uids), weights=list(weights),
+                                     version_key=version_key)
+        res = self._client.execute(intent, self._wallet)
+        res.raise_for_failure()
+        return receipt_from(res)
