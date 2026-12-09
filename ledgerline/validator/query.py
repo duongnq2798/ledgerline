@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import logging
 import time
 from dataclasses import dataclass
 
@@ -12,6 +13,8 @@ import httpx
 from ..protocol.auth import RequestSigner
 from ..protocol.caps import MAX_BODY
 from ..protocol.signing import SIG_HEADER
+
+log = logging.getLogger(__name__)
 
 PATH = "/extract"
 
@@ -89,7 +92,8 @@ async def _fetch(client: httpx.AsyncClient, target: Target, body: bytes, signer:
     except httpx.HTTPError:
         return Reply(None, None, None, elapsed(), "http_error")
     except Exception as e:  # noqa: BLE001 - one miner's failure must not lose every reply
-        return Reply(None, None, None, elapsed(), f"http_error:{type(e).__name__}")
+        log.warning("query to %s failed: %s", target.hotkey, type(e).__name__)
+        return Reply(None, None, None, elapsed(), "http_error")
 
 
 async def _query_miner(client: httpx.AsyncClient, target: Target, jobs: list[tuple[str, bytes]],

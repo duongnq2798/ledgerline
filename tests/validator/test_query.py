@@ -160,7 +160,7 @@ def test_signer_failure_for_one_miner_does_not_lose_others():
 
     t2 = Target(uid=2, hotkey="m2", coldkey="c2", url="http://m2.test:9000")
     out = run_queries({**plan(), **plan(1, t2)}, Flaky(), transport=httpx.MockTransport(handler))
-    assert out["m1"]["d0"].error.startswith("http_error") and out["m1"]["d0"].body is None
+    assert out["m1"]["d0"].error == "http_error" and out["m1"]["d0"].body is None
     assert out["m2"]["d0"].error == "" and out["m2"]["d0"].body == b"{}"
 
 
