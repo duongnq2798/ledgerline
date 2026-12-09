@@ -273,3 +273,30 @@ def vlm_config(env: Mapping[str, str], *, default_variant: str = "a") -> VlmConf
     return VlmConfig(base_url=_url(env, "LEDGERLINE_VLM_BASE_URL", https_only=True),
                      json_mode=_bool(env, "LEDGERLINE_VLM_JSON_MODE", "1"),
                      reasoning_effort=reasoning, **common)
+
+
+@dataclass(frozen=True)
+class ResultCacheSettings:
+    enabled: bool = False
+    ttl_s: int = 1800
+    max_entries: int = 512
+
+
+@_clean_env
+def result_cache_settings(env: Mapping[str, str]) -> ResultCacheSettings:
+    """The vlm miners' single-flight result cache (relays resend the same image in a round)."""
+    return ResultCacheSettings(
+        enabled=_bool(env, "LEDGERLINE_RESULT_CACHE", "0"),
+        ttl_s=_int_range(env, "LEDGERLINE_RESULT_CACHE_TTL_S", "1800", 1, 86400),
+        max_entries=_int_range(env, "LEDGERLINE_RESULT_CACHE_MAX", "512", 1, 100_000))
+
+
+ROUND_DELTA_ENV = "LEDGERLINE_ROUND_DELTA"
+DEFAULT_ROUND_DELTA = 200  # = validator.randomness.DELTA (spec §4.1); a test pins the two equal
+
+
+@_clean_env
+def round_delta(env: Mapping[str, str]) -> int:
+    """Δ in drand quicknet rounds (3 s each) for a NEW anchor. Read only by `validator init`:
+    `validator run` takes Δ from the committed anchor."""
+    return _int_range(env, ROUND_DELTA_ENV, str(DEFAULT_ROUND_DELTA), 20, 28800)

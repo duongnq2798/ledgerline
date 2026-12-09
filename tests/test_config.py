@@ -228,3 +228,35 @@ def test_vlm_reasoning_effort_openai_only():
     for bad in ("", "xhigh", "fast"):
         with pytest.raises(ConfigError, match="LEDGERLINE_VLM_REASONING_EFFORT"):
             vlm_config({**OAI, "LEDGERLINE_VLM_REASONING_EFFORT": bad})
+
+
+def test_result_cache_settings():
+    from ledgerline.config import result_cache_settings
+
+    s = result_cache_settings({})
+    assert (s.enabled, s.ttl_s, s.max_entries) == (False, 1800, 512)
+    s = result_cache_settings({"LEDGERLINE_RESULT_CACHE": "on",
+                               "LEDGERLINE_RESULT_CACHE_TTL_S": "86400",
+                               "LEDGERLINE_RESULT_CACHE_MAX": "100000"})
+    assert (s.enabled, s.ttl_s, s.max_entries) == (True, 86400, 100000)
+    for key, bad in (("LEDGERLINE_RESULT_CACHE", "maybe"),
+                     ("LEDGERLINE_RESULT_CACHE_TTL_S", "0"),
+                     ("LEDGERLINE_RESULT_CACHE_TTL_S", "86401"),
+                     ("LEDGERLINE_RESULT_CACHE_TTL_S", "1.5"),
+                     ("LEDGERLINE_RESULT_CACHE_MAX", "0"),
+                     ("LEDGERLINE_RESULT_CACHE_MAX", "100001")):
+        with pytest.raises(ConfigError, match=key):
+            result_cache_settings({key: bad})
+
+
+def test_round_delta():
+    from ledgerline.config import round_delta
+    from ledgerline.validator.randomness import DELTA
+
+    assert round_delta({}) == DELTA == 200
+    assert round_delta({"LEDGERLINE_ROUND_DELTA": "600"}) == 600
+    assert round_delta({"LEDGERLINE_ROUND_DELTA": "20"}) == 20
+    assert round_delta({"LEDGERLINE_ROUND_DELTA": "28800"}) == 28800
+    for bad in ("19", "28801", "0", "-600", "6e2", "", "ten"):
+        with pytest.raises(ConfigError, match="LEDGERLINE_ROUND_DELTA"):
+            round_delta({"LEDGERLINE_ROUND_DELTA": bad})

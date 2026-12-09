@@ -8,7 +8,14 @@ from pathlib import Path
 import pytest
 
 from ledgerline.cli import check_public_dir
-from ledgerline.config import ConfigError, miner_settings, validator_settings, vlm_config
+from ledgerline.config import (
+    ConfigError,
+    miner_settings,
+    result_cache_settings,
+    round_delta,
+    validator_settings,
+    vlm_config,
+)
 from ledgerline.miner.backends import BACKENDS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,6 +101,7 @@ def test_validator_example_loads_through_config():
     s = validator_settings(env)
     assert s.netuid <= 65535 and not s.allow_local and s.poll_s >= 1
     assert env["LEDGERLINE_NETWORK"] == "test"
+    assert round_delta(env) == 600  # the deployment opts in to 30-min rounds (spec default 200)
 
 
 @pytest.mark.parametrize("backend", ["vlm", "vlm-b", "baseline", "copy", "perturb"])
@@ -110,6 +118,7 @@ def test_miner_example_loads_through_config(backend):
             vlm_config(env)
         assert vlm_config({**env, "LEDGERLINE_VLM_API_KEY": "test"}).json_mode
         assert env["LEDGERLINE_VLM_PROVIDER"] == "openai"
+        assert result_cache_settings(env).enabled
         # The documented anthropic switch: provider + model, BASE_URL line deleted.
         ant = {k: v for k, v in env.items() if k != "LEDGERLINE_VLM_BASE_URL"}
         ant.update(LEDGERLINE_VLM_PROVIDER="anthropic", LEDGERLINE_VLM_MODEL="claude-haiku-5-5",

@@ -748,3 +748,47 @@ def test_journal_with_mistyped_field_is_a_journal_error(world):
     p.write_bytes(canonical_json(j))
     with pytest.raises(loop_mod.JournalError, match="malformed"):
         make().run_round()
+
+
+def test_init_with_round_delta_600_and_run_uses_it(tmp_path, caplog):
+    net = Net({9000: "oracle", 9002: "oracle", 9003: "empty"})
+    chain = FakeChain(list(NEURONS))
+    cfg = ValidatorConfig(data_dir=tmp_path / "d", public_dir=tmp_path / "p", allow_local=True,
+                          timeout_s=5.0)
+    out = init_validator(cfg, chain, delta=600)
+    assert out["anchor"]["delta"] == 600
+    raw24 = chain.commits[0][1][1][1]
+    assert int.from_bytes(raw24[12:16], "big") == 600  # committed on chain (ll1; r_start, delta)
+    v = Validator(cfg, chain, Signer(), net.make_docs, lambda img, sid: {},
+                  verify=lambda hk, rid, body, sig: sig == "0xok",
+                  transport=httpx.MockTransport(net.handler))
+    assert v.anchor.delta == 600
+    with caplog.at_level("WARNING", logger="ledgerline.validator"):
+        loop_mod.note_round_delta(v.anchor, {"LEDGERLINE_ROUND_DELTA": "200"})
+    assert any("LEDGERLINE_ROUND_DELTA" in r.getMessage() and "600" in r.getMessage()
+               for r in caplog.records)
+    chain.advance(DELTA)  # 200 drand rounds: due under the default, not under this anchor
+    assert v.run_round() is None
+    chain.advance(600 - DELTA)
+    assert v.run_round()["round"] == 1
+
+
+def test_note_round_delta_quiet_when_unset_or_equal(caplog):
+    a = Anchor(s0=bytes(32), r_start=5, delta=600)
+    with caplog.at_level("WARNING", logger="ledgerline.validator"):
+        loop_mod.note_round_delta(a, {})
+        loop_mod.note_round_delta(a, {"LEDGERLINE_ROUND_DELTA": "600"})
+    assert not caplog.records
+    with caplog.at_level("WARNING", logger="ledgerline.validator"):
+        loop_mod.note_round_delta(a, {"LEDGERLINE_ROUND_DELTA": "garbage"})
+    assert len(caplog.records) == 1  # an unusable value is ignored at run time, with a warning
+
+
+def test_init_default_delta_and_existing_anchor_wins(tmp_path, caplog):
+    chain = FakeChain(list(NEURONS))
+    cfg = ValidatorConfig(data_dir=tmp_path / "d", public_dir=tmp_path / "p")
+    assert init_validator(cfg, chain)["anchor"]["delta"] == DELTA == 200
+    with caplog.at_level("WARNING", logger="ledgerline.validator"):
+        again = init_validator(cfg, chain, delta=600)  # already initialised: nothing changes
+    assert again["anchor"]["delta"] == 200 and len(chain.commits) == 1
+    assert any("600" in r.getMessage() for r in caplog.records)

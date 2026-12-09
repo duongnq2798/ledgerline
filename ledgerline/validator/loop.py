@@ -15,7 +15,7 @@ import logging
 import os
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -34,6 +34,7 @@ from .judge import Judgement, Verify, judge, judge_result
 from .logs import LOG_VERSION, publish_due, write_leaderboard, write_log
 from .query import Reply, Target, axon_url, run_queries
 from .randomness import (
+    DELTA,
     ZERO32,
     Anchor,
     ChainExhausted,
@@ -120,10 +121,26 @@ def _read_commit(path: Path) -> Any:
                          "restore or recreate it") from None
 
 
-def init_validator(cfg: ValidatorConfig, chain: Chain) -> dict[str, Any]:
+ROUND_DELTA_ENV = "LEDGERLINE_ROUND_DELTA"
+
+
+def _warn_existing_delta(anchor_delta: int, delta: int) -> None:
+    if anchor_delta != delta:
+        log.warning("%s=%d ignored: this data dir is already initialised with Δ=%d. Move "
+                    "secret.bin, anchor.json and anchor_commit.json aside and run `validator "
+                    "init` again to change it", ROUND_DELTA_ENV, delta, anchor_delta)
+
+
+def init_validator(cfg: ValidatorConfig, chain: Chain, delta: int = DELTA) -> dict[str, Any]:
+    """Create, save and commit the anchor (idempotent). `delta` (Δ, drand rounds per round)
+    applies only to a new anchor; an existing one keeps its own."""
     receipt_path = cfg.data_dir / ANCHOR_COMMIT
     if receipt_path.exists():
-        return _read_commit(receipt_path)
+        out = _read_commit(receipt_path)
+        d = out.get("anchor", {}).get("delta") if isinstance(out, dict) else None
+        if isinstance(d, int):
+            _warn_existing_delta(d, delta)
+        return out
     if cfg.secret_path.exists() != cfg.anchor_path.exists():
         raise ValueError("half-initialised data dir: secret.bin and anchor.json must both exist "
                          "or both be absent")
@@ -131,8 +148,10 @@ def init_validator(cfg: ValidatorConfig, chain: Chain) -> dict[str, Any]:
         cfg.data_dir.mkdir(parents=True, exist_ok=True)
         x = new_secret()
         save_secret(cfg.secret_path, x)
-        save_anchor(cfg.anchor_path, make_anchor(x, r_start=chain.drand_last_round()))
+        save_anchor(cfg.anchor_path, make_anchor(x, r_start=chain.drand_last_round(),
+                                                 delta=delta))
     anchor = load_anchor(cfg.anchor_path)
+    _warn_existing_delta(anchor.delta, delta)
     if anchor.round_at(chain.drand_last_round()) > 0:
         raise ValueError("too late: round 1's drand pulse is already public, so this anchor is no "
                          "longer a pre-commitment. Move secret.bin and anchor.json aside, then "
@@ -141,6 +160,17 @@ def init_validator(cfg: ValidatorConfig, chain: Chain) -> dict[str, Any]:
     out = {"anchor": anchor.to_dict(), "receipt": receipt.to_dict()}
     atomic_write(receipt_path, canonical_json(out))
     return out
+
+
+def note_round_delta(anchor: Anchor, env: Mapping[str, str]) -> None:
+    """`validator run` takes Δ only from the committed anchor. Warn (never fail) when the env
+    asks for something else, since that setting only matters at `validator init`."""
+    raw = env.get(ROUND_DELTA_ENV)
+    if raw is None or raw.strip() == str(anchor.delta):
+        return
+    log.warning("%s is set but the committed anchor's Δ=%d drand rounds (%d s per round) wins; "
+                "it is read only by `validator init` (re-init to change it)", ROUND_DELTA_ENV,
+                anchor.delta, anchor.delta * 3)
 
 
 _RECORD_KEYS = ("prev_log_hash", "state_hash", "end_block", "missed", "miners")

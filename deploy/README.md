@@ -178,31 +178,50 @@ Copy the examples to `/root/ledgerline/env/*.env`, `chmod 600`, and fill the pla
 "Env files" above). The user types `LEDGERLINE_VLM_API_KEY` (D2) on the VPS.
 
 **Expected VLM API volume (state this to the user at the D2 gate).** Every round the validator
-sends K = 8 documents to each miner. `miner-vlm` answers its own 8 plus the 8 each that
-`copy-1`, `copy-2` and `perturb` relay to it (the copies do not cache), and `miner-vlm-b`
-answers 8: **40 VLM calls per round**, up to **80** when every call needs the one repair
-retry (`max_attempts` = 2). A round runs every Δ = 200 drand rounds = 10 minutes, 144 rounds a
-day, so **about 5,800 to 11,500 calls a day**, of which 60% (24 of 40) come from the copies and
-the perturber; honest traffic alone (vlm + vlm-b) would be 16 per round, 2,300 to 4,600 a day.
+sends K = 8 documents to each miner. `copy-1`, `copy-2` and `perturb` relay their 8 each to
+`miner-vlm`, so it receives the same 8 images 4 times per round (the copies themselves never
+cache, spec §9). Two settings change the bill:
+
+- `LEDGERLINE_RESULT_CACHE='1'` on `miner-vlm` and `miner-vlm-b` (miner env, see the example):
+  a single-flight cache keyed on (schema, image hash, mime). A relay of a document that is in
+  flight joins that call; one that arrives later is served from the cache. A failed, empty or
+  invalid answer is not cached, so the next request for it calls the API again.
+- `LEDGERLINE_ROUND_DELTA` (validator env, read only at `validator init`): Δ drand rounds of 3 s
+  per round. 200 (the default) = 10 minutes = 144 rounds a day; 600 = 30 minutes = 48 a day.
+
+| Configuration | VLM calls per round | Rounds a day | Calls a day (up to, with every repair retry) |
+|---|---|---|---|
+| Default: no cache, Δ = 200 | 40 (32 at `miner-vlm`, 8 at `miner-vlm-b`) | 144 | about 5,800 (11,500) |
+| Cache on, Δ = 200 | 16 (8 + 8) | 144 | about 2,300 (4,600) |
+| **Cache on, Δ = 600 (recommended for this testnet run)** | **16 (8 + 8)** | **48** | **about 768 (1,536)** |
+
+Without the cache 60% of the calls (24 of 40) are the relays. "Up to" doubles each call for the
+one repair retry (`max_attempts` = 2). `miner-vlm` and `miner-vlm-b` are separate processes with
+separate caches, so their 8 + 8 are always both paid.
+
 Each call carries one document image (≤ 230 KB observed, ~1240 px wide) and asks for up to
 `LEDGERLINE_VLM_MAX_TOKENS` output tokens (default 4,096 on the `openai` provider, 8,000 on
 `anthropic`, where thinking tokens count toward the limit). Peak concurrency at the provider: 8 from `miner-vlm`
 (`LEDGERLINE_MAX_CONCURRENCY`, default 8, sized for that fan-in: 2 in flight from the validator
-plus 2 from each relay) plus 2 from `miner-vlm-b`, so 10, all on one key if vlm and vlm-b share
-it. A queued request's wait counts against its 20 s deadline, so if one call takes more than
-about 9 s at that concurrency, documents start timing out: after start, time one smoke call and
-raise the concurrency only if the provider's rate limit allows it.
+plus 2 from each relay; with the cache on, relays mostly join instead of calling) plus 2 from
+`miner-vlm-b`, so at most 10, all on one key if vlm and vlm-b share it. A queued request's wait
+counts against its 20 s deadline, so if one call takes more than about 9 s at that concurrency,
+documents start timing out: after start, time one smoke call and raise the concurrency only if
+the provider's rate limit allows it.
 
-**Provider cost (ESTIMATE, list prices; nothing here has been measured).** Token counts per call
-are not measured yet: time and meter one smoke call after start and replace this paragraph.
-- Claude Haiku 5.5 (`LEDGERLINE_VLM_PROVIDER='anthropic'`, model `claude-haiku-5-5`, effort
-  `low` by default): $0.10 per million input tokens and $0.50 per million output tokens. Thinking
-  tokens count toward `max_tokens`.
-- DeepSeek `deepseek-flash` (`openai` provider, `https://api.deepseek.com`,
-  `LEDGERLINE_VLM_REASONING_EFFORT='low'`): $0.15 / $0.30 per million cache-miss input tokens
-  (off-peak / peak) and $0.60 / $1.20 per million output tokens.
-- The daily bill is the calls above times the measured tokens per call; until it is measured
-  this is only an estimate.
+**Provider cost.**
+- **DeepSeek `deepseek-flash`, measured** (`openai` provider, `https://api.deepseek.com`,
+  `LEDGERLINE_VLM_REASONING_EFFORT='none'`, 12 documents, 2026-12-10): mean document accuracy
+  0.989, max latency 3.8 s, about 1,783 input and 422 output tokens per call, **$0.00104 per
+  call at peak and $0.00052 off-peak**. List prices: $0.15 / $0.30 per million cache-miss input
+  tokens (off-peak / peak) and $0.60 / $1.20 per million output tokens. At the recommended
+  768 to 1,536 calls a day that works out to about $0.40 to $1.60 a day (arithmetic on the
+  measured per-call cost, not a measured daily bill).
+- **Claude Haiku 5.5, ESTIMATE, not measured** (`LEDGERLINE_VLM_PROVIDER='anthropic'`, model
+  `claude-haiku-5-5`, effort `low` by default): list prices $0.10 per million input tokens and
+  $0.50 per million output tokens. Thinking tokens count toward `max_tokens`. Its tokens per call
+  are not measured (image tokenisation and thinking differ from DeepSeek): meter one smoke call
+  before quoting a daily figure.
 
 ## 9. Axons
 
@@ -245,7 +264,8 @@ process (pid N) holds ..."). Stop the supervised `validator` before a hands-on `
 
 Liveness: `data/heartbeat.json` is rewritten on every poll (`time`, `last_round`,
 `last_ok_poll`, `consecutive_failures`, `last_error`). RUNNING in supervisorctl is not enough;
-check that `last_round` advances about every 10 minutes. After `LEDGERLINE_MAX_FAILURES`
+check that `last_round` advances about every Δ (10 min by default; 30 min with
+`LEDGERLINE_ROUND_DELTA='600'`; Δ comes from the committed anchor). After `LEDGERLINE_MAX_FAILURES`
 (default 10, about 2 minutes) consecutive failed polls the validator exits 1 and supervisord
 restarts it with a fresh renderer and chain client. The template sets `startretries=1000` so
 a testnet RPC outage of any realistic length cannot leave the validator FATAL. A hung

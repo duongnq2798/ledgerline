@@ -15,7 +15,13 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
-from .config import ConfigError, check_env_clean, miner_settings, validator_settings
+from .config import (
+    ConfigError,
+    check_env_clean,
+    miner_settings,
+    round_delta,
+    validator_settings,
+)
 from .miner.backends import BACKENDS, make_backend
 
 log = logging.getLogger("ledgerline")
@@ -85,10 +91,11 @@ def cmd_validator_init(args: argparse.Namespace) -> int:
     from .validator.loop import init_validator
 
     s = validator_settings(os.environ)
+    delta = round_delta(os.environ)  # only init reads it: run takes Δ from the anchor
     with DataDirLock(s.data_dir):  # held before any chain or data-dir access (review I4)
         _, chain, cfg = _validator_parts(s)
         try:
-            out = init_validator(cfg, chain)
+            out = init_validator(cfg, chain, delta=delta)
         finally:
             chain.close()
     print("anchor committed:", out["receipt"])
@@ -164,6 +171,7 @@ def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transpo
 def cmd_validator_run(args: argparse.Namespace) -> int:
     from .protocol.auth import BtRequestSigner
     from .validator.lock import DataDirLock
+    from .validator.loop import note_round_delta
 
     s = validator_settings(os.environ)
     with DataDirLock(s.data_dir):  # one process per data dir, for its lifetime (review I4)
@@ -171,6 +179,7 @@ def cmd_validator_run(args: argparse.Namespace) -> int:
         try:
             with validator_session(cfg, chain, BtRequestSigner(wallet),
                                    sha=code_sha(s.code_sha_file)) as v:
+                note_round_delta(v.anchor, os.environ)
                 if args.once:
                     rec = v.run_round()
                     print("ran round", rec["round"] if rec else "none (nothing due)")

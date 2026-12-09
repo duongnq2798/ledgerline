@@ -343,3 +343,78 @@ def test_serve_public_rejects_a_crlf_env_value_and_creates_nothing(tmp_path, mon
     assert main(["serve-public"]) == 2
     assert "LEDGERLINE_PUBLIC_DIR" in capsys.readouterr().err
     assert sorted(p.name for p in tmp_path.iterdir()) == []
+
+
+def _validator_env(monkeypatch, tmp_path, **extra):
+    for k in list(os.environ):
+        if k.startswith("LEDGERLINE_"):
+            monkeypatch.delenv(k)
+    monkeypatch.setenv("LEDGERLINE_WALLET_HOTKEY", "vali")
+    monkeypatch.setenv("LEDGERLINE_NETUID", "1")
+    monkeypatch.setenv("LEDGERLINE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("LEDGERLINE_PUBLIC_DIR", str(tmp_path / "public"))
+    for k, v in extra.items():
+        monkeypatch.setenv(k, v)
+    (tmp_path / "data").mkdir(exist_ok=True)
+
+
+def _fake_parts(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from ledgerline import cli
+    from ledgerline.validator.chain import Neuron
+    from ledgerline.validator.fakechain import FakeChain
+    from ledgerline.validator.loop import ValidatorConfig
+
+    chain = FakeChain([Neuron(0, "owner", "ck0", None, True, 1.0)])
+    chain.close = lambda: None
+    cfg = ValidatorConfig(data_dir=tmp_path / "data", public_dir=tmp_path / "public")
+    wallet = SimpleNamespace(hotkey=SimpleNamespace(ss58_address="5" + "V" * 47))
+    monkeypatch.setattr(cli, "_validator_parts", lambda s: (wallet, chain, cfg))
+    return chain, cfg
+
+
+@pytest.mark.parametrize("env_delta,expected", [(None, 200), ("600", 600)])
+def test_validator_init_reads_round_delta(monkeypatch, tmp_path, capsys, env_delta, expected):
+    from ledgerline.validator.state import load_anchor
+
+    extra = {} if env_delta is None else {"LEDGERLINE_ROUND_DELTA": env_delta}
+    _validator_env(monkeypatch, tmp_path, **extra)
+    _, cfg = _fake_parts(monkeypatch, tmp_path)
+    assert main(["validator", "init"]) == 0
+    assert load_anchor(cfg.anchor_path).delta == expected
+
+
+def test_validator_init_rejects_bad_round_delta(monkeypatch, tmp_path, capsys):
+    _validator_env(monkeypatch, tmp_path, LEDGERLINE_ROUND_DELTA="19")
+    _, cfg = _fake_parts(monkeypatch, tmp_path)
+    assert main(["validator", "init"]) == 2
+    assert "LEDGERLINE_ROUND_DELTA" in capsys.readouterr().err
+    assert not cfg.anchor_path.exists()
+
+
+def test_validator_run_takes_delta_from_the_anchor_and_warns(monkeypatch, tmp_path, caplog):
+    import contextlib
+    from types import SimpleNamespace
+
+    from ledgerline import cli
+    from ledgerline.validator.randomness import Anchor
+
+    _validator_env(monkeypatch, tmp_path, LEDGERLINE_ROUND_DELTA="200")
+    _fake_parts(monkeypatch, tmp_path)
+    ran = []
+    v = SimpleNamespace(anchor=Anchor(s0=bytes(32), r_start=1, delta=600),
+                        run_round=lambda: ran.append(1))
+
+    @contextlib.contextmanager
+    def session(*a, **k):
+        yield v
+
+    monkeypatch.setattr(cli, "validator_session", session)
+    with caplog.at_level("WARNING"):
+        assert main(["validator", "run", "--once"]) == 0
+    assert ran == [1] and v.anchor.delta == 600
+    assert any("LEDGERLINE_ROUND_DELTA" in r.getMessage() for r in caplog.records)
+    # an out-of-range env value never stops `run`: Δ comes from the anchor
+    monkeypatch.setenv("LEDGERLINE_ROUND_DELTA", "5")
+    assert main(["validator", "run", "--once"]) == 0 and ran == [1, 1]

@@ -45,9 +45,10 @@ def make_backend(name: str, env: Mapping[str, str], signer: Any = None) -> Backe
             raise ConfigError(f"{name} needs a request signer")
         return ProxyBackend(name, url, hk, signer, perturb=(name == "perturb"))
     if name in ("vlm", "vlm-b"):
-        from ...config import vlm_config
+        from ...config import result_cache_settings, vlm_config
 
         cfg = vlm_config(env, default_variant="b" if name == "vlm-b" else "a")
+        rc = result_cache_settings(env)
         if cfg.provider == "anthropic":
             from .claude import ClaudeBackend
 
@@ -57,6 +58,10 @@ def make_backend(name: str, env: Mapping[str, str], signer: Any = None) -> Backe
 
             b = VlmBackend(cfg)
         b.name = name
+        if rc.enabled:  # never for copy/perturb/adversarial: spec §9, the copies do not cache
+            from .cache import CachingBackend
+
+            return CachingBackend(b, rc.ttl_s, rc.max_entries)
         return b
     if name == "baseline":
         from .baseline import BaselineBackend
