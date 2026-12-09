@@ -58,13 +58,16 @@ def _validator_parts(s):
 
 
 def cmd_validator_init(args: argparse.Namespace) -> int:
+    from .validator.lock import DataDirLock
     from .validator.loop import init_validator
 
-    _, chain, cfg = _validator_parts(validator_settings(os.environ))
-    try:
-        out = init_validator(cfg, chain)
-    finally:
-        chain.close()
+    s = validator_settings(os.environ)
+    with DataDirLock(s.data_dir):  # held before any chain or data-dir access (review I4)
+        _, chain, cfg = _validator_parts(s)
+        try:
+            out = init_validator(cfg, chain)
+        finally:
+            chain.close()
     print("anchor committed:", out["receipt"])
     return 0
 
@@ -137,19 +140,21 @@ def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transpo
 
 def cmd_validator_run(args: argparse.Namespace) -> int:
     from .protocol.auth import BtRequestSigner
+    from .validator.lock import DataDirLock
 
     s = validator_settings(os.environ)
-    wallet, chain, cfg = _validator_parts(s)
-    try:
-        with validator_session(cfg, chain, BtRequestSigner(wallet),
-                               sha=code_sha(s.code_sha_file)) as v:
-            if args.once:
-                rec = v.run_round()
-                print("ran round", rec["round"] if rec else "none (nothing due)")
-            else:
-                v.run_forever()
-    finally:
-        chain.close()
+    with DataDirLock(s.data_dir):  # one process per data dir, for its lifetime (review I4)
+        wallet, chain, cfg = _validator_parts(s)
+        try:
+            with validator_session(cfg, chain, BtRequestSigner(wallet),
+                                   sha=code_sha(s.code_sha_file)) as v:
+                if args.once:
+                    rec = v.run_round()
+                    print("ran round", rec["round"] if rec else "none (nothing due)")
+                else:
+                    v.run_forever()
+        finally:
+            chain.close()
     return 0
 
 
@@ -287,6 +292,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     from .validator.chain import ChainFailure
+    from .validator.lock import DataDirLocked
     from .validator.randomness import ChainExhausted
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -297,6 +303,9 @@ def main(argv: list[str] | None = None) -> int:
         return args.fn(args)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
+        return 2
+    except DataDirLocked as e:
+        print(f"error: {e}", file=sys.stderr)
         return 2
     except (ValueError, LookupError, ChainFailure, ChainExhausted) as e:
         if os.environ.get("LEDGERLINE_TRACEBACK") == "1":
