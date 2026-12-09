@@ -1,6 +1,28 @@
 """Round logs (spec §7): canonical, hashed, gzip(mtime=0); published >= 2 tempos later.
 
-The index.json files assume a single writer (one validator process); they are not locked.
+The index.json files assume a single writer: `ledgerline validator init|run` hold an exclusive
+lock on the data dir for their lifetime (validator.lock), so a second process exits instead.
+
+Log format `ll-round/2` (v1 lacked the recompute inputs marked *):
+- round, end_block (read after the queries), *snapshot_block (the metagraph the round used);
+- drand_round, drand_randomness, *drand_signature (quicknet: randomness = sha256(signature),
+  so the seed is checkable offline against drand's public key), chain_value s_i, seed, anchor;
+- *hyper (subnet hyperparameters used: tempo, max_weights_limit, min_allowed_weights,
+  weights_version, commit_reveal_*), *validator {hotkey, uid}, *exclude_hotkeys,
+  *query {timeout_s, per_miner, allow_local};
+- generator: font_pack, ledgerline version, *code_sha (deployed commit), *chromium, *playwright;
+- docs, *baseline[k].result (the baseline's raw output), miners (signed bodies + sigs);
+- skills, pre_state_hash, post_state, state_hash, weights, commit.
+- commit.block / weights.receipt.block: the inclusion block, parsed from the SDK's
+  extrinsic_id "<block>-<idx>". The CRv3 `reveal_round` is not logged: the SDK's
+  ExtrinsicResult does not expose the built call's extras (research/SDK_11_3_8_API.md Q7); it
+  can be read from the committed extrinsic at that block on an archive node.
+
+Recompute of commitment field 3 for round i, from published logs alone:
+`sha256(bytes.fromhex(log_i["prev_log_hash"]) + bytes.fromhex(log_i["state_hash"]))`, where
+`prev_log_hash` is the sha256 of the canonical bytes (the gunzipped file) of the last
+*completed* round before i, which is not i-1 when rounds were missed (see `missed`), and is
+64 zeros for the first round. Secrets are never logged: not `x`, and no s_j for j > i.
 """
 
 from __future__ import annotations
@@ -16,7 +38,7 @@ from typing import Any
 from ..canon import canonical_json, sha256_hex
 from .state import atomic_write
 
-LOG_VERSION = "ll-round/1"
+LOG_VERSION = "ll-round/2"
 PUBLISH_TEMPOS = 2
 
 

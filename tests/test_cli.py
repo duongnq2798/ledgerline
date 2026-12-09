@@ -205,3 +205,26 @@ def _parser_with(fn):
     p = argparse.ArgumentParser()
     p.add_subparsers(dest="cmd", required=True).add_parser("chain-info").set_defaults(fn=fn)
     return p
+
+
+def test_code_sha_from_deploy_file_git_or_unknown(tmp_path):
+    from ledgerline import cli
+
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    f = tmp_path / "DEPLOYED_SHA"
+    f.write_text(sha + "\n")
+    assert cli.code_sha(f) == sha
+    f.write_text("not-a-sha")
+    assert cli.code_sha(f) == "unknown"
+    assert cli.code_sha(tmp_path / "missing") == "unknown"
+    got = cli.code_sha(None)  # this test runs from a git checkout
+    assert got == "unknown" or (len(got.removesuffix("-dirty")) == 40)
+
+
+def test_validator_settings_code_sha_file():
+    from ledgerline.config import validator_settings
+
+    env = {"LEDGERLINE_WALLET_HOTKEY": "v", "LEDGERLINE_NETUID": "1"}
+    assert validator_settings(env).code_sha_file is None
+    s = validator_settings({**env, "LEDGERLINE_CODE_SHA_FILE": "/x/DEPLOYED_SHA"})
+    assert s.code_sha_file is not None and s.code_sha_file.name == "DEPLOYED_SHA"

@@ -8,12 +8,14 @@ from ledgerline.validator.chain import (
     ChainRejected,
     ChainUnavailable,
     Neuron,
+    Pulse,
     Receipt,
     _wrap,
     commitment_info,
     hyper_from,
     neuron_from,
     parse_pulse,
+    parse_pulse_full,
     receipt_from,
 )
 from ledgerline.validator.fakechain import FakeChain
@@ -59,7 +61,19 @@ def test_hyper_from_and_receipt():
     with pytest.raises(ValueError):
         hyper_from({"tempo": 360})
     assert receipt_from(NS(block_hash="0xab", extrinsic_id="10-0002")) == Receipt("0xab", "10-0002")
-    assert Receipt("0xab", "10-0002").to_dict() == {"block_hash": "0xab", "extrinsic_id": "10-0002"}
+    assert Receipt("0xab", "10-0002").to_dict() == {"block_hash": "0xab", "extrinsic_id": "10-0002",
+                                                    "block": 10}
+    assert Receipt(None, None).block is None and Receipt("0x", "x-1").block is None
+
+
+def test_parse_pulse_full_keeps_signature():
+    sig = "0x" + "cd" * 48
+    p = parse_pulse_full({"round": 5, "randomness": "0x" + "ab" * 32, "signature": sig})
+    assert p == Pulse(bytes.fromhex("ab" * 32), bytes.fromhex("cd" * 48))
+    # the signature is evidence only: a missing or malformed one never fails the round
+    assert parse_pulse_full({"round": 5, "randomness": bytes(32)}).signature is None
+    assert parse_pulse_full({"round": 5, "randomness": bytes(32), "signature": "0xzz"}).signature         is None
+    assert parse_pulse_full(None) is None
 
 
 def test_fake_chain_behaviour():

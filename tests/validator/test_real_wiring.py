@@ -64,3 +64,6 @@ def test_real_renderer_round_queries_miners(tmp_path):
     assert m["hotkey"] == "prior" and len(m["results"]) == 8
     assert all(r["reason"] == "" for r in m["results"]), [r["reason"] for r in m["results"]]
     assert len({d["image_sha256"] for d in rec["docs"]}) == 8  # real, distinct renders
+    gen = rec["generator"]  # review I3: renderer + code identity in every log
+    assert gen["chromium"] and gen["playwright"] and gen["code_sha"] == "unknown"
+    assert len(gen["font_pack"]) == 64

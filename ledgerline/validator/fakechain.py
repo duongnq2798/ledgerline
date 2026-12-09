@@ -13,6 +13,7 @@ from .chain import (
     ChainUnavailable,
     Hyper,
     Neuron,
+    Pulse,
     Receipt,
     Snapshot,
     commitment_info,
@@ -58,6 +59,13 @@ class FakeChain:
         if round_ <= 0 or round_ > self._last:
             return None
         return hashlib.sha256(b"fake-drand/" + round_.to_bytes(8, "big")).digest()
+
+    def drand_pulse(self, round_: int) -> Pulse | None:
+        # Goes through drand_randomness so tests that patch it affect both.
+        r = self.drand_randomness(round_)
+        if r is None:
+            return None
+        return Pulse(r, hashlib.sha384(b"fake-drand-sig/" + round_.to_bytes(8, "big")).digest())
 
     def _receipt(self) -> Receipt:
         self._n += 1

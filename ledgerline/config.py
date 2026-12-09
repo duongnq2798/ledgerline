@@ -150,6 +150,7 @@ class ValidatorSettings:
     allow_local: bool
     exclude_hotkeys: frozenset[str]
     poll_s: float
+    code_sha_file: Path | None = None
 
 
 def _netuid(env: Mapping[str, str]) -> int:
@@ -169,6 +170,8 @@ def validator_settings(env: Mapping[str, str]) -> ValidatorSettings:
         allow_local=_bool(env, "LEDGERLINE_ALLOW_LOCAL", "0"),
         exclude_hotkeys=frozenset(_ss58_list(env, "LEDGERLINE_EXCLUDE_HOTKEYS", required=False)),
         poll_s=_pos_float(env, "LEDGERLINE_POLL_S", "12", 1.0),
+        code_sha_file=(Path(v).expanduser() if (v := env.get("LEDGERLINE_CODE_SHA_FILE", "")
+                                                .strip()) else None),
     )
 
 

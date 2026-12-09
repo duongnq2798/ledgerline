@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -53,13 +54,34 @@ class Hyper:
     commit_reveal_enabled: bool
 
 
+_EXTRINSIC_ID = re.compile(r"([0-9]{1,12})-([0-9]{1,6})")
+
+
 @dataclass(frozen=True)
 class Receipt:
+    """What the SDK's ExtrinsicResult exposes: no extrinsic hash and no built extras (so no
+    CRv3 `reveal_round`; research/SDK_11_3_8_API.md Q7). `extrinsic_id` is "<block>-<idx>"."""
+
     block_hash: str | None
     extrinsic_id: str | None
 
-    def to_dict(self) -> dict[str, str | None]:
-        return {"block_hash": self.block_hash, "extrinsic_id": self.extrinsic_id}
+    @property
+    def block(self) -> int | None:
+        m = _EXTRINSIC_ID.fullmatch(self.extrinsic_id or "")
+        return int(m.group(1)) if m else None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"block_hash": self.block_hash, "extrinsic_id": self.extrinsic_id,
+                "block": self.block}
+
+
+@dataclass(frozen=True)
+class Pulse:
+    """A stored drand quicknet pulse. randomness = sha256(signature) on quicknet, so logging the
+    signature lets anyone check the seed offline against drand's public key."""
+
+    randomness: bytes
+    signature: bytes | None
 
 
 class Chain(Protocol):
@@ -68,6 +90,7 @@ class Chain(Protocol):
     def hyperparameters(self) -> Hyper: ...
     def drand_last_round(self) -> int: ...
     def drand_randomness(self, round_: int) -> bytes | None: ...
+    def drand_pulse(self, round_: int) -> Pulse | None: ...
     def commit(self, fields: list[tuple[str, bytes]]) -> Receipt: ...
     def set_weights(self, uids: list[int], weights: list[float], version_key: int) -> Receipt: ...
 
@@ -83,6 +106,22 @@ def neuron_from(n: Any) -> Neuron:
 
 
 def parse_pulse(v: Any) -> bytes | None:
+    p = parse_pulse_full(v)
+    return None if p is None else p.randomness
+
+
+def _pulse_signature(sig: Any) -> bytes | None:
+    """Best effort: the signature is evidence only, never needed to run a round."""
+    try:
+        raw = bytes.fromhex(sig.removeprefix("0x")) if isinstance(sig, str) else bytes(sig)
+    except (TypeError, ValueError):
+        return None
+    return raw or None
+
+
+def parse_pulse_full(v: Any) -> Pulse | None:
+    """Decoded `Drand.Pulses[round]` (TESTNET_PROBE: a dict of round, 0x-hex randomness and
+    0x-hex 48-byte signature) or None when the round is not stored."""
     if v is None:
         return None
     if not isinstance(v, dict) or "randomness" not in v:
@@ -91,7 +130,7 @@ def parse_pulse(v: Any) -> bytes | None:
     raw = bytes.fromhex(r.removeprefix("0x")) if isinstance(r, str) else bytes(r)
     if len(raw) != 32:
         raise ValueError(f"drand randomness must be 32 bytes, got {len(raw)}")
-    return raw
+    return Pulse(raw, _pulse_signature(v.get("signature")))
 
 
 def commitment_info(fields: list[tuple[str, bytes]]) -> dict[str, Any]:
@@ -186,8 +225,13 @@ class BittensorChain:
     def drand_last_round(self) -> int:
         return _wrap(lambda: int(self._client.query(self._bt.storage.Drand.LastStoredRound)))
 
+    def drand_pulse(self, round_: int) -> Pulse | None:
+        return parse_pulse_full(
+            _wrap(lambda: self._client.query(self._bt.storage.Drand.Pulses, [round_])))
+
     def drand_randomness(self, round_: int) -> bytes | None:
-        return parse_pulse(_wrap(lambda: self._client.query(self._bt.storage.Drand.Pulses, [round_])))
+        p = self.drand_pulse(round_)
+        return None if p is None else p.randomness
 
     def commit(self, fields: list[tuple[str, bytes]]) -> Receipt:
         call = self._bt.calls.Commitments.set_commitment(netuid=self.netuid,

@@ -570,3 +570,83 @@ def test_validator_refuses_anchor_not_committed(world):
                                               .to_dict()))
     with pytest.raises(ValueError, match="does not match"):
         make()
+
+
+# -- review I3: recompute inputs in the round log; m13(c) field 3 from published logs -------
+
+
+def test_round_log_carries_recompute_inputs(world):
+    _net, chain, cfg, make = world()
+    v = make()
+    v.cfg = dataclasses.replace(v.cfg, exclude_hotkeys=frozenset({"zz-excluded"}))
+    snap_block = chain.block()
+    rec = v.run_round()
+    assert rec["version"] == "ll-round/2"
+    assert rec["hyper"] == dataclasses.asdict(chain.hyper)
+    assert rec["validator"] == {"hotkey": "vali", "uid": 1}
+    assert rec["exclude_hotkeys"] == ["zz-excluded"]
+    assert rec["query"] == {"timeout_s": 5.0, "per_miner": 2, "allow_local": True}
+    assert rec["snapshot_block"] == snap_block
+    sig = bytes.fromhex(rec["drand_signature"])
+    assert sig == chain.drand_pulse(rec["drand_round"]).signature and len(sig) == 48
+    assert all(b["result"] == {} for b in rec["baseline"])  # the baseline's raw output
+    assert rec["commit"]["block"] == chain.commits[-1][0]
+    assert rec["weights"]["receipt"]["block"] == chain.weights[-1][0]
+    # the journaled record round-trips through the published bytes unchanged
+    assert read_log(cfg.rounds_dir / "round-000001.json.gz") == rec
+
+
+def test_baseline_output_that_cannot_be_logged_is_a_baseline_error(world):
+    _net, _chain, _cfg, make = world()
+    v = make()
+    v.baseline = lambda img, sid: {"total": float("nan")}
+    rec = v.run_round()
+    assert {b["reason"] for b in rec["baseline"]} == {"baseline_error"}
+    assert all(b["result"] is None and b["score"] == 0.0 for b in rec["baseline"])
+
+
+def test_round_log_holds_no_secrets(world):
+    from ledgerline.validator.randomness import chain_value
+    from ledgerline.validator.state import load_secret
+
+    _net, chain, cfg, make = world()
+    v = make()
+    v.run_round()
+    chain.advance(DELTA)
+    rec = v.run_round()
+    x = load_secret(cfg.secret_path)
+    blob = canonical_json(rec).decode()
+    assert x.hex() not in blob
+    for j in range(rec["round"] + 1, rec["round"] + 4):  # later chain values stay secret
+        assert chain_value(x, j, v.anchor.n).hex() not in blob
+    assert rec["chain_value"] == chain_value(x, rec["round"], v.anchor.n).hex()
+
+
+def test_field3_recomputes_from_published_logs_alone(world):
+    """m13(c): sha256(prev_log_hash || state_hash) from the public files equals FakeChain's
+    stored commitment for that round, including across a missed round."""
+    import gzip
+
+    _net, chain, cfg, make = world(tempo=10)
+    v = make()
+    for step in (3 * DELTA, DELTA, DELTA, DELTA, DELTA):  # rounds 1, 4 (2-3 missed), 5-7
+        v.run_round()
+        chain.advance(step)
+    pub = cfg.public_dir / "rounds"
+    index = json.loads((pub / "index.json").read_text())
+    assert sorted(int(i) for i in index) == [1, 4, 5, 6]
+    raw = {int(i): gzip.decompress((pub / f"round-{int(i):06d}.json.gz").read_bytes())
+           for i in index}
+    prev = "00" * 32
+    for i in sorted(raw):
+        lg = json.loads(raw[i])
+        assert hashlib.sha256(raw[i]).hexdigest() == index[str(i)]["sha256"]
+        assert lg["prev_log_hash"] == prev  # the last *completed* round, not i-1
+        assert lg["state_hash"] == hashlib.sha256(canonical_json(lg["post_state"])).hexdigest()
+        field3 = hashlib.sha256(bytes.fromhex(lg["prev_log_hash"])
+                                + bytes.fromhex(lg["state_hash"])).digest()
+        [committed] = round_commits(chain, i)
+        assert committed[2] == ("Sha256", field3)
+        assert committed[0] == ("Sha256", bytes.fromhex(lg["anchor"]["s0"]))
+        prev = hashlib.sha256(raw[i]).hexdigest()
+    assert json.loads(raw[4])["missed"] == [2, 3]

@@ -7,6 +7,8 @@ import contextlib
 import functools
 import logging
 import os
+import re
+import subprocess
 import sys
 from collections.abc import Mapping
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -67,8 +69,44 @@ def cmd_validator_init(args: argparse.Namespace) -> int:
     return 0
 
 
+_COMMIT = re.compile(r"[0-9a-f]{40}")
+
+
+def code_sha(sha_file: Path | None) -> str:
+    """The commit the validator runs, for the round logs (review I3).
+
+    On the VPS, `scripts/deploy_push.sh` writes the deployed commit to app/DEPLOYED_SHA, named by
+    LEDGERLINE_CODE_SHA_FILE. Without that setting, a source checkout reports its git HEAD
+    (suffixed "-dirty" when tracked files differ). Otherwise "unknown".
+    """
+    if sha_file is not None:
+        try:
+            v = sha_file.read_text(encoding="ascii").strip()
+        except (OSError, ValueError):
+            v = ""
+        if _COMMIT.fullmatch(v):
+            return v
+        log.warning("LEDGERLINE_CODE_SHA_FILE does not hold a commit id; logging 'unknown'")
+        return "unknown"
+    root = Path(__file__).resolve().parents[1]
+    if not (root / ".git").exists():
+        return "unknown"
+
+    def git(*a: str) -> str:
+        return subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True,
+                              timeout=10, check=True).stdout.strip()
+
+    try:
+        head = git("rev-parse", "HEAD")
+        dirty = git("status", "--porcelain", "--untracked-files=no")
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    return head + ("-dirty" if dirty else "") if _COMMIT.fullmatch(head) else "unknown"
+
+
 @contextlib.contextmanager
-def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transport=None):
+def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transport=None,
+                      sha: str = "unknown"):
     """The production validator wiring (renderer, warm-up, baseline, doc metadata), yielding a
     ready `Validator`. `baseline`, `verify` and `transport` are injectable for tests only.
 
@@ -76,6 +114,8 @@ def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transpo
     its event loop marked running in this thread, and `run_queries`' `asyncio.run` would fail
     on every round (review C1). This thread never makes a Playwright call.
     """
+    from importlib.metadata import version
+
     from . import __version__
     from .gen.render import RenderThread, font_pack_hash
     from .gen.round import render_round
@@ -89,17 +129,20 @@ def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transpo
         warm = render_round(bytes(32), renderer, 1)[0]
         baseline(warm.image, warm.plan.schema_id)  # first OCR call takes 10-20 s
         kw = {} if verify is None else {"verify": verify}
+        meta = {"font_pack": font_pack_hash(), "ledgerline": __version__, "code_sha": sha,
+                "chromium": renderer.browser_version, "playwright": version("playwright")}
         yield Validator(cfg, chain, signer, lambda seed: render_round(seed, renderer), baseline,
-                        transport=transport,
-                        doc_meta={"font_pack": font_pack_hash(), "ledgerline": __version__}, **kw)
+                        transport=transport, doc_meta=meta, **kw)
 
 
 def cmd_validator_run(args: argparse.Namespace) -> int:
     from .protocol.auth import BtRequestSigner
 
-    wallet, chain, cfg = _validator_parts(validator_settings(os.environ))
+    s = validator_settings(os.environ)
+    wallet, chain, cfg = _validator_parts(s)
     try:
-        with validator_session(cfg, chain, BtRequestSigner(wallet)) as v:
+        with validator_session(cfg, chain, BtRequestSigner(wallet),
+                               sha=code_sha(s.code_sha_file)) as v:
             if args.once:
                 rec = v.run_round()
                 print("ran round", rec["round"] if rec else "none (nothing due)")

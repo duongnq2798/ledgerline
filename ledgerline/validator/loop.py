@@ -178,10 +178,11 @@ class Validator:
             return None
         if i > self.anchor.n:
             raise ChainExhausted(f"round {i} is past the hash chain (n={self.anchor.n})")
-        randomness = self.chain.drand_randomness(self.anchor.drand_round(i))
-        if randomness is None:  # RPC glitch: the pulse is <= LastStoredRound, retry next poll
+        pulse = self.chain.drand_pulse(self.anchor.drand_round(i))
+        if pulse is None:  # RPC glitch: the pulse is <= LastStoredRound, retry next poll
             log.warning("drand round %d not readable yet", self.anchor.drand_round(i))
             return None
+        randomness = pulse.randomness
         # Every chain read happens before any side effect or state change.
         snap = self.chain.snapshot()
         hyper = self.chain.hyperparameters()
@@ -193,7 +194,8 @@ class Validator:
         seed = derive_seed(s_i, randomness)
         docs = self.make_docs(seed)
         judgements, evidence = self._query_and_judge(seed, docs, snap)
-        base = [self._baseline(d) for d in docs]
+        base_runs = [self._baseline(d) for d in docs]
+        base = [j for j, _ in base_runs]
         pre_hash = state_hash(work.score)
 
         agg_error = ""
@@ -217,17 +219,30 @@ class Validator:
             agg_error = agg_error or _err(e)
         plan = self._plan_weights(work, snap, hyper, block, agg_error)
 
+        me = self.signer.hotkey
         record = {
             "version": LOG_VERSION, "formula": work.score.formula, "round": i,
-            "end_block": block, "drand_round": self.anchor.drand_round(i),
-            "drand_randomness": randomness.hex(), "chain_value": s_i.hex(), "seed": seed.hex(),
+            "end_block": block, "snapshot_block": snap.block,
+            "drand_round": self.anchor.drand_round(i), "drand_randomness": randomness.hex(),
+            "drand_signature": pulse.signature.hex() if pulse.signature else None,
+            "chain_value": s_i.hex(), "seed": seed.hex(),
             "anchor": self.anchor.to_dict(), "prev_log_hash": work.last_log_hash,
             "missed": missed, "generator": self.doc_meta,
+            # Everything weights depend on besides skills: chain_u16 reads max_weights_limit,
+            # the skip rule min_allowed_weights, eligibility the validator's own hotkey/uid and
+            # exclusions; which axons are refused depends on allow_local.
+            "hyper": dataclasses.asdict(hyper),
+            "validator": {"hotkey": me,
+                          "uid": registered[me].uid if me in registered else None},
+            "exclude_hotkeys": sorted(self.cfg.exclude_hotkeys),
+            "query": {"timeout_s": self.cfg.timeout_s, "per_miner": self.cfg.per_miner,
+                      "allow_local": self.cfg.allow_local},
             "docs": [{"doc_id": d.doc_id, "stratum": d.stratum, "schema_id": d.plan.schema_id,
                       "tier": d.plan.tier, "variant": d.plan.variant,
                       "defective": d.plan.defective, "image_sha256": d.image_sha256,
                       "truth_sha256": d.truth_sha256} for d in docs],
-            "baseline": [b.to_dict() for b in base],
+            # The baseline's raw output per doc, so A_ref is checkable without re-running OCR.
+            "baseline": [{**j.to_dict(), "result": r} for j, r in base_runs],
             "miners": [{"uid": registered[hk].uid, "hotkey": hk, "coldkey": registered[hk].coldkey,
                         "results": [{**j.to_dict(), **e} for j, e in zip(js, evidence[hk])]}
                        for hk, js in judgements.items()],
@@ -333,14 +348,16 @@ class Validator:
             evidence[n.hotkey] = ev
         return out, evidence
 
-    def _baseline(self, d: RenderedDoc) -> Judgement:
+    def _baseline(self, d: RenderedDoc) -> tuple[Judgement, Any]:
+        """The baseline's judgement and its raw result (logged; None on failure)."""
         try:
             result = self.baseline(d.image, d.plan.schema_id)
+            canonical_json(result)  # must be loggable, or A_ref could not be recomputed
         except Exception:  # scored 0 as `baseline_error`, distinct from a schema failure
             log.exception("baseline failed on %s", d.doc_id)
             return dataclasses.replace(judge_result(d, "baseline", "", None),
-                                       reason="baseline_error")
-        return judge_result(d, "baseline", "", result)
+                                       reason="baseline_error"), None
+        return judge_result(d, "baseline", "", result), result
 
     def _commit(self, i: int, prev_log_hash: str, sh: str) -> dict[str, Any]:
         try:
