@@ -43,7 +43,7 @@ PROMPTS = {
 
 @dataclass(frozen=True)
 class VlmConfig:
-    base_url: str  # "" = the provider SDK's default (anthropic only)
+    base_url: str  # "" = https://api.anthropic.com, passed explicitly (anthropic only)
     model: str
     api_key: str = field(repr=False)
     prompt_variant: str = "a"

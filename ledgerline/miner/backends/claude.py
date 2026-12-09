@@ -18,6 +18,9 @@ from . import Job
 from .vlm import MAX_PARSE_CHARS, VlmBase, VlmConfig, VlmError, user_text
 
 _CATEGORY = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+# Passed explicitly when LEDGERLINE_VLM_BASE_URL is unset, so a stray ANTHROPIC_BASE_URL in the
+# process environment (shared VPS) can never redirect the key.
+DEFAULT_BASE_URL = "https://api.anthropic.com"
 
 
 def make_client(cfg: VlmConfig) -> Any:
@@ -25,9 +28,8 @@ def make_client(cfg: VlmConfig) -> Any:
     our own loop does the one repair retry."""
     import anthropic
 
-    kw: dict[str, Any] = {"api_key": cfg.api_key, "max_retries": 0, "timeout": cfg.timeout_s}
-    if cfg.base_url:
-        kw["base_url"] = cfg.base_url
+    kw: dict[str, Any] = {"api_key": cfg.api_key, "max_retries": 0, "timeout": cfg.timeout_s,
+                          "base_url": cfg.base_url or DEFAULT_BASE_URL}
     if cfg.workspace_id:  # a key not scoped to a workspace needs this header (skill README)
         kw["default_headers"] = {"anthropic-workspace-id": cfg.workspace_id}
     return anthropic.AsyncAnthropic(**kw)

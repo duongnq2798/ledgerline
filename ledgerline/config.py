@@ -241,6 +241,7 @@ def validator_settings(env: Mapping[str, str]) -> ValidatorSettings:
 VLM_PROVIDERS = ("openai", "anthropic")
 VLM_EFFORTS = ("low", "medium", "high", "xhigh", "max")  # anthropic output_config.effort
 VLM_REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high", "max")  # openai payload
+ANTHROPIC_HOST = "api.anthropic.com"
 _WORKSPACE_ID = re.compile(r"wrkspc_[A-Za-z0-9]+")
 _VLM_MAX_TOKENS = {"openai": "4096", "anthropic": "8000"}  # Claude counts thinking tokens too
 
@@ -265,6 +266,11 @@ def vlm_config(env: Mapping[str, str], *, default_variant: str = "a") -> VlmConf
         # BASE_URL optional (unset = the SDK default); JSON_MODE and REASONING_EFFORT ignored.
         base_url = (_url(env, "LEDGERLINE_VLM_BASE_URL", https_only=True)
                     if env.get("LEDGERLINE_VLM_BASE_URL", "").strip() else "")
+        host = (urlsplit(base_url).hostname or "") if base_url else ""
+        if base_url and host != ANTHROPIC_HOST and not _is_loopback(host):
+            # The key is sent to whatever this names: only Anthropic, or a local test server.
+            raise ConfigError(f"LEDGERLINE_VLM_BASE_URL points the Anthropic key at {host}; "
+                              "remove the line or use an Anthropic endpoint")
         ws = env.get("LEDGERLINE_VLM_WORKSPACE_ID")
         if ws is not None and not _WORKSPACE_ID.fullmatch(ws):
             raise ConfigError("LEDGERLINE_VLM_WORKSPACE_ID must look like wrkspc_<letters and "

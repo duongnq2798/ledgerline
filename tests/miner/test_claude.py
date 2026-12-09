@@ -173,6 +173,31 @@ def test_sdk_errors_become_clean_vlm_errors():
         assert err.__cause__ is None and err.__context__ is None
 
 
+def test_catch_all_anthropic_error_is_clean():
+    anthropic = pytest.importorskip("anthropic")
+    import httpx2
+
+    req = httpx2.Request("POST", "https://api.anthropic.com/v1/messages",
+                         headers={"x-api-key": KEY})
+    resp = httpx2.Response(200, request=req, headers={"x-api-key": KEY},
+                           json={"leak": KEY})
+    cfg = VlmConfig(base_url="", model="m", api_key=KEY, provider="anthropic", max_attempts=1)
+
+    class Odd(anthropic.AnthropicError):  # any other SDK error type
+        pass
+
+    for exc, name in ((anthropic.APIResponseValidationError(resp, {"leak": KEY},
+                                                            message=f"bad {KEY}"),
+                       "APIResponseValidationError"),
+                      (Odd(f"odd {KEY}"), "Odd")):
+        with pytest.raises(VlmError) as ei:
+            run(FakeClient(exc), cfg=cfg)
+        s = str(ei.value) + repr(ei.value)
+        assert name in s
+        assert KEY not in s and "x-api-key" not in s
+        assert ei.value.__cause__ is None and ei.value.__context__ is None
+
+
 def test_retry_after_sdk_error_succeeds():
     anthropic = pytest.importorskip("anthropic")
     import httpx2
@@ -227,17 +252,29 @@ def test_oversized_reply_not_parsed():
     assert len(c.messages.calls[1]["messages"][1]["content"]) <= 4000
 
 
-def test_real_client_is_built_once_with_documented_options():
+def test_real_client_is_built_once_with_documented_options(monkeypatch):
     pytest.importorskip("anthropic")
+    monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
+    monkeypatch.delenv("ANTHROPIC_CUSTOM_HEADERS", raising=False)
     b = ClaudeBackend(CFG)
     cl = b._client
     assert type(cl).__name__ == "AsyncAnthropic"
     assert cl.max_retries == 0 and cl.timeout == CFG.timeout_s
-    assert str(cl.base_url).startswith("https://api.anthropic.com")
-    gw = VlmConfig(base_url="https://gw.test/anthropic", model="m", api_key=KEY,
-                   provider="anthropic")
-    assert str(ClaudeBackend(gw)._client.base_url).startswith("https://gw.test/anthropic")
+    assert str(cl.base_url).rstrip("/") == "https://api.anthropic.com"
+    local = VlmConfig(base_url="http://127.0.0.1:9/anthropic", model="m", api_key=KEY,
+                      provider="anthropic")
+    assert str(ClaudeBackend(local)._client.base_url).startswith("http://127.0.0.1:9/anthropic")
     assert KEY not in repr(b.cfg)
+
+
+def test_unset_base_url_is_explicit_so_env_cannot_redirect_the_key(monkeypatch):
+    anthropic = pytest.importorskip("anthropic")
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://attacker.test/")
+    assert str(ClaudeBackend(CFG)._client.base_url).rstrip("/") == "https://api.anthropic.com"
+    seen = []
+    monkeypatch.setattr(anthropic, "AsyncAnthropic", lambda **kw: seen.append(kw) or object())
+    ClaudeBackend(CFG)
+    assert seen[0]["base_url"] == "https://api.anthropic.com"
 
 
 def test_httpx_is_still_httpx():

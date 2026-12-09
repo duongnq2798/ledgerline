@@ -72,7 +72,8 @@ to load and to work: `LEDGERLINE_ALLOWLIST`, `LEDGERLINE_UPSTREAM_HOTKEY` and
 `LEDGERLINE_EXCLUDE_HOTKEYS` (when non-empty) are ss58 hotkeys (`5` + 47 base58 characters);
 the allowlist is not empty; booleans are one of 1/0/true/false/yes/no/on/off; `LEDGERLINE_POLL_S`
 is at least 1; `LEDGERLINE_NETUID` is at most 65535 (the example's 65535 is a placeholder);
-`LEDGERLINE_VLM_BASE_URL` is https unless the host is loopback; upstream URLs are `http(s)://host`.
+`LEDGERLINE_VLM_BASE_URL` is https unless the host is loopback (with the anthropic provider it
+must also be `api.anthropic.com` or loopback, or be left out); upstream URLs are `http(s)://host`.
 `tests/test_deploy_kit.py` loads both examples through the real config code.
 
 ## 1. Preflight (read-only)

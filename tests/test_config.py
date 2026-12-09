@@ -192,10 +192,24 @@ def test_vlm_provider_anthropic_defaults():
 
 
 def test_vlm_provider_anthropic_base_url_optional_but_https():
-    assert vlm_config({**ANT, "LEDGERLINE_VLM_BASE_URL": "https://gw.x"}).base_url == "https://gw.x"
+    for ok in ("https://api.anthropic.com", "https://api.anthropic.com/",
+               "https://API.anthropic.com", "http://localhost:8080", "http://127.0.0.1:9/a"):
+        assert vlm_config({**ANT, "LEDGERLINE_VLM_BASE_URL": ok}).base_url == ok
     assert vlm_config({**ANT, "LEDGERLINE_VLM_BASE_URL": " "}).base_url == ""
     with pytest.raises(ConfigError, match="LEDGERLINE_VLM_BASE_URL"):
-        vlm_config({**ANT, "LEDGERLINE_VLM_BASE_URL": "http://gw.x"})
+        vlm_config({**ANT, "LEDGERLINE_VLM_BASE_URL": "http://api.anthropic.com"})
+
+
+def test_vlm_anthropic_base_url_must_be_an_anthropic_endpoint():
+    for bad, host in (("https://gw.x", "gw.x"),
+                      ("https://api.anthropic.com.evil.test/v1", "api.anthropic.com.evil.test"),
+                      ("https://vlm.example.invalid/v1", "vlm.example.invalid"),
+                      ("https://anthropic.com", "anthropic.com")):
+        with pytest.raises(ConfigError, match="LEDGERLINE_VLM_BASE_URL") as e:
+            vlm_config({**ANT, "LEDGERLINE_VLM_BASE_URL": bad})
+        assert (f"points the Anthropic key at {host}; remove the line or use an Anthropic "
+                "endpoint") in str(e.value)
+        assert "sk-ant-secret" not in str(e.value)
 
 
 def test_vlm_provider_rejected():
