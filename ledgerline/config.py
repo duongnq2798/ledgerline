@@ -15,6 +15,9 @@ from urllib.parse import urlsplit
 
 from .miner.backends.vlm import VlmConfig
 
+# Review N1: see MinerSettings.limit_concurrency.
+DEFAULT_LIMIT_CONCURRENCY = 900
+
 
 class ConfigError(ValueError):
     pass
@@ -137,8 +140,12 @@ class MinerSettings:
     # the validator itself plus 2 each relayed by copy-1, copy-2 and perturb (review I6).
     max_concurrency: int = 8
     # uvicorn: connections + in-flight requests before 503s, and idle keep-alive seconds. The
-    # axon port is public on chain, so an unbounded server is a memory risk on the shared VPS.
-    limit_concurrency: int = 32
+    # axon port is public on chain. uvicorn counts a connection from the moment it opens and has
+    # no header-read timeout, so idle sockets hold slots indefinitely: the limit must be high
+    # enough that a trivial idle-connection flood cannot 503 the validator (review N1). Worst
+    # case memory: a connection failing the header pre-check buffers <= ~64 KB (h11 high-water
+    # mark), so 900 * 64 KB ~= 58 MB per miner, ~0.5 GB for 9 miners; idle ones hold ~0.
+    limit_concurrency: int = DEFAULT_LIMIT_CONCURRENCY
     keepalive_s: int = 5
 
 
@@ -151,7 +158,8 @@ def miner_settings(env: Mapping[str, str], backend: str) -> MinerSettings:
     if not 1 <= port <= 65535:
         raise ConfigError("LEDGERLINE_PORT must be in 1..65535")
     conc = _int_range(env, "LEDGERLINE_MAX_CONCURRENCY", "8", 1, 64)
-    limit = _int_range(env, "LEDGERLINE_LIMIT_CONCURRENCY", "32", 2, 1024)
+    limit = _int_range(env, "LEDGERLINE_LIMIT_CONCURRENCY",
+                        str(DEFAULT_LIMIT_CONCURRENCY), 2, 4096)
     if limit <= conc:
         raise ConfigError("LEDGERLINE_LIMIT_CONCURRENCY must be greater than "
                           "LEDGERLINE_MAX_CONCURRENCY")

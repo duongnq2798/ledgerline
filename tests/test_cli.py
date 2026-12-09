@@ -234,13 +234,32 @@ def test_stuck_validator_exits_1(monkeypatch, capsys):
     from ledgerline import cli
     from ledgerline.validator.loop import JournalError, ValidatorStuck
 
-    for exc in (ValidatorStuck("10 consecutive failed polls"), JournalError("pending-3.json")):
+    for exc, code in ((ValidatorStuck("10 consecutive failed polls"), 1),
+                      (JournalError("pending-3.json"), 3)):
         def boom(args, exc=exc):
             raise exc
 
         monkeypatch.setattr(cli, "build_parser", lambda boom=boom: _parser_with(boom))
-        assert main(["chain-info"]) == 1
+        assert main(["chain-info"]) == code
         assert type(exc).__name__ in capsys.readouterr().err
+
+
+def test_corrupt_journal_has_its_own_exit_code_and_others_do_not(monkeypatch):
+    """Review N2: only JournalError is not restarted by supervisord (exitcodes=0,3)."""
+    from ledgerline import cli
+    from ledgerline.validator.chain import ChainFailure
+    from ledgerline.validator.loop import JournalError
+    from ledgerline.validator.randomness import ChainExhausted
+
+    assert cli.EXIT_JOURNAL == 3
+    codes = {}
+    for exc in (JournalError("j"), ChainFailure("rpc"), ChainExhausted("x"), ValueError("v")):
+        def boom(args, exc=exc):
+            raise exc
+
+        monkeypatch.setattr(cli, "build_parser", lambda boom=boom: _parser_with(boom))
+        codes[type(exc).__name__] = main(["chain-info"])
+    assert codes == {"JournalError": 3, "ChainFailure": 1, "ChainExhausted": 1, "ValueError": 1}
 
 
 def test_max_failures_setting():
@@ -284,5 +303,9 @@ def test_cmd_miner_wires_concurrency_and_server_limits(monkeypatch):
     monkeypatch.setattr(uvicorn, "run", lambda app, **kw: seen.update(app=app, **kw))
     assert main(["miner", "--backend", "random"]) == 0
     assert seen["max_concurrency"] == 12 and seen["app"] == "app"
-    assert seen["limit_concurrency"] == 32 and seen["timeout_keep_alive"] == 7
+    from ledgerline.config import DEFAULT_LIMIT_CONCURRENCY
+
+    # the default (900, review N1) reaches uvicorn untouched
+    assert seen["limit_concurrency"] == DEFAULT_LIMIT_CONCURRENCY == 900
+    assert seen["timeout_keep_alive"] == 7
     assert seen["access_log"] is False

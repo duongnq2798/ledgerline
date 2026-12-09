@@ -20,6 +20,10 @@ from .miner.backends import BACKENDS, make_backend
 
 log = logging.getLogger("ledgerline")
 
+# Exit code for a corrupt round journal. deploy/supervisord.conf.template lists it in the
+# validator's `exitcodes`, so supervisord does not restart it (review N2).
+EXIT_JOURNAL = 3
+
 
 def _wallet(ws):
     import bittensor as bt
@@ -49,8 +53,10 @@ def cmd_miner(args: argparse.Namespace) -> int:
 
 
 def miner_server_limits(s) -> dict[str, int]:
-    """uvicorn limits for a miner (review I7): its port is public on chain. Excess connections
-    get a 503 instead of growing memory; idle keep-alive connections close after keepalive_s."""
+    """uvicorn limits for a miner (reviews I7, N1): its port is public on chain. Excess
+    connections get a 503 instead of growing memory; idle keep-alive connections close after
+    keepalive_s. uvicorn has no header-read timeout (a socket that never sends a byte keeps its
+    slot), so the limit is high (900) and the firewall is the real fix; see deploy/README.md."""
     return {"limit_concurrency": s.limit_concurrency, "timeout_keep_alive": s.keepalive_s}
 
 
@@ -302,7 +308,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     from .validator.chain import ChainFailure
     from .validator.lock import DataDirLocked
-    from .validator.loop import ValidatorStuck
+    from .validator.loop import JournalError, ValidatorStuck
     from .validator.randomness import ChainExhausted
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -317,6 +323,13 @@ def main(argv: list[str] | None = None) -> int:
     except DataDirLocked as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
+    except JournalError as e:
+        # A corrupt journal needs an operator and a restart cannot fix it: a distinct code that
+        # supervisord does not restart (autorestart=unexpected, exitcodes=0,3).
+        if os.environ.get("LEDGERLINE_TRACEBACK") == "1":
+            raise
+        print(f"error: {type(e).__name__}: {e}", file=sys.stderr)
+        return EXIT_JOURNAL
     except (ValueError, LookupError, ChainFailure, ChainExhausted, ValidatorStuck) as e:
         if os.environ.get("LEDGERLINE_TRACEBACK") == "1":
             raise

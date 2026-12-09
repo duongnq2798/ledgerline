@@ -13,6 +13,8 @@ file=/root/ledgerline/run/supervisor.sock
 chmod=0700
 
 [supervisord]
+; 900 connections per miner (LEDGERLINE_LIMIT_CONCURRENCY) need file descriptors.
+minfds=4096
 logfile_maxbytes=10MB
 logfile_backups=3
 logfile=/root/ledgerline/logs/supervisord.log
@@ -30,7 +32,13 @@ serverurl=unix:///root/ledgerline/run/supervisor.sock
 command=/bin/bash -c 'set -a; . /root/ledgerline/env/validator.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline validator run'
 environment=HOME="/root/ledgerline/home"
 directory=/root/ledgerline
-autorestart=true
+; Exit 1 (ValidatorStuck after N failed polls, chain RPC failure) is restarted. Exit 3 is a
+; corrupt round journal: an operator must look, so it is "expected" and not restarted.
+; startretries is high so a testnet RPC outage cannot push the validator into FATAL
+; (supervisord's default is 3, i.e. FATAL after a few seconds of fast failures).
+autorestart=unexpected
+exitcodes=0,3
+startretries=1000
 redirect_stderr=true
 stdout_logfile_maxbytes=10MB
 stdout_logfile_backups=3
@@ -44,6 +52,7 @@ command=/bin/bash -c 'set -a; . /root/ledgerline/env/validator.env || exit 1; ex
 environment=HOME="/root/ledgerline/home"
 directory=/root/ledgerline
 autorestart=true
+startretries=1000
 redirect_stderr=true
 stdout_logfile_maxbytes=10MB
 stdout_logfile_backups=3
@@ -55,6 +64,7 @@ command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-vlm.env || exit 1; ex
 environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8091"
 directory=/root/ledgerline
 autorestart=true
+startretries=1000
 redirect_stderr=true
 stdout_logfile_maxbytes=10MB
 stdout_logfile_backups=3
@@ -66,6 +76,7 @@ command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-vlm-b.env || exit 1; 
 environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8092"
 directory=/root/ledgerline
 autorestart=true
+startretries=1000
 redirect_stderr=true
 stdout_logfile_maxbytes=10MB
 stdout_logfile_backups=3
@@ -77,6 +88,7 @@ command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-baseline.env || exit 
 environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8093"
 directory=/root/ledgerline
 autorestart=true
+startretries=1000
 redirect_stderr=true
 stdout_logfile_maxbytes=10MB
 stdout_logfile_backups=3
@@ -88,6 +100,7 @@ command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-random.env || exit 1;
 environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8094"
 directory=/root/ledgerline
 autorestart=true
+startretries=1000
 redirect_stderr=true
 stdout_logfile_maxbytes=10MB
 stdout_logfile_backups=3
@@ -99,6 +112,7 @@ command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-prior.env || exit 1; 
 environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8095"
 directory=/root/ledgerline
 autorestart=true
+startretries=1000
 redirect_stderr=true
 stdout_logfile_maxbytes=10MB
 stdout_logfile_backups=3
@@ -110,6 +124,7 @@ command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-oversize.env || exit 
 environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8096"
 directory=/root/ledgerline
 autorestart=true
+startretries=1000
 redirect_stderr=true
 stdout_logfile_maxbytes=10MB
 stdout_logfile_backups=3
@@ -121,6 +136,7 @@ command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-copy-1.env || exit 1;
 environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8097"
 directory=/root/ledgerline
 autorestart=true
+startretries=1000
 redirect_stderr=true
 stdout_logfile_maxbytes=10MB
 stdout_logfile_backups=3
@@ -132,6 +148,7 @@ command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-copy-2.env || exit 1;
 environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8098"
 directory=/root/ledgerline
 autorestart=true
+startretries=1000
 redirect_stderr=true
 stdout_logfile_maxbytes=10MB
 stdout_logfile_backups=3
@@ -143,6 +160,7 @@ command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-perturb.env || exit 1
 environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8099"
 directory=/root/ledgerline
 autorestart=true
+startretries=1000
 redirect_stderr=true
 stdout_logfile_maxbytes=10MB
 stdout_logfile_backups=3

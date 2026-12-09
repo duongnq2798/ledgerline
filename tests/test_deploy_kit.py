@@ -205,3 +205,19 @@ def test_env_files_are_ignored_and_examples_are_not():
     gi = (ROOT / ".gitignore").read_text().splitlines()
     assert "deploy/env/*.env" in gi
     assert not any(line.strip() == "*.example" for line in gi)
+
+
+def test_validator_survives_outages_but_stops_on_a_corrupt_journal():
+    """Review N2: many retries, and exit 3 (corrupt journal) is expected, so not restarted."""
+    from ledgerline.cli import EXIT_JOURNAL
+
+    c = conf()
+    v = "program:validator"
+    assert c.get(v, "autorestart") == "unexpected"
+    assert c.get(v, "exitcodes") == f"0,{EXIT_JOURNAL}"
+    assert int(c.get(v, "startretries")) >= 1000
+    assert 10 <= int(c.get(v, "startsecs")) <= 60
+    for s in c.sections():
+        if s.startswith("program:"):
+            assert int(c.get(s, "startretries")) >= 1000, s
+    assert int(c.get("supervisord", "minfds")) >= 2048  # 900 connections per miner (N1)

@@ -175,13 +175,27 @@ raise the concurrency only if the provider's rate limit allows it.
 `btcli -n test ... tx serve-axon --netuid N --ip <VPS public IP> --port <port>` for each miner,
 using that miner's own wallet (`-w ll-copy1 -H default` etc. for the separate-coldkey miners).
 
-Serving an axon publishes `IP:port` on chain, so anyone can reach ports 8091-8099. The miners
-bound this: a request is refused (401/403) from its headers alone, before any body is read,
-unless it names an allowlisted sender, this miner as receiver and a fresh nonce; bodies are
-capped at ~4 MiB (`MAX_REQUEST_BYTES`); uvicorn answers 503 past `LEDGERLINE_LIMIT_CONCURRENCY`
-(32) connections and closes idle keep-alives after `LEDGERLINE_KEEPALIVE_S` (5 s). Scoring does
-not need inbound access (the validator reaches the miners on this host), so dropping non-local
-traffic to 8091-8099 is the stronger fix: a firewall change is a **USER GATE**, ask first.
+Serving an axon publishes `IP:port` on chain, so anyone can reach ports 8091-8099.
+
+**Recommended, and a USER GATE (ask first): restrict 8091-8099 to the validator's IP.** Scoring
+needs no inbound access from outside (the validator reaches the miners on this host), so
+dropping non-local traffic to 8091-8099 closes the problem completely. The code limits below
+only raise the attacker's cost.
+
+What the miners do themselves:
+
+- A request is refused (401/403) from its headers alone, before any body is read, unless it
+  names an allowlisted sender, this miner as receiver and a fresh nonce. Bodies are capped at
+  ~4 MiB (`MAX_REQUEST_BYTES`). A connection that fails the header check buffers at most about
+  64 KB, so the worst case is 900 x 64 KB ~= 58 MB per miner, ~0.5 GB for all nine (idle
+  connections hold almost nothing).
+- uvicorn counts a connection toward `LEDGERLINE_LIMIT_CONCURRENCY` from the moment it opens
+  and (0.56) has no header-read timeout: `timeout_keep_alive` only starts after a response, so
+  a socket that never sends a byte keeps its slot. The default limit is therefore **900**, so
+  that a trivial flood of idle sockets cannot make every validator request a 503 (which would
+  score every miner 0). A determined attacker can still open 900 sockets per port; only the
+  firewall stops that. The supervisord template raises `minfds` to 4096 so 900 sockets fit.
+- Idle keep-alives after a response close after `LEDGERLINE_KEEPALIVE_S` (5 s).
 
 ## 10. Init + start
 
@@ -199,10 +213,14 @@ Liveness: `data/heartbeat.json` is rewritten on every poll (`time`, `last_round`
 `last_ok_poll`, `consecutive_failures`, `last_error`). RUNNING in supervisorctl is not enough;
 check that `last_round` advances about every 10 minutes. After `LEDGERLINE_MAX_FAILURES`
 (default 10, about 2 minutes) consecutive failed polls the validator exits 1 and supervisord
-restarts it with a fresh renderer and chain client. A corrupt or malformed round journal
-(`data/pending-<i>.json`) exits 1 at once, because a restart cannot fix it: inspect the file.
-If that happens within `startsecs` (30 s) three times, supervisord marks it FATAL and stops
-retrying, which is intended.
+restarts it with a fresh renderer and chain client. The template sets `startretries=1000` so
+a testnet RPC outage of any realistic length cannot leave the validator FATAL. A hung
+Chromium fails the round after 120 s and counts toward the same escalation.
+
+A corrupt or malformed round journal (`data/pending-<i>.json`) exits with the distinct code
+**3**, because a restart cannot fix it. The `validator` program has `autorestart=unexpected`
+and `exitcodes=0,3`, so supervisord does not restart it: `supervisorctl status` shows it
+EXITED. That is intended; inspect the journal, then `supervisorctl start validator`.
 
 ## 11. Public leaderboard (D4 USER GATE)
 

@@ -136,7 +136,7 @@ def test_miner_server_limits():
 
     env = {"LEDGERLINE_WALLET_HOTKEY": "m", "LEDGERLINE_ALLOWLIST": "5" + "U" * 47}
     s = miner_settings(env, "random")
-    assert (s.limit_concurrency, s.keepalive_s) == (32, 5)  # review I7 defaults
+    assert (s.limit_concurrency, s.keepalive_s) == (900, 5)  # review I7/N1 defaults (idle sockets hold slots)
     for key, bad in (("LEDGERLINE_LIMIT_CONCURRENCY", "8"),  # not above MAX_CONCURRENCY (8)
                      ("LEDGERLINE_LIMIT_CONCURRENCY", "x"), ("LEDGERLINE_KEEPALIVE_S", "0")):
         with pytest.raises(ConfigError, match=key):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 from typing import Self
 from urllib.parse import urlparse
@@ -108,6 +109,10 @@ class Renderer:
             self._pw.stop()
 
 
+class RenderTimeout(RuntimeError):
+    """The dedicated renderer thread did not answer in time (a hung Chromium)."""
+
+
 class RenderThread:
     """A `Renderer` confined to one dedicated thread for its whole lifetime.
 
@@ -120,21 +125,44 @@ class RenderThread:
     """
 
     browser_version: str = ""
+    # A hung Chromium must fail the round (and count toward the validator's consecutive-failure
+    # escalation) instead of blocking the main thread forever. Generous: one render is ~1 s.
+    call_timeout_s: float = 120.0
+
+    def __init__(self, call_timeout_s: float | None = None, factory=None) -> None:
+        if call_timeout_s is not None:
+            self.call_timeout_s = call_timeout_s
+        self._factory = factory or Renderer
+        self._wedged = False
+
+    # Replaced in tests. A wedged worker cannot be stopped, and interpreter exit joins it, so
+    # the only way to let supervisord restart us is to leave without joining.
+    _hard_exit = staticmethod(os._exit)
 
     def __enter__(self) -> Self:
         from concurrent.futures import ThreadPoolExecutor
 
         self._ex = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ledgerline-render")
         try:
-            self._r = self._ex.submit(Renderer().__enter__).result()
+            self._r = self._ex.submit(self._factory().__enter__).result(
+                timeout=self.call_timeout_s)
         except BaseException:
-            self._ex.shutdown(wait=True)
+            self._ex.shutdown(wait=False)
             raise
         self.browser_version = self._r.browser_version
         return self
 
     def _call(self, fn, *args):
-        return self._ex.submit(fn, *args).result()
+        from concurrent.futures import TimeoutError as FutureTimeout
+
+        if self._wedged:
+            raise RenderTimeout("renderer thread is wedged by an earlier timeout")
+        fut = self._ex.submit(fn, *args)
+        try:
+            return fut.result(timeout=self.call_timeout_s)
+        except FutureTimeout:
+            self._wedged = True  # the single worker is stuck; later calls would only queue
+            raise RenderTimeout(f"renderer did not answer within {self.call_timeout_s:g}s")                 from None
 
     def render(self, html: str, width: int) -> bytes:
         return self._call(self._r.render, html, width)
@@ -147,7 +175,11 @@ class RenderThread:
         return self._call(lambda: list(self._r.blocked))
 
     def __exit__(self, *exc) -> None:
+        if self._wedged:
+            self._ex.shutdown(wait=False, cancel_futures=True)
+            self._hard_exit(1)  # never returns in production
+            return
         try:
             self._call(self._r.__exit__, None, None, None)
         finally:
-            self._ex.shutdown(wait=True)
+            self._ex.shutdown(wait=not self._wedged)
