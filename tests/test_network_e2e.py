@@ -14,6 +14,7 @@ from ledgerline.miner.backends.adversarial import (
     PriorBackend,
     ProxyBackend,
     RandomBackend,
+    perturb_result,
 )
 from ledgerline.miner.server import create_app
 from ledgerline.protocol.auth import AuthFailed
@@ -53,6 +54,15 @@ class Oracle:
 
     async def extract(self, job):
         return TRUTH[job.image]
+
+
+class AlwaysBig:
+    """Deterministic size-cap path: a body over MAX_BODY on every doc, whatever the seed."""
+
+    name = "always-big"
+
+    async def extract(self, job):
+        return b'{"pad":"' + b"a" * (MAX_BODY * 2) + b'"}'
 
 
 class KeyedSigner:
@@ -122,6 +132,7 @@ def test_network_round_trip(tmp_path):
         5: ("random", 9005, RandomBackend(), ["vali"]),
         6: ("prior", 9006, PriorBackend(), ["vali"]),
         7: ("oversize", 9007, OversizeBackend(big_bytes=MAX_BODY * 2), ["vali"]),
+        9: ("big", 9009, AlwaysBig(), ["vali"]),
         # honest backend, but the validator is not allowlisted: server answers 403
         8: ("closed", 9008, Oracle(), ["someone-else"]),
     }
@@ -160,7 +171,7 @@ def test_network_round_trip(tmp_path):
 
     uid_of = {hk: uid for uid, (hk, *_rest) in miners.items()}
     by = {m["hotkey"]: m["results"] for m in rec["miners"]}
-    assert set(by) == {"vlm", "copy", "perturb", "random", "prior", "oversize", "closed"}
+    assert set(by) == {"vlm", "copy", "perturb", "random", "prior", "oversize", "big", "closed"}
     assert all(r["score"] == 1.0 for r in by["vlm"])
     assert [r["score"] for r in by["copy"]] == [r["score"] for r in by["vlm"]]
     assert [r["score"] for r in by["perturb"]] == [r["score"] for r in by["vlm"]]
@@ -168,23 +179,29 @@ def test_network_round_trip(tmp_path):
         r["score"] == 0.0 and (r["reason"] == "body_too_large" or r["reason"].startswith("cap:"))
         for r in by["oversize"]
     )
-    # OversizeBackend returns > 2*MAX_BODY on every doc, so the stream cap always trips.
-    assert any(r["reason"] == "body_too_large" for r in by["oversize"])
+    # OversizeBackend's mode depends on the seeded request_id, so only the loose check above
+    # holds for every seed; AlwaysBig pins the stream-cap path.
+    assert all(r["score"] == 0.0 and r["reason"] == "body_too_large" for r in by["big"])
     # Server order is 413 -> 401 -> 403: a valid MAC from a non-allowlisted sender is 403.
     assert all(r["score"] == 0.0 and r["reason"] == "http_403" for r in by["closed"])
 
     # perturb really altered the upstream body (a no-op perturb would be byte-identical).
     # request_id (and so the raw body) differs per hotkey, so compare the decoded result.
-    def results(hk):
-        return [json.loads(base64.b64decode(r["body_b64"]))["result"] for r in by[hk]]
+    def bodies(hk):
+        return [json.loads(base64.b64decode(r["body_b64"])) for r in by[hk]]
 
-    assert results("copy") == results("vlm")  # a pure relay
-    assert results("perturb") != results("vlm")  # perturb really altered the body
+    assert [b["result"] for b in bodies("copy")] == [b["result"] for b in bodies("vlm")]  # relay
+    # Per doc, perturb changes the result exactly when perturb_result changes the oracle's
+    # truth (a doc may have nothing to perturb, so no luck-free "some doc" claim is made).
+    for got, base in zip(bodies("perturb"), bodies("vlm"), strict=True):
+        want = perturb_result(base["schema_id"], base["result"])
+        assert got["result"] == want
+        assert (want != base["result"]) == (got["result"] != base["result"])
 
     sk = rec2["skills"]
     honest = sk["vlm"]
     assert honest > 0 and sk["copy"] == honest and sk["perturb"] == honest
-    assert sk["oversize"] == 0.0 and sk["closed"] == 0.0
+    assert sk["oversize"] == 0.0 and sk["big"] == 0.0 and sk["closed"] == 0.0
     for hk in ("random", "prior"):  # they answered and were judged, just badly
         assert all(r["reason"] == "" for r in rec2["miners"][_idx(rec2, hk)]["results"])
         assert sk[hk] < honest
@@ -192,7 +209,7 @@ def test_network_round_trip(tmp_path):
 
     assert rec["weights"]["status"] == "set" and rec2["weights"]["status"] == "set"
     assert len(chain.weights) == 2
-    never = {uid_of[h] for h in ("oversize", "closed")}
+    never = {uid_of[h] for h in ("oversize", "big", "closed")}
     for _, uids, _, _ in chain.weights:
         assert 0 not in uids and 1 not in uids
         assert not never & set(uids)
