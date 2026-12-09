@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi" class="v{{ variant }}"><head><meta charset="utf-8"><style>{% include "base.css" %}</style></head>
+<body class="page a4">
+<div class="head">
+  <div>
+    <div class="name">{{ v.seller_name }}</div>
+    <div>Mã số thuế: {{ v.seller_tax_id }}</div>
+    <div>Địa chỉ: {{ v.seller_address }}</div>
+  </div>
+  <div class="center">
+    <div class="title">HÓA ĐƠN GIÁ TRỊ GIA TĂNG</div>
+    <div>{{ v.issue_date }}</div>
+    {% if v.ma_cqt %}<div>Mã của cơ quan thuế: {{ v.ma_cqt }}</div>{% endif %}
+  </div>
+  <div>
+    <div>Ký hiệu: <b>{{ v.ky_hieu }}</b></div>
+    <div>Số: <b>{{ v.invoice_number }}</b></div>
+  </div>
+</div>
+<div class="party">
+  {% if v.buyer_name %}
+  <div>Tên người mua: {{ v.buyer_name }}</div>
+  {% if v.buyer_tax_id %}<div>Mã số thuế: {{ v.buyer_tax_id }}</div>{% endif %}
+  <div>Địa chỉ: {{ v.buyer_address }}</div>
+  {% else %}
+  <div>Người mua không lấy hóa đơn</div>
+  {% endif %}
+  <div>Đơn vị tiền tệ: {{ v.currency }}</div>
+</div>
+<table class="items">
+  <thead><tr><th>STT</th><th>Tên hàng hóa, dịch vụ</th><th>Đơn vị tính</th><th>Số lượng</th><th>Đơn giá</th><th>Thuế suất</th><th>Thành tiền</th></tr></thead>
+  <tbody>
+  {% for r in v.lines %}<tr><td>{{ loop.index }}</td><td>{{ r.description }}</td><td>{{ r.unit }}</td><td class="num">{{ r.quantity }}</td><td class="num">{{ r.unit_price }}</td><td class="num">{{ r.tax_rate }}</td><td class="num">{{ r.amount }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+<table class="totals">
+  <tr><th>Cộng tiền hàng</th><td>{{ v.subtotal }}</td></tr>
+  <tr><th>Tiền thuế GTGT</th><td>{{ v.tax_total }}</td></tr>
+  <tr class="grand"><th>Tổng tiền thanh toán</th><td>{{ v.total }}</td></tr>
+</table>
+<div class="sign">Người bán hàng<br>(Ký điện tử)</div>
+</body></html>

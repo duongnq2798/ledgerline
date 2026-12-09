@@ -1,0 +1,84 @@
+import dataclasses
+import html as htmlmod
+import io
+import unicodedata
+from datetime import date
+
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from PIL import Image
+
+from ledgerline.gen.doc import DocPlan
+from ledgerline.gen.families import BUILDERS
+from ledgerline.gen.fmt import format_amount, format_date
+from ledgerline.gen.render import font_pack_hash, page_width, render_html
+from ledgerline.schemas import SCHEMA_IDS, get_path, get_schema
+
+SEED = bytes(range(32))
+NOT_LITERAL = {"country_of_origin"}  # printed as a country name; GT is the ISO code
+
+
+def norm(s: str) -> str:
+    return " ".join(unicodedata.normalize("NFC", s).split())
+
+
+@settings(max_examples=200)
+@given(
+    seed=st.binary(min_size=32, max_size=32),
+    idx=st.integers(0, 7),
+    fam=st.sampled_from(SCHEMA_IDS),
+    defective=st.booleans(),
+    variant=st.integers(0, 2),
+)
+def test_ground_truth_is_printed(seed, idx, fam, defective, variant):
+    td = BUILDERS[fam](DocPlan(seed, idx, fam, "clean", variant, defective))
+    page = norm(htmlmod.unescape(render_html(td)))
+    for f in get_schema(fam).header:
+        gt = get_path(td.truth, f.path)
+        if gt is None or f.path in NOT_LITERAL or f.type not in ("text", "id"):
+            continue
+        assert norm(gt) in page, f.path
+    for row in td.truth["line_items"]:
+        assert norm(row["description"]) in page
+    cur, style = td.truth["currency"], td.view["amount_style"]
+    for key in ("subtotal", "tax_total", "total"):
+        if td.truth[key] is not None:
+            assert format_amount(td.truth[key], cur, style) in page, key
+    issued = date.fromisoformat(td.truth["issue_date"])
+    assert format_date(issued, td.view["date_style"]) in page
+
+
+def test_html_escapes_markup():
+    fam = "commercial_invoice.v1"
+    td = BUILDERS[fam](DocPlan(SEED, 0, fam, "clean", 0, False))
+    evil = dataclasses.replace(td, view={**td.view, "seller_name": "<script>alert(1)</script>"})
+    out = render_html(evil)
+    assert "<script>alert(1)</script>" not in out and "&lt;script&gt;" in out
+
+
+def test_page_width():
+    rc = [BUILDERS["receipt.v1"](DocPlan(SEED, i, "receipt.v1", "clean", 0, False))
+          for i in range(60)]
+    assert {page_width(t) for t in rc if not t.view["saas"]} == {576}
+    assert {page_width(t) for t in rc if t.view["saas"]} == {1240}
+
+
+def test_font_pack_hash_stable():
+    assert font_pack_hash() == font_pack_hash() and len(font_pack_hash()) == 64
+
+
+@pytest.mark.render
+def test_render_png(renderer):
+    td = BUILDERS["vn_einvoice.v1"](DocPlan(SEED, 0, "vn_einvoice.v1", "clean", 0, False))
+    png = renderer.render(render_html(td), page_width(td))
+    img = Image.open(io.BytesIO(png))
+    assert img.format == "PNG" and img.width == 1240 and img.height > 400
+    assert renderer.fonts_loaded()
+
+
+@pytest.mark.render
+def test_render_deterministic_on_one_machine(renderer):
+    td = BUILDERS["receipt.v1"](DocPlan(SEED, 1, "receipt.v1", "clean", 1, False))
+    html = render_html(td)
+    assert renderer.render(html, page_width(td)) == renderer.render(html, page_width(td))
