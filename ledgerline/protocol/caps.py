@@ -12,6 +12,10 @@ from ..schemas.registry import MAX_ROWS, MAX_STR
 
 MAX_BODY = 262_144
 MAX_DEPTH = 8
+# The closing quote is optional on purpose: an unterminated string is consumed to the end of
+# input in one linear pass. The brief's form, with a required closing quote, is quadratic on
+# input such as '"' followed by many escaped quotes, because finditer restarts a failed string
+# match at every escaped quote (a DoS). json.loads rejects unterminated strings afterwards.
 _TOKENS = re.compile(rb'"(?:[^"\\]|\\.)*"?|[\[\]{}]')
 
 

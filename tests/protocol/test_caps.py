@@ -70,3 +70,16 @@ def test_worst_case_is_fast():
     t0 = time.perf_counter()
     check_response(body, 1)
     assert time.perf_counter() - t0 < 1.0
+
+
+@pytest.mark.parametrize("body", [
+    b'"' + b"\\\"" * ((MAX_BODY - 1) // 2),
+    b'"' * MAX_BODY,
+    b'"\\' * (MAX_BODY // 2),
+])
+def test_hostile_unterminated_strings_are_fast(body):
+    assert len(body) <= MAX_BODY
+    t0 = time.perf_counter()
+    r = check_response(body, 0)
+    assert time.perf_counter() - t0 < 1.0
+    assert not r.ok
