@@ -217,11 +217,22 @@ restarts it with a fresh renderer and chain client. The template sets `startretr
 a testnet RPC outage of any realistic length cannot leave the validator FATAL. A hung
 Chromium fails the round after 120 s and counts toward the same escalation.
 
-An exhausted hash chain (`ChainExhausted`) and a corrupt or malformed round journal
-(`data/pending-<i>.json`) both exit with the distinct code
-**3**, because a restart cannot fix it. The `validator` program has `autorestart=unexpected`
-and `exitcodes=0,3`, so supervisord does not restart it: `supervisorctl status` shows it
-EXITED. That is intended; inspect the journal, then `supervisorctl start validator`.
+What `supervisorctl status` shows, by exit code:
+
+| Exit | Cause | supervisord |
+|---|---|---|
+| 1 | `ValidatorStuck` (RPC outage), chain failure, any crash | restarted automatically, without a practical limit (`startretries=1000`) |
+| 2 | bad config, or `data/.lock` held by another process | **EXITED**, not restarted |
+| 3 | corrupt or malformed round journal (`data/pending-<i>.json`), or an exhausted hash chain | **EXITED**, not restarted |
+
+`startsecs=1` is deliberate: supervisord counts any exit before `startsecs` as a failed start
+and retries it whatever `exitcodes` says, and exits 2 and 3 happen a few seconds after
+start. The miners and `public` use `exitcodes=0,2`: a bad config stays EXITED, anything else
+restarts.
+
+After fixing the cause (journal inspected, hash chain re-initialised with `validator init`,
+config corrected) restart by hand:
+`ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf start validator'`.
 
 ## 11. Public leaderboard (D4 USER GATE)
 

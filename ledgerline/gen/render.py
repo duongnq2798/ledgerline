@@ -129,7 +129,11 @@ class RenderThread:
     # escalation) instead of blocking the main thread forever. Generous: one render is ~1 s.
     call_timeout_s: float = 120.0
 
-    def __init__(self, call_timeout_s: float | None = None, factory=None) -> None:
+    def __init__(self, call_timeout_s: float | None = None, factory=None,
+                 exit_code_for=None) -> None:
+        # exit_code_for(exc_in_flight) -> process exit code used if the thread is wedged at
+        # exit, so a permanent error already propagating keeps its code (default 1).
+        self._exit_code_for = exit_code_for or (lambda exc: 1)
         if call_timeout_s is not None:
             self.call_timeout_s = call_timeout_s
         self._factory = factory or Renderer
@@ -141,11 +145,18 @@ class RenderThread:
 
     def __enter__(self) -> Self:
         from concurrent.futures import ThreadPoolExecutor
+        from concurrent.futures import TimeoutError as FutureTimeout
 
         self._ex = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ledgerline-render")
         try:
             self._r = self._ex.submit(self._factory().__enter__).result(
                 timeout=self.call_timeout_s)
+        except FutureTimeout:
+            # Chromium never started and its worker cannot be stopped; interpreter exit would
+            # join it forever, so leave now (supervisord restarts).
+            self._ex.shutdown(wait=False, cancel_futures=True)
+            self._hard_exit(1)  # never returns in production
+            raise RenderTimeout(f"renderer did not start within {self.call_timeout_s:g}s")                 from None
         except BaseException:
             self._ex.shutdown(wait=False)
             raise
@@ -174,10 +185,10 @@ class RenderThread:
     def blocked(self) -> list[str]:
         return self._call(lambda: list(self._r.blocked))
 
-    def __exit__(self, *exc) -> None:
+    def __exit__(self, exc_type=None, exc=None, tb=None) -> None:
         if self._wedged:
             self._ex.shutdown(wait=False, cancel_futures=True)
-            self._hard_exit(1)  # never returns in production
+            self._hard_exit(self._exit_code_for(exc))  # never returns in production
             return
         try:
             self._call(self._r.__exit__, None, None, None)

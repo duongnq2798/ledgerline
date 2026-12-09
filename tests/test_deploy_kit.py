@@ -207,17 +207,38 @@ def test_env_files_are_ignored_and_examples_are_not():
     assert not any(line.strip() == "*.example" for line in gi)
 
 
-def test_validator_survives_outages_but_stops_on_a_corrupt_journal():
-    """Review N2: many retries, and exit 3 (corrupt journal) is expected, so not restarted."""
+def test_validator_survives_outages_but_stops_on_expected_exits():
+    """Review N2: exit 1 restarts without limit; exits 2 (config) and 3 (journal/chain) stay
+    EXITED for the operator."""
     from ledgerline.cli import EXIT_JOURNAL
 
     c = conf()
     v = "program:validator"
+    assert EXIT_JOURNAL == 3
     assert c.get(v, "autorestart") == "unexpected"
-    assert c.get(v, "exitcodes") == f"0,{EXIT_JOURNAL}"
+    assert c.get(v, "exitcodes") == "0,2,3"
+    assert c.get(v, "startsecs") == "1"
     assert int(c.get(v, "startretries")) >= 1000
-    assert 10 <= int(c.get(v, "startsecs")) <= 60
     for s in c.sections():
         if s.startswith("program:"):
             assert int(c.get(s, "startretries")) >= 1000, s
+            if s != v:
+                assert c.get(s, "autorestart") == "unexpected", s
+                assert c.get(s, "exitcodes") == "0,2", s
+                assert c.get(s, "startsecs") == "1", s
     assert int(c.get("supervisord", "minfds")) >= 2048  # 900 connections per miner (N1)
+
+
+def test_expected_exit_codes_need_a_tiny_startsecs():
+    """supervisord treats any exit before `startsecs` as a failed start (BACKOFF, retried up to
+    startretries) whatever `exitcodes` says. Exits 2/3 come seconds after start, so every
+    program with a non-zero expected code must have startsecs <= 1."""
+    c = conf()
+    checked = 0
+    for s in c.sections():
+        if s.startswith("program:"):
+            codes = [int(x) for x in c.get(s, "exitcodes", fallback="0").split(",")]
+            if any(codes):
+                assert int(c.get(s, "startsecs", fallback="1")) <= 1, s
+                checked += 1
+    assert checked == 11

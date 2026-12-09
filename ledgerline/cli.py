@@ -31,6 +31,14 @@ def _wallet(ws):
     return bt.Wallet(ws.name, ws.hotkey, path=ws.path)
 
 
+def _exit_code_for(exc: BaseException | None) -> int:
+    """The exit code `main` would return for `exc`; used if the renderer is wedged at exit."""
+    from .validator.loop import JournalError
+    from .validator.randomness import ChainExhausted
+
+    return EXIT_JOURNAL if isinstance(exc, (JournalError, ChainExhausted)) else 1
+
+
 def cmd_miner(args: argparse.Namespace) -> int:
     import uvicorn
 
@@ -143,7 +151,7 @@ def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transpo
         from .miner.backends.baseline import BaselineBackend
 
         baseline = BaselineBackend().extract_sync
-    with RenderThread() as renderer:
+    with RenderThread(exit_code_for=_exit_code_for) as renderer:
         warm = render_round(bytes(32), renderer, 1)[0]
         baseline(warm.image, warm.plan.schema_id)  # first OCR call takes 10-20 s
         kw = {} if verify is None else {"verify": verify}

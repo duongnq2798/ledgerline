@@ -310,3 +310,15 @@ def test_cmd_miner_wires_concurrency_and_server_limits(monkeypatch):
     assert seen["limit_concurrency"] == DEFAULT_LIMIT_CONCURRENCY == 900
     assert seen["timeout_keep_alive"] == 7
     assert seen["access_log"] is False
+
+
+def test_wedged_renderer_exit_code_matches_main():
+    from ledgerline.cli import _exit_code_for
+    from ledgerline.validator.chain import ChainFailure
+    from ledgerline.validator.loop import JournalError
+    from ledgerline.validator.randomness import ChainExhausted
+
+    assert _exit_code_for(JournalError("j")) == 3
+    assert _exit_code_for(ChainExhausted("x")) == 3
+    assert _exit_code_for(ChainFailure("rpc")) == 1
+    assert _exit_code_for(None) == 1
