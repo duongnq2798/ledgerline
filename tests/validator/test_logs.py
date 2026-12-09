@@ -2,8 +2,11 @@ import gzip
 import hashlib
 import json
 
+import pytest
+
 from ledgerline.canon import canonical_json
 from ledgerline.validator.logs import (
+    chain_weights,
     latest_published,
     leaderboard_rows,
     log_hash,
@@ -22,7 +25,8 @@ def mk(i, end_block, hk="5Abc", reason=""):
             {"score": 0.9, "reason": reason, "latency_s": 2.0},
             {"score": 0.0, "reason": "timeout", "latency_s": 20.0}]}],
         "skills": {hk: 0.42},
-        "weights": {"u16": {"3": 65535}, "status": "set"},
+        "weights": {"u16": {"3": 65535}, "status": "set",
+                    "receipt": {"block_hash": "0xab", "extrinsic_id": "99-0001"}},
         "post_state": {"formula": "v1-syn", "baseline": {"n": {"syn": 1}, "ema": {"syn": 0.3},
                                                          "latencies": []},
                        "miners": {hk: {"n": {"syn": 2}, "ema": {"syn": 0.8},
@@ -68,6 +72,7 @@ def test_leaderboard_from_published_only_and_escaped(tmp_path):
     assert "<b>x</b>" not in html
     rows = json.loads((pub / "leaderboard.json").read_text(encoding="utf-8"))
     assert rows["round"] == 1 and rows["rows"][0]["weight_u16"] == 65535
+    assert rows["weights_status"] == "set"
 
 
 def test_leaderboard_rows():
@@ -106,4 +111,51 @@ def test_leaderboard_rows_use_last_set_vector_when_not_due():
     log["weights"] = {"status": "not_due", "u16": {}, "last_set_u16": {"3": 1234}}
     assert leaderboard_rows(log)[0]["weight_u16"] == 1234
     log["weights"] = {"status": "skip:no_positive_skill", "u16": {}}
-    assert leaderboard_rows(log)[0]["weight_u16"] == 0
+    assert leaderboard_rows(log)[0]["weight_u16"] is None  # nothing was set: "not set", not 0
+
+
+# Review I2 / m13(d): only weights that reached the chain are shown.
+NOT_SET = [
+    ({"status": "error", "error": "ChainRejected: RATE_LIMITED", "u16": {"3": 65535},
+      "float": {"3": 1.0}}, "error"),
+    ({"status": "skip:below_min_allowed_weights", "u16": {"3": 65535}, "float": {"3": 1.0}},
+     "skip:below_min_allowed_weights"),
+    ({"status": "skip:error", "error": "ValueError: x", "u16": {}}, "skip:error"),
+    ({"status": "set", "u16": {"3": 65535}, "float": {"3": 1.0}, "resumed": True},
+     "set:unconfirmed"),
+    ({"status": "set", "u16": {"3": 65535}}, "set:no_receipt"),
+    ({"status": "not_due", "u16": {}}, "not_due"),
+    ({}, "unknown"),
+]
+
+
+@pytest.mark.parametrize(("weights", "status"), NOT_SET)
+def test_unsubmitted_weights_are_not_shown(weights, status):
+    log = mk(9, 1)
+    log["weights"] = weights
+    assert chain_weights(log) == (None, status)
+    assert leaderboard_rows(log)[0]["weight_u16"] is None
+
+
+def test_set_and_fallback_with_receipt_are_shown():
+    for status in ("set", "fallback"):
+        log = mk(9, 1)
+        log["weights"] = {"status": status, "u16": {"3": 777}, "receipt": {"block_hash": "0x1"}}
+        assert chain_weights(log) == ({"3": 777}, status)
+        assert leaderboard_rows(log)[0]["weight_u16"] == 777
+
+
+@pytest.mark.parametrize(("weights", "status"), NOT_SET[:2])
+def test_leaderboard_files_mark_unset_weights(tmp_path, weights, status):
+    priv, pub = tmp_path / "rounds", tmp_path / "public"
+    log = mk(1, 100)
+    log["weights"] = weights
+    write_log(priv, log)
+    publish_due(priv, pub, current_block=10_000, tempo=360)
+    write_leaderboard(pub)
+    board = json.loads((pub / "leaderboard.json").read_text(encoding="utf-8"))
+    assert board["weights_status"] == status
+    assert [r["weight_u16"] for r in board["rows"]] == [None]
+    html = (pub / "index.html").read_text(encoding="utf-8")
+    assert "65535" not in html and "not set" in html
+    assert "Submitted weight (u16; revealed after commit-reveal)" in html

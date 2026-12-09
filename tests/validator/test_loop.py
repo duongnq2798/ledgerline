@@ -275,6 +275,19 @@ def test_publishes_after_two_tempos(world):
     assert rec["publish_error"] == ""
 
 
+def test_failed_set_weights_is_not_on_the_leaderboard(world):
+    # Review I2: a rejected set_weights must not show its planned vector as a weight.
+    _net, chain, cfg, make = world(tempo=10)
+    chain.fail_weights = 1
+    v = make()
+    assert v.run_round()["weights"]["status"] == "error"
+    chain.advance(DELTA)
+    v.run_round()
+    board = json.loads((cfg.public_dir / "leaderboard.json").read_text())
+    assert board["round"] == 1 and board["weights_status"] == "error"
+    assert {r["weight_u16"] for r in board["rows"]} == {None}
+
+
 def test_publish_failure_does_not_abort_round(world):
     _net, chain, cfg, make = world(tempo=10)
     v = make()

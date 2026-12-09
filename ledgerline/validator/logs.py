@@ -90,11 +90,33 @@ def latest_published(public_dir: Path) -> dict[str, Any] | None:
     return read_log(out / log_name(max(int(i) for i in published)))
 
 
+ON_CHAIN = frozenset({"set", "fallback"})  # statuses of a set_weights call that was sent
+
+
+def chain_weights(log: dict[str, Any]) -> tuple[dict[str, int] | None, str]:
+    """(u16 vector that reached the chain, weights status) for a round log.
+
+    The vector is returned only when it was actually submitted: a `set`/`fallback` call with a
+    receipt, or, in a round where weights were not due, the vector carried from the last set
+    (`last_set_u16`). Anything else (an `error`, a `skip:*` plan whose `u16` was never sent, a
+    call resumed after a restart whose outcome is unknown) returns None: "not set".
+    """
+    w = log.get("weights") or {}
+    status = str(w.get("status") or "unknown")
+    if status in ON_CHAIN:
+        if w.get("receipt"):
+            return dict(w.get("u16") or {}), status
+        if w.get("resumed"):
+            return None, f"{status}:unconfirmed"  # sent before a restart; outcome unknown
+        return None, f"{status}:no_receipt"
+    if status == "not_due" and isinstance(w.get("last_set_u16"), dict):
+        return dict(w["last_set_u16"]), status
+    return None, status
+
+
 def leaderboard_rows(log: dict[str, Any]) -> list[dict[str, Any]]:
     state = log.get("post_state", {}).get("miners", {})
-    w = log.get("weights") or {}
-    # Rounds where weights were not due carry the vector last set on chain.
-    u16 = w.get("u16") or w.get("last_set_u16") or {}
+    u16, _ = chain_weights(log)
     rows = []
     for m in log.get("miners", []):
         hk = m["hotkey"]
@@ -110,7 +132,8 @@ def leaderboard_rows(log: dict[str, Any]) -> list[dict[str, Any]]:
                 "ema_syn": float(track.get("ema", {}).get("syn", 0.0)),
                 "rounds": int(track.get("n", {}).get("syn", 0)),
                 "median_latency_s": statistics.median(lats) if lats else None,
-                "weight_u16": int(u16.get(str(m["uid"]), 0)),
+                # None: no vector reached the chain this round (see chain_weights)
+                "weight_u16": None if u16 is None else int(u16.get(str(m["uid"]), 0)),
                 "docs": len(results),
                 "valid_docs": sum(1 for r in results if not r.get("reason")),
                 "reasons": dict(
@@ -135,14 +158,23 @@ def write_leaderboard(public_dir: Path) -> None:
         atomic_write(public_dir / "index.html", page.encode())
         return
     rows = leaderboard_rows(log)
+    vector, weights_status = chain_weights(log)
+    if weights_status in ON_CHAIN:
+        meaning = "submitted on chain"
+    elif vector is not None:
+        meaning = "not due; the column shows the vector last set"
+    else:
+        meaning = "not set: no weight vector reached the chain in this round"
     atomic_write(
-        public_dir / "leaderboard.json", canonical_json({"round": log["round"], "rows": rows})
+        public_dir / "leaderboard.json",
+        canonical_json({"round": log["round"], "weights_status": weights_status, "rows": rows}),
     )
     trs = "".join(
         f"<tr><td>{e(str(r['uid']))}</td><td><code>{e(r['hotkey'])}</code></td>"
         f"<td>{r['skill']:.4f}</td><td>{r['ema_syn']:.4f}</td><td>{r['rounds']}</td>"
         f"<td>{'' if r['median_latency_s'] is None else format(r['median_latency_s'], '.1f')}</td>"
-        f"<td>{r['weight_u16']}</td><td>{r['valid_docs']}/{r['docs']}</td>"
+        f"<td>{'not set' if r['weight_u16'] is None else r['weight_u16']}</td>"
+        f"<td>{r['valid_docs']}/{r['docs']}</td>"
         f"<td>{e(', '.join(f'{k}×{v}' for k, v in sorted(r['reasons'].items())))}</td></tr>"
         for r in rows
     )
@@ -155,8 +187,10 @@ def write_leaderboard(public_dir: Path) -> None:
         f"<h1>Ledgerline: leaderboard v0</h1><p>As of published round {int(log['round'])} "
         f"(published {PUBLISH_TEMPOS} tempos after it ran, so scores cannot undo "
         "commit-reveal). Skill is relative to the validator's OCR baseline.</p>"
+        f"<p>Weights in this round: <b>{e(weights_status)}</b> ({meaning}).</p>"
         "<table><tr><th>UID</th><th>Hotkey</th><th>Skill</th><th>EMA syn</th><th>Rounds</th>"
-        "<th>Median latency (s)</th><th>Weight (u16)</th><th>Valid docs</th><th>Reasons</th>"
+        "<th>Median latency (s)</th><th>Submitted weight (u16; revealed after commit-reveal)</th>"
+        "<th>Valid docs</th><th>Reasons</th>"
         f"</tr>{trs}</table><h2>Round logs</h2><p>{links}</p>"
     )
     atomic_write(public_dir / "index.html", page.encode())
