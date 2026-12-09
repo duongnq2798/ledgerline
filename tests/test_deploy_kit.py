@@ -170,7 +170,7 @@ def test_push_script_requires_host_and_confirm():
     guard = text.index('"${LEDGERLINE_DEPLOY_CONFIRM:-}" != "$HOST"')
     ssh_calls = [m.start() for m in re.finditer(r"^\s*ssh ", text, re.MULTILINE)]
     assert ssh_calls and all(guard < i for i in ssh_calls)
-    assert guard < text.index("git archive --format")
+    assert guard < text.index("archive --format")
     bash = shutil.which("bash")
     if bash is None:
         pytest.skip("no bash")
