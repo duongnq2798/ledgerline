@@ -93,3 +93,70 @@ def test_round_trip_and_hash():
     h = state_hash(s)
     run(s, [0.1])
     assert state_hash(s) != h
+
+
+NAN, INF = float("nan"), float("inf")
+
+
+@pytest.mark.parametrize("lat", [NAN, INF, -1.0])
+def test_update_round_rejects_bad_latency(lat):
+    with pytest.raises(ValueError):
+        update_round(ScoreState(), {"a": {"syn": [0.5]}}, {"a": [lat]}, {"syn": [0.5]})
+
+
+@pytest.mark.parametrize("bad", [NAN, INF, -0.1, 1.1])
+def test_update_round_rejects_bad_scores(bad):
+    with pytest.raises(ValueError):
+        update_round(ScoreState(), {"a": {"syn": [bad]}}, {}, {"syn": [0.5]})
+    with pytest.raises(ValueError):
+        update_round(ScoreState(), {}, {}, {"syn": [bad]})
+
+
+def test_update_round_rejection_leaves_state_untouched():
+    s = ScoreState()
+    with pytest.raises(ValueError):
+        update_round(s, {"a": {"syn": [0.5]}}, {"a": [NAN]}, {"syn": [0.5]})
+    assert s.miners == {} and s.baseline.n == {}
+
+
+def _good():
+    return to_dict(run(ScoreState(), [0.9, 0.7]))
+
+
+def _mut(f):
+    d = _good()
+    f(d)
+    return d
+
+
+@pytest.mark.parametrize("bad", [
+    None, [], "x",
+    _mut(lambda d: d.pop("formula")),
+    _mut(lambda d: d.pop("miners")),
+    _mut(lambda d: d["baseline"].pop("ema")),
+    _mut(lambda d: d.update(formula="nope")),
+    _mut(lambda d: d["miners"]["a"]["ema"].update(syn=INF)),
+    _mut(lambda d: d["miners"]["a"]["ema"].update(syn=NAN)),
+    _mut(lambda d: d["miners"]["a"]["ema"].update(syn=1e9)),
+    _mut(lambda d: d["miners"]["a"]["ema"].update(syn="0.5")),
+    _mut(lambda d: d["baseline"]["ema"].update(syn=-0.1)),
+    _mut(lambda d: d["miners"]["a"]["n"].update(syn=0)),
+    _mut(lambda d: d["miners"]["a"]["n"].update(syn=-3)),
+    _mut(lambda d: d["miners"]["a"]["n"].update(syn=True)),
+    _mut(lambda d: d["miners"]["a"]["n"].update(syn=1.0)),
+    _mut(lambda d: d["miners"]["a"].update(latencies=[[NAN]])),
+    _mut(lambda d: d["miners"]["a"].update(latencies=[[-5.0]])),
+    _mut(lambda d: d["miners"]["a"].update(latencies=[[INF]])),
+    _mut(lambda d: d["miners"]["a"].update(latencies=[1.0])),
+    _mut(lambda d: d.update(miners=[])),
+])
+def test_from_dict_rejects_invalid(bad):
+    with pytest.raises(ValueError):
+        from_dict(bad)
+
+
+def test_valid_round_trip_hash_unchanged_and_skill_finite():
+    s = run(ScoreState(), [0.9, 0.7])
+    s2 = from_dict(to_dict(s))
+    assert state_hash(s2) == state_hash(s)
+    assert skills(s2) == skills(s)

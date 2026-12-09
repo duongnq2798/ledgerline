@@ -45,9 +45,33 @@ class ScoreState:
     baseline: Track = field(default_factory=Track)
 
 
+def _num(x: Any) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _check_inputs(miner_scores: dict[str, dict[str, list[float]]],
+                  miner_latency: dict[str, list[float]],
+                  baseline_scores: dict[str, list[float]]) -> None:
+    def scores(where: str, xs: list[float]) -> None:
+        for x in xs:
+            if not _num(x) or not 0.0 <= x <= 1.0:
+                raise ValueError(f"{where}: doc score must be finite in [0,1], got {x!r}")
+
+    for stratum, xs in baseline_scores.items():
+        scores(f"baseline[{stratum}]", xs)
+    for hk, strata in miner_scores.items():
+        for stratum, xs in strata.items():
+            scores(f"miner {hk}[{stratum}]", xs)
+    for hk, xs in miner_latency.items():
+        for x in xs:
+            if not _num(x) or x < 0.0:
+                raise ValueError(f"miner {hk}: latency must be finite and >= 0, got {x!r}")
+
+
 def update_round(state: ScoreState, miner_scores: dict[str, dict[str, list[float]]],
                  miner_latency: dict[str, list[float]],
                  baseline_scores: dict[str, list[float]]) -> ScoreState:
+    _check_inputs(miner_scores, miner_latency, baseline_scores)
     for stratum in sorted(baseline_scores):
         if baseline_scores[stratum]:
             state.baseline.observe(stratum, _mean(baseline_scores[stratum]))
@@ -93,7 +117,8 @@ def skill(state: ScoreState, hk: str) -> float:
         if s == 0.0:
             return 0.0
         out *= s**w
-    return out * latency_multiplier(track)
+    result = out * latency_multiplier(track)
+    return result if math.isfinite(result) else 0.0
 
 
 def skills(state: ScoreState) -> dict[str, float]:
@@ -108,8 +133,31 @@ def _track_dict(t: Track) -> dict[str, Any]:
     return {"n": dict(t.n), "ema": dict(t.ema), "latencies": [list(r) for r in t.latencies]}
 
 
-def _track_from(d: dict[str, Any]) -> Track:
-    return Track(n=dict(d["n"]), ema=dict(d["ema"]), latencies=[list(r) for r in d["latencies"]])
+def _track_from(d: Any, where: str) -> Track:
+    if not isinstance(d, dict):
+        raise ValueError(f"{where}: expected a dict")
+    try:
+        n, ema, lats = d["n"], d["ema"], d["latencies"]
+    except KeyError as e:
+        raise ValueError(f"{where}: missing key {e}") from e
+    if not isinstance(n, dict) or not isinstance(ema, dict) or not isinstance(lats, list):
+        raise ValueError(f"{where}: n/ema must be dicts and latencies a list")
+    if set(n) != set(ema):
+        raise ValueError(f"{where}: n and ema must cover the same strata")
+    for k, v in n.items():
+        if not isinstance(v, int) or isinstance(v, bool) or v < 1:
+            raise ValueError(f"{where}: n[{k!r}] must be an int >= 1, got {v!r}")
+    for k, v in ema.items():
+        if not _num(v) or not 0.0 <= v <= 1.0:
+            raise ValueError(f"{where}: ema[{k!r}] must be a finite number in [0,1], got {v!r}")
+    for rnd in lats:
+        if not isinstance(rnd, list):
+            raise ValueError(f"{where}: each latencies entry must be a list")
+        for x in rnd:
+            if not _num(x) or x < 0.0:
+                raise ValueError(f"{where}: latency must be finite and >= 0, got {x!r}")
+    return Track(n=dict(n), ema={k: float(v) for k, v in ema.items()},
+                 latencies=[[float(x) for x in r] for r in lats])
 
 
 def to_dict(state: ScoreState) -> dict[str, Any]:
@@ -118,8 +166,18 @@ def to_dict(state: ScoreState) -> dict[str, Any]:
 
 
 def from_dict(d: dict[str, Any]) -> ScoreState:
-    return ScoreState(formula=d["formula"], baseline=_track_from(d["baseline"]),
-                      miners={hk: _track_from(t) for hk, t in d["miners"].items()})
+    if not isinstance(d, dict):
+        raise ValueError("state: expected a dict")
+    try:
+        formula, baseline, miners = d["formula"], d["baseline"], d["miners"]
+    except KeyError as e:
+        raise ValueError(f"state: missing key {e}") from e
+    if formula not in FORMULAS:
+        raise ValueError(f"state: unknown formula {formula!r}")
+    if not isinstance(miners, dict):
+        raise ValueError("state: miners must be a dict")
+    return ScoreState(formula=formula, baseline=_track_from(baseline, "baseline"),
+                      miners={hk: _track_from(t, f"miner {hk}") for hk, t in miners.items()})
 
 
 def state_hash(state: ScoreState) -> str:
