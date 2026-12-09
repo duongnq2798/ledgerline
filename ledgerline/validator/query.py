@@ -125,5 +125,9 @@ async def query_all(plan: dict[str, tuple[Target, list[tuple[str, bytes]]]],
 def run_queries(plan: dict[str, tuple[Target, list[tuple[str, bytes]]]], signer: RequestSigner,
                 *, per_miner: int = 2, timeout: float = 20.0,
                 transport: httpx.AsyncBaseTransport | None = None) -> dict[str, dict[str, Reply]]:
+    # Needs a thread with no running loop: the validator keeps Playwright on its own thread
+    # (gen.render.RenderThread) for this reason. `loop_factory` makes asyncio.run leave this
+    # thread's *current* event loop alone (without it, asyncio.run sets and then clears it), so
+    # a chain client that keeps its own loop as the thread's current loop is not disturbed.
     return asyncio.run(query_all(plan, signer, per_miner=per_miner, timeout=timeout,
-                                 transport=transport))
+                                 transport=transport), loop_factory=asyncio.new_event_loop)

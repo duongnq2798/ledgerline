@@ -144,6 +144,23 @@ def test_external_requests_are_blocked(renderer):
     assert "https://example.com/x.png" in renderer.blocked
 
 
+@pytest.mark.render
+def test_render_thread_leaves_caller_loop_free(renderer):
+    """Review C1: after a render, the calling thread can still asyncio.run (the probe)."""
+    import asyncio
+
+    from ledgerline.gen.render import RenderThread
+
+    assert isinstance(renderer, RenderThread) and renderer.browser_version
+    td = BUILDERS["receipt.v1"](DocPlan(SEED, 1, "receipt.v1", "clean", 1, False))
+    assert renderer.render(render_html(td), page_width(td)).startswith(b"\x89PNG")
+
+    async def noop():
+        return "ok"
+
+    assert asyncio.run(noop()) == "ok"
+
+
 def test_enter_failure_stops_driver(monkeypatch):
     import playwright.sync_api as api
 

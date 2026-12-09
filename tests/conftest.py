@@ -5,13 +5,14 @@ settings.register_profile("ledgerline", deadline=None, max_examples=60)
 settings.load_profile("ledgerline")
 
 
-# Module scope: sync Playwright keeps an event loop running in this thread until stopped,
-# which would break any later asyncio.run in the same session.
+# The production renderer: Playwright confined to its own thread (RenderThread), so the test
+# thread never has Playwright's event loop marked running and asyncio.run keeps working.
+# Module scope only to share one Chromium across a module's tests.
 @pytest.fixture(scope="module")
 def renderer():
-    from ledgerline.gen.render import Renderer
+    from ledgerline.gen.render import RenderThread
 
-    with Renderer() as r:
+    with RenderThread() as r:
         yield r
 
 

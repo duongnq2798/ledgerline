@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import functools
 import logging
 import os
@@ -66,23 +67,39 @@ def cmd_validator_init(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_validator_run(args: argparse.Namespace) -> int:
+@contextlib.contextmanager
+def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transport=None):
+    """The production validator wiring (renderer, warm-up, baseline, doc metadata), yielding a
+    ready `Validator`. `baseline`, `verify` and `transport` are injectable for tests only.
+
+    The renderer lives on its own thread (`RenderThread`): sync Playwright would otherwise leave
+    its event loop marked running in this thread, and `run_queries`' `asyncio.run` would fail
+    on every round (review C1). This thread never makes a Playwright call.
+    """
     from . import __version__
-    from .gen.render import Renderer, font_pack_hash
+    from .gen.render import RenderThread, font_pack_hash
     from .gen.round import render_round
-    from .miner.backends.baseline import BaselineBackend
-    from .protocol.auth import BtRequestSigner
     from .validator.loop import Validator
 
+    if baseline is None:
+        from .miner.backends.baseline import BaselineBackend
+
+        baseline = BaselineBackend().extract_sync
+    with RenderThread() as renderer:
+        warm = render_round(bytes(32), renderer, 1)[0]
+        baseline(warm.image, warm.plan.schema_id)  # first OCR call takes 10-20 s
+        kw = {} if verify is None else {"verify": verify}
+        yield Validator(cfg, chain, signer, lambda seed: render_round(seed, renderer), baseline,
+                        transport=transport,
+                        doc_meta={"font_pack": font_pack_hash(), "ledgerline": __version__}, **kw)
+
+
+def cmd_validator_run(args: argparse.Namespace) -> int:
+    from .protocol.auth import BtRequestSigner
+
     wallet, chain, cfg = _validator_parts(validator_settings(os.environ))
-    baseline = BaselineBackend()
     try:
-        with Renderer() as renderer:
-            warm = render_round(bytes(32), renderer, 1)[0]
-            baseline.extract_sync(warm.image, warm.plan.schema_id)  # first OCR call takes 10-20 s
-            v = Validator(cfg, chain, BtRequestSigner(wallet),
-                          lambda seed: render_round(seed, renderer), baseline.extract_sync,
-                          doc_meta={"font_pack": font_pack_hash(), "ledgerline": __version__})
+        with validator_session(cfg, chain, BtRequestSigner(wallet)) as v:
             if args.once:
                 rec = v.run_round()
                 print("ran round", rec["round"] if rec else "none (nothing due)")

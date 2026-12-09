@@ -64,6 +64,7 @@ class Renderer:
         self._pw = sync_playwright().start()
         try:
             self._browser = self._pw.chromium.launch()
+            self.browser_version: str = str(self._browser.version)
             self._page = self._browser.new_page(device_scale_factor=1)
             # Playwright consults routes in reverse registration order: the catch-all
             # registered first only sees requests the origin route below does not take.
@@ -101,5 +102,52 @@ class Renderer:
         return bool(self._page.evaluate(_FONT_CHECK_JS))
 
     def __exit__(self, *exc) -> None:
-        self._browser.close()
-        self._pw.stop()
+        try:
+            self._browser.close()
+        finally:
+            self._pw.stop()
+
+
+class RenderThread:
+    """A `Renderer` confined to one dedicated thread for its whole lifetime.
+
+    Sync Playwright marks its event loop as *running* in whichever thread drives it (every sync
+    call sets it via `asyncio._set_running_loop`), so in that thread `asyncio.run()` raises and
+    any library that drives its own loop there may break. The validator needs `asyncio.run` for
+    its miner queries, so every Playwright call (start, render, stop) runs on a single worker
+    thread here, and callers in other threads only hand work to it. Same `render(html, width)`
+    interface as `Renderer`, so `render_round(seed, RenderThread())` works unchanged.
+    """
+
+    browser_version: str = ""
+
+    def __enter__(self) -> Self:
+        from concurrent.futures import ThreadPoolExecutor
+
+        self._ex = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ledgerline-render")
+        try:
+            self._r = self._ex.submit(Renderer().__enter__).result()
+        except BaseException:
+            self._ex.shutdown(wait=True)
+            raise
+        self.browser_version = self._r.browser_version
+        return self
+
+    def _call(self, fn, *args):
+        return self._ex.submit(fn, *args).result()
+
+    def render(self, html: str, width: int) -> bytes:
+        return self._call(self._r.render, html, width)
+
+    def fonts_loaded(self) -> bool:
+        return self._call(self._r.fonts_loaded)
+
+    @property
+    def blocked(self) -> list[str]:
+        return self._call(lambda: list(self._r.blocked))
+
+    def __exit__(self, *exc) -> None:
+        try:
+            self._call(self._r.__exit__, None, None, None)
+        finally:
+            self._ex.shutdown(wait=True)
