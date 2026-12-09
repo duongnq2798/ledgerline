@@ -263,7 +263,8 @@ def vlm_config(env: Mapping[str, str], *, default_variant: str = "a") -> VlmConf
                                        _VLM_MAX_TOKENS[provider], 256, 32000),
               "provider": provider}
     if provider == "anthropic":
-        # BASE_URL optional (unset = the SDK default); JSON_MODE and REASONING_EFFORT ignored.
+        # BASE_URL optional (unset = https://api.anthropic.com, passed explicitly by the
+        # backend); JSON_MODE and REASONING_EFFORT ignored.
         base_url = (_url(env, "LEDGERLINE_VLM_BASE_URL", https_only=True)
                     if env.get("LEDGERLINE_VLM_BASE_URL", "").strip() else "")
         host = (urlsplit(base_url).hostname or "") if base_url else ""
@@ -299,15 +300,19 @@ def result_cache_settings(env: Mapping[str, str]) -> ResultCacheSettings:
     return ResultCacheSettings(
         enabled=_bool(env, "LEDGERLINE_RESULT_CACHE", "0"),
         ttl_s=_int_range(env, "LEDGERLINE_RESULT_CACHE_TTL_S", "1800", 1, 86400),
-        max_entries=_int_range(env, "LEDGERLINE_RESULT_CACHE_MAX", "512", 1, 100_000))
+        max_entries=_int_range(env, "LEDGERLINE_RESULT_CACHE_MAX", "512", 1, 10_000))
 
 
 ROUND_DELTA_ENV = "LEDGERLINE_ROUND_DELTA"
 DEFAULT_ROUND_DELTA = 200  # = validator.randomness.DELTA (spec §4.1); a test pins the two equal
+# 7200 drand rounds = 6 h. Weights go out at most once per round, and the activity cutoff is
+# 5000 blocks (~16.7 h): above ~20000 the validator could go inactive, and one missed round
+# halves the margin, so the ceiling stays far below that.
+MAX_ROUND_DELTA = 7200
 
 
 @_clean_env
 def round_delta(env: Mapping[str, str]) -> int:
     """Δ in drand quicknet rounds (3 s each) for a NEW anchor. Read only by `validator init`:
     `validator run` takes Δ from the committed anchor."""
-    return _int_range(env, ROUND_DELTA_ENV, str(DEFAULT_ROUND_DELTA), 20, 28800)
+    return _int_range(env, ROUND_DELTA_ENV, str(DEFAULT_ROUND_DELTA), 20, MAX_ROUND_DELTA)

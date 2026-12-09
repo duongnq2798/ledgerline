@@ -16,6 +16,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from .config import (
+    ROUND_DELTA_ENV,
     ConfigError,
     check_env_clean,
     miner_settings,
@@ -91,7 +92,8 @@ def cmd_validator_init(args: argparse.Namespace) -> int:
     from .validator.loop import init_validator
 
     s = validator_settings(os.environ)
-    delta = round_delta(os.environ)  # only init reads it: run takes Δ from the anchor
+    # Only init reads Δ (run takes it from the anchor); None = unset, so no re-init warning.
+    delta = round_delta(os.environ) if ROUND_DELTA_ENV in os.environ else None
     with DataDirLock(s.data_dir):  # held before any chain or data-dir access (review I4)
         _, chain, cfg = _validator_parts(s)
         try:

@@ -206,3 +206,27 @@ def test_make_backend_wraps_claude_too():
     b = make_backend("vlm-b", env)
     assert isinstance(b, CachingBackend) and type(b.inner).__name__ == "ClaudeBackend"
     assert b.ttl_s == 1800 and b.max_entries == 512
+
+
+def test_never_joins_a_finished_task_still_listed_in_flight():
+    # A task's done-callback (which unlists it) runs a loop iteration after it finishes; a
+    # request in that window must start a fresh call, not join the finished one.
+    import hashlib
+
+    inner = Inner(GOOD)
+    cb = CachingBackend(inner, ttl_s=100, max_entries=8)
+    j = job()
+    key = (j.schema_id, hashlib.sha256(j.image).digest(), j.mime)
+
+    async def stale():
+        raise RuntimeError("an old failure")
+
+    async def go():
+        t = asyncio.get_running_loop().create_task(stale())
+        await asyncio.wait([t])
+        t.exception()
+        cb._inflight[key] = t  # finished, but not yet removed
+        return await cb.extract(j)
+
+    assert asyncio.run(go()) == GOOD
+    assert len(inner.calls) == 1 and cb.stats["misses"] == 1 and cb.stats["joins"] == 0

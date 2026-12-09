@@ -23,6 +23,7 @@ from typing import Any
 import httpx
 
 from ..canon import canonical_json
+from ..config import ROUND_DELTA_ENV
 from ..gen.round import RenderedDoc
 from ..protocol.auth import RequestSigner
 from ..protocol.models import build_request, to_body
@@ -121,19 +122,18 @@ def _read_commit(path: Path) -> Any:
                          "restore or recreate it") from None
 
 
-ROUND_DELTA_ENV = "LEDGERLINE_ROUND_DELTA"
-
-
-def _warn_existing_delta(anchor_delta: int, delta: int) -> None:
-    if anchor_delta != delta:
+def _warn_existing_delta(anchor_delta: int, delta: int | None) -> None:
+    if delta is not None and anchor_delta != delta:
         log.warning("%s=%d ignored: this data dir is already initialised with Δ=%d. Move "
                     "secret.bin, anchor.json and anchor_commit.json aside and run `validator "
                     "init` again to change it", ROUND_DELTA_ENV, delta, anchor_delta)
 
 
-def init_validator(cfg: ValidatorConfig, chain: Chain, delta: int = DELTA) -> dict[str, Any]:
-    """Create, save and commit the anchor (idempotent). `delta` (Δ, drand rounds per round)
-    applies only to a new anchor; an existing one keeps its own."""
+def init_validator(cfg: ValidatorConfig, chain: Chain,
+                   delta: int | None = None) -> dict[str, Any]:
+    """Create, save and commit the anchor (idempotent). `delta` (Δ, drand rounds per round;
+    None = not configured, so DELTA) applies only to a new anchor. An existing anchor keeps its
+    own, with a warning only when a different Δ was explicitly asked for."""
     receipt_path = cfg.data_dir / ANCHOR_COMMIT
     if receipt_path.exists():
         out = _read_commit(receipt_path)
@@ -149,7 +149,7 @@ def init_validator(cfg: ValidatorConfig, chain: Chain, delta: int = DELTA) -> di
         x = new_secret()
         save_secret(cfg.secret_path, x)
         save_anchor(cfg.anchor_path, make_anchor(x, r_start=chain.drand_last_round(),
-                                                 delta=delta))
+                                                 delta=DELTA if delta is None else delta))
     anchor = load_anchor(cfg.anchor_path)
     _warn_existing_delta(anchor.delta, delta)
     if anchor.round_at(chain.drand_last_round()) > 0:

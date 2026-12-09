@@ -418,3 +418,18 @@ def test_validator_run_takes_delta_from_the_anchor_and_warns(monkeypatch, tmp_pa
     # an out-of-range env value never stops `run`: Δ comes from the anchor
     monkeypatch.setenv("LEDGERLINE_ROUND_DELTA", "5")
     assert main(["validator", "run", "--once"]) == 0 and ran == [1, 1]
+
+
+def test_validator_reinit_warns_about_delta_only_when_the_variable_is_set(monkeypatch, tmp_path,
+                                                                         capsys, caplog):
+    _validator_env(monkeypatch, tmp_path, LEDGERLINE_ROUND_DELTA="600")
+    _fake_parts(monkeypatch, tmp_path)
+    assert main(["validator", "init"]) == 0
+    monkeypatch.delenv("LEDGERLINE_ROUND_DELTA")
+    with caplog.at_level("WARNING"):
+        assert main(["validator", "init"]) == 0
+    assert not [r for r in caplog.records if "ROUND_DELTA" in r.getMessage()]
+    monkeypatch.setenv("LEDGERLINE_ROUND_DELTA", "200")
+    with caplog.at_level("WARNING"):
+        assert main(["validator", "init"]) == 0
+    assert [r for r in caplog.records if "ROUND_DELTA" in r.getMessage()]

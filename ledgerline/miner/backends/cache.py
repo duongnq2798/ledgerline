@@ -105,7 +105,7 @@ class CachingBackend:
             self._count("hits")
             return copy.deepcopy(out)
         task = self._inflight.get(key)
-        if task is None:
+        if task is None or task.done():  # finished but its done-callback has not run yet
             self._count("misses")
             task = asyncio.get_running_loop().create_task(self._fill(key, job))
             self._inflight[key] = task

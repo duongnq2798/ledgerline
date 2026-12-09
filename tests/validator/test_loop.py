@@ -792,3 +792,15 @@ def test_init_default_delta_and_existing_anchor_wins(tmp_path, caplog):
         again = init_validator(cfg, chain, delta=600)  # already initialised: nothing changes
     assert again["anchor"]["delta"] == 200 and len(chain.commits) == 1
     assert any("600" in r.getMessage() for r in caplog.records)
+
+
+def test_reinit_without_round_delta_set_does_not_warn(tmp_path, caplog):
+    chain = FakeChain(list(NEURONS))
+    cfg = ValidatorConfig(data_dir=tmp_path / "d", public_dir=tmp_path / "p")
+    init_validator(cfg, chain, delta=600)
+    with caplog.at_level("WARNING", logger="ledgerline.validator"):
+        again = init_validator(cfg, chain)  # LEDGERLINE_ROUND_DELTA unset: nothing to warn about
+    assert again["anchor"]["delta"] == 600 and not caplog.records
+    with caplog.at_level("WARNING", logger="ledgerline.validator"):
+        init_validator(cfg, chain, delta=600)  # set, and equal: still quiet
+    assert not caplog.records

@@ -188,7 +188,9 @@ cache, spec §9). Two settings change the bill:
   flight joins that call; one that arrives later is served from the cache. A failed, empty or
   invalid answer is not cached, so the next request for it calls the API again.
 - `LEDGERLINE_ROUND_DELTA` (validator env, read only at `validator init`): Δ drand rounds of 3 s
-  per round. 200 (the default) = 10 minutes = 144 rounds a day; 600 = 30 minutes = 48 a day.
+  per round, 20..7200 (1 min to 6 h). 200 (the default) = 10 minutes = 144 rounds a day;
+  600 = 30 minutes = 48 a day. The 6 h ceiling keeps weight-setting (at most once per round)
+  far inside the 5,000-block (~16.7 h) activity cutoff, even after a missed round.
 
 | Configuration | VLM calls per round | Rounds a day | Calls a day (up to, with every repair retry) |
 |---|---|---|---|
