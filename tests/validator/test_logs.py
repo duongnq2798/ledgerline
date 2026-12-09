@@ -76,3 +76,26 @@ def test_leaderboard_rows():
     assert (r["uid"], r["skill"], r["ema_syn"], r["rounds"]) == (3, 0.42, 0.8, 2)
     assert r["median_latency_s"] == 11.0 and r["valid_docs"] == 1 and r["docs"] == 2
     assert r["reasons"] == {"timeout": 1}
+
+
+def test_publish_rejects_tampered_private_log(tmp_path):
+    import gzip as gz
+
+    import pytest
+
+    priv, pub = tmp_path / "rounds", tmp_path / "public"
+    write_log(priv, mk(1, 100))
+    write_log(priv, mk(2, 100))
+    (priv / log_name(2)).write_bytes(gz.compress(canonical_json(mk(2, 100, hk="evil")), mtime=0))
+    with pytest.raises(ValueError, match="round 2"):
+        publish_due(priv, pub, current_block=10_000, tempo=360)
+    assert not (pub / "rounds" / "index.json").exists()
+    assert not (pub / "rounds" / log_name(1)).exists()
+    assert not (pub / "rounds" / log_name(2)).exists()
+
+
+def test_publish_rejects_nonpositive_tempo(tmp_path):
+    import pytest
+
+    with pytest.raises(ValueError):
+        publish_due(tmp_path, tmp_path / "p", current_block=10, tempo=0)

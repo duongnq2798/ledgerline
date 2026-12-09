@@ -1,4 +1,7 @@
-"""Round logs (spec §7): canonical, hashed, gzip(mtime=0); published >= 2 tempos later."""
+"""Round logs (spec §7): canonical, hashed, gzip(mtime=0); published >= 2 tempos later.
+
+The index.json files assume a single writer (one validator process); they are not locked.
+"""
 
 from __future__ import annotations
 
@@ -51,6 +54,8 @@ def read_log(path: Path) -> dict[str, Any]:
 
 
 def publish_due(rounds_dir: Path, public_dir: Path, current_block: int, tempo: int) -> list[int]:
+    if tempo <= 0:
+        raise ValueError(f"tempo must be positive, got {tempo}")
     rounds_dir, out = Path(rounds_dir), Path(public_dir) / "rounds"
     index, published = _load_index(rounds_dir), _load_index(out)
     due = sorted(
@@ -58,8 +63,19 @@ def publish_due(rounds_dir: Path, public_dir: Path, current_block: int, tempo: i
         for i, m in index.items()
         if i not in published and m["end_block"] + PUBLISH_TEMPOS * tempo <= current_block
     )
+    # Verify every due round before touching the public side.
+    payloads: dict[int, bytes] = {}
     for i in due:
-        atomic_write(out / log_name(i), (rounds_dir / log_name(i)).read_bytes())
+        src = rounds_dir / log_name(i)
+        try:
+            ok = log_hash(read_log(src)) == index[str(i)]["sha256"]
+        except (OSError, ValueError, EOFError) as e:
+            raise ValueError(f"round {i}: private log unreadable: {e}") from e
+        if not ok:
+            raise ValueError(f"round {i}: private log does not match its indexed sha256")
+        payloads[i] = src.read_bytes()
+    for i in due:
+        atomic_write(out / log_name(i), payloads[i])
         published[str(i)] = index[str(i)]
     if due:
         atomic_write(out / "index.json", canonical_json(published))
