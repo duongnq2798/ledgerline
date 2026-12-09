@@ -3,11 +3,24 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 MAX_FIELDS = 3
 RAW_MAX = 128
+
+
+class ChainFailure(RuntimeError):
+    """Base class for chain-boundary failures."""
+
+
+class ChainUnavailable(ChainFailure, ConnectionError):
+    """Transport drop or timeout; retrying later may succeed."""
+
+
+class ChainRejected(ChainFailure):
+    """The chain refused the extrinsic or the input is invalid (RATE_LIMITED, NOT_REGISTERED, ...)."""
 
 
 @dataclass(frozen=True)
@@ -60,7 +73,10 @@ class Chain(Protocol):
 
 
 def neuron_from(n: Any) -> Neuron:
-    stake = getattr(getattr(n, "total_stake", None), "rao", 0) or 0
+    rao = getattr(getattr(n, "total_stake", None), "rao", None)
+    if rao is None:
+        raise ValueError("neuron total_stake missing or has no .rao")
+    stake = rao
     return Neuron(uid=int(n.uid), hotkey=str(n.hotkey), coldkey=str(n.coldkey),
                   axon=n.axon if isinstance(n.axon, str) and n.axon else None,
                   validator_permit=bool(n.validator_permit), stake=int(stake) / 1e9)
@@ -112,6 +128,26 @@ def receipt_from(res: Any) -> Receipt:
                    extrinsic_id=getattr(res, "extrinsic_id", None))
 
 
+def _wrap[T](fn: Callable[[], T]) -> T:
+    """Map SDK exceptions to typed chain failures.
+
+    The SDK's ChainError import path is not documented in research/SDK_11_3_8_API.md (only the
+    name ChainError, ErrorCode.*, BittensorError), so it is recognised by class name in the MRO.
+    """
+    try:
+        return fn()
+    except ChainFailure:
+        raise
+    except (ConnectionError, TimeoutError, OSError) as e:
+        raise ChainUnavailable(str(e) or type(e).__name__) from e
+    except Exception as e:
+        names = {c.__name__ for c in type(e).__mro__}
+        if names & {"ChainError", "BittensorError"}:
+            code = getattr(e, "code", None)
+            raise ChainRejected(str(code) if code is not None else str(e)) from e
+        raise
+
+
 class BittensorChain:
     """bittensor 11.3.8 SyncClient adapter. All writes are signed by the wallet's hotkey;
     fees are charged to its coldkey (research/SDK_11_3_8_API.md §5–7)."""
@@ -129,37 +165,48 @@ class BittensorChain:
         self._cm.__exit__(None, None, None)
 
     def block(self) -> int:
-        return int(self._client.block)
+        return _wrap(lambda: int(self._client.block))
 
     def snapshot(self) -> Snapshot:
-        mg = self._client.subnets.metagraph(self.netuid)
+        mg = _wrap(lambda: self._client.subnets.metagraph(self.netuid))
         if mg is None:
             raise LookupError(f"subnet {self.netuid} does not exist")
+        if not mg.neurons or int(mg.tempo) <= 0:
+            raise ChainFailure(f"degenerate metagraph for subnet {self.netuid}: "
+                               f"{len(mg.neurons)} neurons, tempo {mg.tempo}")
         return Snapshot(block=int(mg.block), tempo=int(mg.tempo),
                         neurons=tuple(neuron_from(n) for n in mg.neurons))
 
     def hyperparameters(self) -> Hyper:
-        d = self._client.read("subnet_hyperparameters", netuid=self.netuid)
+        d = _wrap(lambda: self._client.read("subnet_hyperparameters", netuid=self.netuid))
         if d is None:
             raise LookupError(f"subnet {self.netuid} does not exist")
         return hyper_from(d)
 
     def drand_last_round(self) -> int:
-        return int(self._client.query(self._bt.storage.Drand.LastStoredRound))
+        return _wrap(lambda: int(self._client.query(self._bt.storage.Drand.LastStoredRound)))
 
     def drand_randomness(self, round_: int) -> bytes | None:
-        return parse_pulse(self._client.query(self._bt.storage.Drand.Pulses, [round_]))
+        return parse_pulse(_wrap(lambda: self._client.query(self._bt.storage.Drand.Pulses, [round_])))
 
     def commit(self, fields: list[tuple[str, bytes]]) -> Receipt:
         call = self._bt.calls.Commitments.set_commitment(netuid=self.netuid,
                                                          info=commitment_info(fields))
-        res = self._client.submit_call(call, self._wallet, signer="hotkey")
-        res.raise_for_failure()
+        def go() -> Any:
+            res = self._client.submit_call(call, self._wallet, signer="hotkey")
+            res.raise_for_failure()
+            return res
+
+        res = _wrap(go)
         return receipt_from(res)
 
     def set_weights(self, uids: list[int], weights: list[float], version_key: int) -> Receipt:
         intent = self._bt.SetWeights(netuid=self.netuid, uids=list(uids), weights=list(weights),
                                      version_key=version_key)
-        res = self._client.execute(intent, self._wallet)
-        res.raise_for_failure()
+        def go() -> Any:
+            res = self._client.execute(intent, self._wallet)
+            res.raise_for_failure()
+            return res
+
+        res = _wrap(go)
         return receipt_from(res)

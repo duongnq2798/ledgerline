@@ -4,14 +4,26 @@
 from __future__ import annotations
 
 import hashlib
+import math
 
-from .chain import Hyper, Neuron, Receipt, Snapshot, commitment_info
+from ledgerline.score.weights import chain_u16
+
+from .chain import (
+    ChainRejected,
+    ChainUnavailable,
+    Hyper,
+    Neuron,
+    Receipt,
+    Snapshot,
+    commitment_info,
+)
 
 
 class FakeChain:
     def __init__(self, neurons: list[Neuron], *, block: int = 1_000, tempo: int = 360,
                  drand_round: int = 1_000_000, min_allowed_weights: int = 1,
-                 max_weights_limit: int = 65535, weights_version: int = 0) -> None:
+                 max_weights_limit: int = 65535, weights_version: int = 0,
+                 weights_rate_limit: int = 0) -> None:
         self.neurons = list(neurons)
         self._block = block
         self._last = drand_round
@@ -21,6 +33,7 @@ class FakeChain:
                            commit_reveal_enabled=True)
         self.commits: list[tuple[int, list[tuple[str, bytes]]]] = []
         self.weights: list[tuple[int, list[int], list[float], int]] = []
+        self.weights_rate_limit = weights_rate_limit
         self.fail_commit = 0
         self.fail_weights = 0
         self._n = 0
@@ -42,7 +55,7 @@ class FakeChain:
         return self._last
 
     def drand_randomness(self, round_: int) -> bytes | None:
-        if round_ > self._last:
+        if round_ <= 0 or round_ > self._last:
             return None
         return hashlib.sha256(b"fake-drand/" + round_.to_bytes(8, "big")).digest()
 
@@ -55,13 +68,30 @@ class FakeChain:
         commitment_info(fields)  # same validation as the real chain adapter
         if self.fail_commit:
             self.fail_commit -= 1
-            raise ConnectionError("fake rpc dropped (commit)")
+            raise ChainUnavailable("fake rpc dropped (commit)")
         self.commits.append((self._block, list(fields)))
         return self._receipt()
+
+    def _check_weights(self, uids: list[int], weights: list[float]) -> None:
+        if len(uids) != len(weights):
+            raise ChainRejected("length mismatch")
+        if any(not math.isfinite(w) or w < 0 for w in weights):
+            raise ChainRejected("negative or non-finite weight")
+        if len(set(uids)) != len(uids):
+            raise ChainRejected("duplicate uids")
+        if self.weights_rate_limit > 0 and self.weights and \
+                self._block - self.weights[-1][0] < self.weights_rate_limit:
+            raise ChainRejected("RATE_LIMITED")
+        out_uids, _ = chain_u16(list(uids), list(weights), self.hyper.max_weights_limit)
+        if not out_uids:
+            raise ChainRejected("all weights zero")
+        if len(out_uids) < self.hyper.min_allowed_weights:
+            raise ChainRejected("INVALID_ARGUMENT: fewer than min_allowed_weights")
 
     def set_weights(self, uids: list[int], weights: list[float], version_key: int) -> Receipt:
         if self.fail_weights:
             self.fail_weights -= 1
-            raise ConnectionError("fake rpc dropped (set_weights)")
+            raise ChainUnavailable("fake rpc dropped (set_weights)")
+        self._check_weights(uids, weights)
         self.weights.append((self._block, list(uids), list(weights), version_key))
         return self._receipt()

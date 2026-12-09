@@ -4,8 +4,12 @@ from types import SimpleNamespace as NS
 import pytest
 
 from ledgerline.validator.chain import (
+    ChainFailure,
+    ChainRejected,
+    ChainUnavailable,
     Neuron,
     Receipt,
+    _wrap,
     commitment_info,
     hyper_from,
     neuron_from,
@@ -71,3 +75,77 @@ def test_fake_chain_behaviour():
         c.set_weights([1], [1.0], 0)
     c.set_weights([1], [1.0], 0)
     assert c.weights[-1][1:] == ([1], [1.0], 0)
+
+
+def _fc(**kw):
+    return FakeChain([Neuron(1, "m1", "c1", None, False, 0.0)], **kw)
+
+
+@pytest.mark.parametrize("uids,ws", [([1, 2], [1.0]), ([1], [-1.0]), ([1], [float("nan")]),
+                                     ([1], [float("inf")]), ([1, 1], [1.0, 1.0]), ([1], [0.0])])
+def test_fake_set_weights_rejects(uids, ws):
+    c = _fc()
+    with pytest.raises(ChainRejected):
+        c.set_weights(uids, ws, 0)
+    assert c.weights == []
+
+
+def test_fake_set_weights_min_allowed_and_rate_limit():
+    c = _fc(min_allowed_weights=2, weights_rate_limit=10)
+    with pytest.raises(ChainRejected):
+        c.set_weights([1], [1.0], 0)
+    c2 = _fc(weights_rate_limit=10)
+    c2.set_weights([1], [1.0], 0)
+    with pytest.raises(ChainRejected, match="RATE_LIMITED"):
+        c2.set_weights([1], [1.0], 0)
+    c2.advance(40)
+    c2.set_weights([1], [1.0], 0)
+    assert len(c2.weights) == 2
+
+
+def test_typed_failures_and_drand_floor():
+    c = _fc()
+    c.fail_commit = 1
+    with pytest.raises(ChainUnavailable):
+        c.commit([("Sha256", bytes(32))])
+    assert issubclass(ChainUnavailable, ConnectionError) and issubclass(ChainRejected, ChainFailure)
+    assert c.drand_randomness(0) is None
+
+
+def test_wrap_maps_sdk_errors():
+    class ChainError(Exception):
+        code = "RATE_LIMITED"
+
+    def raise_(e):
+        def f():
+            raise e
+        return f
+
+    with pytest.raises(ChainRejected, match="RATE_LIMITED"):
+        _wrap(raise_(ChainError("x")))
+    for e in (TimeoutError("t"), ConnectionResetError("r"), OSError("o")):
+        with pytest.raises(ChainUnavailable):
+            _wrap(raise_(e))
+
+
+def test_neuron_from_requires_stake():
+    with pytest.raises(ValueError):
+        neuron_from(NS(uid=1, hotkey="h", coldkey="c", axon=None, validator_permit=False))
+    with pytest.raises(ValueError):
+        neuron_from(NS(uid=1, hotkey="h", coldkey="c", axon=None, validator_permit=False,
+                       total_stake=NS()))
+
+
+def test_snapshot_refuses_degenerate():
+    from ledgerline.validator.chain import BittensorChain
+
+    def chain_with(mg):
+        c = object.__new__(BittensorChain)
+        c.netuid = 1
+        c._client = NS(subnets=NS(metagraph=lambda _n: mg))
+        return c
+
+    with pytest.raises(ChainFailure):
+        chain_with(NS(block=1, tempo=360, neurons=[])).snapshot()
+    with pytest.raises(ChainFailure):
+        chain_with(NS(block=1, tempo=0, neurons=[NS()])).snapshot()
