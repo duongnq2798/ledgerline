@@ -1,6 +1,7 @@
 # tests/miner/test_vlm.py
 import asyncio
 import json
+import time
 
 import httpx
 import pytest
@@ -117,3 +118,117 @@ def test_deadline_bounds_retries():
 
 def test_oversized_content_not_parsed():
     assert parse_json_object('{"a": "' + "x" * 300_000 + '"}') is None
+
+
+def test_parse_whitespace_redos_fast():
+    t0 = time.monotonic()
+    assert parse_json_object('{"a":"x' + " " * 200_000) is None
+    assert parse_json_object('{"a":"x' + " " * 60_000) is None
+    assert time.monotonic() - t0 < 1.0
+
+
+def test_parse_deep_nesting_rejected():
+    assert parse_json_object('{"a":' * 30_000) is None
+    assert parse_json_object('{"a":' * 30_000 + "1" + "}" * 30_000) is None
+
+
+def test_deep_nesting_in_api_body_is_vlm_error():
+    async def handler(req):
+        return httpx.Response(200, content=b'{"choices":' * 30_000)
+
+    with pytest.raises(Exception) as ei:
+        asyncio.run(VlmBackend(CFG, httpx.MockTransport(handler)).extract(JOB))
+    assert type(ei.value).__name__ == "VlmError"
+
+
+def _assert_clean(err):
+    s = str(err) + repr(err)
+    assert "sk-secret" not in s
+    assert err.__cause__ is None and err.__context__ is None
+
+
+def test_transport_error_chain_clean():
+    async def boom(req):
+        raise httpx.ConnectError("connect failed", request=req)
+
+    with pytest.raises(Exception) as ei:
+        asyncio.run(VlmBackend(CFG, httpx.MockTransport(boom)).extract(JOB))
+    _assert_clean(ei.value)
+
+
+def test_timeout_path_clean():
+    async def slow(req):
+        await asyncio.sleep(5)
+        return reply("{}")
+
+    cfg = VlmConfig(base_url="https://llm.test/v1", model="m", api_key="sk-secret",
+                    timeout_s=0.05, max_attempts=1)
+    with pytest.raises(Exception) as ei:
+        asyncio.run(VlmBackend(cfg, httpx.MockTransport(slow)).extract(JOB))
+    assert type(ei.value).__name__ == "VlmError"
+    _assert_clean(ei.value)
+
+
+def test_stream_cap_fires():
+    async def gen():
+        for _ in range(3):
+            yield b"x" * (1 << 19)
+
+    async def handler(req):
+        return httpx.Response(200, content=gen())
+
+    cfg = VlmConfig(base_url="https://llm.test/v1", model="m", api_key="sk-secret",
+                    max_attempts=1)
+    with pytest.raises(Exception) as ei:
+        asyncio.run(VlmBackend(cfg, httpx.MockTransport(handler)).extract(JOB))
+    assert "too large" in str(ei.value)
+    _assert_clean(ei.value)
+
+
+def test_retry_after_500_succeeds():
+    calls = []
+
+    async def handler(req):
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(500)
+        return reply('{"total": 7}')
+
+    out = asyncio.run(VlmBackend(CFG, httpx.MockTransport(handler)).extract(JOB))
+    assert out == {"total": 7} and len(calls) == 2
+
+
+def test_second_attempt_blocked_by_deadline():
+    calls = []
+
+    async def handler(req):
+        calls.append(1)
+        await asyncio.sleep(1.2)
+        return reply('{"total": 12.5}')  # invalid -> would retry
+
+    job = Job("ab" * 16, "receipt.v1", b"x", "image/png", 3.0)  # budget ~2s; 1.2s used -> <1s left
+    out = asyncio.run(VlmBackend(CFG, httpx.MockTransport(handler)).extract(job))
+    assert len(calls) == 1 and out == {"total": 12.5}
+
+
+def test_last_failure_vlm_error_raises_not_empty():
+    async def handler(req):
+        return httpx.Response(503)
+
+    with pytest.raises(Exception) as ei:
+        asyncio.run(VlmBackend(CFG, httpx.MockTransport(handler)).extract(JOB))
+    assert "503" in str(ei.value)
+
+
+def test_unparseable_answer_returns_empty():
+    async def handler(req):
+        return reply("sorry, cannot")
+
+    assert asyncio.run(VlmBackend(CFG, httpx.MockTransport(handler)).extract(JOB)) == {}
+
+
+def test_to_int_magnitude_guard():
+    big = 10**19
+    assert repair("receipt.v1", {"total": float(big)})["total"] == float(big)
+    assert repair("receipt.v1", {"total": str(big)})["total"] == str(big)
+    assert repair("receipt.v1", {"total": "1000000000000000000"})["total"] == 10**18

@@ -54,7 +54,7 @@ class VlmConfig:
 
 
 MAX_REPLY_BYTES = 1 << 20  # provider replies are untrusted: never buffer more than 1 MiB
-MAX_PARSE_CHARS = 200_000  # ... nor parse more than this much text
+MAX_PARSE_CHARS = 64_000  # ... nor parse more than this much text
 
 
 class VlmError(Exception):
@@ -71,28 +71,58 @@ def build_messages(schema_id: str, image: bytes, mime: str, variant: str) -> lis
                 {"type": "image_url", "image_url": {"url": url}}]}]
 
 
-_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
+MAX_JSON_DEPTH = 64
+
+
+def _too_deep(t: str) -> bool:
+    """Linear scan: True if bracket nesting (outside strings) exceeds MAX_JSON_DEPTH."""
+    depth = 0
+    in_str = esc = False
+    for ch in t:
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True
+        elif ch in "{[":
+            depth += 1
+            if depth > MAX_JSON_DEPTH:
+                return True
+        elif ch in "}]":
+            depth -= 1
+    return False
 
 
 def parse_json_object(text: str) -> dict[str, Any] | None:
+    """Pull one JSON object out of an untrusted reply (fences / prose tolerated). Linear time."""
     if len(text) > MAX_PARSE_CHARS:
         return None
-    t = _FENCE.sub("", text.strip())
-    start, end = t.find("{"), t.rfind("}")
+    start, end = text.find("{"), text.rfind("}")
     if start < 0 or end <= start:
         return None
+    t = text[start:end + 1]
+    if _too_deep(t):
+        return None
     try:
-        obj = json.loads(t[start:end + 1])
-    except ValueError:
+        obj = json.loads(t)
+    except (ValueError, RecursionError):
         return None
     return obj if isinstance(obj, dict) else None
 
 
+_MAX_INT = 10**18
+
+
 def _to_int(v: Any) -> Any:
-    if isinstance(v, float) and v.is_integer():
+    if isinstance(v, float) and v.is_integer() and abs(v) <= _MAX_INT:
         return int(v)
-    if isinstance(v, str) and re.fullmatch(r"-?\d{1,18}", v.strip()):
-        return int(v.strip())
+    if isinstance(v, str) and re.fullmatch(r"-?\d{1,19}", v.strip()):
+        n = int(v.strip())
+        return n if abs(n) <= _MAX_INT else v
     return v
 
 
@@ -156,31 +186,41 @@ class VlmBackend:
             raise
         except (httpx.HTTPError, TimeoutError) as e:
             # Only the class name: httpx errors can carry the request (and its Authorization header).
-            raise VlmError(f"VLM API request failed: {type(e).__name__}") from None
+            failure = type(e).__name__
+        else:
+            failure = ""
+        if failure:  # raised outside the except block so __context__ stays None
+            raise VlmError(f"VLM API request failed: {failure}")
         if status != 200:
             raise VlmError(f"VLM API returned HTTP {status}")
         try:
             content = json.loads(bytes(buf))["choices"][0]["message"]["content"]
-        except (ValueError, KeyError, IndexError, TypeError):
-            raise VlmError("VLM API returned an unexpected body") from None
+        except (ValueError, RecursionError, KeyError, IndexError, TypeError):
+            content = None
+            bad = True
+        else:
+            bad = False
+        if bad:
+            raise VlmError("VLM API returned an unexpected body")
         return content if isinstance(content, str) else ""
 
     async def extract(self, job: Job) -> MinerOutput:
         deadline = time.monotonic() + job.deadline_s - 1.0
         messages = build_messages(job.schema_id, job.image, job.mime, self.cfg.prompt_variant)
         best: dict[str, Any] | None = None
-        for attempt in range(self.cfg.max_attempts):
+        last_err: VlmError | None = None
+        for _ in range(self.cfg.max_attempts):
             remaining = deadline - time.monotonic()
             if remaining < 1.0:
                 break
             try:
                 text = await self._complete(messages, min(self.cfg.timeout_s, remaining))
-            except VlmError:
+            except VlmError as e:
+                last_err = e
                 if best is not None:
                     break  # keep the earlier answer rather than failing the job
-                if attempt + 1 >= self.cfg.max_attempts:
-                    raise
                 continue
+            last_err = None
             obj = parse_json_object(text)
             if obj is None:
                 errors = ["the reply was not a JSON object"]
@@ -193,4 +233,6 @@ class VlmBackend:
                 {"role": "assistant", "content": text[:4000]},
                 {"role": "user", "content": "Your JSON failed validation: "
                  + "; ".join(errors[:5]) + ". Reply with the corrected JSON object only."}]
+        if best is None and last_err is not None:
+            raise last_err
         return best if best is not None else {}
