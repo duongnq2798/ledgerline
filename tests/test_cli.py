@@ -5,7 +5,8 @@ import urllib.request
 
 import pytest
 
-from ledgerline.cli import main, make_public_server
+from ledgerline.cli import check_public_dir, main, make_public_server
+from ledgerline.config import ConfigError
 from ledgerline.miner.backends import BACKENDS, make_backend
 
 
@@ -22,7 +23,8 @@ def test_make_backend_adversarial(name):
 
 
 def test_make_backend_proxy_and_unknown():
-    env = {"LEDGERLINE_UPSTREAM_URL": "http://1.2.3.4:8091", "LEDGERLINE_UPSTREAM_HOTKEY": "5Up"}
+    env = {"LEDGERLINE_UPSTREAM_URL": "http://1.2.3.4:8091",
+           "LEDGERLINE_UPSTREAM_HOTKEY": "5" + "U" * 47}
 
     class S:
         hotkey = "me"
@@ -33,6 +35,8 @@ def test_make_backend_proxy_and_unknown():
     assert make_backend("perturb", env, S()).perturb is True
     with pytest.raises(ValueError, match="unknown backend"):
         make_backend("gpt", {})
+    with pytest.raises(ConfigError, match="LEDGERLINE_UPSTREAM_URL"):
+        make_backend("copy", {**env, "LEDGERLINE_UPSTREAM_URL": "javascript:x"}, S())
     assert set(BACKENDS) >= {"vlm", "vlm-b", "baseline", "copy"}
 
 
@@ -96,7 +100,7 @@ def test_public_server_blocks_traversal_and_symlinks(tmp_path):
         assert _status(base + "/ok.json") == 200
         paths = ["/%2e%2e/secret.txt", "/..%2fsecret.txt", "/%2e%2e%2fsecret.txt",
                  "/foo/..%2f..%2fsecret.txt", "//etc/passwd", "/..%5csecret.txt",
-                 "/C:/Windows/win.ini", "/%2e%2e/%2e%2e/pyproject.toml"]
+                 "/C:/Windows/win.ini", "/%2e%2e/%2e%2e/pyproject.toml", "/%00", "/ok.json%00.txt"]
         if link is not None:
             paths.append("/escape.txt")
         for p in paths:
@@ -111,3 +115,93 @@ def test_public_server_binds_given_host(tmp_path):
         assert srv.server_address[0] == "127.0.0.1"
     finally:
         srv.server_close()
+
+
+def test_public_server_hides_dotfiles_and_odd_suffixes(tmp_path):
+    (tmp_path / "ok.json").write_text("{}")
+    (tmp_path / "x.gz").write_bytes(b"z")
+    (tmp_path / ".env").write_text("LEDGERLINE_VLM_API_KEY=sk-x")
+    (tmp_path / "key.pem").write_text("k")
+    (tmp_path / "noext").write_text("n")
+    (tmp_path / ".hid").mkdir()
+    (tmp_path / ".hid" / "a.json").write_text("{}")
+    srv, base = _serve(tmp_path)
+    try:
+        assert _status(base + "/ok.json") == 200 and _status(base + "/x.gz") == 200
+        for p in ("/.env", "/key.pem", "/noext", "/.hid/a.json", "/%2eenv", "/.hid%2fa.json"):
+            assert _status(base + p) == 404, p
+        r = urllib.request.urlopen(base + "/ok.json")
+        assert r.headers["Server"] == "ledgerline"
+    finally:
+        srv.shutdown()
+
+
+def test_public_server_has_idle_timeout(tmp_path):
+    srv = make_public_server(tmp_path, "127.0.0.1", 0)
+    try:
+        assert srv.RequestHandlerClass.func.timeout == 15
+    finally:
+        srv.server_close()
+
+
+def test_check_public_dir_refusals(tmp_path):
+    env = {"LEDGERLINE_DATA_DIR": str(tmp_path / "data"),
+           "LEDGERLINE_WALLET_PATH": str(tmp_path / "wallets")}
+    pub = tmp_path / "pub"
+    pub.mkdir()
+    check_public_dir(pub, env)  # fine
+    for name in ("secret.bin", "state.json", "anchor.json", "anchor_commit.json"):
+        (pub / name).write_text("x")
+        with pytest.raises(ConfigError, match="refusing"):
+            check_public_dir(pub, env)
+        (pub / name).unlink()
+    (pub / "sub").mkdir()
+    (pub / "sub" / "wallets").mkdir()
+    with pytest.raises(ConfigError, match="refusing"):
+        check_public_dir(pub, env)
+    (pub / "sub" / "wallets").rmdir()
+    (pub / "env").write_text("x")
+    with pytest.raises(ConfigError, match="refusing"):
+        check_public_dir(pub, env)
+    (pub / "env").unlink()
+    # equal to, or an ancestor of, the data / wallet dirs
+    for d in (tmp_path / "data", tmp_path):
+        d.mkdir(exist_ok=True)
+        with pytest.raises(ConfigError, match="overlaps"):
+            check_public_dir(d, env)
+
+
+def test_serve_public_refuses_and_exits_2(tmp_path, monkeypatch, capsys):
+    (tmp_path / "secret.bin").write_text("x")
+    assert main(["serve-public", "--dir", str(tmp_path), "--port", "8099"]) == 2
+    assert "refusing" in capsys.readouterr().err
+
+
+def test_serve_public_port_range():
+    for bad in ("0", "70000", "x"):
+        with pytest.raises(SystemExit):
+            main(["serve-public", "--port", bad])
+
+
+def test_errors_map_to_exit_1_and_traceback_switch(monkeypatch, capsys):
+    from ledgerline import cli
+
+    def boom(args):
+        raise KeyError("k")
+
+    monkeypatch.setattr(cli, "cmd_chain_info", boom)
+    # build_parser captured the old function via set_defaults at build time; patch via parser
+    monkeypatch.setattr(cli, "build_parser", lambda: _parser_with(boom))
+    assert main(["chain-info"]) == 1
+    assert "KeyError" in capsys.readouterr().err
+    monkeypatch.setenv("LEDGERLINE_TRACEBACK", "1")
+    with pytest.raises(KeyError):
+        main(["chain-info"])
+
+
+def _parser_with(fn):
+    import argparse
+
+    p = argparse.ArgumentParser()
+    p.add_subparsers(dest="cmd", required=True).add_parser("chain-info").set_defaults(fn=fn)
+    return p

@@ -106,6 +106,17 @@ def test_init_commits_anchor_once_and_refuses_late(tmp_path):
         init_validator(cfg, chain)
 
 
+def test_malformed_anchor_commit_names_the_file(tmp_path):
+    chain = FakeChain(list(NEURONS))
+    cfg = ValidatorConfig(data_dir=tmp_path / "d", public_dir=tmp_path / "p")
+    init_validator(cfg, chain)
+    (cfg.data_dir / "anchor_commit.json").write_bytes(b"{not json\xff")
+    with pytest.raises(ValueError, match="anchor_commit.json"):
+        init_validator(cfg, chain)
+    with pytest.raises(ValueError, match="anchor_commit.json"):
+        Validator(cfg, chain, Signer(), fake_docs, lambda i, s: {})
+
+
 def test_validator_requires_init(tmp_path):
     cfg = ValidatorConfig(data_dir=tmp_path / "d", public_dir=tmp_path / "p")
     with pytest.raises(ValueError, match="validator init"):

@@ -5,10 +5,13 @@ Error messages name the variable, never its value (some of them are secrets).
 
 from __future__ import annotations
 
+import ipaddress
 import math
+import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .miner.backends.vlm import VlmConfig
 
@@ -28,8 +31,59 @@ def _csv(v: str) -> tuple[str, ...]:
     return tuple(x.strip() for x in v.split(",") if x.strip())
 
 
-def _bool(v: str) -> bool:
-    return v.strip().lower() in ("1", "true", "yes", "on")
+SS58 = re.compile(r"^5[1-9A-HJ-NP-Za-km-z]{47}$")
+_TRUE = ("1", "true", "yes", "on")
+_FALSE = ("0", "false", "no", "off")
+
+
+def _bool(env: Mapping[str, str], key: str, default: str) -> bool:
+    v = env.get(key, default).strip().lower()
+    if v in _TRUE:
+        return True
+    if v in _FALSE:
+        return False
+    raise ConfigError(f"{key} must be one of 1/0/true/false/yes/no/on/off")
+
+
+def _ss58_list(env: Mapping[str, str], key: str, *, required: bool) -> tuple[str, ...]:
+    items = _csv(_req(env, key) if required else env.get(key, ""))
+    if required and not items:
+        raise ConfigError(f"{key} must list at least one hotkey")
+    if not all(SS58.match(x) for x in items):
+        raise ConfigError(f"{key} entries must be ss58 hotkeys (48 characters, starting with 5)")
+    return items
+
+
+def _is_loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _url(env: Mapping[str, str], key: str, *, https_only: bool = False) -> str:
+    v = _req(env, key)
+    try:
+        u = urlsplit(v)
+        host = u.hostname
+    except ValueError:
+        raise ConfigError(f"{key} is not a valid URL") from None
+    if u.scheme not in ("http", "https") or not host:
+        raise ConfigError(f"{key} must be an http(s) URL with a host")
+    if https_only and u.scheme != "https" and not _is_loopback(host):
+        raise ConfigError(f"{key} must be https unless the host is loopback")
+    return v
+
+
+def upstream_from_env(env: Mapping[str, str]) -> tuple[str, str]:
+    """Validated (url, hotkey) of the miner a copy/perturb backend forwards to."""
+    url = _url(env, "LEDGERLINE_UPSTREAM_URL")
+    hk = _req(env, "LEDGERLINE_UPSTREAM_HOTKEY")
+    if not SS58.match(hk):
+        raise ConfigError("LEDGERLINE_UPSTREAM_HOTKEY must be an ss58 hotkey")
+    return url, hk
 
 
 def _int(env: Mapping[str, str], key: str, default: str | None) -> int:
@@ -39,13 +93,14 @@ def _int(env: Mapping[str, str], key: str, default: str | None) -> int:
     return int(v)
 
 
-def _pos_float(env: Mapping[str, str], key: str, default: str) -> float:
+def _pos_float(env: Mapping[str, str], key: str, default: str, minimum: float = 0.0) -> float:
     try:
         v = float(env.get(key, default))
     except ValueError:
         raise ConfigError(f"{key} must be a positive number") from None
-    if not math.isfinite(v) or v <= 0:
-        raise ConfigError(f"{key} must be a positive number")
+    if not math.isfinite(v) or v <= 0 or v < minimum:
+        raise ConfigError(f"{key} must be a number >= {minimum:g}" if minimum
+                          else f"{key} must be a positive number")
     return v
 
 
@@ -53,7 +108,7 @@ def _pos_float(env: Mapping[str, str], key: str, default: str) -> float:
 class WalletSettings:
     name: str
     hotkey: str
-    path: str
+    path: str = field(repr=False)
 
 
 def wallet_settings(env: Mapping[str, str]) -> WalletSettings:
@@ -74,11 +129,10 @@ class MinerSettings:
 
 
 def miner_settings(env: Mapping[str, str], backend: str) -> MinerSettings:
-    allow = _csv(_req(env, "LEDGERLINE_ALLOWLIST"))
+    allow = _ss58_list(env, "LEDGERLINE_ALLOWLIST", required=True)
     up_url = up_hk = ""
     if backend in ("copy", "perturb"):
-        up_url = _req(env, "LEDGERLINE_UPSTREAM_URL")
-        up_hk = _req(env, "LEDGERLINE_UPSTREAM_HOTKEY")
+        up_url, up_hk = upstream_from_env(env)
     port = _int(env, "LEDGERLINE_PORT", "8091")
     if not 1 <= port <= 65535:
         raise ConfigError("LEDGERLINE_PORT must be in 1..65535")
@@ -98,22 +152,29 @@ class ValidatorSettings:
     poll_s: float
 
 
+def _netuid(env: Mapping[str, str]) -> int:
+    n = _int(env, "LEDGERLINE_NETUID", None)
+    if n > 65535:
+        raise ConfigError("LEDGERLINE_NETUID must be at most 65535")
+    return n
+
+
 def validator_settings(env: Mapping[str, str]) -> ValidatorSettings:
     return ValidatorSettings(
         wallet=wallet_settings(env),
         network=env.get("LEDGERLINE_NETWORK", "test"),
-        netuid=_int(env, "LEDGERLINE_NETUID", None),
+        netuid=_netuid(env),
         data_dir=Path(env.get("LEDGERLINE_DATA_DIR", "~/ledgerline/data")).expanduser(),
         public_dir=Path(env.get("LEDGERLINE_PUBLIC_DIR", "~/ledgerline/public")).expanduser(),
-        allow_local=_bool(env.get("LEDGERLINE_ALLOW_LOCAL", "0")),
-        exclude_hotkeys=frozenset(_csv(env.get("LEDGERLINE_EXCLUDE_HOTKEYS", ""))),
-        poll_s=_pos_float(env, "LEDGERLINE_POLL_S", "12"),
+        allow_local=_bool(env, "LEDGERLINE_ALLOW_LOCAL", "0"),
+        exclude_hotkeys=frozenset(_ss58_list(env, "LEDGERLINE_EXCLUDE_HOTKEYS", required=False)),
+        poll_s=_pos_float(env, "LEDGERLINE_POLL_S", "12", 1.0),
     )
 
 
 def vlm_config(env: Mapping[str, str], *, default_variant: str = "a") -> VlmConfig:
-    return VlmConfig(base_url=_req(env, "LEDGERLINE_VLM_BASE_URL"),
+    return VlmConfig(base_url=_url(env, "LEDGERLINE_VLM_BASE_URL", https_only=True),
                      model=_req(env, "LEDGERLINE_VLM_MODEL"),
                      api_key=_req(env, "LEDGERLINE_VLM_API_KEY"),
                      prompt_variant=env.get("LEDGERLINE_VLM_PROMPT_VARIANT", default_variant),
-                     json_mode=_bool(env.get("LEDGERLINE_VLM_JSON_MODE", "1")))
+                     json_mode=_bool(env, "LEDGERLINE_VLM_JSON_MODE", "1"))

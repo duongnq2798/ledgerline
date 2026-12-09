@@ -95,10 +95,18 @@ def _err(e: BaseException) -> str:
     return f"{type(e).__name__}: {str(e)[:200]}"
 
 
+def _read_commit(path: Path) -> Any:
+    try:
+        return json.loads(path.read_bytes())
+    except ValueError as e:  # JSONDecodeError and UnicodeDecodeError
+        raise ValueError(f"{path} is not valid JSON ({type(e).__name__}); "
+                         "restore or recreate it") from None
+
+
 def init_validator(cfg: ValidatorConfig, chain: Chain) -> dict[str, Any]:
     receipt_path = cfg.data_dir / ANCHOR_COMMIT
     if receipt_path.exists():
-        return json.loads(receipt_path.read_text())
+        return _read_commit(receipt_path)
     if cfg.secret_path.exists() != cfg.anchor_path.exists():
         raise ValueError("half-initialised data dir: secret.bin and anchor.json must both exist "
                          "or both be absent")
@@ -147,7 +155,7 @@ class Validator:
         self.transport = transport
         self.doc_meta = dict(doc_meta or {})
         self.anchor: Anchor = load_anchor(cfg.anchor_path)
-        committed = json.loads(receipt_path.read_bytes())
+        committed = _read_commit(receipt_path)
         if not isinstance(committed, dict) or committed.get("anchor") != self.anchor.to_dict():
             raise ValueError(f"{cfg.anchor_path} does not match the anchor committed in "
                              f"{receipt_path}; refusing to run rounds under an uncommitted anchor")

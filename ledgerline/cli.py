@@ -7,8 +7,10 @@ import functools
 import logging
 import os
 import sys
+from collections.abc import Mapping
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote
 
 from .config import ConfigError, miner_settings, validator_settings
 from .miner.backends import BACKENDS, make_backend
@@ -91,17 +93,43 @@ def cmd_validator_run(args: argparse.Namespace) -> int:
     return 0
 
 
+SERVED_SUFFIXES = frozenset({".json", ".gz", ".html"})  # what the validator publishes
+SENSITIVE_NAMES = ("secret.bin", "anchor.json", "anchor_commit.json", "state.json", "wallets",
+                   "secrets", "env")
+
+
 class _StaticHandler(SimpleHTTPRequestHandler):
+    timeout = 15  # close idle connections
+    server_version = "ledgerline"
+    sys_version = ""
+
+    def version_string(self) -> str:
+        return self.server_version
+
     def translate_path(self, path: str) -> str:
-        """Map a URL to a file under the served directory only; anything that resolves outside
-        it (encoded `..`, absolute paths, symlinks) maps to a path that does not exist."""
-        mapped = super().translate_path(path)
+        """Map a URL to a file under the served directory only. Anything that resolves outside
+        it (encoded `..`, absolute paths, symlinks), a dotfile or dot-directory, or a suffix
+        outside SERVED_SUFFIXES maps to a path that does not exist (404)."""
         root = os.path.realpath(self.directory)
+        missing = os.path.join(root, ".ledgerline-not-found")
+        if "\x00" in path or "\x00" in unquote(path):
+            return missing
         try:
-            inside = os.path.commonpath([root, os.path.realpath(mapped)]) == root
-        except ValueError:  # different drives
-            inside = False
-        return mapped if inside else os.path.join(root, ".ledgerline-not-found")
+            mapped = super().translate_path(path)
+            real = os.path.realpath(mapped)
+            if os.path.commonpath([root, real]) != root:
+                return missing
+            parts = Path(real).relative_to(root).parts
+            if any(p.startswith(".") for p in parts):
+                return missing
+            if any(p.startswith(".") for p in unquote(path.split("?", 1)[0]).replace(
+                    "\\", "/").split("/")):
+                return missing
+            if os.path.isfile(real) and Path(real).suffix.lower() not in SERVED_SUFFIXES:
+                return missing
+        except (ValueError, OSError):  # NUL byte, different drive, ...
+            return missing
+        return mapped
 
     def list_directory(self, path):  # no directory listings
         self.send_error(404)
@@ -115,9 +143,27 @@ def make_public_server(directory: Path, host: str, port: int) -> ThreadingHTTPSe
     return ThreadingHTTPServer((host, port), handler)
 
 
+def check_public_dir(d: Path, env: Mapping[str, str]) -> None:
+    """Refuse to publish a directory that holds (or contains) secrets or validator state."""
+    d = d.resolve()
+    found = [n for n in SENSITIVE_NAMES if (d / n).exists()]
+    if d.is_dir():
+        for child in d.iterdir():
+            if child.is_dir() and not child.is_symlink():
+                found += [f"{child.name}/{n}" for n in SENSITIVE_NAMES if (child / n).exists()]
+    if found:
+        raise ConfigError(f"refusing to serve {d}: it contains {', '.join(sorted(found))}")
+    for key, default in (("LEDGERLINE_DATA_DIR", "~/ledgerline/data"),
+                         ("LEDGERLINE_WALLET_PATH", "~/ledgerline/wallets")):
+        p = Path(env.get(key, default)).expanduser().resolve()
+        if d == p or d in p.parents or p in d.parents:
+            raise ConfigError(f"refusing to serve {d}: it overlaps {key}")
+
+
 def cmd_serve_public(args: argparse.Namespace) -> int:
     d = Path(args.dir or os.environ.get("LEDGERLINE_PUBLIC_DIR", "~/ledgerline/public")).expanduser()
     d.mkdir(parents=True, exist_ok=True)
+    check_public_dir(d, os.environ)
     srv = make_public_server(d, args.host, args.port)
     log.info("serving %s on %s:%d", d, args.host, args.port)
     try:
@@ -146,6 +192,16 @@ def cmd_chain_info(args: argparse.Namespace) -> int:
     return 0
 
 
+def _port(v: str) -> int:
+    try:
+        n = int(v)
+    except ValueError:
+        raise argparse.ArgumentTypeError("port must be an integer") from None
+    if not 1 <= n <= 65535:
+        raise argparse.ArgumentTypeError("port must be in 1..65535")
+    return n
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="ledgerline", description="Ledgerline subnet node")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -162,7 +218,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("serve-public", help="serve published logs + leaderboard (static)")
     sp.add_argument("--dir")
     sp.add_argument("--host", default="0.0.0.0")
-    sp.add_argument("--port", type=int, default=8099)
+    sp.add_argument("--port", type=_port, default=8099)
     sp.set_defaults(fn=cmd_serve_public)
     sub.add_parser("chain-info", help="print hyperparameters and neurons").set_defaults(
         fn=cmd_chain_info)
@@ -174,13 +230,17 @@ def main(argv: list[str] | None = None) -> int:
     from .validator.randomness import ChainExhausted
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    for noisy in ("httpx", "httpcore", "bittensor"):  # they log request URLs and chain details
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     args = build_parser().parse_args(argv)
     try:
         return args.fn(args)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
         return 2
-    except (ValueError, ChainFailure, ChainExhausted) as e:
+    except (ValueError, LookupError, ChainFailure, ChainExhausted) as e:
+        if os.environ.get("LEDGERLINE_TRACEBACK") == "1":
+            raise
         # Corrupt journal/state, anchor mismatch, exhausted hash chain, chain RPC failure: show
         # the cause plainly instead of a traceback. Never include environment values.
         print(f"error: {type(e).__name__}: {e}", file=sys.stderr)

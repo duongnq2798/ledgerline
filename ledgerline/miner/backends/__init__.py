@@ -38,12 +38,11 @@ def make_backend(name: str, env: Mapping[str, str], signer: Any = None) -> Backe
             return PriorBackend()
         if name == "oversize":
             return OversizeBackend()
-        from ...config import ConfigError
+        from ...config import ConfigError, upstream_from_env
 
-        url, hk = env.get("LEDGERLINE_UPSTREAM_URL", ""), env.get("LEDGERLINE_UPSTREAM_HOTKEY", "")
-        if not url or not hk or signer is None:
-            raise ConfigError(f"{name} needs LEDGERLINE_UPSTREAM_URL, "
-                              "LEDGERLINE_UPSTREAM_HOTKEY and a signer")
+        url, hk = upstream_from_env(env)  # same validation as miner_settings
+        if signer is None:
+            raise ConfigError(f"{name} needs a request signer")
         return ProxyBackend(name, url, hk, signer, perturb=(name == "perturb"))
     if name in ("vlm", "vlm-b"):
         from ...config import vlm_config
