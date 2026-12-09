@@ -230,6 +230,10 @@ and retries it whatever `exitcodes` says, and exits 2 and 3 happen a few seconds
 start. The miners and `public` use `exitcodes=0,2`: a bad config stays EXITED, anything else
 restarts.
 
+Exit 2 can happen in under 1 s, before bittensor and Chromium load, so supervisord may count
+it as a failed start and BACKOFF-retry it, eventually FATAL. After a deploy always check
+`supervisorctl status` and the program's log.
+
 After fixing the cause (journal inspected, hash chain re-initialised with `validator init`,
 config corrected) restart by hand:
 `ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf start validator'`.

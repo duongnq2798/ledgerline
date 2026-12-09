@@ -51,5 +51,6 @@ echo "deployed $sha"
 
 # Sent base64-encoded so the remote login shell's quoting rules do not matter.
 B64="$(printf '%s' "$REMOTE" | base64 | tr -d '\n')"
-git archive --format=tar.gz "$SHA" |
+# autocrlf=false: the archive must be byte-identical to the blobs (LF), whatever the local config.
+git -c core.autocrlf=false archive --format=tar.gz "$SHA" |
   ssh "$HOST" "bash -c \"\$(printf %s '$B64' | base64 -d)\" deploy $SHA"

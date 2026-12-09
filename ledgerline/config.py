@@ -5,6 +5,7 @@ Error messages name the variable, never its value (some of them are secrets).
 
 from __future__ import annotations
 
+import functools
 import ipaddress
 import math
 import re
@@ -21,6 +22,31 @@ DEFAULT_LIMIT_CONCURRENCY = 900
 
 class ConfigError(ValueError):
     pass
+
+
+def check_env_clean(env: Mapping[str, str]) -> None:
+    """Reject (never strip) LEDGERLINE_* values with a control character. A CRLF env file read
+    by `set -a; . file` yields values ending in a carriage return that would otherwise be
+    silently mis-parsed ("Unknown network 'test\r'")."""
+    for k, v in env.items():
+        if not k.startswith("LEDGERLINE_"):
+            continue
+        for ch in v:
+            if ch == "\r":
+                raise ConfigError(f"{k} contains a carriage return: convert the env file to "
+                                  "LF line endings")
+            if (ord(ch) < 32 and ch not in "\t\n") or ord(ch) == 127:
+                raise ConfigError(f"{k} contains a control character (U+{ord(ch):04X}): "
+                                  "fix the env file")
+
+
+def _clean_env(fn):
+    @functools.wraps(fn)
+    def wrapper(env, *a, **kw):
+        check_env_clean(env)
+        return fn(env, *a, **kw)
+
+    return wrapper
 
 
 def _req(env: Mapping[str, str], key: str) -> str:
@@ -80,6 +106,7 @@ def _url(env: Mapping[str, str], key: str, *, https_only: bool = False) -> str:
     return v
 
 
+@_clean_env
 def upstream_from_env(env: Mapping[str, str]) -> tuple[str, str]:
     """Validated (url, hotkey) of the miner a copy/perturb backend forwards to."""
     url = _url(env, "LEDGERLINE_UPSTREAM_URL")
@@ -121,6 +148,7 @@ class WalletSettings:
     path: str = field(repr=False)
 
 
+@_clean_env
 def wallet_settings(env: Mapping[str, str]) -> WalletSettings:
     return WalletSettings(env.get("LEDGERLINE_WALLET_NAME", "ledgerline"),
                           _req(env, "LEDGERLINE_WALLET_HOTKEY"),
@@ -149,6 +177,7 @@ class MinerSettings:
     keepalive_s: int = 5
 
 
+@_clean_env
 def miner_settings(env: Mapping[str, str], backend: str) -> MinerSettings:
     allow = _ss58_list(env, "LEDGERLINE_ALLOWLIST", required=True)
     up_url = up_hk = ""
@@ -190,6 +219,7 @@ def _netuid(env: Mapping[str, str]) -> int:
     return n
 
 
+@_clean_env
 def validator_settings(env: Mapping[str, str]) -> ValidatorSettings:
     return ValidatorSettings(
         wallet=wallet_settings(env),
@@ -206,6 +236,7 @@ def validator_settings(env: Mapping[str, str]) -> ValidatorSettings:
     )
 
 
+@_clean_env
 def vlm_config(env: Mapping[str, str], *, default_variant: str = "a") -> VlmConfig:
     return VlmConfig(base_url=_url(env, "LEDGERLINE_VLM_BASE_URL", https_only=True),
                      model=_req(env, "LEDGERLINE_VLM_MODEL"),

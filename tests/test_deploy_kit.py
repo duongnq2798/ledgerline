@@ -242,3 +242,25 @@ def test_expected_exit_codes_need_a_tiny_startsecs():
                 assert int(c.get(s, "startsecs", fallback="1")) <= 1, s
                 checked += 1
     assert checked == 11
+
+
+def test_deploy_archive_has_no_carriage_returns():
+    """The archive streamed to the VPS must be LF whatever the local core.autocrlf."""
+    import io
+    import tarfile
+
+    push = (ROOT / "scripts" / "deploy_push.sh").read_text()
+    assert "git -c core.autocrlf=false archive" in push
+    data = subprocess.run(["git", "-c", "core.autocrlf=false", "archive", "--format=tar",
+                           "HEAD"], cwd=ROOT, check=True, capture_output=True).stdout
+    bad, seen = [], 0
+    with tarfile.open(fileobj=io.BytesIO(data)) as tf:
+        for m in tf.getmembers():
+            if not m.isfile() or not m.name.startswith(("deploy/", "scripts/", "ledgerline/")):
+                continue
+            if m.name.endswith((".ttf", ".png", ".gz", ".jpg", ".woff", ".woff2")):
+                continue
+            seen += 1
+            if b"\r" in tf.extractfile(m).read():
+                bad.append(m.name)
+    assert seen > 50 and not bad, bad

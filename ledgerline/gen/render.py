@@ -156,7 +156,8 @@ class RenderThread:
             # join it forever, so leave now (supervisord restarts).
             self._ex.shutdown(wait=False, cancel_futures=True)
             self._hard_exit(1)  # never returns in production
-            raise RenderTimeout(f"renderer did not start within {self.call_timeout_s:g}s")                 from None
+            raise RenderTimeout(f"renderer did not start within {self.call_timeout_s:g}s") \
+                from None
         except BaseException:
             self._ex.shutdown(wait=False)
             raise
@@ -173,7 +174,8 @@ class RenderThread:
             return fut.result(timeout=self.call_timeout_s)
         except FutureTimeout:
             self._wedged = True  # the single worker is stuck; later calls would only queue
-            raise RenderTimeout(f"renderer did not answer within {self.call_timeout_s:g}s")                 from None
+            raise RenderTimeout(f"renderer did not answer within {self.call_timeout_s:g}s") \
+                from None
 
     def render(self, html: str, width: int) -> bytes:
         return self._call(self._r.render, html, width)

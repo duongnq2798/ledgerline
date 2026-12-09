@@ -141,3 +141,18 @@ def test_miner_server_limits():
                      ("LEDGERLINE_LIMIT_CONCURRENCY", "x"), ("LEDGERLINE_KEEPALIVE_S", "0")):
         with pytest.raises(ConfigError, match=key):
             miner_settings({**env, key: bad}, "random")
+
+
+def test_control_characters_in_env_values_are_rejected_not_stripped():
+    """A CRLF env file must fail loudly, naming the variable."""
+    from ledgerline.config import ConfigError, miner_settings, validator_settings
+
+    base = {"LEDGERLINE_WALLET_HOTKEY": "v", "LEDGERLINE_NETUID": "1"}
+    with pytest.raises(ConfigError, match="LEDGERLINE_NETWORK.*carriage return.*LF"):
+        validator_settings({**base, "LEDGERLINE_NETWORK": "test\r"})
+    with pytest.raises(ConfigError, match="LEDGERLINE_NETUID.*carriage return"):
+        validator_settings({**base, "LEDGERLINE_NETUID": "1\r"})
+    with pytest.raises(ConfigError, match="LEDGERLINE_HOST.*control character"):
+        miner_settings({"LEDGERLINE_WALLET_HOTKEY": "m", "LEDGERLINE_ALLOWLIST": "5" + "U" * 47,
+                        "LEDGERLINE_HOST": "0.0.0.0\x00"}, "random")
+    assert validator_settings({**base, "LEDGERLINE_NETWORK": "test"}).network == "test"

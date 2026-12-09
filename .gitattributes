@@ -1,2 +1,7 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.env.example text eol=lf
+*.template text eol=lf
+*.py text eol=lf
 ledgerline/gen/assets/fonts/* -text
 tests/golden/* -text
