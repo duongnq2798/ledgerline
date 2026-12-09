@@ -1,6 +1,10 @@
 """Miner HTTP app: POST /extract (btauth/1 verified, fail-closed), GET /health.
 
-Order: size cap (413) -> signature (401) -> authorization (403) -> parse (422) -> backend.
+Order: declared size (413) -> header pre-check (401) -> claimed sender allowed (403) -> body
+read, capped (413) -> signature over the body (401) -> authorization (403) -> parse (422) ->
+backend. The pre-check means an unauthenticated client never gets its body buffered (review
+I7): only a request whose headers name an allowlisted sender, this miner as receiver and a
+fresh nonce is read, and then at most MAX_REQUEST_BYTES of it.
 Concurrency: at most `max_concurrency` backends run at once; excess requests wait for a slot,
 and the wait counts against the job deadline: the backend's `Job.deadline_s` is the time left
 when it gets the slot, measured from the request's arrival (a request that never gets a slot,
@@ -18,12 +22,20 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 
 from ..protocol.auth import AuthFailed, RequestVerifier
-from ..protocol.models import ExtractRequest, ExtractResponse, to_body
+from ..protocol.models import (
+    ENVELOPE_BYTES,
+    MAX_IMAGE_B64,
+    ExtractRequest,
+    ExtractResponse,
+    to_body,
+)
 from ..protocol.signing import SIG_HEADER, Signer, sign_response
 from .auth import Authorizer
 from .backends import Backend, Job
 
-MAX_REQUEST_BYTES = 16_000_000
+# The largest request the validator sends: a MAX_IMAGE_BYTES document image, base64-encoded,
+# plus the JSON envelope. 4,198,400 bytes (~4 MiB); see protocol.models for the derivation.
+MAX_REQUEST_BYTES = MAX_IMAGE_B64 + ENVELOPE_BYTES
 PATH = "/extract"
 MIN_JOB_S = 0.25  # a backend gets at least this much time, or the request is a 504
 log = logging.getLogger("ledgerline.miner")
@@ -56,6 +68,14 @@ def create_app(*, backend: Backend, verifier: RequestVerifier, authorizer: Autho
         declared = request.headers.get("content-length", "0")
         if not declared.isdigit() or int(declared) > MAX_REQUEST_BYTES:
             return _err(413, "too_large")
+        try:  # headers only: nothing of the body has been read yet
+            claimed = verifier.claimed_sender(request.headers)
+        except AuthFailed as e:
+            log.info("401 %s (pre-check)", e)
+            return _err(401, "unauthorized")
+        if not authorizer.allowed(claimed):
+            log.info("403 %s (pre-check)", claimed)
+            return _err(403, "forbidden")
         raw = bytearray()
         async for chunk in request.stream():
             raw += chunk
@@ -66,6 +86,9 @@ def create_app(*, backend: Backend, verifier: RequestVerifier, authorizer: Autho
             sender = verifier.verify(request.headers, body, path=PATH)
         except AuthFailed as e:
             log.info("401 %s", e)
+            return _err(401, "unauthorized")
+        if sender != claimed:  # verify authenticates the very header the pre-check read
+            log.info("401 sender mismatch")
             return _err(401, "unauthorized")
         if not authorizer.allowed(sender):
             log.info("403 %s", sender)

@@ -15,6 +15,12 @@ RID = "ab" * 16
 
 
 class FakeVerifier:
+    def claimed_sender(self, headers):
+        hk = headers.get("x-test-sender")
+        if not hk:
+            raise AuthFailed("MalformedAuth")
+        return hk
+
     def verify(self, headers, body, *, path):
         hk = headers.get("x-test-sender")
         if not hk or path != "/extract":
@@ -173,3 +179,57 @@ def test_default_concurrency_covers_the_vlm_fan_in():
     rs = _post_concurrently(app, [req_body()] * 8, {"x-test-sender": "vali"})
     assert all(r.status_code == 200 for r in rs)
     assert min(j.deadline_s for j in b.calls) > 19.0  # all 8 started without queueing
+
+
+# -- review I7: no body is buffered for an unauthenticated request ---------------------------
+
+
+def _asgi_post(app, headers, chunk=b"x" * 65536, declared=4_000_000):
+    """Drive the ASGI app directly and count how often it pulls body chunks."""
+    pulls = []
+
+    async def receive():
+        pulls.append(1)
+        return {"type": "http.request", "body": chunk, "more_body": True}
+
+    sent = []
+
+    async def send(msg):
+        sent.append(msg)
+
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+             "method": "POST", "scheme": "http", "path": "/extract", "raw_path": b"/extract",
+             "root_path": "", "query_string": b"", "server": ("m", 80), "client": ("c", 1),
+             "headers": [(b"content-length", str(declared).encode()),
+                         *((k.encode(), v.encode()) for k, v in headers.items())]}
+    asyncio.run(app(scope, receive, send))
+    return sent[0]["status"], len(pulls)
+
+
+def test_unauthenticated_body_is_never_read():
+    app = create_app(backend=Stub(), verifier=FakeVerifier(), authorizer=Authorizer(["vali"]),
+                     signer=FakeSigner())
+    assert _asgi_post(app, {}) == (401, 0)  # no sender header: 401 before any body chunk
+    assert _asgi_post(app, {"x-test-sender": "stranger"}) == (403, 0)  # claims a non-allowed one
+    status, pulls = _asgi_post(app, {"x-test-sender": "vali"}, declared=MAX_REQUEST_BYTES)
+    assert status == 413 and 0 < pulls <= MAX_REQUEST_BYTES // 65536 + 2  # capped stream
+
+
+def test_signed_sender_must_match_the_claimed_one():
+    class Liar(FakeVerifier):
+        def verify(self, headers, body, *, path):
+            return "someone-else"
+
+    app = create_app(backend=Stub(), verifier=Liar(), authorizer=Authorizer(["vali", "someone-else"]),
+                     signer=FakeSigner())
+    r = TestClient(app).post("/extract", content=req_body(), headers={"x-test-sender": "vali"})
+    assert r.status_code == 401
+
+
+def test_request_cap_fits_the_largest_validator_request():
+    from ledgerline.protocol.models import MAX_IMAGE_BYTES
+
+    big = to_body(build_request("receipt.v1", bytes(MAX_IMAGE_BYTES), "image/jpeg", RID))
+    assert len(big) <= MAX_REQUEST_BYTES <= 4_200_000
+    r = client(Stub()).post("/extract", content=big, headers={"x-test-sender": "vali"})
+    assert r.status_code == 200

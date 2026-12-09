@@ -17,7 +17,14 @@ from ..schemas import SCHEMA_IDS
 REQUEST_ID_RE = re.compile(r"[0-9a-f]{32}")
 DEADLINE_MS = 20_000
 MIMES = ("image/png", "image/jpeg")
-MAX_IMAGE_B64 = 12_000_000
+# Largest document image the validator sends (review I7). Pages are 1240 px (or 576 px) wide
+# and at most ~1300 px tall (<= 15 line items); measured over 200 rendered documents (25 seeds
+# x 8, all tiers) the largest image was 230,101 bytes (a camera-tier JPEG) and the largest
+# request body 306,941 bytes. 3 MiB is ~13x that: ample headroom, yet small enough that a
+# miner never buffers more than ~4 MiB for one request (MAX_REQUEST_BYTES in miner.server).
+MAX_IMAGE_BYTES = 3 * 1024 * 1024
+MAX_IMAGE_B64 = 4 * -(-MAX_IMAGE_BYTES // 3)  # base64 length of MAX_IMAGE_BYTES: 4 MiB
+ENVELOPE_BYTES = 4096  # request_id, schema_id, mime, deadline_ms, keys and quotes: ~150 used
 ENVELOPE_KEYS = frozenset({"request_id", "schema_id", "result", "confidence"})
 
 

@@ -88,6 +88,11 @@ class HeaderVerifier:
     def __init__(self, me):
         self.me = me
 
+    def claimed_sender(self, headers):
+        if headers.get("x-test-receiver") != self.me or not headers.get("x-test-sender"):
+            raise AuthFailed("WrongReceiver")
+        return headers["x-test-sender"]
+
     def verify(self, headers, body, *, path):
         if headers.get("x-test-receiver") != self.me or not headers.get("x-test-sender"):
             raise AuthFailed("WrongReceiver")

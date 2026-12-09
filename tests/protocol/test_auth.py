@@ -88,3 +88,16 @@ def test_revocation(keys):
     v.set_trusted([dave.ss58_address])
     with pytest.raises(AuthFailed):
         v.verify(fresh(), b"{}", path="/extract")
+
+
+def test_header_precheck_accepts_real_sdk_headers(keys):
+    """Review I7: the pre-body check must never refuse what the SDK would accept."""
+    vali, miner, stranger = keys["Alice"], keys["Bob"], keys["Dave"]
+    v = BtRequestVerifier(miner.ss58_address, [vali.ss58_address])
+    h = BtRequestSigner(vali).headers(path="/extract", body=b"{}", receiver=miner.ss58_address)
+    assert v.claimed_sender(h) == vali.ss58_address
+    assert v.claimed_sender({k.lower(): x for k, x in h.items()}) == vali.ss58_address
+    h2 = BtRequestSigner(stranger).headers(path="/extract", body=b"{}",
+                                           receiver=miner.ss58_address)
+    with pytest.raises(AuthFailed):
+        v.claimed_sender(h2)

@@ -72,7 +72,8 @@ def test_parse_pulse_full_keeps_signature():
     assert p == Pulse(bytes.fromhex("ab" * 32), bytes.fromhex("cd" * 48))
     # the signature is evidence only: a missing or malformed one never fails the round
     assert parse_pulse_full({"round": 5, "randomness": bytes(32)}).signature is None
-    assert parse_pulse_full({"round": 5, "randomness": bytes(32), "signature": "0xzz"}).signature         is None
+    bad = {"round": 5, "randomness": bytes(32), "signature": "0xzz"}
+    assert parse_pulse_full(bad).signature is None
     assert parse_pulse_full(None) is None
 
 

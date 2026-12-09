@@ -69,3 +69,21 @@ def test_render_round(renderer):
         assert d.mime == ("image/png" if d.plan.tier == "clean" else "image/jpeg")
         Image.open(io.BytesIO(d.image)).load()
         assert d.stratum == "syn"
+
+
+@pytest.mark.render
+def test_rendered_requests_fit_the_miner_cap_with_headroom(renderer):
+    """Review I7: the miner's ~4 MiB request cap is derived from the largest rendered image
+    (protocol.models.MAX_IMAGE_BYTES). Two full rounds must stay far below it."""
+    import hashlib
+
+    from ledgerline.miner.server import MAX_REQUEST_BYTES
+    from ledgerline.protocol.models import MAX_IMAGE_BYTES, build_request, to_body
+
+    docs = [d for s in (b"cap-a", b"cap-b")
+            for d in render_round(hashlib.sha256(s).digest(), renderer)]
+    biggest = max(len(d.image) for d in docs)
+    assert biggest * 8 < MAX_IMAGE_BYTES  # >= 8x headroom over what we render
+    body = max(len(to_body(build_request(d.plan.schema_id, d.image, d.mime, "ab" * 16)))
+               for d in docs)
+    assert body * 8 < MAX_REQUEST_BYTES

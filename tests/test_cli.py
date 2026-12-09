@@ -252,3 +252,37 @@ def test_max_failures_setting():
     for bad in ("0", "-1", "x"):
         with pytest.raises(ConfigError, match="LEDGERLINE_MAX_FAILURES"):
             validator_settings({**env, "LEDGERLINE_MAX_FAILURES": bad})
+
+
+def test_cmd_miner_wires_concurrency_and_server_limits(monkeypatch):
+    """Reviews I6/I7: the env settings reach create_app and uvicorn (no bittensor needed)."""
+    from types import SimpleNamespace
+
+    import uvicorn
+
+    from ledgerline import cli
+    from ledgerline.miner import server
+    from ledgerline.protocol import auth
+
+    for k in list(os.environ):
+        if k.startswith("LEDGERLINE_"):
+            monkeypatch.delenv(k)
+    monkeypatch.setenv("LEDGERLINE_WALLET_HOTKEY", "m")
+    monkeypatch.setenv("LEDGERLINE_ALLOWLIST", "5" + "U" * 47)
+    monkeypatch.setenv("LEDGERLINE_MAX_CONCURRENCY", "12")
+    monkeypatch.setenv("LEDGERLINE_KEEPALIVE_S", "7")
+    kp = SimpleNamespace(ss58_address="5" + "M" * 47, sign=lambda m: b"s" * 64)
+    monkeypatch.setattr(cli, "_wallet", lambda ws: SimpleNamespace(hotkey=kp))
+    monkeypatch.setattr(auth, "BtRequestVerifier", lambda me, trusted: object())
+    seen = {}
+
+    def fake_create_app(**kw):
+        seen["max_concurrency"] = kw["max_concurrency"]
+        return "app"
+
+    monkeypatch.setattr(server, "create_app", fake_create_app)
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kw: seen.update(app=app, **kw))
+    assert main(["miner", "--backend", "random"]) == 0
+    assert seen["max_concurrency"] == 12 and seen["app"] == "app"
+    assert seen["limit_concurrency"] == 32 and seen["timeout_keep_alive"] == 7
+    assert seen["access_log"] is False

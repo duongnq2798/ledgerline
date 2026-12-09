@@ -136,6 +136,10 @@ class MinerSettings:
     # Backends running at once. 8 covers the validator's fan-in at miner-vlm: 2 in flight from
     # the validator itself plus 2 each relayed by copy-1, copy-2 and perturb (review I6).
     max_concurrency: int = 8
+    # uvicorn: connections + in-flight requests before 503s, and idle keep-alive seconds. The
+    # axon port is public on chain, so an unbounded server is a memory risk on the shared VPS.
+    limit_concurrency: int = 32
+    keepalive_s: int = 5
 
 
 def miner_settings(env: Mapping[str, str], backend: str) -> MinerSettings:
@@ -146,9 +150,15 @@ def miner_settings(env: Mapping[str, str], backend: str) -> MinerSettings:
     port = _int(env, "LEDGERLINE_PORT", "8091")
     if not 1 <= port <= 65535:
         raise ConfigError("LEDGERLINE_PORT must be in 1..65535")
+    conc = _int_range(env, "LEDGERLINE_MAX_CONCURRENCY", "8", 1, 64)
+    limit = _int_range(env, "LEDGERLINE_LIMIT_CONCURRENCY", "32", 2, 1024)
+    if limit <= conc:
+        raise ConfigError("LEDGERLINE_LIMIT_CONCURRENCY must be greater than "
+                          "LEDGERLINE_MAX_CONCURRENCY")
     return MinerSettings(wallet_settings(env), backend, env.get("LEDGERLINE_HOST", "0.0.0.0"),
-                         port, allow, up_url, up_hk,
-                         max_concurrency=_int_range(env, "LEDGERLINE_MAX_CONCURRENCY", "8", 1, 64))
+                         port, allow, up_url, up_hk, max_concurrency=conc,
+                         limit_concurrency=limit,
+                         keepalive_s=_int_range(env, "LEDGERLINE_KEEPALIVE_S", "5", 1, 120))
 
 
 @dataclass(frozen=True)

@@ -162,7 +162,7 @@ answers 8: **40 VLM calls per round**, up to **80** when every call needs the on
 retry (`max_attempts` = 2). A round runs every Δ = 200 drand rounds = 10 minutes, 144 rounds a
 day, so **about 5,800 to 11,500 calls a day**, of which 60% (24 of 40) come from the copies and
 the perturber; honest traffic alone (vlm + vlm-b) would be 16 per round, 2,300 to 4,600 a day.
-Each call carries one document image (≤ 300 KB observed, ~1240 px wide) and asks for up to 4,096
+Each call carries one document image (≤ 230 KB observed, ~1240 px wide) and asks for up to 4,096
 output tokens. Peak concurrency at the provider: 8 from `miner-vlm`
 (`LEDGERLINE_MAX_CONCURRENCY`, default 8, sized for that fan-in: 2 in flight from the validator
 plus 2 from each relay) plus 2 from `miner-vlm-b`, so 10, all on one key if vlm and vlm-b share
@@ -174,6 +174,14 @@ raise the concurrency only if the provider's rate limit allows it.
 
 `btcli -n test ... tx serve-axon --netuid N --ip <VPS public IP> --port <port>` for each miner,
 using that miner's own wallet (`-w ll-copy1 -H default` etc. for the separate-coldkey miners).
+
+Serving an axon publishes `IP:port` on chain, so anyone can reach ports 8091-8099. The miners
+bound this: a request is refused (401/403) from its headers alone, before any body is read,
+unless it names an allowlisted sender, this miner as receiver and a fresh nonce; bodies are
+capped at ~4 MiB (`MAX_REQUEST_BYTES`); uvicorn answers 503 past `LEDGERLINE_LIMIT_CONCURRENCY`
+(32) connections and closes idle keep-alives after `LEDGERLINE_KEEPALIVE_S` (5 s). Scoring does
+not need inbound access (the validator reaches the miners on this host), so dropping non-local
+traffic to 8091-8099 is the stronger fix: a firewall change is a **USER GATE**, ask first.
 
 ## 10. Init + start
 

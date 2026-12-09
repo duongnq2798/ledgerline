@@ -43,8 +43,15 @@ def cmd_miner(args: argparse.Namespace) -> int:
                      authorizer=authorizer, signer=wallet.hotkey,
                      max_concurrency=s.max_concurrency)
     log.info("miner %s (%s) on %s:%d", args.backend, me, s.host, s.port)
-    uvicorn.run(app, host=s.host, port=s.port, log_level="info", access_log=False)
+    uvicorn.run(app, host=s.host, port=s.port, log_level="info", access_log=False,
+                **miner_server_limits(s))
     return 0
+
+
+def miner_server_limits(s) -> dict[str, int]:
+    """uvicorn limits for a miner (review I7): its port is public on chain. Excess connections
+    get a 503 instead of growing memory; idle keep-alive connections close after keepalive_s."""
+    return {"limit_concurrency": s.limit_concurrency, "timeout_keep_alive": s.keepalive_s}
 
 
 def _validator_parts(s):
