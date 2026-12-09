@@ -18,14 +18,24 @@ def cer(gt: str, pred: str) -> float:
 
 
 def _is_num(x: Any) -> bool:
-    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    if not isinstance(x, (int, float)) or isinstance(x, bool):
+        return False
+    try:
+        return math.isfinite(x)
+    except OverflowError:  # int too large to convert to float
+        return False
 
 
 def _equal(f: FieldSpec, gt: Any, pred: Any) -> bool:
     if f.type == "amount":
         return type(pred) is int and pred == gt
     if f.type == "quantity":
-        return _is_num(pred) and round(pred * 1000) == round(gt * 1000)
+        if not _is_num(pred):
+            return False
+        try:
+            return round(pred * 1000) == round(gt * 1000)
+        except OverflowError:  # finite but too large once scaled (e.g. 1e308 * 1000)
+            return False
     if f.type == "id":
         return isinstance(pred, str) and canon_id(pred) == canon_id(gt)
     if f.type in ("date", "enum"):

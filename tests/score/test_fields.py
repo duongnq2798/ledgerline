@@ -48,6 +48,11 @@ def test_quantity(gt, pred, v):
     assert field_value(QTY, gt, pred) == v
 
 
+@pytest.mark.parametrize("pred", [1e308, -1e308, 10**400])
+def test_quantity_overflow_is_wrong_not_crash(pred):
+    assert field_value(QTY, 3, pred) == -1.0
+
+
 def test_id_normalized():
     assert field_value(INV, "CI-2026-00012", " ci-2026-00012 ") == 1.0
     assert field_value(INV, "CI-2026-00012", "CI-2026-00013") == -3.0
