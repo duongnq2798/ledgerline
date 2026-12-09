@@ -89,3 +89,27 @@ def test_receipt_null_fields_occur():
     assert any(t["tax_total"] is None for t in truths)
     assert any(t["payment_method"] is None for t in truths)
     assert any(t["seller"]["tax_id"] is None for t in truths)
+
+
+@given(seed=seeds, idx=st.integers(0, 50), defective=st.booleans())
+def test_vn_einvoice_valid_and_consistent(seed, idx, defective):
+    td = BUILDERS["vn_einvoice.v1"](plan("vn_einvoice.v1", idx, defective, seed))
+    t = td.truth
+    assert validate("vn_einvoice.v1", t) == []
+    assert_arithmetic(t)
+    assert_nfc(t)
+    assert re.fullmatch(r"1[CK]\d{2}[TDLMNBGH][A-Z]{2}", t["ky_hieu"])
+    assert t["ky_hieu"][2:4] == t["issue_date"][2:4]
+    assert (t["ma_cqt"] is not None) == (t["ky_hieu"][1] == "C")
+    assert t["currency"] == "VND"
+    assert t["tax_total"] == sum(
+        pct(r["amount"], int(r["tax_rate"])) for r in t["line_items"] if r["tax_rate"].isdigit()
+    )
+
+
+def test_vn_einvoice_consumer_sale_occurs():
+    truths = [BUILDERS["vn_einvoice.v1"](plan("vn_einvoice.v1", i)).truth for i in range(200)]
+    consumer = [t for t in truths if t["buyer"]["name"] is None]
+    assert consumer and all(
+        t["buyer"] == {"name": None, "tax_id": None, "address": None} for t in consumer
+    )
