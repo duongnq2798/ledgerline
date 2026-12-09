@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -21,3 +22,38 @@ class Backend(Protocol):
     name: str
 
     async def extract(self, job: Job) -> MinerOutput: ...
+
+
+BACKENDS = ("vlm", "vlm-b", "baseline", "random", "prior", "oversize", "copy", "perturb")
+
+
+def make_backend(name: str, env: Mapping[str, str], signer: Any = None) -> Backend:
+    """Build a backend by name. Heavy dependencies are imported only for the one chosen."""
+    if name in ("random", "prior", "oversize", "copy", "perturb"):
+        from .adversarial import OversizeBackend, PriorBackend, ProxyBackend, RandomBackend
+
+        if name == "random":
+            return RandomBackend()
+        if name == "prior":
+            return PriorBackend()
+        if name == "oversize":
+            return OversizeBackend()
+        from ...config import ConfigError
+
+        url, hk = env.get("LEDGERLINE_UPSTREAM_URL", ""), env.get("LEDGERLINE_UPSTREAM_HOTKEY", "")
+        if not url or not hk or signer is None:
+            raise ConfigError(f"{name} needs LEDGERLINE_UPSTREAM_URL, "
+                              "LEDGERLINE_UPSTREAM_HOTKEY and a signer")
+        return ProxyBackend(name, url, hk, signer, perturb=(name == "perturb"))
+    if name in ("vlm", "vlm-b"):
+        from ...config import vlm_config
+        from .vlm import VlmBackend
+
+        b = VlmBackend(vlm_config(env, default_variant="b" if name == "vlm-b" else "a"))
+        b.name = name
+        return b
+    if name == "baseline":
+        from .baseline import BaselineBackend
+
+        return BaselineBackend()
+    raise ValueError(f"unknown backend {name!r}; choose from {', '.join(BACKENDS)}")

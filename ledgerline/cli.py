@@ -1,0 +1,191 @@
+"""`ledgerline` command line. Wallets load here (and only here); secrets are never printed."""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import logging
+import os
+import sys
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from .config import ConfigError, miner_settings, validator_settings
+from .miner.backends import BACKENDS, make_backend
+
+log = logging.getLogger("ledgerline")
+
+
+def _wallet(ws):
+    import bittensor as bt
+
+    return bt.Wallet(ws.name, ws.hotkey, path=ws.path)
+
+
+def cmd_miner(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .miner.auth import Authorizer
+    from .miner.server import create_app
+    from .protocol.auth import BtRequestSigner, BtRequestVerifier
+
+    s = miner_settings(os.environ, args.backend)
+    wallet = _wallet(s.wallet)
+    me = wallet.hotkey.ss58_address
+    authorizer = Authorizer(s.allowlist)
+    backend = make_backend(args.backend, os.environ, BtRequestSigner(wallet))
+    app = create_app(backend=backend, verifier=BtRequestVerifier(me, authorizer.trusted()),
+                     authorizer=authorizer, signer=wallet.hotkey)
+    log.info("miner %s (%s) on %s:%d", args.backend, me, s.host, s.port)
+    uvicorn.run(app, host=s.host, port=s.port, log_level="info", access_log=False)
+    return 0
+
+
+def _validator_parts(s):
+    from .validator.chain import BittensorChain
+    from .validator.loop import ValidatorConfig
+
+    wallet = _wallet(s.wallet)
+    chain = BittensorChain(s.network, s.netuid, wallet)
+    cfg = ValidatorConfig(data_dir=s.data_dir, public_dir=s.public_dir, allow_local=s.allow_local,
+                          exclude_hotkeys=s.exclude_hotkeys, poll_s=s.poll_s)
+    return wallet, chain, cfg
+
+
+def cmd_validator_init(args: argparse.Namespace) -> int:
+    from .validator.loop import init_validator
+
+    _, chain, cfg = _validator_parts(validator_settings(os.environ))
+    try:
+        out = init_validator(cfg, chain)
+    finally:
+        chain.close()
+    print("anchor committed:", out["receipt"])
+    return 0
+
+
+def cmd_validator_run(args: argparse.Namespace) -> int:
+    from . import __version__
+    from .gen.render import Renderer, font_pack_hash
+    from .gen.round import render_round
+    from .miner.backends.baseline import BaselineBackend
+    from .protocol.auth import BtRequestSigner
+    from .validator.loop import Validator
+
+    wallet, chain, cfg = _validator_parts(validator_settings(os.environ))
+    baseline = BaselineBackend()
+    try:
+        with Renderer() as renderer:
+            warm = render_round(bytes(32), renderer, 1)[0]
+            baseline.extract_sync(warm.image, warm.plan.schema_id)  # first OCR call takes 10-20 s
+            v = Validator(cfg, chain, BtRequestSigner(wallet),
+                          lambda seed: render_round(seed, renderer), baseline.extract_sync,
+                          doc_meta={"font_pack": font_pack_hash(), "ledgerline": __version__})
+            if args.once:
+                rec = v.run_round()
+                print("ran round", rec["round"] if rec else "none (nothing due)")
+            else:
+                v.run_forever()
+    finally:
+        chain.close()
+    return 0
+
+
+class _StaticHandler(SimpleHTTPRequestHandler):
+    def translate_path(self, path: str) -> str:
+        """Map a URL to a file under the served directory only; anything that resolves outside
+        it (encoded `..`, absolute paths, symlinks) maps to a path that does not exist."""
+        mapped = super().translate_path(path)
+        root = os.path.realpath(self.directory)
+        try:
+            inside = os.path.commonpath([root, os.path.realpath(mapped)]) == root
+        except ValueError:  # different drives
+            inside = False
+        return mapped if inside else os.path.join(root, ".ledgerline-not-found")
+
+    def list_directory(self, path):  # no directory listings
+        self.send_error(404)
+
+    def log_message(self, fmt, *args):
+        log.debug("public %s", fmt % args)
+
+
+def make_public_server(directory: Path, host: str, port: int) -> ThreadingHTTPServer:
+    handler = functools.partial(_StaticHandler, directory=str(directory))
+    return ThreadingHTTPServer((host, port), handler)
+
+
+def cmd_serve_public(args: argparse.Namespace) -> int:
+    d = Path(args.dir or os.environ.get("LEDGERLINE_PUBLIC_DIR", "~/ledgerline/public")).expanduser()
+    d.mkdir(parents=True, exist_ok=True)
+    srv = make_public_server(d, args.host, args.port)
+    log.info("serving %s on %s:%d", d, args.host, args.port)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+def cmd_chain_info(args: argparse.Namespace) -> int:
+    from .validator.chain import BittensorChain
+
+    s = validator_settings(os.environ)
+    chain = BittensorChain(s.network, s.netuid, None)  # read-only: the wallet is never touched
+    try:
+        h, snap = chain.hyperparameters(), chain.snapshot()
+    finally:
+        chain.close()
+    # Public chain facts only: no wallet, no environment values.
+    print(f"netuid {s.netuid} block {snap.block} {h}")
+    for n in snap.neurons:
+        print(f"uid {n.uid:3d} {n.hotkey} axon={n.axon} permit={n.validator_permit} "
+              f"stake={n.stake:.4f}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="ledgerline", description="Ledgerline subnet node")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    m = sub.add_parser("miner", help="run a miner (POST /extract)")
+    m.add_argument("--backend", required=True, choices=BACKENDS)
+    m.set_defaults(fn=cmd_miner)
+    v = sub.add_parser("validator", help="validator commands")
+    vs = v.add_subparsers(dest="vcmd", required=True)
+    vs.add_parser("init", help="create + commit the hash-chain anchor").set_defaults(
+        fn=cmd_validator_init)
+    r = vs.add_parser("run", help="run rounds")
+    r.add_argument("--once", action="store_true")
+    r.set_defaults(fn=cmd_validator_run)
+    sp = sub.add_parser("serve-public", help="serve published logs + leaderboard (static)")
+    sp.add_argument("--dir")
+    sp.add_argument("--host", default="0.0.0.0")
+    sp.add_argument("--port", type=int, default=8099)
+    sp.set_defaults(fn=cmd_serve_public)
+    sub.add_parser("chain-info", help="print hyperparameters and neurons").set_defaults(
+        fn=cmd_chain_info)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    from .validator.chain import ChainFailure
+    from .validator.randomness import ChainExhausted
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    args = build_parser().parse_args(argv)
+    try:
+        return args.fn(args)
+    except ConfigError as e:
+        print(f"config error: {e}", file=sys.stderr)
+        return 2
+    except (ValueError, ChainFailure, ChainExhausted) as e:
+        # Corrupt journal/state, anchor mismatch, exhausted hash chain, chain RPC failure: show
+        # the cause plainly instead of a traceback. Never include environment values.
+        print(f"error: {type(e).__name__}: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
