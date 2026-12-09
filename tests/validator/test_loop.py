@@ -10,12 +10,13 @@ import pytest
 from ledgerline.canon import canonical_json
 from ledgerline.gen.round import RenderedDoc, build_truth, doc_id, plan_round, truth_sha256
 from ledgerline.protocol.signing import SIG_HEADER
+from ledgerline.score.aggregate import state_hash
 from ledgerline.validator import loop as loop_mod
-from ledgerline.validator.chain import Neuron
+from ledgerline.validator.chain import ChainFailure, ChainUnavailable, Neuron
 from ledgerline.validator.fakechain import FakeChain
-from ledgerline.validator.logs import log_hash
+from ledgerline.validator.logs import log_hash, read_log
 from ledgerline.validator.loop import Validator, ValidatorConfig, init_validator
-from ledgerline.validator.randomness import DELTA, verify_chain_value
+from ledgerline.validator.randomness import DELTA, Anchor, verify_chain_value
 
 
 def fake_docs(seed):
@@ -224,6 +225,8 @@ def test_fallback_resubmits_previous_vector(world, monkeypatch):
     rec = v.run_round()
     assert rec["weights"]["status"] == "fallback"
     assert chain.weights[-1][1] == sorted(prev)
+    assert rec["weights"]["u16"] == {str(u): w for u, w in prev.items()}  # re-quantizes exactly
+    assert v.state.last_weights == prev and v.state.last_weights_hotkeys == {2: "good"}
 
 
 def test_deregistered_miner_is_forgotten(world):
@@ -291,3 +294,255 @@ def test_run_forever_survives_errors(world):
     v.run_round = flaky
     v.run_forever(stop=lambda: calls["n"] >= 2, sleep=lambda s: None)
     assert calls["n"] == 2 and v.state.last_round == 1
+
+
+# -- review fixes: crash safety, fallback eligibility, edge cases ----------------------------
+
+
+class Crash(BaseException):
+    """Simulates the process dying: not an Exception, so no handler in the loop catches it."""
+
+
+def round_commits(chain, i):
+    return [fields for _, fields in chain.commits if fields[1][1][20:24] == i.to_bytes(4, "big")]
+
+
+def test_rpc_drop_mid_round_does_not_double_apply(world):
+    _net, chain, cfg, make = world()
+    v = make()
+    prior = state_hash(v.state.score)
+    real_block = chain.block
+    calls = {"n": 0}
+
+    def flaky_block():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise ChainUnavailable("rpc dropped (block)")
+        return real_block()
+
+    chain.block = flaky_block
+    v.run_forever(stop=lambda: v.state.last_round >= 1, sleep=lambda s: None)
+    rec = read_log(cfg.rounds_dir / "round-000001.json.gz")
+    assert rec["pre_state_hash"] == prior
+    assert v.state.score.miners["good"].n == {"syn": 1}
+    assert v.state.score.miners["bad"].n == {"syn": 1}
+    assert v.state.score.baseline.n == {"syn": 1}
+    assert len(round_commits(chain, 1)) == 1
+
+
+def test_write_failure_resumes_from_journal(world, monkeypatch):
+    net, chain, cfg, make = world()
+    v = make()
+    prior = state_hash(v.state.score)
+    real_write = loop_mod.write_log
+    calls = {"n": 0}
+
+    def flaky_write(*a, **k):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise OSError("disk full")
+        return real_write(*a, **k)
+
+    monkeypatch.setattr(loop_mod, "write_log", flaky_write)
+    v.run_forever(stop=lambda: v.state.last_round >= 1, sleep=lambda s: None)
+    rec = read_log(cfg.rounds_dir / "round-000001.json.gz")
+    assert len(net.hits) == 6  # 2 miners x 3 docs, queried once
+    assert rec["pre_state_hash"] == prior and v.state.score.miners["good"].n == {"syn": 1}
+    assert len({tuple(f) for f in round_commits(chain, 1)}) == 1  # re-sent identically
+    assert len(chain.weights) == 1 and rec["weights"]["status"] == "set"
+    assert "resumed" not in rec["weights"]  # the outcome was journaled, not guessed
+    assert not list(cfg.data_dir.glob("pending-*.json"))
+
+
+def test_crash_after_commit_resumes_without_requery(world):
+    net, chain, cfg, make = world()
+    v = make()
+    real_commit = chain.commit
+
+    def commit_then_die(fields):
+        r = real_commit(fields)
+        if fields[1][1][20:24] == (1).to_bytes(4, "big"):
+            raise Crash
+        return r
+
+    chain.commit = commit_then_die
+    with pytest.raises(Crash):
+        v.run_round()
+    assert v.state.last_round == 0 and (cfg.data_dir / "pending-1.json").exists()
+    hits = len(net.hits)
+    chain.commit = real_commit
+    v2 = make()  # restart
+    rec = v2.run_round()
+    assert rec["round"] == 1 and len(net.hits) == hits  # miners not re-queried
+    commits = round_commits(chain, 1)
+    assert len(commits) == 2 and len({tuple(f) for f in commits}) == 1
+    assert v2.state.score.miners["good"].n == {"syn": 1}
+    assert len(chain.weights) == 1 and v2.state.last_round == 1
+    assert not (cfg.data_dir / "pending-1.json").exists()
+    assert rec == read_log(cfg.rounds_dir / "round-000001.json.gz")
+
+
+def test_crash_after_set_weights_never_resends(world):
+    _net, chain, _cfg, make = world()
+    v = make()
+    real_set = chain.set_weights
+
+    def set_then_die(*a, **k):
+        real_set(*a, **k)
+        raise Crash
+
+    chain.set_weights = set_then_die
+    with pytest.raises(Crash):
+        v.run_round()
+    chain.set_weights = real_set
+    v2 = make()
+    rec = v2.run_round()
+    assert len(chain.weights) == 1  # not sent a second time
+    w = rec["weights"]
+    assert w["status"] == "set" and w["resumed"] is True and w["u16"] == {"2": 65535}
+    assert v2.state.last_weights_block == rec["end_block"] and v2.state.last_weights == {2: 65535}
+    assert v2.state.last_weights_hotkeys == {2: "good"}
+
+
+def test_journal_is_finished_before_a_newer_round(world):
+    _net, chain, _cfg, make = world()
+    v = make()
+    real_commit = chain.commit
+
+    def die(fields):
+        real_commit(fields)
+        raise Crash
+
+    chain.commit = die
+    with pytest.raises(Crash):
+        v.run_round()
+    chain.commit = real_commit
+    chain.advance(2 * DELTA)  # round 3 is due now
+    v2 = make()
+    first = v2.run_round()
+    assert first["round"] == 1 and first["missed"] == []
+    second = v2.run_round()
+    assert second["round"] == 3 and second["missed"] == [2]
+    assert second["prev_log_hash"] == log_hash(first)
+
+
+def test_stale_journal_is_dropped(world):
+    _net, chain, cfg, make = world()
+    v = make()
+    v.run_round()
+    (cfg.data_dir / "pending-1.json").write_text("{}")  # state saved, unlink lost
+    chain.advance(DELTA)
+    assert v.run_round()["round"] == 2
+    assert not (cfg.data_dir / "pending-1.json").exists()
+
+
+def test_fallback_skips_recycled_uid_and_excluded_hotkey(world, monkeypatch):
+    net, chain, _cfg, make = world(tempo=10)
+    net.behaviour[9003] = "oracle"
+    v = make()
+    v.run_round()
+    assert v.state.last_weights_hotkeys == {2: "good", 3: "bad"}
+
+    def boom(*a, **k):
+        raise ValueError("bad skill")
+
+    monkeypatch.setattr(loop_mod, "pool_weights", boom)
+    # uid 3 is recycled to a new hotkey: it must not inherit "bad"'s weight
+    chain.neurons = [n if n.uid != 3 else Neuron(3, "newbie", "ck9", "127.0.0.1:9003", False, 0.0)
+                     for n in chain.neurons]
+    chain.advance(DELTA)
+    rec = v.run_round()
+    assert rec["weights"]["status"] == "fallback" and chain.weights[-1][1] == [2]
+    # "good" is now excluded and uid 3 still recycled: nothing earned is left to re-submit
+    v.cfg = dataclasses.replace(v.cfg, exclude_hotkeys=frozenset({"good"}))
+    chain.advance(DELTA)
+    n_set = len(chain.weights)
+    rec = v.run_round()
+    assert rec["weights"]["status"] == "skip:error" and len(chain.weights) == n_set
+
+
+def test_fallback_skips_newly_excluded_hotkey(world, monkeypatch):
+    net, chain, _cfg, make = world(tempo=10)
+    net.behaviour[9003] = "oracle"
+    v = make()
+    v.run_round()
+    def boom(*a, **k):
+        raise TypeError("bad skill")
+
+    monkeypatch.setattr(loop_mod, "pool_weights", boom)
+    v.cfg = dataclasses.replace(v.cfg, exclude_hotkeys=frozenset({"bad"}))
+    chain.advance(DELTA)
+    rec = v.run_round()
+    assert rec["weights"]["status"] == "fallback" and chain.weights[-1][1] == [2]
+
+
+def test_not_due_rounds_carry_last_set_vector(world):
+    _net, chain, _cfg, make = world()
+    v = make()
+    v.run_round()
+    chain.advance(DELTA)
+    w = v.run_round()["weights"]
+    assert w["status"] == "not_due" and w["u16"] == {} and w["last_set_u16"] == {"2": 65535}
+
+
+def test_unreadable_drand_changes_nothing_and_retries(world):
+    _net, chain, cfg, make = world()
+    v = make()
+    prior = state_hash(v.state.score)
+    chain.drand_randomness = lambda r: None
+    assert v.run_round() is None
+    assert v.state.last_round == 0 and state_hash(v.state.score) == prior
+    assert not cfg.state_path.exists() and not cfg.rounds_dir.exists()
+    assert len(chain.commits) == 1 and not list(cfg.data_dir.glob("pending-*.json"))
+    del chain.drand_randomness  # the pulse becomes readable
+    assert v.run_round()["round"] == 1
+
+
+def test_snapshot_failure_changes_nothing(world):
+    net, chain, cfg, make = world()
+    v = make()
+    prior = state_hash(v.state.score)
+
+    def down():
+        raise ChainFailure("degenerate metagraph")
+
+    chain.snapshot = down
+    with pytest.raises(ChainFailure):
+        v.run_round()
+    assert v.state.last_round == 0 and state_hash(v.state.score) == prior
+    assert net.hits == [] and len(chain.commits) == 1
+    assert not cfg.state_path.exists() and not list(cfg.data_dir.glob("pending-*.json"))
+
+
+def test_excluded_hotkey_never_queried_or_weighted(world):
+    net, chain, _cfg, make = world(tempo=10)
+    v = make()
+    v.cfg = dataclasses.replace(v.cfg, exclude_hotkeys=frozenset({"good"}))
+    for _ in range(2):
+        rec = v.run_round()
+        chain.advance(DELTA)
+    assert 9002 not in net.hits
+    assert "good" not in {m["hotkey"] for m in rec["miners"]}
+    assert all(2 not in uids for _, uids, _, _ in chain.weights)
+
+
+def test_baseline_crash_is_tagged(world):
+    _net, _chain, _cfg, make = world()
+    v = make()
+
+    def ocr_down(img, sid):
+        raise RuntimeError("onnx")
+
+    v.baseline = ocr_down
+    rec = v.run_round()
+    assert {b["reason"] for b in rec["baseline"]} == {"baseline_error"}
+    assert all(b["score"] == 0.0 for b in rec["baseline"])
+
+
+def test_validator_refuses_anchor_not_committed(world):
+    _net, _chain, cfg, make = world()
+    a = Anchor.from_dict(json.loads(cfg.anchor_path.read_text()))
+    cfg.anchor_path.write_bytes(canonical_json(dataclasses.replace(a, r_start=a.r_start + 1)
+                                              .to_dict()))
+    with pytest.raises(ValueError, match="does not match"):
+        make()

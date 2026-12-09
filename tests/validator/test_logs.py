@@ -99,3 +99,11 @@ def test_publish_rejects_nonpositive_tempo(tmp_path):
 
     with pytest.raises(ValueError):
         publish_due(tmp_path, tmp_path / "p", current_block=10, tempo=0)
+
+
+def test_leaderboard_rows_use_last_set_vector_when_not_due():
+    log = mk(9, 1)
+    log["weights"] = {"status": "not_due", "u16": {}, "last_set_u16": {"3": 1234}}
+    assert leaderboard_rows(log)[0]["weight_u16"] == 1234
+    log["weights"] = {"status": "skip:no_positive_skill", "u16": {}}
+    assert leaderboard_rows(log)[0]["weight_u16"] == 0

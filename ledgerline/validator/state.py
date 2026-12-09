@@ -23,6 +23,9 @@ class ValidatorState:
     last_round: int = 0
     last_weights_block: int = -1
     last_weights: dict[int, int] = field(default_factory=dict)
+    # The hotkey each weighted uid had when last_weights was set, so a fallback re-submission
+    # never pays a recycled uid (spec §4.2: never fall back to unearned weights).
+    last_weights_hotkeys: dict[int, str] = field(default_factory=dict)
     last_log_hash: str = "00" * 32
     missed: list[int] = field(default_factory=list)
 
@@ -37,14 +40,33 @@ def state_to_dict(vs: ValidatorState) -> dict[str, Any]:
     return {"version": STATE_VERSION, "score": to_dict(vs.score), "last_round": vs.last_round,
             "last_weights_block": vs.last_weights_block,
             "last_weights": {str(u): w for u, w in sorted(vs.last_weights.items())},
+            "last_weights_hotkeys": {str(u): hk for u, hk in
+                                     sorted(vs.last_weights_hotkeys.items())},
             "last_log_hash": vs.last_log_hash, "missed": list(vs.missed)}
 
 
-def _uid_key(k: Any) -> int:
+def _uid_key(k: Any, where: str = "last_weights") -> int:
     # Canonical decimal only: "+3", " 3 " and "03" would otherwise collapse onto uid 3.
     if not isinstance(k, str) or not k.isascii() or not k.isdigit() or str(int(k)) != k:
-        raise ValueError(f"state.last_weights key {k!r} is not a canonical uid")
-    return int(k)
+        raise ValueError(f"state.{where} key {k!r} is not a canonical uid")
+    uid = int(k)
+    if uid > 65535:
+        raise ValueError(f"state.{where}[{k}] out of range")
+    return uid
+
+
+def _uid_hotkeys(d: Any) -> dict[int, str]:
+    # Absent in state files written before this field existed: no hotkeys known, so a
+    # fallback re-submits nothing rather than trusting bare uids.
+    if not isinstance(d, dict):
+        raise ValueError("state.last_weights_hotkeys must be an object")  # noqa: TRY004
+    out = {}
+    for k, hk in d.items():
+        uid = _uid_key(k, "last_weights_hotkeys")
+        if not isinstance(hk, str) or not hk:
+            raise ValueError(f"state.last_weights_hotkeys[{k}] must be a non-empty string")
+        out[uid] = hk
+    return out
 
 
 def state_from_dict(d: Any) -> ValidatorState:
@@ -69,7 +91,9 @@ def state_from_dict(d: Any) -> ValidatorState:
                               last_round=_int("last_round", d["last_round"], 0),
                               last_weights_block=_int("last_weights_block",
                                                       d["last_weights_block"], -1),
-                              last_weights=weights, last_log_hash=h,
+                              last_weights=weights,
+                              last_weights_hotkeys=_uid_hotkeys(d.get("last_weights_hotkeys", {})),
+                              last_log_hash=h,
                               missed=[_int("missed[]", m, 1) for m in missed])
     except KeyError as e:
         raise ValueError(f"state: missing key {e}") from e

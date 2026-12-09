@@ -125,3 +125,22 @@ def test_malformed_anchor_refused(tmp_path):
         p.write_bytes(body)
         with pytest.raises(ValueError):
             load_anchor(p)
+
+
+def test_last_weights_hotkeys_roundtrip_and_backward_compat(tmp_path):
+    vs = sample()
+    vs.last_weights_hotkeys = {3: "hk3", 4: "hk4"}
+    p = tmp_path / "state.json"
+    save_state(p, vs)
+    assert load_state(p).last_weights_hotkeys == {3: "hk3", 4: "hk4"}
+    d = state_to_dict(vs)
+    del d["last_weights_hotkeys"]  # a state file written before the field existed
+    assert state_from_dict(d).last_weights_hotkeys == {}
+
+
+@pytest.mark.parametrize("bad", [[], {"03": "hk"}, {"3": ""}, {"3": 5}, {"70000": "hk"}])
+def test_malformed_last_weights_hotkeys_refused(bad):
+    d = state_to_dict(sample())
+    d["last_weights_hotkeys"] = bad
+    with pytest.raises(ValueError):
+        state_from_dict(d)

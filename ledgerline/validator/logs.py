@@ -92,7 +92,9 @@ def latest_published(public_dir: Path) -> dict[str, Any] | None:
 
 def leaderboard_rows(log: dict[str, Any]) -> list[dict[str, Any]]:
     state = log.get("post_state", {}).get("miners", {})
-    u16 = (log.get("weights") or {}).get("u16") or {}
+    w = log.get("weights") or {}
+    # Rounds where weights were not due carry the vector last set on chain.
+    u16 = w.get("u16") or w.get("last_set_u16") or {}
     rows = []
     for m in log.get("miners", []):
         hk = m["hotkey"]
