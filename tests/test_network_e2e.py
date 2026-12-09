@@ -1,6 +1,7 @@
 # tests/test_network_e2e.py
 """Validator + real miner apps + proxies over ASGI, on FakeChain."""
 
+import base64
 import hashlib
 import json
 
@@ -55,7 +56,10 @@ class Oracle:
 
 
 class KeyedSigner:
-    """Fake sr25519: the signature binds the hotkey and the message."""
+    """Fake sr25519. Response signatures bind hotkey + message (sha512).
+
+    Request headers carry a keyed sha512 over sender, receiver, path and body.
+    """
 
     def __init__(self, hk):
         self.hotkey = hk
@@ -64,7 +68,10 @@ class KeyedSigner:
         return hashlib.sha512(self.hotkey.encode() + message).digest()
 
     def headers(self, *, path, body, receiver):
-        return {"x-test-sender": self.hotkey, "x-test-receiver": receiver}
+        mac = hashlib.sha512(
+            self.hotkey.encode() + receiver.encode() + path.encode() + body
+        ).hexdigest()
+        return {"x-test-sender": self.hotkey, "x-test-receiver": receiver, "x-test-mac": mac}
 
 
 class HeaderVerifier:
@@ -74,7 +81,11 @@ class HeaderVerifier:
     def verify(self, headers, body, *, path):
         if headers.get("x-test-receiver") != self.me or not headers.get("x-test-sender"):
             raise AuthFailed("WrongReceiver")
-        return headers["x-test-sender"]
+        sender = headers["x-test-sender"]
+        mac = hashlib.sha512(sender.encode() + self.me.encode() + path.encode() + body).hexdigest()
+        if headers.get("x-test-mac") != mac:
+            raise AuthFailed("BadSignature")
+        return sender
 
 
 def verify(hk, rid, body, sig):
@@ -111,6 +122,8 @@ def test_network_round_trip(tmp_path):
         5: ("random", 9005, RandomBackend(), ["vali"]),
         6: ("prior", 9006, PriorBackend(), ["vali"]),
         7: ("oversize", 9007, OversizeBackend(big_bytes=MAX_BODY * 2), ["vali"]),
+        # honest backend, but the validator is not allowlisted: server answers 403
+        8: ("closed", 9008, Oracle(), ["someone-else"]),
     }
     neurons = [
         Neuron(0, "owner", "ck", "127.0.0.1:9000", True, 1e3),
@@ -145,8 +158,9 @@ def test_network_round_trip(tmp_path):
     chain.advance(DELTA)
     rec2 = v.run_round()
 
+    uid_of = {hk: uid for uid, (hk, *_rest) in miners.items()}
     by = {m["hotkey"]: m["results"] for m in rec["miners"]}
-    assert set(by) == {"vlm", "copy", "perturb", "random", "prior", "oversize"}
+    assert set(by) == {"vlm", "copy", "perturb", "random", "prior", "oversize", "closed"}
     assert all(r["score"] == 1.0 for r in by["vlm"])
     assert [r["score"] for r in by["copy"]] == [r["score"] for r in by["vlm"]]
     assert [r["score"] for r in by["perturb"]] == [r["score"] for r in by["vlm"]]
@@ -154,15 +168,44 @@ def test_network_round_trip(tmp_path):
         r["score"] == 0.0 and (r["reason"] == "body_too_large" or r["reason"].startswith("cap:"))
         for r in by["oversize"]
     )
+    # OversizeBackend returns > 2*MAX_BODY on every doc, so the stream cap always trips.
+    assert any(r["reason"] == "body_too_large" for r in by["oversize"])
+    # Server order is 413 -> 401 -> 403: a valid MAC from a non-allowlisted sender is 403.
+    assert all(r["score"] == 0.0 and r["reason"] == "http_403" for r in by["closed"])
+
+    # perturb really altered the upstream body (a no-op perturb would be byte-identical).
+    # request_id (and so the raw body) differs per hotkey, so compare the decoded result.
+    def results(hk):
+        return [json.loads(base64.b64decode(r["body_b64"]))["result"] for r in by[hk]]
+
+    assert results("copy") == results("vlm")  # a pure relay
+    assert results("perturb") != results("vlm")  # perturb really altered the body
 
     sk = rec2["skills"]
     honest = sk["vlm"]
     assert honest > 0 and sk["copy"] == honest and sk["perturb"] == honest
-    assert sk["oversize"] == 0.0
-    assert max(sk["random"], sk["prior"]) < honest
+    assert sk["oversize"] == 0.0 and sk["closed"] == 0.0
+    for hk in ("random", "prior"):  # they answered and were judged, just badly
+        assert all(r["reason"] == "" for r in rec2["miners"][_idx(rec2, hk)]["results"])
+        assert sk[hk] < honest
+    assert any(r["score"] < 1 for r in by["random"])
 
+    assert rec["weights"]["status"] == "set" and rec2["weights"]["status"] == "set"
+    assert len(chain.weights) == 2
+    never = {uid_of[h] for h in ("oversize", "closed")}
     for _, uids, _, _ in chain.weights:
         assert 0 not in uids and 1 not in uids
+        assert not never & set(uids)
+    # round 2: only honest-skill miners carry weight; random is gone, prior may remain
+    w2 = set(chain.weights[1][1])
+    assert {uid_of[h] for h in ("vlm", "copy", "perturb")} <= w2
+    assert uid_of["random"] not in w2
+    assert w2 <= {uid_of[h] for h in ("vlm", "copy", "perturb", "prior")}
     assert len(chain.commits) == 3  # anchor + 2 rounds
     board = json.loads((cfg.public_dir / "leaderboard.json").read_text())
     assert board["round"] == 1
+    assert "vlm" in {r["hotkey"] for r in board["rows"]}
+
+
+def _idx(rec, hk):
+    return next(i for i, m in enumerate(rec["miners"]) if m["hotkey"] == hk)
