@@ -15,7 +15,7 @@ class Job:
     schema_id: str
     image: bytes
     mime: str
-    deadline_s: float
+    deadline_s: float  # time left for this job when the backend starts it (not the request's)
 
 
 class Backend(Protocol):

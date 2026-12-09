@@ -155,6 +155,21 @@ separate-coldkey miners).
 Copy the examples to `/root/ledgerline/env/*.env`, `chmod 600`, and fill the placeholders (see
 "Env files" above). The user types `LEDGERLINE_VLM_API_KEY` (D2) on the VPS.
 
+**Expected VLM API volume (state this to the user at the D2 gate).** Every round the validator
+sends K = 8 documents to each miner. `miner-vlm` answers its own 8 plus the 8 each that
+`copy-1`, `copy-2` and `perturb` relay to it (the copies do not cache), and `miner-vlm-b`
+answers 8: **40 VLM calls per round**, up to **80** when every call needs the one repair
+retry (`max_attempts` = 2). A round runs every Δ = 200 drand rounds = 10 minutes, 144 rounds a
+day, so **about 5,800 to 11,500 calls a day**, of which 60% (24 of 40) come from the copies and
+the perturber; honest traffic alone (vlm + vlm-b) would be 16 per round, 2,300 to 4,600 a day.
+Each call carries one document image (≤ 300 KB observed, ~1240 px wide) and asks for up to 4,096
+output tokens. Peak concurrency at the provider: 8 from `miner-vlm`
+(`LEDGERLINE_MAX_CONCURRENCY`, default 8, sized for that fan-in: 2 in flight from the validator
+plus 2 from each relay) plus 2 from `miner-vlm-b`, so 10, all on one key if vlm and vlm-b share
+it. A queued request's wait counts against its 20 s deadline, so if one call takes more than
+about 9 s at that concurrency, documents start timing out: after start, time one smoke call and
+raise the concurrency only if the provider's rate limit allows it.
+
 ## 9. Axons
 
 `btcli -n test ... tx serve-axon --netuid N --ip <VPS public IP> --port <port>` for each miner,

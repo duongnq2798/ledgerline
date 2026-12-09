@@ -128,3 +128,48 @@ def test_real_btauth_end_to_end():
     c = TestClient(app)
     assert c.post("/extract", content=body, headers=h).status_code == 200
     assert c.post("/extract", content=body, headers=h).status_code == 401  # replay
+
+
+# -- review I6: the slot wait counts against the job's deadline ------------------------------
+
+
+def _post_concurrently(app, bodies, headers):
+    import httpx
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
+                                     base_url="http://m") as c:
+            return await asyncio.gather(*(c.post("/extract", content=b, headers=headers)
+                                          for b in bodies))
+
+    return asyncio.run(go())
+
+
+def test_job_deadline_is_the_time_left_after_the_slot_wait():
+    b = Stub(sleep=1.0)
+    app = create_app(backend=b, verifier=FakeVerifier(), authorizer=Authorizer(["vali"]),
+                     signer=FakeSigner(), max_concurrency=1)
+    rs = _post_concurrently(app, [req_body(), req_body()], {"x-test-sender": "vali"})
+    assert [r.status_code for r in rs] == [200, 200]
+    first, second = sorted(j.deadline_s for j in b.calls)[::-1]
+    assert 19.0 < first <= 20.0  # started at once
+    assert second <= 20.0 - 0.9  # waited ~1 s for the slot: that time is gone from its budget
+
+
+def test_request_that_gets_its_slot_too_late_is_504_without_running():
+    b = Stub(sleep=3.0)
+    app = create_app(backend=b, verifier=FakeVerifier(), authorizer=Authorizer(["vali"]),
+                     signer=FakeSigner(), max_concurrency=1)
+    rs = _post_concurrently(app, [req_body(), req_body(deadline_ms=1_500)],
+                            {"x-test-sender": "vali"})
+    assert sorted(r.status_code for r in rs) == [200, 504]
+    assert len(b.calls) == 1  # the queued request never reached the backend
+
+
+def test_default_concurrency_covers_the_vlm_fan_in():
+    b = Stub(sleep=0.5)
+    app = create_app(backend=b, verifier=FakeVerifier(), authorizer=Authorizer(["vali"]),
+                     signer=FakeSigner())
+    rs = _post_concurrently(app, [req_body()] * 8, {"x-test-sender": "vali"})
+    assert all(r.status_code == 200 for r in rs)
+    assert min(j.deadline_s for j in b.calls) > 19.0  # all 8 started without queueing

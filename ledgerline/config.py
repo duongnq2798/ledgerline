@@ -133,6 +133,9 @@ class MinerSettings:
     allowlist: tuple[str, ...]
     upstream_url: str
     upstream_hotkey: str
+    # Backends running at once. 8 covers the validator's fan-in at miner-vlm: 2 in flight from
+    # the validator itself plus 2 each relayed by copy-1, copy-2 and perturb (review I6).
+    max_concurrency: int = 8
 
 
 def miner_settings(env: Mapping[str, str], backend: str) -> MinerSettings:
@@ -144,7 +147,8 @@ def miner_settings(env: Mapping[str, str], backend: str) -> MinerSettings:
     if not 1 <= port <= 65535:
         raise ConfigError("LEDGERLINE_PORT must be in 1..65535")
     return MinerSettings(wallet_settings(env), backend, env.get("LEDGERLINE_HOST", "0.0.0.0"),
-                         port, allow, up_url, up_hk)
+                         port, allow, up_url, up_hk,
+                         max_concurrency=_int_range(env, "LEDGERLINE_MAX_CONCURRENCY", "8", 1, 64))
 
 
 @dataclass(frozen=True)

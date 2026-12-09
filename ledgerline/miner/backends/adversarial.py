@@ -19,6 +19,7 @@ from ...validator.query import Target, _fetch
 from . import Job, MinerOutput
 
 ALNUM = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"
+PROXY_MARGIN_MS = 1_500  # the proxy forwards its remaining deadline minus this
 WORDS = ("alpha", "beta", "trading", "co", "ltd", "street", "office", "goods", "service",
          "hàng", "công", "ty")
 
@@ -151,8 +152,12 @@ class ProxyBackend:
         self._transport = transport
 
     async def extract(self, job: Job) -> MinerOutput:
+        # Forward less than our own remaining time, so the upstream answers (or gives up with
+        # a 504) before this proxy's own timeout fires: no upstream work is wasted on a reply
+        # nobody waits for (review I6).
+        forward_ms = max(1_000, int(job.deadline_s * 1000) - PROXY_MARGIN_MS)
         body = to_body(build_request(job.schema_id, job.image, job.mime, job.request_id,
-                                     int(job.deadline_s * 1000)))
+                                     forward_ms))
         target = Target(0, self.upstream_hotkey, "", self.upstream_url)
         timeout = max(1.0, job.deadline_s - 1.0)
         # Same client settings and the same capped, redirect-refusing fetch as the validator.

@@ -98,7 +98,33 @@ def test_proxy_forwards_signed_and_returns_upstream_result():
     out = asyncio.run(copy_b.extract(job()))
     assert out == {"total": 7, "seller": {"name": "Hòa"}}
     assert seen["receiver"] == "vlm-hk" and seen["body"]["request_id"] == "ab" * 16
+    # review I6: the upstream gets our remaining deadline minus a margin, never all of it
+    assert seen["body"]["deadline_ms"] == int(job().deadline_s * 1000) - 1_500
     pert = ProxyBackend("perturb", "http://up.test:1", "vlm-hk", S(), perturb=True,
                         transport=httpx.MockTransport(upstream))
     p = asyncio.run(pert.extract(job()))
     assert p["total"] == 7 and p["seller"]["name"] != "Hòa"
+
+
+def test_proxy_forward_deadline_has_a_floor():
+    import dataclasses
+
+    import pytest
+
+    seen = {}
+
+    async def upstream(req):
+        seen["deadline_ms"] = json.loads(req.content)["deadline_ms"]
+        return httpx.Response(504)
+
+    class S:
+        hotkey = "copy1"
+
+        def headers(self, *, path, body, receiver):
+            return {}
+
+    b = ProxyBackend("copy", "http://up.test:1", "vlm-hk", S(),
+                     transport=httpx.MockTransport(upstream))
+    with pytest.raises(RuntimeError, match="http_504"):
+        asyncio.run(b.extract(dataclasses.replace(job(), deadline_s=1.2)))
+    assert seen["deadline_ms"] == 1_000  # the protocol minimum

@@ -40,7 +40,8 @@ def cmd_miner(args: argparse.Namespace) -> int:
     authorizer = Authorizer(s.allowlist)
     backend = make_backend(args.backend, os.environ, BtRequestSigner(wallet))
     app = create_app(backend=backend, verifier=BtRequestVerifier(me, authorizer.trusted()),
-                     authorizer=authorizer, signer=wallet.hotkey)
+                     authorizer=authorizer, signer=wallet.hotkey,
+                     max_concurrency=s.max_concurrency)
     log.info("miner %s (%s) on %s:%d", args.backend, me, s.host, s.port)
     uvicorn.run(app, host=s.host, port=s.port, log_level="info", access_log=False)
     return 0

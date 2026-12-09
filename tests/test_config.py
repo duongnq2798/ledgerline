@@ -118,3 +118,14 @@ def test_vlm_base_url_https_unless_loopback():
 
 def test_wallet_path_not_in_repr():
     assert "wallets" not in repr(miner_settings(BASE, "random").wallet)
+
+
+def test_miner_max_concurrency():
+    from ledgerline.config import ConfigError, miner_settings
+
+    env = {"LEDGERLINE_WALLET_HOTKEY": "m", "LEDGERLINE_ALLOWLIST": "5" + "U" * 47}
+    assert miner_settings(env, "vlm").max_concurrency == 8  # review I6: the vlm fan-in
+    assert miner_settings({**env, "LEDGERLINE_MAX_CONCURRENCY": "16"}, "vlm").max_concurrency == 16
+    for bad in ("0", "65", "x"):
+        with pytest.raises(ConfigError, match="LEDGERLINE_MAX_CONCURRENCY"):
+            miner_settings({**env, "LEDGERLINE_MAX_CONCURRENCY": bad}, "vlm")
