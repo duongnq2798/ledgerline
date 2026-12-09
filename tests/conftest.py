@@ -11,3 +11,15 @@ def renderer():
 
     with Renderer() as r:
         yield r
+
+
+def pytest_collection_modifyitems(config, items):
+    import importlib.util
+    import sys
+
+    if sys.platform != "win32" and importlib.util.find_spec("bittensor") is not None:
+        return
+    skip = pytest.mark.skip(reason="needs bittensor (extra 'chain'; Linux/macOS only)")
+    for item in items:
+        if "chain" in item.keywords:
+            item.add_marker(skip)
