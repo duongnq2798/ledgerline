@@ -3,7 +3,7 @@ import hashlib
 
 import pytest
 
-from ledgerline.protocol.signing import response_message, sign_response, verify_response
+from ledgerline.protocol.signing import SIG_RE, response_message, sign_response, verify_response
 
 RID = "ab" * 16
 
@@ -37,6 +37,37 @@ def test_sign_format():
 @pytest.mark.parametrize("sig", [None, "", "0xzz", "0x" + "00" * 10, 5])
 def test_verify_rejects_malformed_without_bittensor(sig):
     assert verify_response("5Grw", RID, b"{}", sig) is False
+
+
+GOOD = "0x" + "ab" * 64
+
+
+@pytest.mark.parametrize("sig", [
+    "0x" + "AB" * 64,            # uppercase
+    "0X" + "ab" * 64,            # uppercase prefix
+    "ab" * 64,                   # no prefix
+    " " + GOOD, GOOD + " ", GOOD + "\n",  # surrounding whitespace
+    "0x" + "ab" * 32 + " " + "ab" * 32,  # inner whitespace (bytes.fromhex skips it)
+    GOOD + "ab",                 # too long
+    "0x" + "ab" * 63 + "a",      # odd length
+])
+def test_verify_accepts_only_canonical_lowercase_hex(sig):
+    # Review m1: rejected before bittensor is touched, so this runs on Windows too.
+    assert verify_response("5Grw", RID, b"{}", sig) is False
+
+
+def test_signed_header_is_canonical():
+    assert SIG_RE.fullmatch(sign_response(EchoSigner(), RID, b"{}"))
+
+
+@pytest.mark.chain
+def test_sr25519_rejects_noncanonical_spelling_of_a_valid_sig():
+    bt = pytest.importorskip("bittensor")
+    alice = bt.sp_core.Keypair.create_from_uri("//Alice")
+    sig = sign_response(alice, RID, b'{"x":1}')
+    assert verify_response(alice.ss58_address, RID, b'{"x":1}', sig)
+    for variant in ("0x" + sig[2:].upper(), sig[2:], sig + " "):
+        assert not verify_response(alice.ss58_address, RID, b'{"x":1}', variant)
 
 
 @pytest.mark.chain

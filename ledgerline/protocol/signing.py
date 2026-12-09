@@ -4,12 +4,17 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import Protocol
 
 from .models import REQUEST_ID_RE
 
 SIG_HEADER = "X-Ledgerline-Sig"
 RESP_DOMAIN = b"ledgerline-resp/1"
+# The only accepted spelling: "0x" + 128 lowercase hex digits, exactly what sign_response emits.
+# Logged signatures are permanent evidence, so a lenient parse (uppercase, whitespace, no
+# prefix) would let a strict third-party recompute disagree with the validator (review m1).
+SIG_RE = re.compile(r"0x[0-9a-f]{128}")
 
 
 class Signer(Protocol):
@@ -29,15 +34,13 @@ def sign_response(signer: Signer, request_id: str, body: bytes) -> str:
 
 def verify_response(hotkey_ss58: str, request_id: str, body: bytes, sig: str | None) -> bool:
     """True only for a valid sr25519 signature by `hotkey_ss58`. Never raises."""
-    if not isinstance(sig, str) or not sig:
+    if not isinstance(sig, str) or not SIG_RE.fullmatch(sig):
         return False
     try:
-        raw = bytes.fromhex(sig.removeprefix("0x"))
         msg = response_message(request_id, body)
     except ValueError:
         return False
-    if len(raw) != 64:
-        return False
+    raw = bytes.fromhex(sig[2:])
     import bittensor as bt
 
     try:
