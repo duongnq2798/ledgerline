@@ -64,3 +64,28 @@ def test_commercial_invoice_varies_by_doc():
     a = BUILDERS["commercial_invoice.v1"](plan("commercial_invoice.v1", 1))
     b = BUILDERS["commercial_invoice.v1"](plan("commercial_invoice.v1", 2))
     assert a.truth != b.truth
+
+
+@given(seed=seeds, idx=st.integers(0, 50), defective=st.booleans())
+def test_receipt_valid_and_consistent(seed, idx, defective):
+    td = BUILDERS["receipt.v1"](plan("receipt.v1", idx, defective, seed))
+    assert validate("receipt.v1", td.truth) == []
+    assert_arithmetic(td.truth)
+    assert_nfc(td.truth)
+    assert td.truth["currency"] in {"VND", "USD"}
+    assert (td.truth["currency"] == "VND") == (td.view["lang"] == "vi")
+
+
+def test_receipt_covers_all_kinds():
+    kinds = set()
+    for i in range(200):
+        v = BUILDERS["receipt.v1"](plan("receipt.v1", i)).view
+        kinds.add("saas" if v["saas"] else v["lang"])
+    assert kinds == {"vi", "en", "saas"}
+
+
+def test_receipt_null_fields_occur():
+    truths = [BUILDERS["receipt.v1"](plan("receipt.v1", i)).truth for i in range(200)]
+    assert any(t["tax_total"] is None for t in truths)
+    assert any(t["payment_method"] is None for t in truths)
+    assert any(t["seller"]["tax_id"] is None for t in truths)
