@@ -26,6 +26,9 @@ chain = ["bittensor==11.3.8; sys_platform != 'win32'"]
 deploy = [
     "supervisor>=4.3.0",
 ]
+claude = [
+    "anthropic>=2.18.0",
+]
 
 [project.scripts]
 ledgerline = "ledgerline.cli:main"
@@ -37,6 +40,7 @@ dev = [
     "ruff>=0.6",
     "fonttools>=4.69.1",
     "pytest-timeout>=2.3",
+    "anthropic>=2.18.0",
 ]
 
 [build-system]

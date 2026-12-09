@@ -46,9 +46,16 @@ def make_backend(name: str, env: Mapping[str, str], signer: Any = None) -> Backe
         return ProxyBackend(name, url, hk, signer, perturb=(name == "perturb"))
     if name in ("vlm", "vlm-b"):
         from ...config import vlm_config
-        from .vlm import VlmBackend
 
-        b = VlmBackend(vlm_config(env, default_variant="b" if name == "vlm-b" else "a"))
+        cfg = vlm_config(env, default_variant="b" if name == "vlm-b" else "a")
+        if cfg.provider == "anthropic":
+            from .claude import ClaudeBackend
+
+            b: Any = ClaudeBackend(cfg)
+        else:
+            from .vlm import VlmBackend
+
+            b = VlmBackend(cfg)
         b.name = name
         return b
     if name == "baseline":

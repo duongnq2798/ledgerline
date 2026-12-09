@@ -238,10 +238,38 @@ def validator_settings(env: Mapping[str, str]) -> ValidatorSettings:
     )
 
 
+VLM_PROVIDERS = ("openai", "anthropic")
+VLM_EFFORTS = ("low", "medium", "high", "xhigh", "max")  # anthropic output_config.effort
+VLM_REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high", "max")  # openai payload
+_VLM_MAX_TOKENS = {"openai": "4096", "anthropic": "8000"}  # Claude counts thinking tokens too
+
+
+def _choice(env: Mapping[str, str], key: str, default: str, choices: tuple[str, ...]) -> str:
+    v = env.get(key, default).strip().lower()
+    if v not in choices:
+        raise ConfigError(f"{key} must be one of {'/'.join(choices)}")
+    return v
+
+
 @_clean_env
 def vlm_config(env: Mapping[str, str], *, default_variant: str = "a") -> VlmConfig:
+    provider = _choice(env, "LEDGERLINE_VLM_PROVIDER", "openai", VLM_PROVIDERS)
+    common = {"model": _req(env, "LEDGERLINE_VLM_MODEL"),
+              "api_key": _req(env, "LEDGERLINE_VLM_API_KEY"),
+              "prompt_variant": env.get("LEDGERLINE_VLM_PROMPT_VARIANT", default_variant),
+              "max_tokens": _int_range(env, "LEDGERLINE_VLM_MAX_TOKENS",
+                                       _VLM_MAX_TOKENS[provider], 256, 32000),
+              "provider": provider}
+    if provider == "anthropic":
+        # BASE_URL optional (unset = the SDK default); JSON_MODE and REASONING_EFFORT ignored.
+        base_url = (_url(env, "LEDGERLINE_VLM_BASE_URL", https_only=True)
+                    if env.get("LEDGERLINE_VLM_BASE_URL", "").strip() else "")
+        return VlmConfig(base_url=base_url,
+                         effort=_choice(env, "LEDGERLINE_VLM_EFFORT", "low", VLM_EFFORTS),
+                         **common)
+    reasoning = None
+    if "LEDGERLINE_VLM_REASONING_EFFORT" in env:
+        reasoning = _choice(env, "LEDGERLINE_VLM_REASONING_EFFORT", "", VLM_REASONING_EFFORTS)
     return VlmConfig(base_url=_url(env, "LEDGERLINE_VLM_BASE_URL", https_only=True),
-                     model=_req(env, "LEDGERLINE_VLM_MODEL"),
-                     api_key=_req(env, "LEDGERLINE_VLM_API_KEY"),
-                     prompt_variant=env.get("LEDGERLINE_VLM_PROMPT_VARIANT", default_variant),
-                     json_mode=_bool(env, "LEDGERLINE_VLM_JSON_MODE", "1"))
+                     json_mode=_bool(env, "LEDGERLINE_VLM_JSON_MODE", "1"),
+                     reasoning_effort=reasoning, **common)

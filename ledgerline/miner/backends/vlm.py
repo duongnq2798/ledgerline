@@ -1,4 +1,9 @@
-"""Honest miner: an OpenAI-compatible vision-language model with validation + one repair turn."""
+"""Honest miner: a vision-language model with validation + one repair turn.
+
+`VlmBase` holds the provider-neutral part (prompt, parse, repair, validate, the attempt loop and
+its deadline arithmetic). `VlmBackend` is the OpenAI-compatible `/chat/completions` provider;
+`claude.ClaudeBackend` is the native Anthropic Messages API provider.
+"""
 
 from __future__ import annotations
 
@@ -38,17 +43,21 @@ PROMPTS = {
 
 @dataclass(frozen=True)
 class VlmConfig:
-    base_url: str
+    base_url: str  # "" = the provider SDK's default (anthropic only)
     model: str
     api_key: str = field(repr=False)
     prompt_variant: str = "a"
-    json_mode: bool = True
+    json_mode: bool = True  # openai only
     timeout_s: float = 18.0
     max_tokens: int = 4096
     max_attempts: int = 2
+    provider: str = "openai"  # "openai" | "anthropic"
+    effort: str = "low"  # anthropic only: output_config.effort
+    reasoning_effort: str | None = None  # openai only: sent as reasoning_effort when set
 
     def __repr__(self) -> str:  # never print the key
-        return f"VlmConfig(base_url={self.base_url!r}, model={self.model!r}, api_key=***)"
+        return (f"VlmConfig(provider={self.provider!r}, base_url={self.base_url!r}, "
+                f"model={self.model!r}, api_key=***)")
 
     __str__ = __repr__
 
@@ -61,14 +70,25 @@ class VlmError(Exception):
     """Provider failure. Messages carry only a status code or an error class, never headers."""
 
 
-def build_messages(schema_id: str, image: bytes, mime: str, variant: str) -> list[dict[str, Any]]:
+def system_prompt(schema_id: str, variant: str) -> str:
     schema = json.dumps(json_schema(schema_id), ensure_ascii=False)
-    system = PROMPTS[variant].format(rules=RULES, schema=schema)
+    return PROMPTS[variant].format(rules=RULES, schema=schema)
+
+
+def user_text(schema_id: str) -> str:
+    return f"Extract this document as {schema_id}."
+
+
+def _openai_user_turn(schema_id: str, image: bytes, mime: str) -> dict[str, Any]:
     url = f"data:{mime};base64,{base64.b64encode(image).decode()}"
-    return [{"role": "system", "content": system},
-            {"role": "user", "content": [
-                {"type": "text", "text": f"Extract this document as {schema_id}."},
-                {"type": "image_url", "image_url": {"url": url}}]}]
+    return {"role": "user", "content": [
+        {"type": "text", "text": user_text(schema_id)},
+        {"type": "image_url", "image_url": {"url": url}}]}
+
+
+def build_messages(schema_id: str, image: bytes, mime: str, variant: str) -> list[dict[str, Any]]:
+    return [{"role": "system", "content": system_prompt(schema_id, variant)},
+            _openai_user_turn(schema_id, image, mime)]
 
 
 MAX_JSON_DEPTH = 64
@@ -154,18 +174,78 @@ def repair(schema_id: str, obj: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-class VlmBackend:
+class VlmBase:
+    """Provider-neutral extraction loop. A provider implements `_user_turn` and `_complete`."""
+
     name = "vlm"
+    cfg: VlmConfig
+
+    def _user_turn(self, job: Job) -> dict[str, Any]:
+        raise NotImplementedError
+
+    async def _complete(self, system: str, messages: list[dict[str, Any]],
+                        timeout: float) -> str:
+        """One provider call. Returns the reply text; raises VlmError (never a provider error)."""
+        raise NotImplementedError
+
+    def _repair_turns(self, text: str, feedback: str) -> list[dict[str, Any]]:
+        """The model's reply, then the validation feedback."""
+        return [{"role": "assistant", "content": text[:4000]},
+                {"role": "user", "content": feedback}]
+
+    async def extract(self, job: Job) -> MinerOutput:
+        deadline = time.monotonic() + job.deadline_s - 1.0
+        system = system_prompt(job.schema_id, self.cfg.prompt_variant)
+        messages = [self._user_turn(job)]
+        best: dict[str, Any] | None = None
+        last_err: VlmError | None = None
+        for _ in range(self.cfg.max_attempts):
+            remaining = deadline - time.monotonic()
+            if remaining < 1.0:
+                break
+            try:
+                text = await self._complete(system, messages, min(self.cfg.timeout_s, remaining))
+            except VlmError as e:
+                last_err = e
+                if best is not None:
+                    break  # keep the earlier answer rather than failing the job
+                continue
+            last_err = None
+            obj = parse_json_object(text)  # blank / whitespace-only text -> None
+            if obj is None:
+                errors = ["the reply was not a JSON object"]
+            else:
+                best = repair(job.schema_id, obj)
+                errors = validate(job.schema_id, best)
+                if not errors:
+                    return best
+            messages = messages + self._repair_turns(
+                text, "Your JSON failed validation: " + "; ".join(errors[:5])
+                + ". Reply with the corrected JSON object only.")
+        if best is None and last_err is not None:
+            raise last_err
+        return best if best is not None else {}
+
+
+class VlmBackend(VlmBase):
+    """OpenAI-compatible `/chat/completions` provider."""
 
     def __init__(self, cfg: VlmConfig, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self.cfg = cfg
         self._transport = transport
 
-    async def _complete(self, messages: list[dict[str, Any]], timeout: float) -> str:
-        payload: dict[str, Any] = {"model": self.cfg.model, "messages": messages,
+    def _user_turn(self, job: Job) -> dict[str, Any]:
+        return _openai_user_turn(job.schema_id, job.image, job.mime)
+
+    async def _complete(self, system: str, messages: list[dict[str, Any]],
+                        timeout: float) -> str:
+        payload: dict[str, Any] = {"model": self.cfg.model,
+                                   "messages": [{"role": "system", "content": system}, *messages],
                                    "temperature": 0, "max_tokens": self.cfg.max_tokens}
         if self.cfg.json_mode:
             payload["response_format"] = {"type": "json_object"}
+        if self.cfg.reasoning_effort is not None:
+            payload["reasoning_effort"] = self.cfg.reasoning_effort
         url = self.cfg.base_url.rstrip("/") + "/chat/completions"
         headers = {"authorization": f"Bearer {self.cfg.api_key}"}
         try:
@@ -203,36 +283,3 @@ class VlmBackend:
         if bad:
             raise VlmError("VLM API returned an unexpected body")
         return content if isinstance(content, str) else ""
-
-    async def extract(self, job: Job) -> MinerOutput:
-        deadline = time.monotonic() + job.deadline_s - 1.0
-        messages = build_messages(job.schema_id, job.image, job.mime, self.cfg.prompt_variant)
-        best: dict[str, Any] | None = None
-        last_err: VlmError | None = None
-        for _ in range(self.cfg.max_attempts):
-            remaining = deadline - time.monotonic()
-            if remaining < 1.0:
-                break
-            try:
-                text = await self._complete(messages, min(self.cfg.timeout_s, remaining))
-            except VlmError as e:
-                last_err = e
-                if best is not None:
-                    break  # keep the earlier answer rather than failing the job
-                continue
-            last_err = None
-            obj = parse_json_object(text)
-            if obj is None:
-                errors = ["the reply was not a JSON object"]
-            else:
-                best = repair(job.schema_id, obj)
-                errors = validate(job.schema_id, best)
-                if not errors:
-                    return best
-            messages = messages + [
-                {"role": "assistant", "content": text[:4000]},
-                {"role": "user", "content": "Your JSON failed validation: "
-                 + "; ".join(errors[:5]) + ". Reply with the corrected JSON object only."}]
-        if best is None and last_err is not None:
-            raise last_err
-        return best if best is not None else {}

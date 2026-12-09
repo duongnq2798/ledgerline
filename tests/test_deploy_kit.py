@@ -109,6 +109,13 @@ def test_miner_example_loads_through_config(backend):
         with pytest.raises(ConfigError, match="API_KEY"):  # the user types the key on the VPS
             vlm_config(env)
         assert vlm_config({**env, "LEDGERLINE_VLM_API_KEY": "test"}).json_mode
+        assert env["LEDGERLINE_VLM_PROVIDER"] == "openai"
+        # The documented anthropic switch: provider + model, BASE_URL line deleted.
+        ant = {k: v for k, v in env.items() if k != "LEDGERLINE_VLM_BASE_URL"}
+        ant.update(LEDGERLINE_VLM_PROVIDER="anthropic", LEDGERLINE_VLM_MODEL="claude-haiku-5-5",
+                   LEDGERLINE_VLM_API_KEY="test")
+        c = vlm_config(ant)
+        assert c.provider == "anthropic" and c.base_url == "" and c.effort == "low"
 
 
 def test_public_dir_is_a_sibling_the_guard_accepts(tmp_path):
@@ -129,6 +136,7 @@ def test_lockfile_has_hashes_and_pins():
     assert re.search(r"^rapidocr==3\.10\.1", text, re.MULTILINE)
     assert re.search(r"^supervisor==", text, re.MULTILINE)
     assert re.search(r"^playwright==", text, re.MULTILINE)
+    assert re.search(r"^anthropic==", text, re.MULTILINE)  # the claude extra (vlm provider)
 
 
 def test_public_binds_loopback_and_no_inet_http_server():

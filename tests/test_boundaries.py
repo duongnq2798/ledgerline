@@ -9,7 +9,8 @@ SCRIPT = textwrap.dedent("""
     import ledgerline
     for m in pkgutil.walk_packages(ledgerline.__path__, "ledgerline."):
         importlib.import_module(m.name)
-    heavy = [n for n in ("bittensor", "rapidocr", "onnxruntime", "playwright") if n in sys.modules]
+    heavy = [n for n in ("bittensor", "rapidocr", "onnxruntime", "playwright",
+                                   "anthropic") if n in sys.modules]
     print(",".join(heavy))
 """)
 

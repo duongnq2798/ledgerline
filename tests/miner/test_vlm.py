@@ -232,3 +232,33 @@ def test_to_int_magnitude_guard():
     assert repair("receipt.v1", {"total": float(big)})["total"] == float(big)
     assert repair("receipt.v1", {"total": str(big)})["total"] == str(big)
     assert repair("receipt.v1", {"total": "1000000000000000000"})["total"] == 10**18
+
+
+def test_reasoning_effort_sent_only_when_set():
+    bodies = []
+
+    async def handler(req):
+        bodies.append(json.loads(req.content))
+        return reply('{"total": 5}')
+
+    asyncio.run(VlmBackend(CFG, httpx.MockTransport(handler)).extract(JOB))
+    assert set(bodies[0]) == {"model", "messages", "temperature", "max_tokens",
+                              "response_format"}
+    cfg = VlmConfig(base_url="https://api.deepseek.test", model="deepseek-flash",
+                    api_key="sk-secret", reasoning_effort="low")
+    asyncio.run(VlmBackend(cfg, httpx.MockTransport(handler)).extract(JOB))
+    assert bodies[1]["reasoning_effort"] == "low"
+    assert set(bodies[1]) - set(bodies[0]) == {"reasoning_effort"}
+
+
+@pytest.mark.parametrize("blank", ["", "   ", "\n\t \n"])
+def test_whitespace_content_triggers_repair_turn(blank):
+    calls = []
+
+    async def handler(req):
+        calls.append(json.loads(req.content))
+        return reply(blank) if len(calls) == 1 else reply('{"total": 3}')
+
+    out = asyncio.run(VlmBackend(CFG, httpx.MockTransport(handler)).extract(JOB))
+    assert out == {"total": 3} and len(calls) == 2
+    assert "not a JSON object" in calls[1]["messages"][-1]["content"]

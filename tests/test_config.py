@@ -165,3 +165,66 @@ def test_leading_or_trailing_tab_is_rejected_but_an_inner_tab_is_fine():
         with pytest.raises(ConfigError, match="LEDGERLINE_X.*tab"):
             check_env_clean({"LEDGERLINE_X": bad})
     check_env_clean({"LEDGERLINE_X": "a\tb", "OTHER": "\tx\r"})  # inner tab ok; not ours
+
+
+ANT = {"LEDGERLINE_VLM_PROVIDER": "anthropic", "LEDGERLINE_VLM_MODEL": "claude-haiku-5-5",
+       "LEDGERLINE_VLM_API_KEY": "sk-ant-secret"}
+OAI = {"LEDGERLINE_VLM_BASE_URL": "https://x/v1", "LEDGERLINE_VLM_MODEL": "m",
+       "LEDGERLINE_VLM_API_KEY": "sk-secret"}
+
+
+def test_vlm_provider_defaults_to_openai():
+    c = vlm_config(OAI)
+    assert c.provider == "openai" and c.max_tokens == 4096 and c.reasoning_effort is None
+
+
+def test_vlm_provider_anthropic_defaults():
+    c = vlm_config(ANT)
+    assert c.provider == "anthropic" and c.model == "claude-haiku-5-5"
+    assert c.base_url == "" and c.effort == "low" and c.max_tokens == 8000
+    assert "sk-ant-secret" not in repr(c) and "sk-ant-secret" not in str(c)
+    # JSON_MODE is ignored for anthropic, even if it is not a boolean
+    assert vlm_config({**ANT, "LEDGERLINE_VLM_JSON_MODE": "x"}).provider == "anthropic"
+    for k in ("LEDGERLINE_VLM_MODEL", "LEDGERLINE_VLM_API_KEY"):
+        with pytest.raises(ConfigError, match=k) as e:
+            vlm_config({kk: v for kk, v in ANT.items() if kk != k})
+        assert "sk-ant-secret" not in str(e.value)
+
+
+def test_vlm_provider_anthropic_base_url_optional_but_https():
+    assert vlm_config({**ANT, "LEDGERLINE_VLM_BASE_URL": "https://gw.x"}).base_url == "https://gw.x"
+    assert vlm_config({**ANT, "LEDGERLINE_VLM_BASE_URL": " "}).base_url == ""
+    with pytest.raises(ConfigError, match="LEDGERLINE_VLM_BASE_URL"):
+        vlm_config({**ANT, "LEDGERLINE_VLM_BASE_URL": "http://gw.x"})
+
+
+def test_vlm_provider_rejected():
+    for bad in ("claude", "", "openai2"):
+        with pytest.raises(ConfigError, match="LEDGERLINE_VLM_PROVIDER"):
+            vlm_config({**OAI, "LEDGERLINE_VLM_PROVIDER": bad})
+    assert vlm_config({**OAI, "LEDGERLINE_VLM_PROVIDER": "OpenAI"}).provider == "openai"
+
+
+def test_vlm_effort_validated():
+    for ok in ("low", "medium", "high", "xhigh", "max"):
+        assert vlm_config({**ANT, "LEDGERLINE_VLM_EFFORT": ok}).effort == ok
+    for bad in ("", "none", "minimal", "huge"):
+        with pytest.raises(ConfigError, match="LEDGERLINE_VLM_EFFORT"):
+            vlm_config({**ANT, "LEDGERLINE_VLM_EFFORT": bad})
+
+
+def test_vlm_max_tokens_bounds():
+    for env in (OAI, ANT):
+        assert vlm_config({**env, "LEDGERLINE_VLM_MAX_TOKENS": "256"}).max_tokens == 256
+        assert vlm_config({**env, "LEDGERLINE_VLM_MAX_TOKENS": "32000"}).max_tokens == 32000
+        for bad in ("255", "32001", "-1", "4k", ""):
+            with pytest.raises(ConfigError, match="LEDGERLINE_VLM_MAX_TOKENS"):
+                vlm_config({**env, "LEDGERLINE_VLM_MAX_TOKENS": bad})
+
+
+def test_vlm_reasoning_effort_openai_only():
+    for ok in ("none", "minimal", "low", "medium", "high", "max"):
+        assert vlm_config({**OAI, "LEDGERLINE_VLM_REASONING_EFFORT": ok}).reasoning_effort == ok
+    for bad in ("", "xhigh", "fast"):
+        with pytest.raises(ConfigError, match="LEDGERLINE_VLM_REASONING_EFFORT"):
+            vlm_config({**OAI, "LEDGERLINE_VLM_REASONING_EFFORT": bad})

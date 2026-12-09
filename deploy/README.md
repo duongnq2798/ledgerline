@@ -41,10 +41,12 @@ Regenerate with (Linux, Python 3.12 targets; Windows-only packages carry
 `sys_platform != 'win32'`):
 
 ```
-uv export --frozen --no-dev --extra chain --extra ocr --extra deploy --no-emit-project -o deploy/requirements.lock.txt
+uv export --frozen --no-dev --extra chain --extra ocr --extra deploy --extra claude --no-emit-project -o deploy/requirements.lock.txt
 ```
 
-It includes `bittensor==11.3.8` (with `btcli`), `supervisor`, `playwright` (a core dependency)
+It includes `bittensor==11.3.8` (with `btcli`), `supervisor`, `playwright` (a core dependency),
+the `claude` extra (`anthropic`, the SDK behind `LEDGERLINE_VLM_PROVIDER='anthropic'`; it brings
+`httpx2`, which sits beside the project's `httpx` without replacing it)
 and the `ocr` extra (`rapidocr==3.10.1`, `onnxruntime==1.32.0`), which the baseline miner needs.
 So the baseline miner gets its OCR stack from this lock; no extra install step. The project
 itself is installed afterwards with `pip install --no-deps`.
@@ -182,13 +184,25 @@ answers 8: **40 VLM calls per round**, up to **80** when every call needs the on
 retry (`max_attempts` = 2). A round runs every Δ = 200 drand rounds = 10 minutes, 144 rounds a
 day, so **about 5,800 to 11,500 calls a day**, of which 60% (24 of 40) come from the copies and
 the perturber; honest traffic alone (vlm + vlm-b) would be 16 per round, 2,300 to 4,600 a day.
-Each call carries one document image (≤ 230 KB observed, ~1240 px wide) and asks for up to 4,096
-output tokens. Peak concurrency at the provider: 8 from `miner-vlm`
+Each call carries one document image (≤ 230 KB observed, ~1240 px wide) and asks for up to
+`LEDGERLINE_VLM_MAX_TOKENS` output tokens (default 4,096 on the `openai` provider, 8,000 on
+`anthropic`, where thinking tokens count toward the limit). Peak concurrency at the provider: 8 from `miner-vlm`
 (`LEDGERLINE_MAX_CONCURRENCY`, default 8, sized for that fan-in: 2 in flight from the validator
 plus 2 from each relay) plus 2 from `miner-vlm-b`, so 10, all on one key if vlm and vlm-b share
 it. A queued request's wait counts against its 20 s deadline, so if one call takes more than
 about 9 s at that concurrency, documents start timing out: after start, time one smoke call and
 raise the concurrency only if the provider's rate limit allows it.
+
+**Provider cost (ESTIMATE, list prices; nothing here has been measured).** Token counts per call
+are not measured yet: time and meter one smoke call after start and replace this paragraph.
+- Claude Haiku 5.5 (`LEDGERLINE_VLM_PROVIDER='anthropic'`, model `claude-haiku-5-5`, effort
+  `low` by default): $0.10 per million input tokens and $0.50 per million output tokens. Thinking
+  tokens count toward `max_tokens`.
+- DeepSeek `deepseek-flash` (`openai` provider, `https://api.deepseek.com`,
+  `LEDGERLINE_VLM_REASONING_EFFORT='low'`): $0.15 / $0.30 per million cache-miss input tokens
+  (off-peak / peak) and $0.60 / $1.20 per million output tokens.
+- The daily bill is the calls above times the measured tokens per call; until it is measured
+  this is only an estimate.
 
 ## 9. Axons
 

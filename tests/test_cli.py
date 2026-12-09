@@ -46,6 +46,18 @@ def test_make_backend_vlm_names_and_hides_key():
     b = make_backend("vlm-b", env)
     assert b.name == "vlm-b" and b.cfg.prompt_variant == "b"
     assert make_backend("vlm", env).name == "vlm"
+    assert type(make_backend("vlm", env)).__name__ == "VlmBackend"
+
+
+def test_make_backend_vlm_anthropic_provider():
+    env = {"LEDGERLINE_VLM_PROVIDER": "anthropic", "LEDGERLINE_VLM_MODEL": "claude-haiku-5-5",
+           "LEDGERLINE_VLM_API_KEY": "sk-ant-secret"}
+    a = make_backend("vlm", env)
+    assert type(a).__name__ == "ClaudeBackend" and a.name == "vlm"
+    assert a.cfg.prompt_variant == "a" and a.cfg.effort == "low"
+    b = make_backend("vlm-b", env)
+    assert type(b).__name__ == "ClaudeBackend" and b.name == "vlm-b"
+    assert b.cfg.prompt_variant == "b"
 
 
 def test_config_error_exits_2_without_printing_env(monkeypatch, capsys):
