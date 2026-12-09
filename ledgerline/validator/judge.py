@@ -1,0 +1,74 @@
+"""Per-document gate + score (spec §5.1): error -> signature -> caps -> envelope -> score."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+from ..gen.round import RenderedDoc
+from ..protocol.caps import check_response
+from ..protocol.models import envelope_problem
+from ..protocol.signing import verify_response
+from ..score.document import score_document
+from .query import Reply
+
+CPU_BUDGET_S = 2.0
+Verify = Callable[[str, str, bytes, str | None], bool]
+
+
+@dataclass(frozen=True)
+class Judgement:
+    doc_id: str
+    hotkey: str
+    request_id: str
+    score: float
+    valid: bool
+    reason: str
+    latency_s: float
+    cpu_s: float = 0.0
+    header: float = 0.0
+    f1_rows: float = 0.0
+    field_values: dict[str, float] = field(default_factory=dict)
+    flags: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["flags"] = list(self.flags)
+        return d
+
+
+def _zero(doc: RenderedDoc, hk: str, rid: str, reason: str, latency: float) -> Judgement:
+    return Judgement(doc.doc_id, hk, rid, 0.0, False, reason, latency)
+
+
+def judge_result(doc: RenderedDoc, hotkey: str, request_id: str, result: Any,
+                 latency_s: float = 0.0) -> Judgement:
+    if not isinstance(result, dict):
+        return _zero(doc, hotkey, request_id, "no_result", latency_s)
+    t0 = time.process_time()
+    ds = score_document(doc.plan.schema_id, doc.truth, result)
+    cpu = time.process_time() - t0
+    # Logged, never zeroed: the score must be reproducible on any machine (Global Constraints).
+    flags = ("cpu_budget",) if cpu > CPU_BUDGET_S else ()
+    return Judgement(doc.doc_id, hotkey, request_id, ds.doc_acc, ds.valid,
+                     "" if ds.valid else ds.reason, latency_s, cpu, ds.header, ds.f1_rows,
+                     dict(ds.field_values), flags)
+
+
+def judge(doc: RenderedDoc, hotkey: str, request_id: str, reply: Reply, *,
+          verify: Verify = verify_response, timeout_s: float = 20.0) -> Judgement:
+    latency = timeout_s if reply.error == "timeout" else min(reply.latency_s, timeout_s)
+    if reply.error:
+        return _zero(doc, hotkey, request_id, reply.error, latency)
+    body = reply.body or b""
+    if not verify(hotkey, request_id, body, reply.sig):
+        return _zero(doc, hotkey, request_id, "bad_signature", latency)
+    cap = check_response(body, len(doc.truth.get("line_items") or []))
+    if not cap.ok:
+        return _zero(doc, hotkey, request_id, "cap:" + cap.reason, latency)
+    problem = envelope_problem(cap.obj, request_id, doc.plan.schema_id)
+    if problem:
+        return _zero(doc, hotkey, request_id, problem, latency)
+    return judge_result(doc, hotkey, request_id, cap.obj["result"], latency)
