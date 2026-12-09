@@ -249,6 +249,8 @@ def test_deploy_archive_has_no_carriage_returns():
     import io
     import tarfile
 
+    if shutil.which("git") is None:
+        pytest.skip("git is not installed")
     inside = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=ROOT,
                             capture_output=True, text=True, check=False)
     if inside.returncode != 0 or inside.stdout.strip() != "true":

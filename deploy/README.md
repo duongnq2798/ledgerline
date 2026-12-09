@@ -119,8 +119,9 @@ Chromium downloads into our `home/.cache`. Any missing library is a **USER GATE*
 
 ## 4. Wallets (USER GATE: name every key to be created)
 
-- Under the existing testnet coldkey `ledgerline`: `btcli wallet new-hotkey` for `vali`, `m-vlm`,
-  `m-vlm-b`, `m-baseline`, `m-random`, `m-prior` and `m-oversize`.
+- Under the existing testnet coldkey `ledgerline`: `btcli wallet new-hotkey` for `m-vlm`,
+  `m-vlm-b`, `m-baseline`, `m-random`, `m-prior` and `m-oversize`, plus `vali` only if you take the separate-hotkey path in section 7
+  (the recommended path runs the validator on the subnet owner hotkey, which already exists).
 - Spec 9/12: the copies and `perturb` run under their own coldkeys, so Plan 3 can show clustering
   comes from behaviour, not shared ownership. `btcli wallet new-coldkey` + `new-hotkey` for wallets
   `ll-copy1`, `ll-copy2` and `ll-perturb` (hotkey `default`).
@@ -136,13 +137,18 @@ then `hparams set --name commit_reveal_period --value 2`. Check with `hparams ge
 that `immunity_period` is 5000 (spec 12: keep it, since 5000 > 2 x 360); report it if not.
 Record N.
 
-## 6. Registration (USER GATE: 10 registrations, validator + 9 miners)
+## 6. Registration (USER GATE: 9 miner registrations, +1 if you run the validator on a separate hotkey)
 
 Registrations start at the subnet's current burn, not 0.1 tTAO: 0.98 tTAO was observed on a
 fresh subnet. The burn grows x1.26 per registration and halves about every 360 blocks (spec 12),
 so space the registrations out and run `subnets burn-cost N` before each one.
-State the current burn x 10 as an upper estimate before starting, and stop if a single burn
-exceeds it. Register the validator first:
+Back-to-back registrations are expensive because of the x1.26 growth: 9 in a row from a 1 tTAO
+start cost about 27 tTAO in total (1.26^0 + ... + 1.26^8, no decay), while spacing them about 25
+minutes apart lets the burn decay and keeps each one near the current burn.
+State the current burn x 9 (x 10 on the separate-hotkey path) as an upper estimate before
+starting, and stop if a single burn exceeds it. On the recommended owner-hotkey path the
+validator needs no registration (the owner hotkey is already uid 0); on the separate-hotkey path
+register `vali` first:
 `btcli -n test ... subnets register --netuid N --hotkey <name>` (with `-w ll-copy1` etc. for the
 separate-coldkey miners).
 
@@ -152,7 +158,8 @@ separate-coldkey miners).
 wallet name of the owner coldkey). Measured on testnet netuid 697: a new subnet's owner hotkey is
 uid 0, already holds a validator permit and a large stake weight (7,340: about 407k root TAO times
 tao_weight, plus 14 alpha), and sets no weights. A fresh validator hotkey would need about 15
-tTAO of alpha (price 0.002 tau/alpha, thin pool, so the 5% slippage guard trips) to outweigh it,
+tTAO of alpha (price 0.002 tau/alpha, thin pool; a stake attempt on a fresh pool did not land,
+probably because of the default 5% slippage guard, not confirmed) to outweigh it,
 and until the owner's activity cutoff (5,000 blocks after creation) a weightless owner would
 drag consensus to zero. Running the validator as the owner avoids both, and needs no `vali`
 registration (so one fewer registration in section 6). The miners' `LEDGERLINE_ALLOWLIST` must
@@ -160,7 +167,8 @@ then be the owner hotkey's ss58.
 
 Alternative: keep `vali` and stake it. Check `btcli -n test subnets metagraph N`; if `vali` has
 no permit or too little weight, a stake is needed (**USER GATE**: state the amount), and on a
-thin pool `btcli stake add` needs `--no-slippage-protection` or a larger tolerance.
+thin pool `btcli stake add` probably needs `--no-slippage-protection` or
+`--rate-tolerance <fraction>`.
 
 ## 8. Env files
 
