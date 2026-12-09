@@ -1,0 +1,25 @@
+# private operations notes (host/IP/access details) — never publish
+ops/
+# secrets & wallets
+.env
+.env.*
+!.env.example
+secrets/
+wallets/
+*.mnemonic
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+# runtime artifacts
+logs/
+runs/
+.browsers/
+*.log
