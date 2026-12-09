@@ -43,24 +43,31 @@ class BtRequestVerifier:
         return self._trusted
 
     def set_trusted(self, trusted: Iterable[str]) -> None:
-        new = frozenset(trusted)
-        if new != self._trusted:
-            self._configure(new)
+        self._configure(frozenset(trusted))
 
     def _configure(self, trusted: frozenset[str]) -> None:
-        import bittensor as bt
+        # An empty set never touches the SDK: verify() fails closed before it. A non-empty set
+        # is installed after clearing, so revocation holds whether the SDK merges or replaces.
+        if trusted or self._trusted:
+            import bittensor as bt
 
-        bt.http_auth.configure_verifier(
-            self.self_hotkey,
-            trusted_sender_schemes={hk: bt.CRYPTO_SR25519 for hk in sorted(trusted)})
+            bt.http_auth.clear_verifier(self.self_hotkey)
+            if trusted:
+                bt.http_auth.configure_verifier(
+                    self.self_hotkey,
+                    trusted_sender_schemes={hk: bt.CRYPTO_SR25519 for hk in sorted(trusted)})
         self._trusted = trusted
 
     def verify(self, headers: Mapping[str, str], body: bytes, *, path: str) -> str:
+        if not self._trusted:
+            raise AuthFailed("untrusted")
         import bittensor as bt
 
         try:
             caller = bt.http_auth.verify(headers, body, method="POST", path=path,
                                          self_hotkey_ss58=self.self_hotkey)
         except bt.http_auth.AuthError as e:
+            raise AuthFailed(type(e).__name__) from e
+        except Exception as e:  # fail closed: malformed input must be a 401, never a 500
             raise AuthFailed(type(e).__name__) from e
         return caller.hotkey_ss58

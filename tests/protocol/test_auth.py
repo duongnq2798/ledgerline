@@ -69,3 +69,22 @@ def test_set_trusted_updates(keys):
     h = BtRequestSigner(keys["Alice"]).headers(path="/extract", body=b"{}",
                                                receiver=keys["Bob"].ss58_address)
     assert v.verify(h, b"{}", path="/extract") == keys["Alice"].ss58_address
+
+
+def test_revocation(keys):
+    alice, bob, dave = keys["Alice"], keys["Bob"], keys["Dave"]
+    signer = BtRequestSigner(alice)
+    v = BtRequestVerifier(bob.ss58_address, [alice.ss58_address])
+
+    def fresh():
+        return signer.headers(path="/extract", body=b"{}", receiver=bob.ss58_address)
+
+    assert v.verify(fresh(), b"{}", path="/extract") == alice.ss58_address
+    v.set_trusted([])
+    with pytest.raises(AuthFailed):
+        v.verify(fresh(), b"{}", path="/extract")
+    v.set_trusted([alice.ss58_address])
+    assert v.verify(fresh(), b"{}", path="/extract") == alice.ss58_address
+    v.set_trusted([dave.ss58_address])
+    with pytest.raises(AuthFailed):
+        v.verify(fresh(), b"{}", path="/extract")
