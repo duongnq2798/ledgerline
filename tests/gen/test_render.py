@@ -82,3 +82,34 @@ def test_render_deterministic_on_one_machine(renderer):
     td = BUILDERS["receipt.v1"](DocPlan(SEED, 1, "receipt.v1", "clean", 1, False))
     html = render_html(td)
     assert renderer.render(html, page_width(td)) == renderer.render(html, page_width(td))
+
+
+VI_CHARS = "ĐđƯưƠơĂăÂâÊêÔôàáạảãằắặẳẵầấậẩẫềếệểễồốộổỗờớợởỡừứựửữỳýỵỷỹìíịỉĩòóọỏõùúụủũ"
+
+
+def test_fonts_cover_vietnamese():
+    from fontTools.ttLib import TTFont
+
+    from ledgerline.gen.render import FONT_DIR, FONT_FILES
+
+    for name in FONT_FILES:
+        cmap = TTFont(FONT_DIR / name).getBestCmap()
+        missing = [c for c in VI_CHARS if ord(c) not in cmap]
+        assert not missing, (name, missing)
+
+
+@pytest.mark.render
+def test_thermal_receipt_variants_differ(renderer):
+    td = None
+    for i in range(200):
+        cand = BUILDERS["receipt.v1"](DocPlan(SEED, i, "receipt.v1", "clean", 0, False))
+        if not cand.view["saas"]:
+            td = cand
+            break
+    assert td is not None
+    pngs = []
+    for variant in range(3):
+        t = BUILDERS["receipt.v1"](DocPlan(SEED, td.plan.doc_idx, "receipt.v1", "clean",
+                                           variant, False))
+        pngs.append(renderer.render(render_html(t), page_width(t)))
+    assert len(set(pngs)) == 3
