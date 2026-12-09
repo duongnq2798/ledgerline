@@ -323,6 +323,15 @@ def main(argv: list[str] | None = None) -> int:
     except DataDirLocked as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
+    except ChainExhausted as e:
+        # Permanent: the hash chain has no values left, so a restart would loop forever.
+        if os.environ.get("LEDGERLINE_TRACEBACK") == "1":
+            raise
+        print(f"error: {type(e).__name__}: {e}\n"
+              "The hash chain is exhausted and a restart cannot "
+              "fix it: re-initialise the validator per the runbook (deploy/README.md, section "
+              "10: `validator init`), then `supervisorctl start validator`.", file=sys.stderr)
+        return EXIT_JOURNAL
     except JournalError as e:
         # A corrupt journal needs an operator and a restart cannot fix it: a distinct code that
         # supervisord does not restart (autorestart=unexpected, exitcodes=0,3).
@@ -330,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
             raise
         print(f"error: {type(e).__name__}: {e}", file=sys.stderr)
         return EXIT_JOURNAL
-    except (ValueError, LookupError, ChainFailure, ChainExhausted, ValidatorStuck) as e:
+    except (ValueError, LookupError, ChainFailure, ValidatorStuck) as e:
         if os.environ.get("LEDGERLINE_TRACEBACK") == "1":
             raise
         # Corrupt journal/state, anchor mismatch, exhausted hash chain, chain RPC failure, too

@@ -244,7 +244,7 @@ def test_stuck_validator_exits_1(monkeypatch, capsys):
         assert type(exc).__name__ in capsys.readouterr().err
 
 
-def test_corrupt_journal_has_its_own_exit_code_and_others_do_not(monkeypatch):
+def test_corrupt_journal_has_its_own_exit_code_and_others_do_not(monkeypatch, capsys):
     """Review N2: only JournalError is not restarted by supervisord (exitcodes=0,3)."""
     from ledgerline import cli
     from ledgerline.validator.chain import ChainFailure
@@ -259,7 +259,8 @@ def test_corrupt_journal_has_its_own_exit_code_and_others_do_not(monkeypatch):
 
         monkeypatch.setattr(cli, "build_parser", lambda boom=boom: _parser_with(boom))
         codes[type(exc).__name__] = main(["chain-info"])
-    assert codes == {"JournalError": 3, "ChainFailure": 1, "ChainExhausted": 1, "ValueError": 1}
+    assert "re-initialise" in capsys.readouterr().err
+    assert codes == {"JournalError": 3, "ChainFailure": 1, "ChainExhausted": 3, "ValueError": 1}
 
 
 def test_max_failures_setting():

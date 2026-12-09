@@ -217,7 +217,8 @@ restarts it with a fresh renderer and chain client. The template sets `startretr
 a testnet RPC outage of any realistic length cannot leave the validator FATAL. A hung
 Chromium fails the round after 120 s and counts toward the same escalation.
 
-A corrupt or malformed round journal (`data/pending-<i>.json`) exits with the distinct code
+An exhausted hash chain (`ChainExhausted`) and a corrupt or malformed round journal
+(`data/pending-<i>.json`) both exit with the distinct code
 **3**, because a restart cannot fix it. The `validator` program has `autorestart=unexpected`
 and `exitcodes=0,3`, so supervisord does not restart it: `supervisorctl status` shows it
 EXITED. That is intended; inspect the journal, then `supervisorctl start validator`.
