@@ -5,7 +5,9 @@ settings.register_profile("ledgerline", deadline=None, max_examples=60)
 settings.load_profile("ledgerline")
 
 
-@pytest.fixture(scope="session")
+# Module scope: sync Playwright keeps an event loop running in this thread until stopped,
+# which would break any later asyncio.run in the same session.
+@pytest.fixture(scope="module")
 def renderer():
     from ledgerline.gen.render import Renderer
 

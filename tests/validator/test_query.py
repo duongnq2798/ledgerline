@@ -1,4 +1,5 @@
 import asyncio
+import gzip
 
 import httpx
 import pytest
@@ -12,10 +13,16 @@ class FakeSigner:
 
     def __init__(self):
         self.calls = []
+        self.bodies = []
 
     def headers(self, *, path, body, receiver):
         self.calls.append((path, receiver))
+        self.bodies.append(body)
         return {"x-test-receiver": receiver}
+
+
+async def stream(data: bytes):
+    yield data
 
 
 T = Target(uid=1, hotkey="m1", coldkey="c1", url="http://m1.test:9000")
@@ -30,6 +37,7 @@ def plan(n=1, target=T):
     ("127.0.0.1:8091", False, (None, "address_refused")),
     ("127.0.0.1:8091", True, ("http://127.0.0.1:8091", "")),
     ("10.1.2.3:80", False, (None, "address_refused")),
+    ("100.64.0.1:80", False, (None, "address_refused")),
     ("169.254.0.9:80", False, (None, "address_refused")),
     ("0.0.0.0:80", False, (None, "address_refused")),
     ("[::1]:80", False, (None, "address_refused")),
@@ -47,7 +55,8 @@ def test_ok_reply_has_body_sig_latency():
     async def handler(req):
         assert req.headers["x-test-receiver"] == "m1"
         assert req.url.path == "/extract"
-        return httpx.Response(200, content=b'{"ok":1}', headers={"X-Ledgerline-Sig": "0xab"})
+        assert req.content == s.bodies[-1] == b'{"q":0}'
+        return httpx.Response(200, content=stream(b'{"ok":1}'), headers={"X-Ledgerline-Sig": "0xab"})
 
     s = FakeSigner()
     out = run_queries(plan(), s, transport=httpx.MockTransport(handler))
@@ -104,11 +113,14 @@ def test_slow_drip_times_out():
     assert r.error == "timeout" and r.latency_s == pytest.approx(0.5)
 
 
-def test_compressed_body_refused():
+@pytest.mark.parametrize("enc", ["gzip", "gzip, identity", "br"])
+def test_compressed_body_refused(enc):
     async def handler(req):
-        return httpx.Response(200, content=b"\x1f\x8b...", headers={"content-encoding": "gzip"})
+        return httpx.Response(200, content=stream(gzip.compress(b'{"ok":1}')),
+                              headers={"content-encoding": enc})
 
-    assert run_queries(plan(), FakeSigner(), transport=httpx.MockTransport(handler))["m1"]["d0"].error == "encoding"
+    r = run_queries(plan(), FakeSigner(), transport=httpx.MockTransport(handler))["m1"]["d0"]
+    assert r.status == 200 and r.error == "encoding" and r.body is None
 
 
 def test_connect_error():
@@ -127,10 +139,34 @@ def test_at_most_two_in_flight_per_miner_and_one_signature_per_request():
         peak[hk] = max(peak[hk], inflight[hk])
         await asyncio.sleep(0.02)
         inflight[hk] -= 1
-        return httpx.Response(200, content=b"{}")
+        return httpx.Response(200, content=stream(b"{}"))
 
     t2 = Target(uid=2, hotkey="m2", coldkey="c2", url="http://m2.test:9000")
     s = FakeSigner()
     out = run_queries({**plan(8), **plan(8, t2)}, s, transport=httpx.MockTransport(handler))
     assert peak == {"m1": 2, "m2": 2}
     assert len(out["m1"]) == len(out["m2"]) == 8 and len(s.calls) == 16
+
+
+def test_signer_failure_for_one_miner_does_not_lose_others():
+    class Flaky(FakeSigner):
+        def headers(self, *, path, body, receiver):
+            if receiver == "m1":
+                raise RuntimeError("boom")
+            return super().headers(path=path, body=body, receiver=receiver)
+
+    async def handler(req):
+        return httpx.Response(200, content=stream(b"{}"))
+
+    t2 = Target(uid=2, hotkey="m2", coldkey="c2", url="http://m2.test:9000")
+    out = run_queries({**plan(), **plan(1, t2)}, Flaky(), transport=httpx.MockTransport(handler))
+    assert out["m1"]["d0"].error.startswith("http_error") and out["m1"]["d0"].body is None
+    assert out["m2"]["d0"].error == "" and out["m2"]["d0"].body == b"{}"
+
+
+def test_httpx_timeout_exception_maps_to_timeout():
+    async def handler(req):
+        raise httpx.ReadTimeout("slow", request=req)
+
+    r = run_queries(plan(), FakeSigner(), transport=httpx.MockTransport(handler))["m1"]["d0"]
+    assert r.error == "timeout"

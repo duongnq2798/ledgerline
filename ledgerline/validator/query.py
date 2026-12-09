@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import concurrent.futures
 import ipaddress
 import time
 from dataclasses import dataclass
@@ -47,7 +46,7 @@ def axon_url(axon: str | None, allow_local: bool) -> tuple[str | None, str]:
         return None, "bad_axon"
     if not 1 <= p <= 65535:
         return None, "bad_axon"
-    special = (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
+    special = (not ip.is_global or ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
                or ip.is_reserved or ip.is_unspecified)
     if special and not allow_local:
         return None, "address_refused"
@@ -75,7 +74,7 @@ async def _fetch(client: httpx.AsyncClient, target: Target, body: bytes, signer:
                 if r.headers.get("content-encoding", "identity") != "identity":
                     return Reply(None, None, 200, elapsed(), "encoding")
                 chunks, size = [], 0
-                async for chunk in r.aiter_bytes():
+                async for chunk in r.aiter_raw():
                     size += len(chunk)
                     if size > MAX_BODY:
                         return Reply(None, None, 200, elapsed(), "body_too_large")
@@ -83,12 +82,14 @@ async def _fetch(client: httpx.AsyncClient, target: Target, body: bytes, signer:
                 return Reply(b"".join(chunks), r.headers.get(SIG_HEADER), 200, elapsed())
     except TimeoutError:
         return Reply(None, None, None, timeout, "timeout")
-    except httpx.DecodingError:
-        return Reply(None, None, None, elapsed(), "encoding")
     except httpx.ConnectError:
         return Reply(None, None, None, elapsed(), "connect")
+    except httpx.TimeoutException:
+        return Reply(None, None, None, elapsed(), "timeout")
     except httpx.HTTPError:
         return Reply(None, None, None, elapsed(), "http_error")
+    except Exception as e:  # noqa: BLE001 - one miner's failure must not lose every reply
+        return Reply(None, None, None, elapsed(), f"http_error:{type(e).__name__}")
 
 
 async def _query_miner(client: httpx.AsyncClient, target: Target, jobs: list[tuple[str, bytes]],
@@ -120,14 +121,5 @@ async def query_all(plan: dict[str, tuple[Target, list[tuple[str, bytes]]]],
 def run_queries(plan: dict[str, tuple[Target, list[tuple[str, bytes]]]], signer: RequestSigner,
                 *, per_miner: int = 2, timeout: float = 20.0,
                 transport: httpx.AsyncBaseTransport | None = None) -> dict[str, dict[str, Reply]]:
-    def go() -> dict[str, dict[str, Reply]]:
-        return asyncio.run(query_all(plan, signer, per_miner=per_miner, timeout=timeout,
-                                     transport=transport))
-
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return go()
-    # A loop already runs in this thread (e.g. a leaked sync-Playwright loop): use a fresh one.
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        return pool.submit(go).result()
+    return asyncio.run(query_all(plan, signer, per_miner=per_miner, timeout=timeout,
+                                 transport=transport))
