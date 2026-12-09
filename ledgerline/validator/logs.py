@@ -1,0 +1,144 @@
+"""Round logs (spec §7): canonical, hashed, gzip(mtime=0); published >= 2 tempos later."""
+
+from __future__ import annotations
+
+import gzip
+import html
+import json
+import statistics
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from ..canon import canonical_json, sha256_hex
+from .state import atomic_write
+
+LOG_VERSION = "ll-round/1"
+PUBLISH_TEMPOS = 2
+
+
+def log_bytes(log: dict[str, Any]) -> bytes:
+    return canonical_json(log)
+
+
+def log_hash(log: dict[str, Any]) -> str:
+    return sha256_hex(log_bytes(log))
+
+
+def log_name(i: int) -> str:
+    return f"round-{int(i):06d}.json.gz"
+
+
+def _load_index(d: Path) -> dict[str, dict[str, Any]]:
+    p = Path(d) / "index.json"
+    return json.loads(p.read_bytes()) if p.exists() else {}
+
+
+def write_log(rounds_dir: Path, log: dict[str, Any]) -> str:
+    rounds_dir = Path(rounds_dir)
+    i, end_block = int(log["round"]), int(log["end_block"])
+    data = log_bytes(log)
+    h = sha256_hex(data)
+    atomic_write(rounds_dir / log_name(i), gzip.compress(data, compresslevel=9, mtime=0))
+    index = _load_index(rounds_dir)
+    index[str(i)] = {"end_block": end_block, "sha256": h}
+    atomic_write(rounds_dir / "index.json", canonical_json(index))
+    return h
+
+
+def read_log(path: Path) -> dict[str, Any]:
+    return json.loads(gzip.decompress(Path(path).read_bytes()))
+
+
+def publish_due(rounds_dir: Path, public_dir: Path, current_block: int, tempo: int) -> list[int]:
+    rounds_dir, out = Path(rounds_dir), Path(public_dir) / "rounds"
+    index, published = _load_index(rounds_dir), _load_index(out)
+    due = sorted(
+        int(i)
+        for i, m in index.items()
+        if i not in published and m["end_block"] + PUBLISH_TEMPOS * tempo <= current_block
+    )
+    for i in due:
+        atomic_write(out / log_name(i), (rounds_dir / log_name(i)).read_bytes())
+        published[str(i)] = index[str(i)]
+    if due:
+        atomic_write(out / "index.json", canonical_json(published))
+    return due
+
+
+def latest_published(public_dir: Path) -> dict[str, Any] | None:
+    out = Path(public_dir) / "rounds"
+    published = _load_index(out)
+    if not published:
+        return None
+    return read_log(out / log_name(max(int(i) for i in published)))
+
+
+def leaderboard_rows(log: dict[str, Any]) -> list[dict[str, Any]]:
+    state = log.get("post_state", {}).get("miners", {})
+    u16 = (log.get("weights") or {}).get("u16") or {}
+    rows = []
+    for m in log.get("miners", []):
+        hk = m["hotkey"]
+        track = state.get(hk, {})
+        lats = [x for rnd in track.get("latencies", []) for x in rnd]
+        results = m.get("results", [])
+        rows.append(
+            {
+                "uid": m["uid"],
+                "hotkey": hk,
+                "coldkey": m.get("coldkey", ""),
+                "skill": float(log.get("skills", {}).get(hk, 0.0)),
+                "ema_syn": float(track.get("ema", {}).get("syn", 0.0)),
+                "rounds": int(track.get("n", {}).get("syn", 0)),
+                "median_latency_s": statistics.median(lats) if lats else None,
+                "weight_u16": int(u16.get(str(m["uid"]), 0)),
+                "docs": len(results),
+                "valid_docs": sum(1 for r in results if not r.get("reason")),
+                "reasons": dict(
+                    Counter(r["reason"].split(":")[0] for r in results if r.get("reason"))
+                ),
+            }
+        )
+    rows.sort(key=lambda r: (-r["skill"], r["uid"]))
+    return rows
+
+
+def write_leaderboard(public_dir: Path) -> None:
+    public_dir = Path(public_dir)
+    log = latest_published(public_dir)
+    e = html.escape
+    if log is None:
+        page = (
+            "<!doctype html><meta charset=utf-8><title>Ledgerline leaderboard</title>"
+            "<h1>Ledgerline</h1><p>No published rounds yet. Logs are published "
+            f"{PUBLISH_TEMPOS} tempos after each round.</p>"
+        )
+        atomic_write(public_dir / "index.html", page.encode())
+        return
+    rows = leaderboard_rows(log)
+    atomic_write(
+        public_dir / "leaderboard.json", canonical_json({"round": log["round"], "rows": rows})
+    )
+    trs = "".join(
+        f"<tr><td>{e(str(r['uid']))}</td><td><code>{e(r['hotkey'])}</code></td>"
+        f"<td>{r['skill']:.4f}</td><td>{r['ema_syn']:.4f}</td><td>{r['rounds']}</td>"
+        f"<td>{'' if r['median_latency_s'] is None else format(r['median_latency_s'], '.1f')}</td>"
+        f"<td>{r['weight_u16']}</td><td>{r['valid_docs']}/{r['docs']}</td>"
+        f"<td>{e(', '.join(f'{k}×{v}' for k, v in sorted(r['reasons'].items())))}</td></tr>"
+        for r in rows
+    )
+    published = sorted(int(i) for i in _load_index(public_dir / "rounds"))
+    links = " ".join(f'<a href="rounds/{log_name(i)}">{i}</a>' for i in published[-50:])
+    page = (
+        "<!doctype html><meta charset=utf-8><title>Ledgerline leaderboard</title>"
+        "<style>body{font:14px system-ui;margin:2rem}td,th{padding:.3rem .6rem;"
+        "border-bottom:1px solid #ddd;text-align:left}code{font-size:12px}</style>"
+        f"<h1>Ledgerline: leaderboard v0</h1><p>As of published round {int(log['round'])} "
+        f"(published {PUBLISH_TEMPOS} tempos after it ran, so scores cannot undo "
+        "commit-reveal). Skill is relative to the validator's OCR baseline.</p>"
+        "<table><tr><th>UID</th><th>Hotkey</th><th>Skill</th><th>EMA syn</th><th>Rounds</th>"
+        "<th>Median latency (s)</th><th>Weight (u16)</th><th>Valid docs</th><th>Reasons</th>"
+        f"</tr>{trs}</table><h2>Round logs</h2><p>{links}</p>"
+    )
+    atomic_write(public_dir / "index.html", page.encode())
