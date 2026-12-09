@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
+import string
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -38,6 +40,13 @@ def state_to_dict(vs: ValidatorState) -> dict[str, Any]:
             "last_log_hash": vs.last_log_hash, "missed": list(vs.missed)}
 
 
+def _uid_key(k: Any) -> int:
+    # Canonical decimal only: "+3", " 3 " and "03" would otherwise collapse onto uid 3.
+    if not isinstance(k, str) or not k.isascii() or not k.isdigit() or str(int(k)) != k:
+        raise ValueError(f"state.last_weights key {k!r} is not a canonical uid")
+    return int(k)
+
+
 def state_from_dict(d: Any) -> ValidatorState:
     if not isinstance(d, dict) or d.get("version") != STATE_VERSION:
         raise ValueError("state: unsupported or missing version")
@@ -51,7 +60,7 @@ def state_from_dict(d: Any) -> ValidatorState:
             raise ValueError("state.last_log_hash must be 64 lowercase hex chars")
         weights = {}
         for k, v in lw.items():
-            uid = int(k)
+            uid = _uid_key(k)
             _int("last_weights value", v, 1)
             if not 0 <= uid <= 65535 or v > 65535:
                 raise ValueError(f"state.last_weights[{k}] out of range")
@@ -66,20 +75,65 @@ def state_from_dict(d: Any) -> ValidatorState:
         raise ValueError(f"state: missing key {e}") from e
 
 
-def atomic_write(path: Path, data: bytes, mode: int = 0o644) -> None:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+def _fsync_dir(directory: Path) -> None:
+    """Make a rename or link durable. Directories cannot be opened this way on Windows."""
+    if os.name == "nt":
+        return
     try:
-        with os.fdopen(fd, "wb") as f:
+        fd = os.open(directory, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _unlink(path: Path) -> None:
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def _stage(path: Path, data: bytes, mode: int) -> Path:
+    """Write data to a fresh, uniquely named temp file beside path and fsync it.
+
+    O_EXCL means the file is new, so the requested mode applies at creation and a
+    pre-planted symlink or stale temp file is never followed or reused.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{secrets.token_hex(8)}.tmp")
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
+    flags |= getattr(os, "O_NOFOLLOW", 0)
+    flags |= getattr(os, "O_BINARY", 0)
+    fd = os.open(tmp, flags, mode)
+    try:
+        f = os.fdopen(fd, "wb")
+    except BaseException:
+        os.close(fd)
+        _unlink(tmp)
+        raise
+    try:
+        with f:
             f.write(data)
             f.flush()
             os.fsync(f.fileno())
+    except BaseException:
+        _unlink(tmp)
+        raise
+    return tmp
+
+
+def atomic_write(path: Path, data: bytes, mode: int = 0o644) -> None:
+    path = Path(path)
+    tmp = _stage(path, data, mode)
+    try:
         os.replace(tmp, path)
-    finally:
-        if tmp.exists():
-            tmp.unlink()
+    except BaseException:
+        _unlink(tmp)
+        raise
+    _fsync_dir(path.parent)
 
 
 def save_state(path: Path, vs: ValidatorState) -> None:
@@ -98,10 +152,16 @@ def load_state(path: Path) -> ValidatorState:
 
 
 def _create_only(path: Path, data: bytes, mode: int) -> None:
+    """Create path with data, failing if it exists. The link is the atomic check-and-create."""
     path = Path(path)
-    if path.exists():
-        raise FileExistsError(f"{path} exists; refusing to overwrite")
-    atomic_write(path, data, mode)
+    tmp = _stage(path, data, mode)
+    try:
+        os.link(tmp, path)
+    except FileExistsError as e:
+        raise FileExistsError(f"{path} exists; refusing to overwrite") from e
+    finally:
+        _unlink(tmp)
+    _fsync_dir(path.parent)
 
 
 def save_secret(path: Path, x: bytes) -> None:
@@ -111,10 +171,13 @@ def save_secret(path: Path, x: bytes) -> None:
 
 
 def load_secret(path: Path) -> bytes:
-    x = bytes.fromhex(json.loads(Path(path).read_bytes())["x"])
-    if len(x) != 32:
-        raise ValueError("secret must be 32 bytes")
-    return x
+    try:
+        x = json.loads(Path(path).read_bytes())["x"]
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError(f"bad secret file {path}: {e}") from e
+    if not isinstance(x, str) or len(x) != 64 or any(c not in string.hexdigits for c in x):
+        raise ValueError("secret must be 64 hex characters")
+    return bytes.fromhex(x)
 
 
 def save_anchor(path: Path, anchor: Anchor) -> None:
@@ -122,4 +185,8 @@ def save_anchor(path: Path, anchor: Anchor) -> None:
 
 
 def load_anchor(path: Path) -> Anchor:
-    return Anchor.from_dict(json.loads(Path(path).read_bytes()))
+    try:
+        d = json.loads(Path(path).read_bytes())
+        return Anchor.from_dict(d)
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError(f"bad anchor file {path}: {e}") from e

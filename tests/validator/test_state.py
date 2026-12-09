@@ -1,6 +1,7 @@
 # tests/validator/test_state.py
 import os
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -82,3 +83,45 @@ def test_secret_and_anchor(tmp_path):
 def test_secret_is_owner_only(tmp_path):
     save_secret(tmp_path / "secret.json", bytes(32))
     assert (os.stat(tmp_path / "secret.json").st_mode & 0o777) == 0o600
+
+
+def test_create_only_race_does_not_overwrite(tmp_path, monkeypatch):
+    # Another writer creates the target after any pre-check but before the link.
+    p = tmp_path / "secret.json"
+    real_link = os.link
+
+    def racing_link(src, dst, *a, **k):
+        Path(dst).write_bytes(b"original")
+        return real_link(src, dst, *a, **k)
+
+    monkeypatch.setattr(os, "link", racing_link)
+    with pytest.raises(FileExistsError):
+        save_secret(p, bytes(32))
+    assert p.read_bytes() == b"original"
+    assert [f.name for f in tmp_path.iterdir()] == ["secret.json"]
+
+
+@pytest.mark.parametrize("key", ["+3", " 3 ", "03", "3.0", "", "x", "\u00b2"])
+def test_malformed_uid_keys_refused(key):
+    d = state_to_dict(sample())
+    d["last_weights"] = {key: 1}
+    with pytest.raises(ValueError):
+        state_from_dict(d)
+
+
+def test_malformed_secret_refused(tmp_path):
+    p = tmp_path / "secret.json"
+    for body in (b"[]", b"{}", b'{"x": 5}', b'{"x": "zz"}', b'{"x": "00"}',
+                 b'{"x": "00 11 22 33 44 55 66 77 88 99 aa bb cc dd ee ff 00 11 22 33 44 55 66 77 88 99 aa bb cc dd"}',
+                 b"{not json"):
+        p.write_bytes(body)
+        with pytest.raises(ValueError):
+            load_secret(p)
+
+
+def test_malformed_anchor_refused(tmp_path):
+    p = tmp_path / "anchor.json"
+    for body in (b"[]", b"{}", b"{not json", b'{"s0": "00", "r_start": 1}'):
+        p.write_bytes(body)
+        with pytest.raises(ValueError):
+            load_anchor(p)
