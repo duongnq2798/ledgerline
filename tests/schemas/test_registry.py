@@ -97,3 +97,11 @@ def test_json_schema_shape():
     assert js["$schema"].endswith("2020-12/schema")
     assert js["properties"]["seller"]["properties"]["tax_id"]["type"] == ["string", "null"]
     assert js["properties"]["line_items"]["items"]["properties"]["tax_rate"]["enum"][-1] is None
+
+
+def test_ledger_field_descriptions():
+    from ledgerline.schemas import json_schema
+    props = json_schema("commercial_invoice.v1")["properties"]
+    assert "#" in props["invoice_number"]["description"]
+    item = props["country_of_origin"]
+    assert "alpha-2" in item["description"] and "pattern" not in item

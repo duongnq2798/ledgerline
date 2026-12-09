@@ -81,6 +81,8 @@ class Renderer:
         self._page.set_viewport_size({"width": width, "height": 800})
         self._page.goto(f"{ORIGIN}/doc", wait_until="load")
         self._page.evaluate(_FONT_LOAD_JS)
+        if not self.fonts_loaded():
+            raise RuntimeError("bundled fonts failed to load")
         return self._page.screenshot(full_page=True, type="png", animations="disabled")
 
     def fonts_loaded(self) -> bool:

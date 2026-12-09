@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -44,7 +45,7 @@ def score_rows(fields: Sequence[FieldSpec], gt_rows, pred_rows) -> RowsResult:
     rows, cols = linear_sum_assignment(gated, maximize=True)
     matched = tuple((int(i), int(j), float(gated[i, j]))
                     for i, j in zip(rows, cols) if gated[i, j] > 0.0)
-    total = sum(m[2] for m in matched)
+    total = math.fsum(m[2] for m in matched)
     precision, recall = total / len(pred_rows), total / len(gt_rows)
     f1 = 2.0 * total / (len(pred_rows) + len(gt_rows))
     return RowsResult(f1, precision, recall, matched)

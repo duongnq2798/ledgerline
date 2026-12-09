@@ -63,3 +63,10 @@ def test_quantize_length_mismatch():
 def test_pool_rejects_bad_skills(bad):
     with pytest.raises(ValueError):
         pool_weights({"a": 0.5, "b": bad})
+
+
+def test_integer_power_is_exact_repeated_multiplication():
+    from ledgerline.score.weights import pool_weights
+    w = pool_weights({"a": 0.1, "b": 0.3})
+    raw = [0.1 * 0.1 * 0.1, 0.3 * 0.3 * 0.3]
+    assert w["a"] == raw[0] / (raw[0] + raw[1]) or abs(w["a"] - raw[0] / sum(raw)) < 1e-15

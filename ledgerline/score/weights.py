@@ -7,8 +7,23 @@ import math
 U16_MAX = 65535
 
 
+def _pow(x: float, power: int) -> float:
+    """Integer powers by repeated multiplication: exact IEEE ops, no libm pow."""
+    if isinstance(power, int) and not isinstance(power, bool) and power >= 0:
+        out = 1.0
+        for _ in range(power):
+            out *= x
+        return out
+    return x ** power
+
+
 def pool_weights(skills: dict[str, float], clusters: list[set[str]] | None = None,
                  power: int = 3) -> dict[str, float]:
+    """Skill^power pool weights, summing to 1 (or all 0.0 when no skill is positive).
+
+    Precondition: `clusters` must be disjoint (transitively merged). Overlapping clusters are
+    resolved first-come, so a copy-set split across two clusters can gain extra shares.
+    """
     for hk, s in skills.items():
         if not math.isfinite(s) or s < 0:
             raise ValueError(f"invalid skill for {hk!r}: {s!r}")
@@ -21,7 +36,7 @@ def pool_weights(skills: dict[str, float], clusters: list[set[str]] | None = Non
             seen.update(members)
     groups += [[hk] for hk in sorted(skills) if hk not in seen]
 
-    raw = [max(skills[hk] for hk in g) ** power for g in groups]
+    raw = [_pow(max(skills[hk] for hk in g), power) for g in groups]
     total = math.fsum(raw)
     out = {hk: 0.0 for hk in skills}
     if total <= 0.0:

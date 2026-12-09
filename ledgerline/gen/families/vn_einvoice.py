@@ -41,6 +41,8 @@ def build(plan: DocPlan) -> TruthDoc:
     amount_style = S("style.amount").choice(("vn_dot", "vn_dot", "vn_comma"))
     date_style = "vn_long" if S("style.date").chance(0.8) else "dmy_slash"
     fa = lambda v: format_amount(v, "VND", amount_style)
+    # Comma-thousands amounts must not sit next to comma-decimal quantities ("37,305" reads 37305).
+    qty_style = "en" if amount_style == "vn_comma" else "vn"
     mixed = S("rates.mixed").chance(0.2)
     main_rate = S("rates.main").choice(_RATES)
 
@@ -56,7 +58,7 @@ def build(plan: DocPlan) -> TruthDoc:
             tax_total += pct(amt, int(rate))
         rows.append({"description": desc, "unit": unit, "quantity": qty_value(q_milli),
                      "unit_price": price, "amount": amt, "tax_rate": rate})
-        vrows.append({"description": desc, "unit": unit, "quantity": format_qty(q_milli, "vn"),
+        vrows.append({"description": desc, "unit": unit, "quantity": format_qty(q_milli, qty_style),
                       "unit_price": fa(price), "amount": fa(amt),
                       "tax_rate": f"{rate}%" if rate.isdigit() else rate})
 

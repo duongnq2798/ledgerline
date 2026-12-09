@@ -83,3 +83,17 @@ def test_hostile_unterminated_strings_are_fast(body):
     r = check_response(body, 0)
     assert time.perf_counter() - t0 < 1.0
     assert not r.ok
+
+
+@pytest.mark.parametrize("body", [
+    b'{"result":{"seller":{"name":"\\ud800abc"}}}',
+    b'{"result":{"seller":{"\\udfff":"x"}}}',
+    b'{"result":{"line_items":[{"description":"ok \\ud83d"}]}}',
+])
+def test_lone_surrogates_rejected(body):
+    r = check_response(body, 1)
+    assert not r.ok and r.reason == "bad_unicode"
+
+
+def test_paired_surrogates_and_astral_ok():
+    assert check_response(b'{"result":{"seller":{"name":"\\ud83d\\ude00\xf0\x9f\x98\x80"}}}', 1).ok

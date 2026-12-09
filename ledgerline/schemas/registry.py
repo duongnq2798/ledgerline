@@ -123,10 +123,20 @@ _TYPE_SCHEMA: dict[str, dict[str, Any]] = {
 }
 
 
+_DESCRIPTIONS: dict[str, str] = {
+    "country_of_origin": ('ISO 3166-1 alpha-2 code, e.g. "VN", even though the document prints '
+                          "the country name."),
+    "invoice_number": 'Copy exactly as printed; a leading "#" is ignored by scoring.',
+}
+
+
 def _prop(f: FieldSpec) -> dict[str, Any]:
     if f.type == "enum":
         return {"enum": [*f.enum, None]}
-    return dict(_TYPE_SCHEMA[f.type])
+    node = dict(_TYPE_SCHEMA[f.type])
+    if f.path in _DESCRIPTIONS:
+        node["description"] = _DESCRIPTIONS[f.path]
+    return node
 
 
 @cache

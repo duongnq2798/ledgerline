@@ -21,6 +21,11 @@ def test_null_table(gt, pred, v):
     assert field_value(SUB, gt, pred) == v
 
 
+def test_invoice_number_hash_prefix_ignored():
+    assert field_value(INV, "#123456", "123456") == 1.0
+    assert field_value(INV, "123456", "#123456") == 1.0
+
+
 def test_empty_string_is_null():
     assert field_value(ADDR, None, "") == 1.0
     assert field_value(ADDR, "Số 1 Lê Lợi", "   ") == 0.0

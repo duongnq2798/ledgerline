@@ -49,6 +49,7 @@ def test_doc_id_and_hash():
 
 def test_golden_truth_unchanged():
     golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    assert len(golden) == 3 and all(len(e["docs"]) == 8 for e in golden)
     for entry in golden:
         seed = bytes.fromhex(entry["seed"])
         got = [

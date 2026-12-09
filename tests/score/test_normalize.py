@@ -6,7 +6,7 @@ from hypothesis import strategies as st
 
 from ledgerline.score.normalize import canon_id, canon_text
 
-TONES = "̣̀́̃̉"
+TONES = "\u0323\u0300\u0301\u0303\u0309"
 
 
 @pytest.mark.parametrize(
@@ -45,6 +45,14 @@ def test_whitespace_collapse():
 def test_casefold_flag():
     assert canon_text("CÔNG TY ĐẠI PHÁT", casefold=True) == canon_text("Công ty Đại Phát", casefold=True)
     assert canon_text("CÔNG TY") != canon_text("Công ty")
+
+
+def test_canon_id_drops_one_leading_hash():
+    assert canon_id("#123456") == canon_id("123456") == "123456"
+    assert canon_id(" # 00012 ") == "00012"
+    assert canon_id("##5") == canon_id(canon_id("##5")) == "5"
+    assert canon_id("＃77") == "77"
+    assert canon_id("A#1") == "A#1"
 
 
 def test_canon_id():

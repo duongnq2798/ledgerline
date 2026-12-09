@@ -116,6 +116,7 @@ def skill(state: ScoreState, hk: str) -> float:
         s = stratum_skill(track.ema[stratum], state.baseline.ema[stratum])
         if s == 0.0:
             return 0.0
+        # NOTE: float exponent uses libm pow; revisit determinism if w is ever non-integer.
         out *= s**w
     result = out * latency_multiplier(track)
     return result if math.isfinite(result) else 0.0

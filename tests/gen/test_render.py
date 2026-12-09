@@ -11,7 +11,7 @@ from PIL import Image
 
 from ledgerline.gen.doc import DocPlan
 from ledgerline.gen.families import BUILDERS
-from ledgerline.gen.fmt import format_amount, format_date
+from ledgerline.gen.fmt import format_amount, format_date, format_qty
 from ledgerline.gen.render import font_pack_hash, page_width, render_html
 from ledgerline.schemas import SCHEMA_IDS, get_path, get_schema
 
@@ -47,6 +47,25 @@ def test_ground_truth_is_printed(seed, idx, fam, defective, variant):
             assert format_amount(td.truth[key], cur, style) in page, key
     issued = date.fromisoformat(td.truth["issue_date"])
     assert format_date(issued, td.view["date_style"]) in page
+    for row, vrow in zip(td.truth["line_items"], td.view["lines"]):
+        q_milli = round(row["quantity"] * 1000)
+        assert any(format_qty(q_milli, qs) == vrow["quantity"] for qs in ("en", "vn"))
+        assert norm(vrow["quantity"]) in page
+        assert format_amount(row["unit_price"], cur, style) in page
+        assert format_amount(row["amount"], cur, style) in page
+
+
+@settings(max_examples=100)
+@given(seed=st.binary(min_size=32, max_size=32), idx=st.integers(0, 7), variant=st.integers(0, 2))
+def test_einvoice_qty_not_ambiguous_on_comma_documents(seed, idx, variant):
+    fam = "vn_einvoice.v1"
+    td = BUILDERS[fam](DocPlan(seed, idx, fam, "clean", variant, False))
+    for row, vrow in zip(td.truth["line_items"], td.view["lines"]):
+        q_milli = round(row["quantity"] * 1000)
+        want = "en" if td.view["amount_style"] == "vn_comma" else "vn"
+        assert vrow["quantity"] == format_qty(q_milli, want)
+        if td.view["amount_style"] == "vn_comma":
+            assert "," not in vrow["quantity"]
 
 
 def test_html_escapes_markup():

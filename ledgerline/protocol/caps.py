@@ -54,21 +54,28 @@ def _finite_float(s: str) -> float:
     return v
 
 
-def _long_string(obj: Any) -> bool:
+def _string_problem(obj: Any) -> str:
+    """Reason for the first bad string value or key in the parsed tree, else ''."""
     stack = [obj]
     while stack:
         node = stack.pop()
         if isinstance(node, str):
-            if len(node) > MAX_STR:
-                return True
+            strs = (node,)
         elif isinstance(node, dict):
-            for k, v in node.items():
-                if len(k) > MAX_STR:
-                    return True
-                stack.append(v)
-        elif isinstance(node, list):
-            stack.extend(node)
-    return False
+            strs = tuple(node)
+            stack.extend(node.values())
+        else:
+            if isinstance(node, list):
+                stack.extend(node)
+            continue
+        for s in strs:
+            if len(s) > MAX_STR:
+                return "string_too_long"
+            try:
+                s.encode("utf-8")
+            except UnicodeEncodeError:  # lone surrogate from a JSON unicode escape
+                return "bad_unicode"
+    return ""
 
 
 def check_response(body: bytes, n_gt_rows: int) -> CapResult:
@@ -88,8 +95,9 @@ def check_response(body: bytes, n_gt_rows: int) -> CapResult:
         return CapResult(False, f"bad_json: {str(e)[:120]}")
     if not isinstance(obj, dict):
         return CapResult(False, "not_object")
-    if _long_string(obj):
-        return CapResult(False, "string_too_long")
+    problem = _string_problem(obj)
+    if problem:
+        return CapResult(False, problem)
     result = obj.get("result")
     rows = result.get("line_items") if isinstance(result, dict) else None
     if isinstance(rows, list) and len(rows) > max_rows(n_gt_rows):
