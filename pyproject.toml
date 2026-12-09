@@ -23,6 +23,9 @@ dependencies = [
 ocr = ["rapidocr==3.10.1", "onnxruntime==1.32.0"]
 # bittensor-core ships wheels for manylinux/macOS only (research/SDK_11_3_8_API.md §10).
 chain = ["bittensor==11.3.8; sys_platform != 'win32'"]
+deploy = [
+    "supervisor>=4.3.0",
+]
 
 [project.scripts]
 ledgerline = "ledgerline.cli:main"

@@ -1,0 +1,91 @@
+; deploy/supervisord.conf.template  ->  copy to /root/ledgerline/supervisord.conf
+; Run:  /root/ledgerline/.venv/bin/supervisord -c /root/ledgerline/supervisord.conf
+; All state under /root/ledgerline. Ports 8091-8100: re-check with `ss -tlnp` first.
+; `set -a; . env-file` exports every variable in the env file. LEDGERLINE_PORT below is set
+; before the env file is sourced, so a LEDGERLINE_PORT line in an env file would override it;
+; the examples leave it out. The `public` program serves /root/ledgerline/public (via
+; LEDGERLINE_PUBLIC_DIR in validator.env), a sibling of data/, wallets/ and env/.
+
+[unix_http_server]
+file=/root/ledgerline/run/supervisor.sock
+chmod=0700
+
+[supervisord]
+logfile=/root/ledgerline/logs/supervisord.log
+pidfile=/root/ledgerline/run/supervisord.pid
+childlogdir=/root/ledgerline/logs
+nodaemon=false
+
+[rpcinterface:supervisor]
+supervisor.rpcinterface_factory = supervisor.rpcinterface:make_main_rpcinterface
+
+[supervisorctl]
+serverurl=unix:///root/ledgerline/run/supervisor.sock
+
+[program:validator]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/validator.env; exec /root/ledgerline/.venv/bin/ledgerline validator run'
+environment=HOME="/root/ledgerline/home"
+directory=/root/ledgerline
+autorestart=true
+startsecs=30
+stopwaitsecs=30
+
+[program:public]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/validator.env; exec /root/ledgerline/.venv/bin/ledgerline serve-public --port 8100'
+environment=HOME="/root/ledgerline/home"
+directory=/root/ledgerline
+autorestart=true
+
+[program:miner-vlm]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-vlm.env; exec /root/ledgerline/.venv/bin/ledgerline miner --backend vlm'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8091"
+directory=/root/ledgerline
+autorestart=true
+
+[program:miner-vlm-b]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-vlm-b.env; exec /root/ledgerline/.venv/bin/ledgerline miner --backend vlm-b'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8092"
+directory=/root/ledgerline
+autorestart=true
+
+[program:miner-baseline]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-baseline.env; exec /root/ledgerline/.venv/bin/ledgerline miner --backend baseline'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8093"
+directory=/root/ledgerline
+autorestart=true
+
+[program:miner-random]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-random.env; exec /root/ledgerline/.venv/bin/ledgerline miner --backend random'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8094"
+directory=/root/ledgerline
+autorestart=true
+
+[program:miner-prior]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-prior.env; exec /root/ledgerline/.venv/bin/ledgerline miner --backend prior'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8095"
+directory=/root/ledgerline
+autorestart=true
+
+[program:miner-oversize]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-oversize.env; exec /root/ledgerline/.venv/bin/ledgerline miner --backend oversize'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8096"
+directory=/root/ledgerline
+autorestart=true
+
+[program:miner-copy-1]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-copy-1.env; exec /root/ledgerline/.venv/bin/ledgerline miner --backend copy'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8097"
+directory=/root/ledgerline
+autorestart=true
+
+[program:miner-copy-2]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-copy-2.env; exec /root/ledgerline/.venv/bin/ledgerline miner --backend copy'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8098"
+directory=/root/ledgerline
+autorestart=true
+
+[program:miner-perturb]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-perturb.env; exec /root/ledgerline/.venv/bin/ledgerline miner --backend perturb'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8099"
+directory=/root/ledgerline
+autorestart=true

@@ -1,0 +1,166 @@
+# Ledgerline VPS deploy runbook
+
+The ordered checklist for putting the validator, the public leaderboard and nine miners on
+the shared VPS. The VPS runs other people's workloads, so:
+
+- Everything lives under `/root/ledgerline`. Nothing is installed system-wide: no apt, no global
+  pip, no systemd units. Do not touch other services, containers or SSH keys.
+- Every process runs with `HOME=/root/ledgerline/home`.
+- Ports 8091-8100 (outside 11000-22999). Re-check with `ss -tlnp` before starting.
+- Steps marked **USER GATE** need the user's explicit yes in chat first, stating names and amounts.
+
+Layout on the VPS:
+
+```
+/root/ledgerline/
+  .venv/  app/  app.prev/  home/  run/  logs/  supervisord.conf
+  wallets/  secrets/  env/  data/  public/
+```
+
+`public/` is a sibling of `data/`, `wallets/` and `env/` on purpose: `serve-public` refuses a
+directory that equals, contains or sits inside `LEDGERLINE_DATA_DIR` / `LEDGERLINE_WALLET_PATH`,
+or that holds `secret.bin`, `anchor.json`, `anchor_commit.json`, `state.json`, `wallets`,
+`secrets` or `env` (itself or direct children).
+
+## Files in this kit
+
+| File | Purpose |
+|---|---|
+| `supervisord.conf.template` | programs `validator`, `public` (8100), `miner-<name>` x9 (8091-8099) |
+| `env/validator.env.example`, `env/miner.env.example` | env templates (placeholders only) |
+| `requirements.lock.txt` | hashed lock, installed with `pip --require-hashes` |
+| `../scripts/deploy_push.sh` | ships a committed tree to the VPS |
+
+Ports: `miner-vlm` 8091, `vlm-b` 8092, `baseline` 8093, `random` 8094, `prior` 8095,
+`oversize` 8096, `copy-1` 8097, `copy-2` 8098, `perturb` 8099, `public` 8100.
+
+### The lock
+
+Regenerate with (Linux, Python 3.12 targets; Windows-only packages carry
+`sys_platform == 'win32'` markers that pip skips on Linux, and `bittensor` carries
+`sys_platform != 'win32'`):
+
+```
+uv export --frozen --no-dev --extra chain --extra ocr --extra deploy --no-emit-project -o deploy/requirements.lock.txt
+```
+
+It includes `bittensor==11.3.8` (with `btcli`), `supervisor`, `playwright` (a core dependency)
+and the `ocr` extra (`rapidocr==3.10.1`, `onnxruntime==1.32.0`), which the baseline miner needs.
+So the baseline miner gets its OCR stack from this lock; no extra install step. The project
+itself is installed afterwards with `pip install --no-deps`.
+
+### Env files
+
+Copy the examples to `/root/ledgerline/env/` and `chmod 600` them:
+`validator.env` and one `miner-<program>.env` per miner (`miner-vlm.env`, `miner-copy-1.env`, ...).
+The comments in `miner.env.example` give the wallet name and hotkey per program. The examples
+set `LEDGERLINE_WALLET_PATH`, `LEDGERLINE_DATA_DIR` and `LEDGERLINE_PUBLIC_DIR` explicitly,
+because `HOME` is not `~` and the `~/ledgerline/...` defaults would land under `home/`.
+Do not set `LEDGERLINE_PORT` in them; supervisord sets it.
+
+The placeholders pass config validation but are not usable. These must be real for the config
+to load and to work: `LEDGERLINE_ALLOWLIST`, `LEDGERLINE_UPSTREAM_HOTKEY` and
+`LEDGERLINE_EXCLUDE_HOTKEYS` (when non-empty) are ss58 hotkeys (`5` + 47 base58 characters);
+the allowlist is not empty; booleans are one of 1/0/true/false/yes/no/on/off; `LEDGERLINE_POLL_S`
+is at least 1; `LEDGERLINE_NETUID` is at most 65535 (the example's 65535 is a placeholder);
+`LEDGERLINE_VLM_BASE_URL` is https unless the host is loopback; upstream URLs are `http(s)://host`.
+`tests/test_deploy_kit.py` loads both examples through the real config code.
+
+## 1. Preflight (read-only)
+
+```
+ssh ledgerline-vps 'free -m; nproc; df -h /root; ss -tlnp; /root/ledgerline/.venv/bin/python -V; /root/ledgerline/.venv/bin/python -m pip --version'
+```
+
+Needs Python 3.12.x in the venv, at least 3 GB free RAM, and ports 8091-8100 free. Stop and
+report if any fails. If the venv has no pip (a `uv venv` has none), run
+`/root/ledgerline/.venv/bin/python -m ensurepip` (inside the venv only).
+
+## 2. Deploy
+
+```
+scripts/deploy_push.sh HEAD
+```
+
+It streams `git archive` of the commit, unpacks to `app.new`, installs the hashed lock and
+the project into the venv, then swaps `app.new` -> `app` (old tree kept as `app.prev`). The only
+deletions are `/root/ledgerline/app.new` and `/root/ledgerline/app.prev`. Set `LEDGERLINE_SSH`
+to use another host alias. The first install runs pip with build isolation, which fetches
+`hatchling` from PyPI.
+
+## 3. Playwright
+
+```
+ssh ledgerline-vps 'cd /root/ledgerline && HOME=/root/ledgerline/home .venv/bin/playwright install chromium'
+ssh ledgerline-vps 'ldd $(find /root/ledgerline/home/.cache/ms-playwright -name chrome -type f | head -1) | grep "not found"'
+```
+
+Chromium downloads into our `home/.cache`. Any missing library is a **USER GATE** (it needs
+`apt`): stop and ask.
+
+## 4. Wallets (USER GATE: name every key to be created)
+
+- Under the existing testnet coldkey `ledgerline`: `btcli wallet new-hotkey` for `vali`, `m-vlm`,
+  `m-vlm-b`, `m-baseline`, `m-random`, `m-prior` and `m-oversize`.
+- Spec 9/12: the copies and `perturb` run under their own coldkeys, so Plan 3 can show clustering
+  comes from behaviour, not shared ownership. `btcli wallet new-coldkey` + `new-hotkey` for wallets
+  `ll-copy1`, `ll-copy2` and `ll-perturb` (hotkey `default`).
+- All with `--wallet-path /root/ledgerline/wallets`. Mnemonics go to a `chmod 600` file in
+  `/root/ledgerline/secrets/`, never to the terminal log.
+- Funding the 3 extra coldkeys is a separate **USER GATE**: one small `btcli wallet transfer`
+  each, amount = that key's registration burn + 0.05 tTAO for fees, stated before sending.
+
+## 5. Subnet (D1 USER GATE, 1 tTAO lock)
+
+`btcli -n test ... subnets create-cost`, then `subnets create`, then `hparams start --netuid N`,
+then `hparams set --name commit_reveal_period --value 2`. Check with `hparams get --netuid N`
+that `immunity_period` is 5000 (spec 12: keep it, since 5000 > 2 x 360); report it if not.
+Record N.
+
+## 6. Registration (USER GATE: 10 registrations, validator + 9 miners)
+
+The burn starts at 0.1 tTAO and grows x1.26 per registration, decaying with a 360-block
+half-life (spec 12). Space the registrations out and run `subnets burn-cost N` before each one.
+State the current burn x 10 as an upper estimate before starting, and stop if a single burn
+exceeds it. Register the validator first:
+`btcli -n test ... subnets register --netuid N --hotkey <name>` (with `-w ll-copy1` etc. for the
+separate-coldkey miners).
+
+## 7. Validator permit
+
+`btcli -n test subnets metagraph N`. If `vali` has no permit, a stake is needed
+(**USER GATE**: state the amount).
+
+## 8. Env files
+
+Copy the examples to `/root/ledgerline/env/*.env`, `chmod 600`, and fill the placeholders (see
+"Env files" above). The user types `LEDGERLINE_VLM_API_KEY` (D2) on the VPS.
+
+## 9. Axons
+
+`btcli -n test ... tx serve-axon --netuid N --ip <VPS public IP> --port <port>` for each miner,
+using that miner's own wallet (`-w ll-copy1 -H default` etc. for the separate-coldkey miners).
+
+## 10. Init + start
+
+```
+ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/validator.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline validator init'
+ssh ledgerline-vps 'cd /root/ledgerline && mkdir -p run logs home data public env && cp app/deploy/supervisord.conf.template supervisord.conf && .venv/bin/supervisord -c /root/ledgerline/supervisord.conf'
+ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf status'
+```
+
+## 11. Public leaderboard (D4 USER GATE)
+
+Port 8100 is only reachable from outside if the user opens it. The validator reaches miners at
+the VPS's own public IP, which stays on the host, so no inbound firewall change is needed for
+scoring.
+
+## 12. Stop / roll back
+
+```
+ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf stop all'
+```
+
+Roll back by moving `app.prev` back into place
+(`cd /root/ledgerline && mv app app.bad && mv app.prev app`); it touches nothing outside our dir.
+Reinstall the old tree's lock and project with the same two `pip install` lines the push script uses.
