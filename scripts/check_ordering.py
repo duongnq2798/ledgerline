@@ -23,9 +23,11 @@ A log without a 'skills' object, a non-int 'round', an oversized or malformed lo
 'aggregate_error' it is printed prominently, since E1 then reflects a scoring failure, not
 miner quality.
 
-E4 is expected to fail in Plan 2: copies are paid like the original until Plan 3 adds
-clustering. An E4 violation is that known, documented gap, not a bug; it is labelled as such
-but still counts as a violation (exit 1) so the problem is never hidden.
+E4 (copy and perturb each within 5% of vlm) is expected to HOLD in Plan 2: copies are paid
+like the original until Plan 3 adds clustering. That is the known Sybil gap, so whenever E4
+holds and copy/perturb miners exist, a NOTE says so explicitly (an OK must never hide it).
+An E4 violation means a copy diverged from vlm, which is a defect (a proxy timeout, VLM
+capacity, or a perturbation that changes the score), not the clustering gap.
 """
 
 from __future__ import annotations
@@ -43,7 +45,8 @@ CENSUS = ("vlm", "random", "prior", "oversize", "baseline", "copy", "perturb")
 MAX_COMPRESSED = 8 * 1024 * 1024
 MAX_DECOMPRESSED = 64 * 1024 * 1024
 MAX_ROLES = 1024 * 1024
-E4_GAP = "known Plan 2 gap, closed by Plan 3 clustering; not a bug"
+E4_DEFECT = "copy diverges from vlm: proxy or capacity failure"
+E4_NOTE = "E4: copy/perturb are paid like vlm (Plan 2 gap, closed by Plan 3 clustering)"
 
 
 class InputError(ValueError):
@@ -120,11 +123,22 @@ def check(log: dict, roles: dict[str, str]) -> list[str]:
         out.append("E4: not evaluated: vlm skill is 0 (or no vlm miner), nothing to compare to")
     for role in ("copy", "perturb"):
         out.extend(
-            f"E4: {role} skill {s:.4f} differs from vlm {ref:.4f} by > 5% ({E4_GAP})"
+            f"E4: {role} skill {s:.4f} differs from vlm {ref:.4f} by > 5% ({E4_DEFECT})"
             for s in by_role.get(role, [])
             if ref > 0 and abs(s - ref) > 0.05 * ref + 1e-12
         )
     return out
+
+
+def e4_notes(roles: dict[str, str], problems: list[str]) -> list[str]:
+    """The Plan 2 Sybil-gap NOTE: printed whenever E4 was evaluated and holds while copy or
+    perturb miners exist, so a clean OK never hides that copies earn full weight."""
+    roles = _check_roles(roles)
+    if not any(r in ("copy", "perturb") for r in roles.values()):
+        return []
+    if any(p.startswith(("E1", "E4")) for p in problems):  # E4 failed or was not evaluated
+        return []
+    return [E4_NOTE]
 
 
 def _read_capped(path: Path, cap: int, what: str) -> bytes:
@@ -192,7 +206,7 @@ def main(argv: list[str]) -> int:
         log = _load_log(Path(argv[1]))
         sk = _skills(log)
         problems = check(log, roles)
-        notes = coverage_notes(log, roles)
+        notes = coverage_notes(log, roles) + e4_notes(roles, problems)
     except InputError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

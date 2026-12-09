@@ -45,9 +45,22 @@ def sk_with(**over):
     return {**GOOD, **over}
 
 
-def test_e4_message_marks_known_gap():
+def test_e4_violation_is_worded_as_a_defect():
+    # Review I1: a copy diverging from vlm is a proxy/capacity defect, not the Plan 2 gap.
     v = [x for x in mod.check(log(**sk_with(g=0.10)), ROLES) if "E4" in x]
-    assert v and all("Plan 3" in x for x in v)
+    assert v and all("copy diverges from vlm: proxy or capacity failure" in x for x in v)
+    assert not any("not a bug" in x or "Plan 3" in x for x in v)
+
+
+def test_e4_holding_always_notes_the_plan2_gap():
+    note = "E4: copy/perturb are paid like vlm (Plan 2 gap, closed by Plan 3 clustering)"
+    assert mod.e4_notes(ROLES, mod.check(log(**GOOD), ROLES)) == [note]
+    # no note when E4 fails, is not evaluated, or there are no copy/perturb miners
+    assert mod.e4_notes(ROLES, mod.check(log(**sk_with(g=0.1)), ROLES)) == []
+    assert mod.e4_notes(ROLES, mod.check(log(**sk_with(a=0.0)), ROLES)) == []
+    assert mod.e4_notes(ROLES, mod.check(log(a=0.0, b=0.0), ROLES)) == []
+    no_copies = {k: v for k, v in ROLES.items() if v not in ("copy", "perturb")}
+    assert mod.e4_notes(no_copies, []) == []
 
 
 @pytest.mark.parametrize("hk", ["c", "e", "f", "d"])
@@ -137,13 +150,18 @@ def _roles(tmp_path, data=ROLES):
 def test_cli_ok_and_violation(tmp_path, capsys):
     pub = _publish(tmp_path, _lg())
     assert mod.main(["x", str(pub), str(_roles(tmp_path))]) == 0
-    assert "OK" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "OK" in out
+    assert ("NOTE E4: copy/perturb are paid like vlm (Plan 2 gap, closed by Plan 3 clustering)"
+            in out)
 
 
 def test_cli_e4_violation_exits_1(tmp_path, capsys):
     pub = _publish(tmp_path, _lg(**sk_with(g=0.1)))
     assert mod.main(["x", str(pub), str(_roles(tmp_path))]) == 1
-    assert "known Plan 2 gap" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "copy diverges from vlm: proxy or capacity failure" in out
+    assert "not a bug" not in out and "NOTE E4" not in out
 
 
 def test_cli_vacuous_roles_exit_1(tmp_path):
