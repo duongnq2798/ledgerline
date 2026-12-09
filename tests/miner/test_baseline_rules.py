@@ -11,7 +11,7 @@ from ledgerline.miner.backends.baseline import (
     group_rows,
     parse_amount,
 )
-from ledgerline.schemas import validate
+from ledgerline.schemas import SCHEMA_IDS, validate
 
 
 def test_fold():
@@ -21,7 +21,8 @@ def test_fold():
 @pytest.mark.parametrize("tok,exp,expected", [
     ("1.250.000", 0, 1250000), ("1,250,000", 0, 1250000), ("480,722.47", 2, 48072247),
     ("480.722,47", 2, 48072247), ("1234.50", 2, 123450), ("1,234", 2, 123400),
-    ("-12.00", 2, -1200), ("abc", 0, None),
+    ("-12.00", 2, -1200), ("12.5", 2, 1250), ("12,5", 2, 1250), ("1.2345", 2, None),
+    ("1,234.5", 2, 123450), ("abc", 0, None),
 ])
 def test_parse_amount(tok, exp, expected):
     assert parse_amount(tok, exp) == expected
@@ -91,7 +92,7 @@ def test_nothing_found_is_valid_and_mostly_null():
     assert validate("receipt.v1", r) == [] and r.get("total") is None
 
 
-SCHEMAS = ("vn_einvoice.v1", "commercial_invoice.v1", "receipt.v1")
+SCHEMAS = tuple(SCHEMA_IDS)
 _ALPHA = string.ascii_letters + string.digits + " .,:#%()/-\n\t" + "ĐđơưấệỵÓ"
 
 
@@ -116,3 +117,33 @@ def test_adversarial_rows_valid_and_fast(schema_id):
     r = extract_from_rows(rows, schema_id)
     assert time.perf_counter() - t0 < 5.0
     assert validate(schema_id, r) == []
+
+
+def test_tax_authority_code_is_not_the_seller_tax_id():
+    rows = ["Mã cơ quan thu: A72P6LD4H05S6SU599GZ1H1", "Mă sthu: 6314803959"]
+    assert extract_from_rows(rows, "vn_einvoice.v1")["seller"] == {"tax_id": "6314803959"}
+    only = extract_from_rows(rows[:1], "vn_einvoice.v1")
+    assert "seller" not in only
+    r = extract_from_rows(["Ma so thue: 0871359745"], "vn_einvoice.v1")
+    assert r["seller"] == {"tax_id": "0871359745"}
+
+
+def _rows(sub, tax, tot):
+    return ["Cong tien hang " + sub, "Tien thue GTGT " + tax, "Tong tien thanh toan " + tot]
+
+
+def test_inconsistent_amounts_are_all_nulled():
+    r = extract_from_rows(_rows("900.000", "900.000", "990.000"), "vn_einvoice.v1")
+    assert not {"subtotal", "tax_total", "total", "arithmetic_consistent"} & r.keys()
+
+
+def test_zero_total_and_tax_above_total_are_nulled():
+    r = extract_from_rows(["Tong tien thanh toan 0"], "vn_einvoice.v1")
+    assert "total" not in r
+    r = extract_from_rows(["Tien thue GTGT 5.000", "Tong tien thanh toan 1.000"], "vn_einvoice.v1")
+    assert "tax_total" not in r and r["total"] == 1000
+
+
+def test_no_currency_non_vn_defaults_to_two_decimals():
+    r = extract_from_rows(["Total 10.80"], "receipt.v1")
+    assert r["total"] == 1080

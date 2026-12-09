@@ -29,7 +29,7 @@ TOTAL = re.compile(r"\btotal\b|amount due|t\w?ng c\w?ng|t\w?ng ti\w?n thanh")
 SUBTOTAL = re.compile(r"subtotal|sub-total|t\w?m t\w?nh|c\w?ng ti\w?n h")
 TAX = re.compile(r"(?:\bvat|\btax|gtgt)\s*\(\s*\d+\s*%|ti\w?n thu\w? gtgt")
 TAX_ID = re.compile(r"\b(?:tax code|tax id|vat id|uscc|uen|brn|registration no\.?|ein|mst|"
-                    r"ma s\w? thu\w?|thu\w?)\s*:\s*([a-z0-9][a-z0-9\-]{5,24})")
+                    r"ma s\w? ?thu\w?)\s*:\s*([a-z0-9][a-z0-9\-]{5,24})")
 INV = (re.compile(r"invoice no\.?\s*:?\s*(#?[a-z0-9][a-z0-9/\-]*)"),
        re.compile(r"receipt no\.?\s*:?\s*(#?[a-z0-9][a-z0-9/\-]*)"),
        re.compile(r"\bs\w? h\w?\s*:\s*(#?[a-z0-9][a-z0-9/\-]*)"),
@@ -71,9 +71,16 @@ def parse_amount(token: str, exp: int) -> int | None:
     if exp == 0:
         v = int(re.sub(r"\D", "", t))
     else:
-        m = re.search(r"[.,](\d{2})$", t)
-        whole, frac = (t[:m.start()], m.group(1)) if m else (t, "0")
-        v = int(re.sub(r"\D", "", whole) or "0") * 10**exp + int(frac.ljust(exp, "0")[:exp])
+        m = re.search(r"[.,](\d+)$", t)
+        if m and len(m.group(1)) <= exp:
+            whole, frac = t[:m.start()], m.group(1)
+        elif m and len(m.group(1)) == 3 and re.search(r"\d[.,]\d{3}$", t):
+            whole, frac = t, "0"  # thousands group, not a fraction
+        elif m:
+            return None  # fraction longer than the currency exponent
+        else:
+            whole, frac = t, "0"
+        v = int(re.sub(r"\D", "", whole) or "0") * 10**exp + int(frac.ljust(exp, "0"))
     return -v if neg else v
 
 
@@ -125,7 +132,7 @@ def _first(frows: list[str], pats: tuple[re.Pattern[str], ...]) -> str | None:
 
 def _build(frows: list[str], rows: list[str], schema_id: str, *, amounts: bool) -> dict[str, Any]:
     currency = _currency(rows, schema_id)
-    exp = CURRENCY_EXP.get(currency or "", 0)
+    exp = CURRENCY_EXP.get(currency or "", 0 if schema_id == "vn_einvoice.v1" else 2)
     month_first = schema_id == "receipt.v1" and currency == "USD"
     sub = tax = tot = None
     if amounts:
@@ -135,6 +142,12 @@ def _build(frows: list[str], rows: list[str], schema_id: str, *, amounts: bool) 
                     and (a := _amount(r, exp)) is not None), None)
         tot = next((a for r in reversed(frows) if TOTAL.search(r)
                     and (a := _amount(r, exp)) is not None), None)
+    if sub is not None and tax is not None and tot is not None and sub + tax != tot:
+        sub = tax = tot = None  # amounts disagree: prefer null over confident wrong
+    if tot == 0:
+        tot = None
+    if tax is not None and tot is not None and tax > tot:
+        tax = None
     tax_id = _first(frows, (TAX_ID,))
     out: dict[str, Any] = {
         "invoice_number": _first(frows, INV),
