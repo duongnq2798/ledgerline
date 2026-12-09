@@ -11,7 +11,7 @@ def test_version():
 
 
 def test_canonical_json_is_sorted_compact_utf8():
-    assert canonical_json({"b": 1, "a": "Đ"}) == '{"a":"Đ","b":1}'.encode("utf-8")
+    assert canonical_json({"b": 1, "a": "Đ"}) == '{"a":"Đ","b":1}'.encode()
 
 
 def test_canonical_json_rejects_nan():

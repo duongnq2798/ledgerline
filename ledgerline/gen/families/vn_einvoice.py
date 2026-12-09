@@ -40,7 +40,7 @@ def build(plan: DocPlan) -> TruthDoc:
 
     amount_style = S("style.amount").choice(("vn_dot", "vn_dot", "vn_comma"))
     date_style = "vn_long" if S("style.date").chance(0.8) else "dmy_slash"
-    fa = lambda v: format_amount(v, "VND", amount_style)  # noqa: E731
+    fa = lambda v: format_amount(v, "VND", amount_style)
     mixed = S("rates.mixed").chance(0.2)
     main_rate = S("rates.main").choice(_RATES)
 

@@ -3,8 +3,16 @@ from __future__ import annotations
 from ...schemas import INCOTERMS
 from .. import vocab as V
 from ..doc import DocPlan, TruthDoc
-from ..entities import (country_name, en_address, en_company, foreign_tax_id, invoice_no, port_of,
-                        random_date, tax_label)
+from ..entities import (
+    country_name,
+    en_address,
+    en_company,
+    foreign_tax_id,
+    invoice_no,
+    port_of,
+    random_date,
+    tax_label,
+)
 from ..fmt import format_amount, format_date, format_qty, qty_value
 from ..lines import defect_delta, line_amount, pct
 from ..prng import Stream
@@ -43,7 +51,7 @@ def build(plan: DocPlan) -> TruthDoc:
     amount_style = style.choice(("en", "en", "eu", "plain"))
     date_style = style.choice(("en_long", "dmy_mon", "iso", "dmy_slash"))
     qty_style = "vn" if amount_style == "eu" else "en"
-    fa = lambda v: format_amount(v, currency, amount_style)  # noqa: E731
+    fa = lambda v: format_amount(v, currency, amount_style)
 
     ls = S("lines")
     rows, vrows = [], []

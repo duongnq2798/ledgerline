@@ -1,7 +1,16 @@
 import pytest
 
-from ledgerline.score.aggregate import (ScoreState, forget, from_dict, latency_multiplier, skill,
-                                        skills, state_hash, to_dict, update_round)
+from ledgerline.score.aggregate import (
+    ScoreState,
+    forget,
+    from_dict,
+    latency_multiplier,
+    skill,
+    skills,
+    state_hash,
+    to_dict,
+    update_round,
+)
 
 
 def run(state, rounds, *, photo=None, lat=1.0, base=0.5):

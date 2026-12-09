@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+from typing import Self
 from urllib.parse import urlparse
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -54,7 +55,7 @@ def font_pack_hash() -> str:
 class Renderer:
     """One headless Chromium page, reused for every document."""
 
-    def __enter__(self) -> "Renderer":
+    def __enter__(self) -> Self:
         from playwright.sync_api import sync_playwright
 
         self._fonts = _font_bytes()

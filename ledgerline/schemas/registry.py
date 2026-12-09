@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache
 from typing import Any, Literal
 
 from jsonschema import Draft202012Validator
@@ -129,7 +129,7 @@ def _prop(f: FieldSpec) -> dict[str, Any]:
     return dict(_TYPE_SCHEMA[f.type])
 
 
-@lru_cache(maxsize=None)
+@cache
 def _json_schema_cached(schema_id: str) -> dict[str, Any]:
     spec = get_schema(schema_id)
     root: dict[str, Any] = {"type": "object", "additionalProperties": False, "properties": {}}
@@ -163,7 +163,7 @@ def json_schema(schema_id: str) -> dict[str, Any]:
     return copy.deepcopy(_json_schema_cached(schema_id))
 
 
-@lru_cache(maxsize=None)
+@cache
 def _validator(schema_id: str) -> Draft202012Validator:
     return Draft202012Validator(_json_schema_cached(schema_id))
 

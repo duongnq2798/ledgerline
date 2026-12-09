@@ -135,13 +135,13 @@ def _track_dict(t: Track) -> dict[str, Any]:
 
 def _track_from(d: Any, where: str) -> Track:
     if not isinstance(d, dict):
-        raise ValueError(f"{where}: expected a dict")
+        raise ValueError(f"{where}: expected a dict")  # noqa: TRY004 - strict ValueError contract
     try:
         n, ema, lats = d["n"], d["ema"], d["latencies"]
     except KeyError as e:
         raise ValueError(f"{where}: missing key {e}") from e
     if not isinstance(n, dict) or not isinstance(ema, dict) or not isinstance(lats, list):
-        raise ValueError(f"{where}: n/ema must be dicts and latencies a list")
+        raise ValueError(f"{where}: n/ema must be dicts and latencies a list")  # noqa: TRY004 - strict ValueError contract
     if set(n) != set(ema):
         raise ValueError(f"{where}: n and ema must cover the same strata")
     for k, v in n.items():
@@ -152,7 +152,7 @@ def _track_from(d: Any, where: str) -> Track:
             raise ValueError(f"{where}: ema[{k!r}] must be a finite number in [0,1], got {v!r}")
     for rnd in lats:
         if not isinstance(rnd, list):
-            raise ValueError(f"{where}: each latencies entry must be a list")
+            raise ValueError(f"{where}: each latencies entry must be a list")  # noqa: TRY004 - strict ValueError contract
         for x in rnd:
             if not _num(x) or x < 0.0:
                 raise ValueError(f"{where}: latency must be finite and >= 0, got {x!r}")
@@ -167,7 +167,7 @@ def to_dict(state: ScoreState) -> dict[str, Any]:
 
 def from_dict(d: dict[str, Any]) -> ScoreState:
     if not isinstance(d, dict):
-        raise ValueError("state: expected a dict")
+        raise ValueError("state: expected a dict")  # noqa: TRY004 - strict ValueError contract
     try:
         formula, baseline, miners = d["formula"], d["baseline"], d["miners"]
     except KeyError as e:
@@ -175,7 +175,7 @@ def from_dict(d: dict[str, Any]) -> ScoreState:
     if formula not in FORMULAS:
         raise ValueError(f"state: unknown formula {formula!r}")
     if not isinstance(miners, dict):
-        raise ValueError("state: miners must be a dict")
+        raise ValueError("state: miners must be a dict")  # noqa: TRY004 - strict ValueError contract
     return ScoreState(formula=formula, baseline=_track_from(baseline, "baseline"),
                       miners={hk: _track_from(t, f"miner {hk}") for hk, t in miners.items()})
 

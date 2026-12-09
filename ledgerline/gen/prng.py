@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import struct
-from typing import Sequence, TypeVar
+from collections.abc import Sequence
+from typing import TypeVar
 
 T = TypeVar("T")
 _DOMAIN = b"ledgerline-prng/1"
@@ -17,7 +18,7 @@ _BLOCK = 64
 
 
 class Stream:
-    __slots__ = ("_seed", "_doc_idx", "_path", "_prefix", "_block", "_buf")
+    __slots__ = ("_block", "_buf", "_doc_idx", "_path", "_prefix", "_seed")
 
     def __init__(self, seed: bytes, doc_idx: int, path: str) -> None:
         if not isinstance(seed, (bytes, bytearray)) or len(seed) != 32:
@@ -83,5 +84,5 @@ class Stream:
             out[i], out[j] = out[j], out[i]
         return out
 
-    def child(self, name: str) -> "Stream":
+    def child(self, name: str) -> Stream:
         return Stream(self._seed, self._doc_idx, f"{self._path}/{name}")

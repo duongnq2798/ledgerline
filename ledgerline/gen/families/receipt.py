@@ -3,8 +3,17 @@ from __future__ import annotations
 from ...schemas import PAYMENT_METHODS
 from .. import vocab as V
 from ..doc import DocPlan, TruthDoc
-from ..entities import (en_address, en_company, foreign_tax_id, invoice_no, random_date, tax_label,
-                        vn_address, vn_company, vn_tax_id)
+from ..entities import (
+    en_address,
+    en_company,
+    foreign_tax_id,
+    invoice_no,
+    random_date,
+    tax_label,
+    vn_address,
+    vn_company,
+    vn_tax_id,
+)
 from ..fmt import format_amount, format_date, format_qty, qty_value
 from ..lines import defect_delta, line_amount, pct
 from ..prng import Stream
@@ -73,7 +82,7 @@ def build(plan: DocPlan) -> TruthDoc:
         date_style = S("style.date").choice(("en_long", "dmy_mon", "iso"))
         rate = S("tax").choice((0, 9, 10))
 
-    fa = lambda v: format_amount(v, currency, amount_style)  # noqa: E731
+    fa = lambda v: format_amount(v, currency, amount_style)
     ls = S("lines")
     rows, vrows = [], []
     for _ in range(ls.randint(1, 8)):

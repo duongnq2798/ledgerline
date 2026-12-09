@@ -7,8 +7,14 @@ import pytest
 from PIL import Image
 
 from ledgerline.canon import sha256_hex
-from ledgerline.gen.round import (DEFECT_RATE, build_truth, doc_id, plan_round, render_round,
-                                  truth_sha256)
+from ledgerline.gen.round import (
+    DEFECT_RATE,
+    build_truth,
+    doc_id,
+    plan_round,
+    render_round,
+    truth_sha256,
+)
 
 SEED = bytes(range(32))
 GOLDEN = pathlib.Path(__file__).parents[1] / "golden" / "truth_v1.json"
