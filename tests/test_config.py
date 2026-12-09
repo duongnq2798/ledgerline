@@ -260,3 +260,17 @@ def test_round_delta():
     for bad in ("19", "28801", "0", "-600", "6e2", "", "ten"):
         with pytest.raises(ConfigError, match="LEDGERLINE_ROUND_DELTA"):
             round_delta({"LEDGERLINE_ROUND_DELTA": bad})
+
+
+def test_vlm_workspace_id_anthropic_only():
+    assert vlm_config(ANT).workspace_id is None
+    c = vlm_config({**ANT, "LEDGERLINE_VLM_WORKSPACE_ID": "wrkspc_01AbC9"})
+    assert c.workspace_id == "wrkspc_01AbC9"
+    assert "wrkspc_01AbC9" not in repr(c) and "wrkspc_01AbC9" not in str(c)
+    for bad in ("", "wrkspc_", "wrkspc_ab-c", "ws_123", "wrkspc_abc\n", "WRKSPC_abc",
+                "wrkspc_abc def"):
+        with pytest.raises(ConfigError, match="LEDGERLINE_VLM_WORKSPACE_ID") as e:
+            vlm_config({**ANT, "LEDGERLINE_VLM_WORKSPACE_ID": bad})
+        assert "sk-ant-secret" not in str(e.value)
+    # the openai provider never reads it
+    assert vlm_config({**OAI, "LEDGERLINE_VLM_WORKSPACE_ID": "junk"}).workspace_id is None

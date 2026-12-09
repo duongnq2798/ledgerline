@@ -241,6 +241,7 @@ def validator_settings(env: Mapping[str, str]) -> ValidatorSettings:
 VLM_PROVIDERS = ("openai", "anthropic")
 VLM_EFFORTS = ("low", "medium", "high", "xhigh", "max")  # anthropic output_config.effort
 VLM_REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high", "max")  # openai payload
+_WORKSPACE_ID = re.compile(r"wrkspc_[A-Za-z0-9]+")
 _VLM_MAX_TOKENS = {"openai": "4096", "anthropic": "8000"}  # Claude counts thinking tokens too
 
 
@@ -264,9 +265,13 @@ def vlm_config(env: Mapping[str, str], *, default_variant: str = "a") -> VlmConf
         # BASE_URL optional (unset = the SDK default); JSON_MODE and REASONING_EFFORT ignored.
         base_url = (_url(env, "LEDGERLINE_VLM_BASE_URL", https_only=True)
                     if env.get("LEDGERLINE_VLM_BASE_URL", "").strip() else "")
+        ws = env.get("LEDGERLINE_VLM_WORKSPACE_ID")
+        if ws is not None and not _WORKSPACE_ID.fullmatch(ws):
+            raise ConfigError("LEDGERLINE_VLM_WORKSPACE_ID must look like wrkspc_<letters and "
+                              "digits> (Console > Settings > Workspaces)")
         return VlmConfig(base_url=base_url,
                          effort=_choice(env, "LEDGERLINE_VLM_EFFORT", "low", VLM_EFFORTS),
-                         **common)
+                         workspace_id=ws, **common)
     reasoning = None
     if "LEDGERLINE_VLM_REASONING_EFFORT" in env:
         reasoning = _choice(env, "LEDGERLINE_VLM_REASONING_EFFORT", "", VLM_REASONING_EFFORTS)

@@ -263,3 +263,16 @@ def test_openai_path_never_imports_anthropic():
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60,
                        check=False)
     assert r.returncode == 0, r.stderr
+
+
+def test_workspace_header_reaches_the_client_only_when_set(monkeypatch):
+    anthropic = pytest.importorskip("anthropic")
+    seen = []
+    monkeypatch.setattr(anthropic, "AsyncAnthropic", lambda **kw: seen.append(kw) or object())
+    ClaudeBackend(CFG)
+    ws = VlmConfig(base_url="", model="m", api_key=KEY, provider="anthropic",
+                   workspace_id="wrkspc_01AbC9")
+    ClaudeBackend(ws)
+    assert "default_headers" not in seen[0]
+    assert seen[1]["default_headers"] == {"anthropic-workspace-id": "wrkspc_01AbC9"}
+    assert seen[1]["api_key"] == KEY and seen[1]["max_retries"] == 0

@@ -28,6 +28,8 @@ def make_client(cfg: VlmConfig) -> Any:
     kw: dict[str, Any] = {"api_key": cfg.api_key, "max_retries": 0, "timeout": cfg.timeout_s}
     if cfg.base_url:
         kw["base_url"] = cfg.base_url
+    if cfg.workspace_id:  # a key not scoped to a workspace needs this header (skill README)
+        kw["default_headers"] = {"anthropic-workspace-id": cfg.workspace_id}
     return anthropic.AsyncAnthropic(**kw)
 
 

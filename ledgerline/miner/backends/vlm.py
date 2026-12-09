@@ -54,6 +54,9 @@ class VlmConfig:
     provider: str = "openai"  # "openai" | "anthropic"
     effort: str = "low"  # anthropic only: output_config.effort
     reasoning_effort: str | None = None  # openai only: sent as reasoning_effort when set
+    # anthropic only: anthropic-workspace-id header, for a key not scoped to one workspace.
+    # Not a secret, but kept out of repr/logs like the key.
+    workspace_id: str | None = field(default=None, repr=False)
 
     def __repr__(self) -> str:  # never print the key
         return (f"VlmConfig(provider={self.provider!r}, base_url={self.base_url!r}, "
