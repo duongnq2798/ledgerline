@@ -60,11 +60,23 @@ class Renderer:
 
         self._fonts = _font_bytes()
         self._html = ""
+        self.blocked: list[str] = []
         self._pw = sync_playwright().start()
-        self._browser = self._pw.chromium.launch()
-        self._page = self._browser.new_page(device_scale_factor=1)
-        self._page.route(f"{ORIGIN}/**", self._serve)
+        try:
+            self._browser = self._pw.chromium.launch()
+            self._page = self._browser.new_page(device_scale_factor=1)
+            # Playwright consults routes in reverse registration order: the catch-all
+            # registered first only sees requests the origin route below does not take.
+            self._page.route("**/*", self._block)
+            self._page.route(f"{ORIGIN}/**", self._serve)
+        except BaseException:
+            self._pw.stop()
+            raise
         return self
+
+    def _block(self, route) -> None:
+        self.blocked.append(route.request.url)
+        route.abort()
 
     def _serve(self, route) -> None:
         path = urlparse(route.request.url).path

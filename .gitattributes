@@ -1,0 +1,2 @@
+ledgerline/gen/assets/fonts/* -text
+tests/golden/* -text
