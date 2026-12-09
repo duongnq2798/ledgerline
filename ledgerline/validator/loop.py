@@ -12,6 +12,7 @@ import copy
 import dataclasses
 import json
 import logging
+import os
 import re
 import time
 from collections.abc import Callable
@@ -73,6 +74,9 @@ class ValidatorConfig:
     allow_local: bool = False
     exclude_hotkeys: frozenset[str] = frozenset()
     poll_s: float = 12.0
+    # run_forever exits non-zero after this many consecutive failed polls, so the supervisor
+    # restarts the process (fresh renderer, chain client) instead of it staying stuck.
+    max_failures: int = 10
 
     @property
     def state_path(self) -> Path:
@@ -89,6 +93,19 @@ class ValidatorConfig:
     @property
     def rounds_dir(self) -> Path:
         return self.data_dir / "rounds"
+
+    @property
+    def heartbeat_path(self) -> Path:
+        return self.data_dir / "heartbeat.json"
+
+
+class JournalError(ValueError):
+    """A round journal is corrupt or does not continue the saved state. A restart cannot fix
+    it, so the run loop exits at once and the operator must inspect the file."""
+
+
+class ValidatorStuck(RuntimeError):
+    """Too many consecutive failed polls: exit so the supervisor restarts the process."""
 
 
 def _err(e: BaseException) -> str:
@@ -124,6 +141,34 @@ def init_validator(cfg: ValidatorConfig, chain: Chain) -> dict[str, Any]:
     out = {"anchor": anchor.to_dict(), "receipt": receipt.to_dict()}
     atomic_write(receipt_path, canonical_json(out))
     return out
+
+
+_RECORD_KEYS = ("prev_log_hash", "state_hash", "end_block", "missed", "miners")
+_CALL_KEYS = ("uids", "weights", "u16", "float", "hotkeys", "block")
+
+
+def _check_journal(d: dict[str, Any], p: Path) -> None:
+    """Everything `_finish` reads from a journal, checked up front: a malformed journal is a
+    JournalError here, never a KeyError/TypeError halfway through the side effects."""
+    try:
+        rec, plan = d["record"], d["weights_plan"]
+        ok = (isinstance(rec, dict) and all(k in rec for k in _RECORD_KEYS)
+              and isinstance(rec["prev_log_hash"], str) and isinstance(rec["state_hash"], str)
+              and len(bytes.fromhex(rec["prev_log_hash"])) == 32
+              and len(bytes.fromhex(rec["state_hash"])) == 32
+              and isinstance(rec["end_block"], int) and isinstance(rec["missed"], list)
+              and isinstance(rec["miners"], list)
+              and isinstance(d["tempo"], int) and isinstance(d["weights_version"], int)
+              and isinstance(plan, dict) and isinstance(plan.get("status"), str)
+              and (not plan.get("call") or all(k in plan for k in _CALL_KEYS)))
+        if ok:
+            state_from_dict(d["state"])
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        raise JournalError(f"round journal {p} is malformed ({_err(e)}); inspect it by "
+                           "hand") from e
+    if not ok:
+        raise JournalError(f"round journal {p} is malformed (missing or mistyped fields); "
+                           "inspect it by hand")
 
 
 class Validator:
@@ -276,11 +321,12 @@ class Validator:
             try:
                 d = json.loads(p.read_bytes())
             except ValueError as e:
-                raise ValueError(f"round journal {p} is corrupt: {e}") from e
+                raise JournalError(f"round journal {p} is corrupt: {e}") from e
             if not isinstance(d, dict) or d.get("journal") != JOURNAL_VERSION \
                     or d.get("round") != j or d.get("base_last_round") != self.state.last_round:
-                raise ValueError(f"round journal {p} does not continue the saved state "
-                                 f"(last_round {self.state.last_round}); inspect it by hand")
+                raise JournalError(f"round journal {p} does not continue the saved state "
+                                   f"(last_round {self.state.last_round}); inspect it by hand")
+            _check_journal(d, p)
             return d
         return None
 
@@ -470,11 +516,39 @@ class Validator:
 
     def run_forever(self, stop: Callable[[], bool] = lambda: False,
                     sleep: Callable[[float], None] = time.sleep) -> None:
+        """Poll every `poll_s`. A transient failure is retried at the next poll, but after
+        `max_failures` consecutive failures this raises ValidatorStuck (exit non-zero) so the
+        supervisor restarts the process; a corrupt journal (JournalError) or an exhausted hash
+        chain raises at once. `heartbeat.json` in the data dir is rewritten on every poll, so a
+        process that is running but not completing rounds is visible from outside."""
+        failures, last_error, last_ok = 0, "", None
         while not stop():
             try:
                 self.run_round()
-            except ChainExhausted:
+            except (ChainExhausted, JournalError) as e:
+                self._heartbeat(failures + 1, _err(e), last_ok)
+                log.critical("cannot continue: %s", _err(e))
                 raise
-            except Exception:  # one bad round (RPC drop, ...) must not kill the validator
-                log.exception("round failed; retrying at the next poll")
+            except Exception as e:  # one bad round (RPC drop, ...) must not kill the validator
+                failures, last_error = failures + 1, _err(e)
+                log.exception("round failed (%d/%d consecutive); retrying at the next poll",
+                              failures, self.cfg.max_failures)
+                if failures >= self.cfg.max_failures:
+                    self._heartbeat(failures, last_error, last_ok)
+                    log.critical("%d consecutive failed polls; exiting so the supervisor "
+                                 "restarts the validator", failures)
+                    raise ValidatorStuck(f"{failures} consecutive failed polls; last error: "
+                                         f"{last_error}") from e
+            else:
+                failures, last_error, last_ok = 0, "", int(time.time())
+            self._heartbeat(failures, last_error, last_ok)
             sleep(self.cfg.poll_s)
+
+    def _heartbeat(self, failures: int, last_error: str, last_ok: int | None) -> None:
+        beat = {"time": int(time.time()), "pid": os.getpid(), "last_round": self.state.last_round,
+                "last_ok_poll": last_ok, "consecutive_failures": failures,
+                "last_error": last_error}
+        try:
+            atomic_write(self.cfg.heartbeat_path, canonical_json(beat))
+        except OSError as e:  # never let the heartbeat itself fail a poll
+            log.warning("heartbeat not written: %s", _err(e))

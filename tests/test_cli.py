@@ -228,3 +228,27 @@ def test_validator_settings_code_sha_file():
     assert validator_settings(env).code_sha_file is None
     s = validator_settings({**env, "LEDGERLINE_CODE_SHA_FILE": "/x/DEPLOYED_SHA"})
     assert s.code_sha_file is not None and s.code_sha_file.name == "DEPLOYED_SHA"
+
+
+def test_stuck_validator_exits_1(monkeypatch, capsys):
+    from ledgerline import cli
+    from ledgerline.validator.loop import JournalError, ValidatorStuck
+
+    for exc in (ValidatorStuck("10 consecutive failed polls"), JournalError("pending-3.json")):
+        def boom(args, exc=exc):
+            raise exc
+
+        monkeypatch.setattr(cli, "build_parser", lambda boom=boom: _parser_with(boom))
+        assert main(["chain-info"]) == 1
+        assert type(exc).__name__ in capsys.readouterr().err
+
+
+def test_max_failures_setting():
+    from ledgerline.config import validator_settings
+
+    env = {"LEDGERLINE_WALLET_HOTKEY": "v", "LEDGERLINE_NETUID": "1"}
+    assert validator_settings(env).max_failures == 10
+    assert validator_settings({**env, "LEDGERLINE_MAX_FAILURES": "3"}).max_failures == 3
+    for bad in ("0", "-1", "x"):
+        with pytest.raises(ConfigError, match="LEDGERLINE_MAX_FAILURES"):
+            validator_settings({**env, "LEDGERLINE_MAX_FAILURES": bad})

@@ -650,3 +650,101 @@ def test_field3_recomputes_from_published_logs_alone(world):
         assert committed[0] == ("Sha256", bytes.fromhex(lg["anchor"]["s0"]))
         prev = hashlib.sha256(raw[i]).hexdigest()
     assert json.loads(raw[4])["missed"] == [2, 3]
+
+
+# -- review I5: persistent failures escalate; heartbeat; corrupt journal exits at once -------
+
+
+def _beat(cfg):
+    return json.loads((cfg.data_dir / "heartbeat.json").read_text())
+
+
+def test_run_forever_exits_after_consecutive_failures(world):
+    _net, _chain, cfg, make = world()
+    v = make()
+    v.cfg = dataclasses.replace(v.cfg, max_failures=3)
+    calls = {"n": 0}
+
+    def down():
+        calls["n"] += 1
+        raise ConnectionError("websocket closed")
+
+    v.run_round = down
+    with pytest.raises(loop_mod.ValidatorStuck, match="3 consecutive"):
+        v.run_forever(sleep=lambda s: None)
+    assert calls["n"] == 3
+    beat = _beat(cfg)
+    assert beat["consecutive_failures"] == 3 and "ConnectionError" in beat["last_error"]
+    assert beat["last_ok_poll"] is None and beat["last_round"] == 0
+
+
+def test_run_forever_failure_count_resets_on_success(world):
+    _net, _chain, cfg, make = world()
+    v = make()
+    v.cfg = dataclasses.replace(v.cfg, max_failures=3)
+    pattern = iter([1, 1, 0, 1, 1, 0, 1, 1, 0])  # never 3 failures in a row
+    calls = {"n": 0}
+
+    def flaky():
+        calls["n"] += 1
+        if next(pattern):
+            raise ConnectionError("rpc")
+
+    v.run_round = flaky
+    v.run_forever(stop=lambda: calls["n"] >= 9, sleep=lambda s: None)
+    beat = _beat(cfg)
+    assert beat["consecutive_failures"] == 0 and beat["last_error"] == ""
+    assert isinstance(beat["last_ok_poll"], int)
+
+
+def test_heartbeat_tracks_completed_rounds(world):
+    _net, _chain, cfg, make = world()
+    v = make()
+    v.run_forever(stop=lambda: v.state.last_round >= 1, sleep=lambda s: None)
+    beat = _beat(cfg)
+    assert beat["last_round"] == 1 and beat["consecutive_failures"] == 0
+    assert beat["pid"] > 0 and beat["time"] > 0
+
+
+@pytest.mark.parametrize("content", [
+    b"{not json",
+    canonical_json({"journal": 1, "round": 1, "base_last_round": 0}),  # fields missing
+])
+def test_corrupt_journal_exits_immediately(world, content):
+    net, chain, cfg, make = world()
+    v = make()
+    (cfg.data_dir / "pending-1.json").write_bytes(content)
+    calls = {"n": 0}
+    real = v.run_round
+
+    def counted():
+        calls["n"] += 1
+        return real()
+
+    v.run_round = counted
+    with pytest.raises(loop_mod.JournalError, match="pending-1.json"):
+        v.run_forever(sleep=lambda s: None)
+    assert calls["n"] == 1  # no retries: a restart cannot fix it
+    assert net.hits == [] and len(chain.commits) == 1  # no side effects
+    assert "JournalError" in _beat(cfg)["last_error"]
+
+
+def test_journal_with_mistyped_field_is_a_journal_error(world):
+    _net, chain, cfg, make = world()
+    v = make()
+    real_commit = chain.commit
+
+    def die(fields):
+        real_commit(fields)
+        raise Crash
+
+    chain.commit = die
+    with pytest.raises(Crash):
+        v.run_round()
+    chain.commit = real_commit
+    p = cfg.data_dir / "pending-1.json"
+    j = json.loads(p.read_bytes())
+    del j["weights_plan"]["uids"]  # a call plan that _set_weights could not send
+    p.write_bytes(canonical_json(j))
+    with pytest.raises(loop_mod.JournalError, match="malformed"):
+        make().run_round()

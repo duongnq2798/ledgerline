@@ -93,6 +93,13 @@ def _int(env: Mapping[str, str], key: str, default: str | None) -> int:
     return int(v)
 
 
+def _int_range(env: Mapping[str, str], key: str, default: str, lo: int, hi: int) -> int:
+    n = _int(env, key, default)
+    if not lo <= n <= hi:
+        raise ConfigError(f"{key} must be in {lo}..{hi}")
+    return n
+
+
 def _pos_float(env: Mapping[str, str], key: str, default: str, minimum: float = 0.0) -> float:
     try:
         v = float(env.get(key, default))
@@ -151,6 +158,7 @@ class ValidatorSettings:
     exclude_hotkeys: frozenset[str]
     poll_s: float
     code_sha_file: Path | None = None
+    max_failures: int = 10
 
 
 def _netuid(env: Mapping[str, str]) -> int:
@@ -172,6 +180,7 @@ def validator_settings(env: Mapping[str, str]) -> ValidatorSettings:
         poll_s=_pos_float(env, "LEDGERLINE_POLL_S", "12", 1.0),
         code_sha_file=(Path(v).expanduser() if (v := env.get("LEDGERLINE_CODE_SHA_FILE", "")
                                                 .strip()) else None),
+        max_failures=_int_range(env, "LEDGERLINE_MAX_FAILURES", "10", 1, 10_000),
     )
 
 

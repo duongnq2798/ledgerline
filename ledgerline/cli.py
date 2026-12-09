@@ -53,7 +53,8 @@ def _validator_parts(s):
     wallet = _wallet(s.wallet)
     chain = BittensorChain(s.network, s.netuid, wallet)
     cfg = ValidatorConfig(data_dir=s.data_dir, public_dir=s.public_dir, allow_local=s.allow_local,
-                          exclude_hotkeys=s.exclude_hotkeys, poll_s=s.poll_s)
+                          exclude_hotkeys=s.exclude_hotkeys, poll_s=s.poll_s,
+                          max_failures=s.max_failures)
     return wallet, chain, cfg
 
 
@@ -293,6 +294,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     from .validator.chain import ChainFailure
     from .validator.lock import DataDirLocked
+    from .validator.loop import ValidatorStuck
     from .validator.randomness import ChainExhausted
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -307,11 +309,12 @@ def main(argv: list[str] | None = None) -> int:
     except DataDirLocked as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
-    except (ValueError, LookupError, ChainFailure, ChainExhausted) as e:
+    except (ValueError, LookupError, ChainFailure, ChainExhausted, ValidatorStuck) as e:
         if os.environ.get("LEDGERLINE_TRACEBACK") == "1":
             raise
-        # Corrupt journal/state, anchor mismatch, exhausted hash chain, chain RPC failure: show
-        # the cause plainly instead of a traceback. Never include environment values.
+        # Corrupt journal/state, anchor mismatch, exhausted hash chain, chain RPC failure, too
+        # many failed polls: show the cause plainly instead of a traceback, exit 1 (the
+        # supervisor restarts). Never include environment values.
         print(f"error: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
 

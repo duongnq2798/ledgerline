@@ -168,6 +168,19 @@ ssh ledgerline-vps 'cd /root/ledgerline && mkdir -p run logs home data public en
 ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf status'
 ```
 
+Only one validator process may use `data/` at a time: `validator init` and `validator run`
+(also `--once`) hold `data/.lock` and a second one exits 2 ("another ledgerline validator
+process (pid N) holds ..."). Stop the supervised `validator` before a hands-on `run --once`.
+
+Liveness: `data/heartbeat.json` is rewritten on every poll (`time`, `last_round`,
+`last_ok_poll`, `consecutive_failures`, `last_error`). RUNNING in supervisorctl is not enough;
+check that `last_round` advances about every 10 minutes. After `LEDGERLINE_MAX_FAILURES`
+(default 10, about 2 minutes) consecutive failed polls the validator exits 1 and supervisord
+restarts it with a fresh renderer and chain client. A corrupt or malformed round journal
+(`data/pending-<i>.json`) exits 1 at once, because a restart cannot fix it: inspect the file.
+If that happens within `startsecs` (30 s) three times, supervisord marks it FATAL and stops
+retrying, which is intended.
+
 ## 11. Public leaderboard (D4 USER GATE)
 
 The `public` program binds `127.0.0.1:8100` in the template, so nothing is exposed. After the
