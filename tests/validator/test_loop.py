@@ -1102,3 +1102,89 @@ def test_failed_commit_outcome_is_journaled_too(world, monkeypatch):
     assert j["commit_result"]["ok"] is False and "rpc dropped" in j["commit_result"]["error"]
     rec = make().run_round()
     assert rec["commit"] == j["commit_result"] and round_commits(chain, 1) == []
+
+
+# -- Minor 3: one miner's malformed reply never aborts the round ------------------------------
+
+
+def test_a_reply_that_breaks_the_judge_scores_that_miner_zero(world):
+    _net, _chain, _cfg, make = world()
+    v = make()
+
+    def verify(hk, rid, body, sig):
+        if hk == "bad":
+            raise ValueError("unexpected reply shape")
+        return sig == "0xok"
+
+    v.verify = verify
+    rec = v.run_round()
+    good, bad = (m["results"] for m in rec["miners"])
+    assert all(r["score"] == 1.0 for r in good)
+    assert all(r["score"] == 0.0 and r["reason"] == "judge_error:ValueError" for r in bad)
+    assert rec["weights"]["status"] == "set" and v.state.last_round == 1
+
+
+# -- Minor 7: a poll that blocks forever exits 1 (supervisord restarts) -----------------------
+
+
+def test_watchdog_fires_once_per_overrun_and_not_after_end():
+    import threading
+    import time
+
+    fired = []
+    done = threading.Event()
+    dog = loop_mod.PollWatchdog(0.3, lambda elapsed: (fired.append(elapsed), done.set()))
+    try:
+        dog.begin()
+        dog.end()  # a normal poll: never fires
+        time.sleep(0.5)
+        assert fired == []
+        dog.begin()
+        assert done.wait(5) and len(fired) == 1 and fired[0] >= 0.3
+        time.sleep(0.5)
+        assert len(fired) == 1  # once
+    finally:
+        dog.close()
+
+
+def test_a_blocking_chain_call_exits_1_at_the_poll_deadline(tmp_path, monkeypatch):
+    """A chain RPC with no timeout would leave the validator RUNNING but silent forever; the
+    watchdog leaves with exit 1 so supervisord restarts it, and the heartbeat says why."""
+    import threading
+    import time
+
+    net = Net({9000: "oracle", 9002: "oracle", 9003: "empty"})
+    chain = FakeChain(list(NEURONS))
+    cfg = ValidatorConfig(data_dir=tmp_path / "data", public_dir=tmp_path / "public",
+                          allow_local=True, timeout_s=5.0)
+    init_validator(cfg, chain)
+    chain.advance(DELTA)
+    cfg = dataclasses.replace(cfg, poll_deadline_s=0.5)
+    release, codes, beats = threading.Event(), [], []
+
+    def hard_exit(code):
+        codes.append(code)
+        beats.append(json.loads(cfg.heartbeat_path.read_bytes()))  # what an operator sees
+        release.set()  # production never returns; the test lets the blocked call go on
+
+    real_snapshot = chain.snapshot
+
+    def blocking_snapshot():
+        release.wait(30)
+        return real_snapshot()
+
+    chain.snapshot = blocking_snapshot
+    v = Validator(cfg, chain, Signer(), net.make_docs, lambda img, sid: {},
+                  verify=lambda hk, rid, body, sig: sig == "0xok",
+                  transport=httpx.MockTransport(net.handler))
+    monkeypatch.setattr(v, "_hard_exit", hard_exit)
+    t0 = time.monotonic()
+    polls = []
+    v.run_forever(stop=lambda: bool(polls), sleep=polls.append)
+    assert codes == [1] and time.monotonic() - t0 < 10
+    assert "poll deadline" in beats[0]["last_error"] and beats[0]["consecutive_failures"] == 1
+
+
+def test_poll_deadline_default_is_generous(tmp_path):
+    cfg = ValidatorConfig(data_dir=tmp_path / "d", public_dir=tmp_path / "p")
+    assert cfg.poll_deadline_s == 900.0  # 15 min, five times a worst-case round

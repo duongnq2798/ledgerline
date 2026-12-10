@@ -269,10 +269,11 @@ def test_round_delta():
 
     assert round_delta({}) == DELTA == 200
     assert round_delta({"LEDGERLINE_ROUND_DELTA": "600"}) == 600
-    assert round_delta({"LEDGERLINE_ROUND_DELTA": "20"}) == 20
+    assert round_delta({"LEDGERLINE_ROUND_DELTA": "100"}) == 100  # the floor: 5 min
     assert round_delta({"LEDGERLINE_ROUND_DELTA": "7200"}) == 7200  # 6 h, well inside the
     # 5000-block (~16.7 h) activity cutoff even with a missed round
-    for bad in ("19", "7201", "20000", "28800", "0", "-600", "6e2", "", "ten"):
+    for bad in ("99", "47", "20", "19", "7201", "20000", "28800", "0", "-600", "6e2", "",
+                "ten"):
         with pytest.raises(ConfigError, match="LEDGERLINE_ROUND_DELTA"):
             round_delta({"LEDGERLINE_ROUND_DELTA": bad})
 
@@ -289,3 +290,15 @@ def test_vlm_workspace_id_anthropic_only():
         assert "sk-ant-secret" not in str(e.value)
     # the openai provider never reads it
     assert vlm_config({**OAI, "LEDGERLINE_VLM_WORKSPACE_ID": "junk"}).workspace_id is None
+
+
+def test_round_delta_floor_keeps_the_commitment_budget():
+    """Spec §4.3: 3,100 bytes of commitments per tempo (360 blocks of 12 s = 1,440 drand rounds
+    of 3 s), ~100 bytes a commit, one commit per round (review Minor 4)."""
+    import math
+
+    from ledgerline.config import MIN_ROUND_DELTA
+
+    tempo_drand_rounds = 360 * 12 // 3
+    assert math.ceil(tempo_drand_rounds / MIN_ROUND_DELTA) * 100 <= 3100 // 2
+    assert math.ceil(tempo_drand_rounds / 600) * 100 <= 3100  # the live anchor

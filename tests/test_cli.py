@@ -569,3 +569,139 @@ def test_validator_wallet_that_does_not_load_exits_2(monkeypatch, tmp_path, caps
     _fake_bittensor(monkeypatch)
     assert main(["validator", "run"]) == 2
     assert "LEDGERLINE_WALLET_HOTKEY" in capsys.readouterr().err
+
+
+# -- review I-2: the public server is bounded (it is open on 0.0.0.0:8100 after D4) ----------
+
+
+def _serve_bounded(directory, **kw):
+    srv = make_public_server(directory, "127.0.0.1", 0, **kw)
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05},
+                     daemon=True).start()
+    return srv
+
+
+def _wait_for(cond, timeout=5.0):
+    import time
+
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if cond():
+            return True
+        time.sleep(0.02)
+    return cond()
+
+
+def _closed_by_server(sock, timeout):
+    """True when the server closes `sock` (EOF or reset) within `timeout` seconds."""
+    sock.settimeout(timeout)
+    try:
+        return sock.recv(1) == b""
+    except (ConnectionResetError, ConnectionAbortedError):
+        return True
+    except TimeoutError:
+        return False
+
+
+def test_public_server_default_limits(tmp_path):
+    from ledgerline import cli
+
+    srv = make_public_server(tmp_path, "127.0.0.1", 0)
+    try:
+        assert srv.max_connections == cli.PUBLIC_MAX_CONNECTIONS == 64
+        assert srv.deadline_s == cli.PUBLIC_CONN_DEADLINE_S == 20.0
+    finally:
+        srv.server_close()
+
+
+def test_public_server_cuts_a_slow_client_at_its_total_deadline(tmp_path):
+    """Review I-2: the 15 s read timeout restarts on every byte, so a client sending one byte
+    at a time held its thread forever. The connection now has a total deadline."""
+    import socket
+    import time
+
+    srv = _serve_bounded(tmp_path, deadline_s=1.0)
+    s = socket.create_connection(srv.server_address[:2])
+    try:
+        t0, cut = time.monotonic(), False
+        while not cut and time.monotonic() - t0 < 8:
+            try:
+                s.send(b"G")  # never finishes the request line
+            except OSError:
+                cut = True
+                break
+            s.settimeout(0.1)
+            try:
+                cut = s.recv(1) == b""
+            except TimeoutError:
+                pass
+            except (ConnectionResetError, ConnectionAbortedError):
+                cut = True
+        elapsed = time.monotonic() - t0
+        assert cut and 0.9 <= elapsed < 4, elapsed
+    finally:
+        s.close()
+        try:
+            assert _wait_for(lambda: srv.active == 0)  # its slot is free again
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+def test_public_server_refuses_connections_over_the_cap(tmp_path):
+    """Review I-2: past max_connections a new connection is closed at once, unread, so no
+    client can grow the thread count; the slots come back when connections end."""
+    import socket
+
+    (tmp_path / "ok.json").write_text("{}")
+    srv = _serve_bounded(tmp_path, max_connections=2, deadline_s=30.0)
+    addr = srv.server_address[:2]
+    held = []
+    try:
+        held = [socket.create_connection(addr) for _ in range(2)]  # idle: hold their slots
+        assert _wait_for(lambda: srv.active == 2)
+        extra = socket.create_connection(addr)
+        try:
+            assert _closed_by_server(extra, 3)
+        finally:
+            extra.close()
+        assert srv.refused == 1 and srv.active == 2
+        for s in held:
+            s.close()
+        assert _wait_for(lambda: srv.active == 0)
+        base = f"http://127.0.0.1:{addr[1]}"
+        assert urllib.request.urlopen(base + "/ok.json", timeout=5).read() == b"{}"
+    finally:
+        for s in held:
+            s.close()
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_serve_public_default_port_is_not_a_miner_port():
+    from ledgerline.cli import build_parser
+
+    args = build_parser().parse_args(["serve-public"])
+    assert args.port == 8100  # 8091-8099 are the miners (miner-perturb is 8099)
+
+
+def test_poll_deadline_setting_reaches_the_validator(monkeypatch):
+    """Review Minor 7: the poll watchdog's deadline is configurable, default 15 min, and never
+    below a worst-case round (~3 min) with margin."""
+    from types import SimpleNamespace
+
+    from ledgerline import cli
+    from ledgerline.config import validator_settings
+
+    env = {"LEDGERLINE_WALLET_HOTKEY": "v", "LEDGERLINE_NETUID": "1"}
+    assert validator_settings(env).poll_deadline_s == 900
+    s = validator_settings({**env, "LEDGERLINE_POLL_DEADLINE_S": "1800"})
+    assert s.poll_deadline_s == 1800
+    for bad in ("299", "0", "-1", "x", "86401"):
+        with pytest.raises(ConfigError, match="LEDGERLINE_POLL_DEADLINE_S"):
+            validator_settings({**env, "LEDGERLINE_POLL_DEADLINE_S": bad})
+    monkeypatch.setattr(cli, "_wallet", lambda ws: SimpleNamespace())
+    monkeypatch.setattr("ledgerline.validator.chain.BittensorChain",
+                        lambda *a: SimpleNamespace())
+    _, _, cfg = cli._validator_parts(s)
+    assert cfg.poll_deadline_s == 1800.0

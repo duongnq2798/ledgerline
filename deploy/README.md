@@ -89,15 +89,12 @@ report if any fails. If the venv has no pip (a `uv venv` has none), run
 ## 2. Deploy
 
 ```
-scripts/deploy_push.sh HEAD
-```
-
-There is no default host. The host alias is an argument and the run is refused unless
-`LEDGERLINE_DEPLOY_CONFIRM` equals that exact string:
-
-```
 LEDGERLINE_DEPLOY_CONFIRM=ledgerline-vps scripts/deploy_push.sh ledgerline-vps HEAD
 ```
+
+Usage is `scripts/deploy_push.sh HOST [REF]`. There is no default host: the host alias is the
+first argument, and the run is refused unless `LEDGERLINE_DEPLOY_CONFIRM` equals that exact
+string.
 
 It streams `git archive` of the commit, unpacks to `app.new`, installs the hashed lock and
 the project into the venv, then swaps `app.new` -> `app` (old tree kept as `app.prev`). The only
@@ -188,9 +185,14 @@ cache, spec §9). Two settings change the bill:
   flight joins that call; one that arrives later is served from the cache. A failed, empty or
   invalid answer is not cached, so the next request for it calls the API again.
 - `LEDGERLINE_ROUND_DELTA` (validator env, read only at `validator init`): Δ drand rounds of 3 s
-  per round, 20..7200 (1 min to 6 h). 200 (the default) = 10 minutes = 144 rounds a day;
-  600 = 30 minutes = 48 a day. The 6 h ceiling keeps weight-setting (at most once per round)
-  far inside the 5,000-block (~16.7 h) activity cutoff, even after a missed round.
+  per round, 100..7200 (5 min to 6 h). 200 (the default) = 10 minutes = 144 rounds a day;
+  600 = 30 minutes = 48 a day. The 5 min floor keeps one commitment per round (~100 bytes)
+  inside the 3,100-byte-per-tempo budget (spec §4.3: a 72-minute tempo then holds at most 15
+  rounds, about 1,500 bytes) and gives a worst-case round (~3 minutes: 80 s of queries plus
+  rendering, OCR and two extrinsics) room to finish before the next is due; the derivation is
+  next to `MIN_ROUND_DELTA` in `ledgerline/config.py`. The 6 h ceiling keeps weight-setting (at
+  most once per round) far inside the 5,000-block (~16.7 h) activity cutoff, even after a
+  missed round.
 
 | Configuration | VLM calls per round | Rounds a day | Calls a day (up to, with every repair retry) |
 |---|---|---|---|
@@ -220,11 +222,15 @@ the provider's rate limit allows it.
   tokens (off-peak / peak) and $0.60 / $1.20 per million output tokens. At the recommended
   768 to 1,536 calls a day that works out to about $0.40 to $1.60 a day (arithmetic on the
   measured per-call cost, not a measured daily bill).
-- **Claude Haiku 5.5, ESTIMATE, not measured** (`LEDGERLINE_VLM_PROVIDER='anthropic'`, model
-  `claude-haiku-5-5`, effort `low` by default): list prices $0.10 per million input tokens and
-  $0.50 per million output tokens. Thinking tokens count toward `max_tokens`. Its tokens per call
-  are not measured (image tokenisation and thinking differ from DeepSeek): meter one smoke call
-  before quoting a daily figure.
+- **Claude Haiku 5.5, measured** (`LEDGERLINE_VLM_PROVIDER='anthropic'`, model
+  `claude-haiku-5-5`, effort `low`, 12 documents, 2026-12-10): mean document accuracy 1.000,
+  about 2,853 input and 1,292 output tokens per call on average (thinking included; it counts
+  toward `max_tokens`), **$0.00093 per call** at list prices ($0.10 per million input tokens,
+  $0.50 per million output tokens). At the recommended 768 to 1,536 calls a day that works
+  out to about $0.71 to $1.43 a day (arithmetic on the measured per-call cost, not a measured
+  daily bill).
+- Side by side: Haiku 5.5 (effort low) 1.000 accuracy at $0.00093 a call; DeepSeek flash
+  (effort none) 0.989 at $0.00104 a call at peak and $0.00052 off-peak.
 
 ## 9. Axons
 
@@ -237,6 +243,25 @@ Serving an axon publishes `IP:port` on chain, so anyone can reach ports 8091-809
 needs no inbound access from outside (the validator reaches the miners on this host), so
 dropping non-local traffic to 8091-8099 closes the problem completely. The code limits below
 only raise the attacker's cost.
+
+**Applied on netuid 697 on 2026-12-10** (user-approved), exactly these rules (`iptables -S`):
+
+```
+-A INPUT -p tcp -m tcp --dport 8091:8099 -j LEDGERLINE-MINERS
+-A LEDGERLINE-MINERS -i lo -j ACCEPT
+-A LEDGERLINE-MINERS -s 77.216.230.5/32 -j ACCEPT
+-A LEDGERLINE-MINERS -j DROP
+```
+
+**iptables rules do not survive a reboot.** Nothing persists them on this shared host, so after
+every VPS reboot check `iptables -S LEDGERLINE-MINERS` and, if the chain is gone, re-apply:
+
+```
+ssh ledgerline-vps 'iptables -N LEDGERLINE-MINERS && iptables -A LEDGERLINE-MINERS -i lo -j ACCEPT && iptables -A LEDGERLINE-MINERS -s 77.216.230.5/32 -j ACCEPT && iptables -A LEDGERLINE-MINERS -j DROP && iptables -A INPUT -p tcp -m tcp --dport 8091:8099 -j LEDGERLINE-MINERS'
+```
+
+These touch only our own chain and one INPUT rule for our ports; leave every other rule on the
+host alone.
 
 What the miners do themselves:
 
@@ -272,13 +297,18 @@ check that `last_round` advances about every Δ (10 min by default; 30 min with
 (default 10, about 2 minutes) consecutive failed polls the validator exits 1 and supervisord
 restarts it with a fresh renderer and chain client. The template sets `startretries=1000` so
 a testnet RPC outage of any realistic length cannot leave the validator FATAL. A hung
-Chromium fails the round after 120 s and counts toward the same escalation.
+Chromium fails the round after 120 s and counts toward the same escalation; one that does not
+close at exit is abandoned after 120 s (the process exits with the code it was going to use).
+A call that never returns at all (e.g. a chain RPC on a dead connection) is caught by the poll
+watchdog: one poll running longer than `LEDGERLINE_POLL_DEADLINE_S` (default 900 s = 15 min,
+five times a worst-case round) logs CRITICAL, records `poll deadline exceeded` in
+`heartbeat.json` and exits 1; the round journal resumes the round after the restart.
 
 What `supervisorctl status` shows, by exit code:
 
 | Exit | Cause | supervisord |
 |---|---|---|
-| 1 | `ValidatorStuck` (RPC outage), chain failure, any crash | restarted automatically, without a practical limit (`startretries=1000`) |
+| 1 | `ValidatorStuck` (RPC outage), chain failure, one poll over `LEDGERLINE_POLL_DEADLINE_S` (the poll watchdog), any crash | restarted automatically, without a practical limit (`startretries=1000`) |
 | 2 | bad config, a wallet whose hotkey does not load (e.g. the example's `'<set-me>'`), or `data/.lock` held by another process | **EXITED**, not restarted |
 | 3 | a permanent data problem (`DataError`): a corrupt or malformed round journal (`data/pending-<i>.json`); no committed anchor (`validator init` not run), `anchor.json` not the committed anchor, or a corrupt `state.json`/`secret.bin`; `data/` or `public/rounds/` holding rounds of another anchor (`DataDirMismatch`, below); or an exhausted hash chain | **EXITED**, not restarted |
 
@@ -328,11 +358,30 @@ it changes.
 
 ## 11. Public leaderboard (D4 USER GATE)
 
-The `public` program binds `127.0.0.1:8100` in the template, so nothing is exposed. After the
-user approves D4, change `--host 127.0.0.1` to `--host 0.0.0.0` in
+**D4 was approved on 2026-12-10**: the leaderboard is served publicly on `0.0.0.0:8100` (the
+live `/root/ledgerline/supervisord.conf`), with the connection cap below.
+
+The `public` program binds `127.0.0.1:8100` in the template, so a fresh deploy exposes nothing.
+To expose it (D4), change `--host 127.0.0.1` to `--host 0.0.0.0` in
 `/root/ledgerline/supervisord.conf`, `supervisorctl ... restart public`, and (a separate user
 gate) open port 8100 in the firewall if one is in the way. The validator reaches miners at the
 VPS's own public IP, which stays on the host, so no inbound firewall change is needed for scoring.
+`serve-public` defaults to port 8100 too (8091-8099 are the miners).
+
+Limits of `serve-public` (a public port on a host that runs other workloads; every connection
+is a thread):
+
+- **At most 64 connections at once** (`PUBLIC_MAX_CONNECTIONS` in `ledgerline/cli.py`). One
+  more is closed at once, unread, so no client can grow the thread count.
+- **20 s per connection in total** (`PUBLIC_CONN_DEADLINE_S`), request and response together:
+  a slow client sending a byte at a time is cut off at 20 s, not kept alive by the 15 s
+  per-read timeout. The pages are small static files, so a real visitor needs well under 1 s.
+- Only the published files are served (`.html`, `.json` and `.gz`; no dotfiles, nothing
+  outside `public/`).
+
+64 x 20 s bounds what one client can hold; it does not stop a flood from many addresses (the
+page may be unavailable for a while, the host is unaffected). If that happens, rebind to
+`127.0.0.1` as above until it stops.
 
 ## 12. Stop / roll back
 

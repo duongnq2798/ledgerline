@@ -212,6 +212,7 @@ class ValidatorSettings:
     poll_s: float
     code_sha_file: Path | None = None
     max_failures: int = 10
+    poll_deadline_s: int = 900
 
 
 def _netuid(env: Mapping[str, str]) -> int:
@@ -235,6 +236,8 @@ def validator_settings(env: Mapping[str, str]) -> ValidatorSettings:
         code_sha_file=(Path(v).expanduser() if (v := env.get("LEDGERLINE_CODE_SHA_FILE", "")
                                                 .strip()) else None),
         max_failures=_int_range(env, "LEDGERLINE_MAX_FAILURES", "10", 1, 10_000),
+        # Poll watchdog (review Minor 7): at least 5 min, above a worst-case round (~3 min).
+        poll_deadline_s=_int_range(env, "LEDGERLINE_POLL_DEADLINE_S", "900", 300, 86_400),
     )
 
 
@@ -305,6 +308,19 @@ def result_cache_settings(env: Mapping[str, str]) -> ResultCacheSettings:
 
 ROUND_DELTA_ENV = "LEDGERLINE_ROUND_DELTA"
 DEFAULT_ROUND_DELTA = 200  # = validator.randomness.DELTA (spec §4.1); a test pins the two equal
+# Floor, 100 drand rounds = 5 min (review Minor 4). Two limits; the higher floor wins:
+# - Commitment budget (spec §4.3): 3,100 bytes per tempo, and each round commits once (the
+#   fields are Sha256 32 + Raw 24 + Sha256 32 = 88 bytes, ~100 encoded). A tempo is
+#   360 blocks x 12 s = 4,320 s = 1,440 drand rounds, so it holds ceil(1440 / D) rounds:
+#   at most 31 commits needs D >= 47. D = 100 gives at most 15 a tempo (~1,500 bytes, under
+#   half the budget, which leaves room for the init commit and anything else on the hotkey).
+# - A round must fit in its interval, or the next index is due before this one ends and is
+#   recorded as missed. Worst case per round: K = 8 documents at 2 in flight per miner and a
+#   20 s timeout is 4 x 20 = 80 s of queries, plus rendering and OCR-scoring 8 documents
+#   (an estimate of ~1 min), plus the commit and set_weights extrinsics (a block or two each):
+#   about 3 min. D = 60 (3 min) would leave no margin; 100 leaves about 2 min.
+# The live testnet anchor uses 600 (30 min); the default is the spec's 200 (10 min).
+MIN_ROUND_DELTA = 100
 # 7200 drand rounds = 6 h. Weights go out at most once per round, and the activity cutoff is
 # 5000 blocks (~16.7 h): above ~20000 the validator could go inactive, and one missed round
 # halves the margin, so the ceiling stays far below that.
@@ -315,4 +331,5 @@ MAX_ROUND_DELTA = 7200
 def round_delta(env: Mapping[str, str]) -> int:
     """Δ in drand quicknet rounds (3 s each) for a NEW anchor. Read only by `validator init`:
     `validator run` takes Δ from the committed anchor."""
-    return _int_range(env, ROUND_DELTA_ENV, str(DEFAULT_ROUND_DELTA), 20, MAX_ROUND_DELTA)
+    return _int_range(env, ROUND_DELTA_ENV, str(DEFAULT_ROUND_DELTA), MIN_ROUND_DELTA,
+                      MAX_ROUND_DELTA)

@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -90,6 +91,9 @@ class ValidatorConfig:
     # run_forever exits non-zero after this many consecutive failed polls, so the supervisor
     # restarts the process (fresh renderer, chain client) instead of it staying stuck.
     max_failures: int = 10
+    # One poll (a round, chain calls included) running longer than this exits the process 1
+    # (PollWatchdog, review Minor 7). 15 min is five times a worst-case round (~3 min).
+    poll_deadline_s: float = 900.0
 
     @property
     def state_path(self) -> Path:
@@ -130,6 +134,59 @@ class DataDirMismatch(DataError):
 
 class ValidatorStuck(RuntimeError):
     """Too many consecutive failed polls: exit so the supervisor restarts the process."""
+
+
+class PollWatchdog:
+    """Calls `on_expire(elapsed_s)` once if a poll runs past `deadline_s` (review Minor 7).
+
+    Every step of a round has its own bound except chain RPCs that never return (a dropped
+    websocket can block a substrate call forever), so the validator could stay RUNNING in
+    supervisorctl and silent forever. The main thread is then stuck in a call nothing can
+    interrupt, so the expiry (on this daemon thread) ends the process; the round journal
+    makes that safe, as for any crash. `begin()`/`end()` bracket each poll.
+    """
+
+    def __init__(self, deadline_s: float, on_expire: Callable[[float], None]) -> None:
+        self.deadline_s = deadline_s
+        self._on_expire = on_expire
+        self._cond = threading.Condition()
+        self._started: float | None = None
+        self._closed = False
+        self._thread = threading.Thread(target=self._watch, name="ledgerline-watchdog",
+                                        daemon=True)
+        self._thread.start()
+
+    def begin(self) -> None:
+        with self._cond:
+            self._started = time.monotonic()
+            self._cond.notify()
+
+    def end(self) -> None:
+        with self._cond:
+            self._started = None
+            self._cond.notify()
+
+    def close(self) -> None:
+        with self._cond:
+            self._closed = True
+            self._cond.notify()
+        self._thread.join(timeout=5)
+
+    def _watch(self) -> None:
+        with self._cond:
+            while True:
+                if self._closed:
+                    return
+                if self._started is None:
+                    self._cond.wait()
+                    continue
+                elapsed = time.monotonic() - self._started
+                if elapsed < self.deadline_s:
+                    self._cond.wait(self.deadline_s - elapsed)
+                    continue
+                self._started = None  # once per overrun
+                break
+        self._on_expire(elapsed)
 
 
 def _err(e: BaseException) -> str:
@@ -265,6 +322,10 @@ class Validator:
       the due index has moved on meanwhile; that call returns the journaled round's record and
       the next call runs the due round (the gap is recorded as missed as usual).
     """
+
+    # Replaced in tests. The poll watchdog's way out: the main thread is blocked in a call
+    # nothing can interrupt, so the process leaves without unwinding it (exit 1, restarted).
+    _hard_exit = staticmethod(os._exit)
 
     def __init__(self, cfg: ValidatorConfig, chain: Chain, signer: RequestSigner,
                  make_docs: Callable[[bytes], list[RenderedDoc]],
@@ -674,29 +735,55 @@ class Validator:
         the data dir is rewritten on every poll, so a process that is running but not completing
         rounds is visible from outside."""
         failures, last_error, last_ok = 0, "", None
-        while not stop():
-            try:
-                self.run_round()
-            except (ChainExhausted, DataError) as e:
-                self._heartbeat(failures + 1, _err(e), last_ok)
-                log.critical("cannot continue: %s", _err(e))
-                raise
-            except Exception as e:  # one bad round (RPC drop, ...) must not kill the validator
-                failures, last_error = failures + 1, _err(e)
-                log.exception("round failed (%d/%d consecutive); retrying at the next poll",
-                              failures, self.cfg.max_failures)
-                if failures >= self.cfg.max_failures:
-                    self._heartbeat(failures, last_error, last_ok)
-                    log.critical("%d consecutive failed polls; exiting so the supervisor "
-                                 "restarts the validator", failures)
-                    raise ValidatorStuck(f"{failures} consecutive failed polls; last error: "
-                                         f"{last_error}") from e
-            else:
-                failures, last_error, last_ok = 0, "", int(time.time())
-            self._heartbeat(failures, last_error, last_ok)
-            sleep(self.cfg.poll_s)
+        self._beat = (failures, last_error, last_ok)
+        dog = PollWatchdog(self.cfg.poll_deadline_s, self._poll_overrun)
+        try:
+            while not stop():
+                failures, last_error, last_ok = self._poll(dog, failures, last_error, last_ok)
+                self._heartbeat(failures, last_error, last_ok)
+                sleep(self.cfg.poll_s)
+        finally:
+            dog.close()
+
+    def _poll(self, dog: PollWatchdog, failures: int, last_error: str,
+              last_ok: int | None) -> tuple[int, str, int | None]:
+        """One poll under the watchdog; the new (failures, last_error, last_ok)."""
+        dog.begin()
+        try:
+            self.run_round()
+        except (ChainExhausted, DataError) as e:
+            self._heartbeat(failures + 1, _err(e), last_ok)
+            log.critical("cannot continue: %s", _err(e))
+            raise
+        except Exception as e:  # one bad round (RPC drop, ...) must not kill the validator
+            failures, last_error = failures + 1, _err(e)
+            log.exception("round failed (%d/%d consecutive); retrying at the next poll",
+                          failures, self.cfg.max_failures)
+            if failures >= self.cfg.max_failures:
+                self._heartbeat(failures, last_error, last_ok)
+                log.critical("%d consecutive failed polls; exiting so the supervisor "
+                             "restarts the validator", failures)
+                raise ValidatorStuck(f"{failures} consecutive failed polls; last error: "
+                                     f"{last_error}") from e
+            return failures, last_error, last_ok
+        finally:
+            dog.end()
+        return 0, "", int(time.time())
+
+    def _poll_overrun(self, elapsed: float) -> None:
+        """PollWatchdog expiry, on its thread: record why, then exit 1 at once."""
+        msg = (f"poll deadline exceeded: one poll ran {elapsed:.0f}s (limit "
+               f"{self.cfg.poll_deadline_s:g}s, LEDGERLINE_POLL_DEADLINE_S)")
+        try:
+            log.critical("%s; exiting 1 so the supervisor restarts the validator (the round "
+                         "journal resumes any round in progress)", msg)
+            failures, _, last_ok = getattr(self, "_beat", (0, "", None))
+            self._heartbeat(failures + 1, msg, last_ok)
+        finally:
+            self._hard_exit(1)  # never returns in production
 
     def _heartbeat(self, failures: int, last_error: str, last_ok: int | None) -> None:
+        self._beat = (failures, last_error, last_ok)
         beat = {"time": int(time.time()), "pid": os.getpid(), "last_round": self.state.last_round,
                 "last_ok_poll": last_ok, "consecutive_failures": failures,
                 "last_error": last_error}

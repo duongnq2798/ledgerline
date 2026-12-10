@@ -6,10 +6,14 @@ import argparse
 import contextlib
 import functools
 import logging
+import math
 import os
 import re
+import socket
 import subprocess
 import sys
+import threading
+import time
 from collections.abc import Mapping
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -93,7 +97,7 @@ def _validator_parts(s):
     chain = BittensorChain(s.network, s.netuid, wallet)
     cfg = ValidatorConfig(data_dir=s.data_dir, public_dir=s.public_dir, allow_local=s.allow_local,
                           exclude_hotkeys=s.exclude_hotkeys, poll_s=s.poll_s,
-                          max_failures=s.max_failures)
+                          max_failures=s.max_failures, poll_deadline_s=float(s.poll_deadline_s))
     return wallet, chain, cfg
 
 
@@ -256,9 +260,79 @@ class _StaticHandler(SimpleHTTPRequestHandler):
         log.debug("public %s", fmt % args)
 
 
-def make_public_server(directory: Path, host: str, port: int) -> ThreadingHTTPServer:
+# serve-public limits (review I-2). The port is public after D4 on a host that runs other
+# people's workloads, and every connection costs a thread.
+PUBLIC_MAX_CONNECTIONS = 64  # served at once; one more is closed unread
+PUBLIC_CONN_DEADLINE_S = 20.0  # per connection in total (request + response), not per read
+
+
+class PublicServer(ThreadingHTTPServer):
+    """`ThreadingHTTPServer` with two bounds (review I-2):
+
+    - At most `max_connections` connections are served at once, one thread each. A connection
+      beyond that is closed at once without being read, so no client can grow the thread
+      count (memory, PID limit) on the shared host.
+    - Each connection gets `deadline_s` in total. The handler's 15 s socket timeout restarts
+      with every byte, so a client sending one byte every 14 s would otherwise hold its
+      thread (and now its slot) forever. Past the deadline the socket is shut down, which
+      ends the handler's blocked read. Checked on every serve_forever poll (0.5 s).
+    """
+
+    daemon_threads = True
+
+    def __init__(self, address: tuple[str, int], handler, *,
+                 max_connections: int = PUBLIC_MAX_CONNECTIONS,
+                 deadline_s: float = PUBLIC_CONN_DEADLINE_S) -> None:
+        self.max_connections, self.deadline_s = max_connections, deadline_s
+        self.refused = 0
+        self._slots = threading.BoundedSemaphore(max_connections)
+        self._lock = threading.Lock()
+        self._open: dict[socket.socket, float] = {}  # served connection -> its deadline
+        super().__init__(address, handler)
+
+    @property
+    def active(self) -> int:
+        with self._lock:
+            return len(self._open)
+
+    def process_request(self, request, client_address) -> None:
+        if not self._slots.acquire(blocking=False):
+            self.refused += 1
+            self.shutdown_request(request)  # never registered: closes it, frees no slot
+            return
+        with self._lock:
+            self._open[request] = time.monotonic() + self.deadline_s
+        # If the thread cannot start, BaseServer calls shutdown_request, which frees the slot.
+        super().process_request(request, client_address)
+
+    def shutdown_request(self, request) -> None:
+        with self._lock:  # unregistered before the close, so the reaper never touches it after
+            served = self._open.pop(request, None) is not None
+        super().shutdown_request(request)
+        if served:
+            self._slots.release()
+
+    def service_actions(self) -> None:
+        super().service_actions()
+        now = time.monotonic()
+        with self._lock:
+            for sock, deadline in self._open.items():
+                if deadline <= now:
+                    self._open[sock] = math.inf  # cut once
+                    with contextlib.suppress(OSError):
+                        sock.shutdown(socket.SHUT_RDWR)
+
+    def handle_error(self, request, client_address) -> None:
+        # A client that resets, or is cut at its deadline, is routine on a public port.
+        log.debug("public: connection ended by %s", type(sys.exception()).__name__)
+
+
+def make_public_server(directory: Path, host: str, port: int, *,
+                       max_connections: int = PUBLIC_MAX_CONNECTIONS,
+                       deadline_s: float = PUBLIC_CONN_DEADLINE_S) -> PublicServer:
     handler = functools.partial(_StaticHandler, directory=str(directory))
-    return ThreadingHTTPServer((host, port), handler)
+    return PublicServer((host, port), handler, max_connections=max_connections,
+                        deadline_s=deadline_s)
 
 
 def check_public_dir(d: Path, env: Mapping[str, str]) -> None:
@@ -283,7 +357,8 @@ def cmd_serve_public(args: argparse.Namespace) -> int:
     d.mkdir(parents=True, exist_ok=True)
     check_public_dir(d, os.environ)
     srv = make_public_server(d, args.host, args.port)
-    log.info("serving %s on %s:%d", d, args.host, args.port)
+    log.info("serving %s on %s:%d (at most %d connections, %g s each)", d, args.host, args.port,
+             srv.max_connections, srv.deadline_s)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -336,7 +411,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("serve-public", help="serve published logs + leaderboard (static)")
     sp.add_argument("--dir")
     sp.add_argument("--host", default="0.0.0.0")
-    sp.add_argument("--port", type=_port, default=8099)
+    sp.add_argument("--port", type=_port, default=8100)  # 8091-8099 are the miners
     sp.set_defaults(fn=cmd_serve_public)
     sub.add_parser("chain-info", help="print hyperparameters and neurons").set_defaults(
         fn=cmd_chain_info)
