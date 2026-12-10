@@ -177,6 +177,62 @@ def _same_error(recomputed: str, logged: Any) -> tuple[bool, str]:
     return False, f"recomputed {recomputed or 'no error'!r}, logged {logged or 'no error'!r}"
 
 
+def _str_list(v: Any) -> bool:
+    return isinstance(v, list) and all(isinstance(x, str) for x in v)
+
+
+def _uint(v: Any, hi: int | None = None) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 0 and (hi is None or v <= hi)
+
+
+def _b64(v: Any) -> bool:
+    try:
+        base64.b64decode(v, validate=True)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def _check_inputs(lg: dict[str, Any], i: int) -> None:
+    """The logged inputs of the aggregate, the mechanism and the weights mirror must have the
+    shapes the record builder (loop.Validator.run_round) writes. Anything else is an InputError
+    (exit 2): fed to the mechanism, it would be a TypeError that recompute "reproduces", so a log
+    could manufacture a mechanism_error, and with it a fallback (review I-1 (c))."""
+    v, hyper = lg.get("validator"), lg.get("hyper")
+    miners, docs = lg.get("miners"), lg.get("docs")
+    wr = lg.get("window_rounds")
+    change = lg.get("formula_change")
+    bad = [k for k in ("coldkey_exempt", "registered") if k in lg and not _str_list(lg[k])]
+    if not _str_list(lg.get("exclude_hotkeys")):
+        bad.append("exclude_hotkeys")
+    if wr is not None and not (isinstance(wr, list) and all(_uint(j) for j in wr)):
+        bad.append("window_rounds")
+    if change is not None and not (isinstance(change, dict) and isinstance(change.get("from"), str)
+                                   and isinstance(change.get("to"), str)):
+        bad.append("formula_change")
+    if not (isinstance(v, dict) and isinstance(v.get("hotkey"), str)
+            and (v.get("uid") is None or _uint(v["uid"], 65535))):
+        bad.append("validator")
+    if not (isinstance(hyper, dict) and _uint(hyper.get("max_weights_limit"), 65535)):
+        bad.append("hyper")
+    if not (isinstance(docs, list) and all(
+            isinstance(d, dict) and isinstance(d.get("doc_id"), str)
+            and isinstance(d.get("stratum", "syn"), str) for d in docs)):
+        bad.append("docs")
+    if not (isinstance(miners, list) and all(
+            isinstance(m, dict) and isinstance(m.get("hotkey"), str)
+            and isinstance(m.get("coldkey"), str) and _uint(m.get("uid"), 65535)
+            and (m.get("axon") is None or isinstance(m["axon"], str))
+            and isinstance(m.get("results"), list)
+            and all(isinstance(r, dict) and (r.get("body_b64") is None or _b64(r["body_b64"]))
+                    for r in m["results"]) for m in miners)
+            and len({m["hotkey"] for m in miners}) == len(miners)):
+        bad.append("miners")
+    if bad:
+        raise InputError(f"round {i}: malformed log: {', '.join(bad)} not in the shape the "
+                         "validator writes")
+
+
 def _trust_logged_signature(reason: str) -> Verify:
     return lambda _hk, _rid, _body, _sig: reason != "bad_signature"
 
@@ -208,7 +264,8 @@ def _rejudge(lg: dict[str, Any], seed: bytes, docs: dict[str, RenderedDoc],
         for r in m["results"]:
             d = docs[r["doc_id"]]
             rid = derive_request_id(seed, d.doc_id, hk)
-            body = None if r.get("body_b64") is None else base64.b64decode(r["body_b64"])
+            body = (None if r.get("body_b64") is None
+                    else base64.b64decode(r["body_b64"], validate=True))
             reply = Reply(body, r.get("sig"), r.get("status"), float(r["latency_s"]),
                           "" if body is not None else r["reason"])
             j = judge(d, hk, rid, reply, timeout_s=timeout,
@@ -256,16 +313,23 @@ def _window(logs: PublishedLogs, lg: dict[str, Any], i: int, size: int,
     ok = (wr == [*prior, i] and prior == sorted(set(prior))
           and all(i - size < j < i for j in prior))
     obs, problems = load_round_obs(logs.rounds_dir, lg["anchor"], prior)
+    # Review I-2: the validator may leave out only a log it could not use (D3). A published
+    # round of the window that loads cleanly under this anchor and is not in window_rounds was
+    # omitted by choice (`window_rounds = [i]` would never link a copy).
     unused = sorted(set(published) - set(prior))
+    omitted = sorted(load_round_obs(logs.rounds_dir, lg["anchor"], unused)[0])
     if not ok:
         detail = f"window_rounds {wr} is not a window of round {i} ({size} rounds)"
     elif problems:
         detail = f"unreadable {problems}"
+    elif omitted:
+        detail = (f"omits published round(s) {omitted} that load cleanly under this anchor "
+                  f"(window_rounds {wr})")
     else:
         detail = (f"{len(prior)} earlier round(s)"
                   + (f" {prior[0]}..{prior[-1]}" if prior else "")
-                  + (f"; published but unused by the validator: {unused}" if unused else ""))
-    rep.add("window", ok and not problems, detail)
+                  + (f"; published but not loadable here: {unused}" if unused else ""))
+    rep.add("window", ok and not problems and not omitted, detail)
     return [o for j in sorted(obs) for o in obs[j]]
 
 
@@ -285,6 +349,7 @@ def recompute_round(logs: PublishedLogs, i: int, *, verify: Verify | None = None
 def _recompute(logs: PublishedLogs, i: int, lg: dict[str, Any], verify: Verify | None,
                what_if: str | None, onchain: OnChain | None) -> Report:
     rep = Report(i, what_if or lg["formula"])
+    _check_inputs(lg, i)
     anchor = Anchor.from_dict(lg["anchor"])
     if anchor.n > CHAIN_N or not 0 < i <= anchor.n:  # review T6 L67: bounded hashing work
         raise InputError(f"round {i} is outside the logged anchor's chain (n = {anchor.n}; "
@@ -323,13 +388,13 @@ def _recompute(logs: PublishedLogs, i: int, lg: dict[str, Any], verify: Verify |
         rep.add("formula", state.formula == lg["formula"])
 
     strata = {d: docs[d].stratum for d in docs}
+    # Built outside the try: only update_round's own failure is an aggregate_error.
+    miner_scores = {hk: _by_stratum(js, strata, lambda j: j.score) for hk, js in judged.items()}
+    latencies = {hk: [j.latency_s for j in js] for hk, js in judged.items()}
+    base_scores = _by_stratum(base, strata, lambda j: j.score)
     agg_error = ""
     try:
-        update_round(
-            state,
-            {hk: _by_stratum(js, strata, lambda j: j.score) for hk, js in judged.items()},
-            {hk: [j.latency_s for j in js] for hk, js in judged.items()},
-            _by_stratum(base, strata, lambda j: j.score))
+        update_round(state, miner_scores, latencies, base_scores)
     except (ValueError, TypeError) as e:
         agg_error = _logged_error(e)
     if "registered" in lg:
@@ -377,7 +442,12 @@ def _recompute(logs: PublishedLogs, i: int, lg: dict[str, Any], verify: Verify |
         return rep
     # PF-1: a logged mechanism_error is an outcome, compared like aggregate_error. ll-round/2
     # logs had no mechanism step, so their mechanism must not fail.
-    rep.add("mechanism_error", *_same_error(mech_error, lg.get("mechanism_error", "")))
+    logged_mech = lg.get("mechanism_error", "")
+    rep.add("mechanism_error", *_same_error(mech_error, logged_mech))
+    # What may force a fallback (loop._plan_weights): an error both sides agree on.
+    causes = [f"{name}: {text}" for name, text, logged in (
+        ("aggregate_error", agg_error, lg["aggregate_error"]),
+        ("mechanism_error", mech_error, logged_mech)) if text and text == logged]
     if "payout" in lg:
         got = rep.result.log_fields() if rep.result is not None else {"clusters": None,
                                                                        "payout": None}
@@ -385,7 +455,7 @@ def _recompute(logs: PublishedLogs, i: int, lg: dict[str, Any], verify: Verify |
         rep.add("payout", got["payout"] == lg["payout"])
     rep.add("post_state", to_dict(state) == lg["post_state"])
     rep.add("state_hash", state_hash(state) == lg["state_hash"])
-    _weights_check(lg, rep)
+    _weights_check(lg, rep, causes)
     return rep
 
 
@@ -471,13 +541,33 @@ def _u16(lg: dict[str, Any], result: MechResult | None) -> dict[str, int] | None
     return {str(u): w for u, w in zip(q_uids, q_w)}
 
 
-def _weights_check(lg: dict[str, Any], rep: Report) -> None:
+def _fallback_cause(lg: dict[str, Any], result: MechResult | None, causes: list[str]
+                    ) -> tuple[bool, str]:
+    """`loop.Validator._plan_weights` falls back only when the round has an error (aggregate or
+    mechanism; then no weights either) or when building this round's `set` vector raised
+    ValueError/TypeError. A logged fallback must have one of these causes, reproduced here,
+    or the validator chose to re-submit an old vector (review I-1 (b))."""
+    if causes:
+        return True, "; ".join(causes)
+    if result is None:
+        return False, "no weights recomputed, and no error both sides agree on"
+    try:
+        _u16(lg, result)  # the `set` path, as the validator would have built it
+    except (ValueError, TypeError) as e:
+        return True, f"this round's set vector fails: {_logged_error(e)}"
+    return False, "no error, and this round's set vector builds: nothing forced a fallback"
+
+
+def _weights_check(lg: dict[str, Any], rep: Report, causes: list[str]) -> None:
     w = lg.get("weights") or {}
     status = str(w.get("status"))
     if status in ("set", "skip:below_min_allowed_weights", "skip:no_positive_skill"):
         rep.u16 = _u16(lg, rep.result)
         rep.add("u16", rep.u16 == (w.get("u16") or {}), f"status {status}")
     elif status == "fallback":
+        # The re-submitted vector comes from ValidatorState.last_weights, which is not logged:
+        # it is not recomputed (review I-1 (d)), only the reason for re-submitting it.
+        rep.add("fallback_cause", *_fallback_cause(lg, rep.result, causes))
         rep.add("u16", None, "fallback re-submits the last set vector: recompute that round")
     else:
         rep.add("u16", None, f"no vector planned this round ({status})")
@@ -485,14 +575,26 @@ def _weights_check(lg: dict[str, Any], rep: Report) -> None:
 
 def match_chain(logs: PublishedLogs, row: dict[int, int], *, verify: Verify | None = None,
                 newest: int = 12, onchain: OnChain | None = None) -> tuple[int, list[str]]:
-    """Find the published round whose submitted vector the chain now holds, and recompute it."""
+    """Find the published round whose submitted vector the chain now holds, and recompute it.
+
+    Exit 0 only when that round's u16 check ran and passed. A `fallback` round re-submits a
+    vector from validator state that is not logged, so its u16 is not recomputed: even when the
+    round recomputes (its fallback cause included), the chain's row is inconclusive, exit 3
+    (review I-1 (a))."""
     want = {str(u): w for u, w in sorted(row.items())}
     for i in reversed(logs.rounds()[-newest:]):
         vec, status = chain_weights(logs.get(i))
         if status in ON_CHAIN and vec == want:
             rep = recompute_round(logs, i, verify=verify, onchain=onchain)
-            return (EXIT_OK if rep.ok else EXIT_MISMATCH), [
-                f"on-chain row = round {i}'s submitted u16 ({status})", *rep.lines()]
+            lines = [f"on-chain row = round {i}'s submitted u16 ({status})", *rep.lines()]
+            if not rep.ok:
+                return EXIT_MISMATCH, lines
+            if [c.ok for c in rep.checks if c.name == "u16"] != [True]:
+                return EXIT_INCONCLUSIVE, [*lines[:-1], (
+                    f"INCONCLUSIVE: the on-chain row is round {i}'s {status} vector, which "
+                    "recompute did not verify: a fallback re-submits an earlier vector from "
+                    "validator state that is not logged (the round itself recomputes)")]
+            return EXIT_OK, lines
     return EXIT_INCONCLUSIVE, [
         (f"on-chain row {json.dumps(want, sort_keys=True)} is not the submitted vector of any "
          f"of the newest {newest} published rounds; a newer round may not be published yet "

@@ -27,6 +27,7 @@ from ledgerline.recompute import (
     match_chain,
     recompute_round,
 )
+from ledgerline.score import payout
 from ledgerline.validator.chain import Commitment, Neuron
 from ledgerline.validator.fakechain import FakeChain
 from ledgerline.validator.logs import publish_due, read_log, write_log
@@ -292,20 +293,22 @@ def test_recompute_cli_chain_read_failure_is_an_input_error(tmp_path, monkeypatc
 # -- PF-1: mechanism_error is a logged outcome (D11), so recompute reproduces it -------------
 
 
+_FIND_CLUSTERS = payout.find_clusters
+
+
+def overlapping(window, hotkeys, *a, **kw):
+    """Clusters that share a member: winner_pool_weights refuses them (ValueError). No real
+    input makes the mechanism fail today, so tests patch it in, identically for the validator
+    and for recompute."""
+    c = _FIND_CLUSTERS(window, hotkeys, *a, **kw)
+    return type(c)((*c.clusters, c.clusters[0]), c.links)
+
+
 def test_a_logged_mechanism_error_recomputes_and_a_forged_one_does_not(tmp_path, monkeypatch):
     """A round whose weight mechanism failed is logged with `mechanism_error` and no
     clusters/payout. Recompute must fail the same way to MATCH; a mechanism_error the
     recomputed mechanism does not reproduce (another message, or only one side failed) is a
-    mismatch named `mechanism_error`."""
-    from ledgerline.score import payout
-
-    real = payout.find_clusters
-
-    def overlapping(window, hotkeys, *a, **kw):
-        """Clusters that share a member: winner_pool_weights refuses them (ValueError)."""
-        c = real(window, hotkeys, *a, **kw)
-        return type(c)((*c.clusters, c.clusters[0]), c.links)
-
+    mismatch named `mechanism_error`, and the round's fallback then has no cause either."""
     v, chain, cfg = fleet(tmp_path)
     recs = [v.run_round()]
     chain.advance(DELTA)
@@ -330,25 +333,136 @@ def test_a_logged_mechanism_error_recomputes_and_a_forged_one_does_not(tmp_path,
 
     rep, bad = failed(2, broken=True)
     assert rep.ok and bad == [], "\n".join(rep.lines())
-    assert [(c.ok, c.detail) for c in rep.checks if c.name == "mechanism_error"] == [
-        (True, recs[1]["mechanism_error"])]
+    detail = {c.name: (c.ok, c.detail) for c in rep.checks}
+    assert detail["mechanism_error"] == (True, recs[1]["mechanism_error"])
+    # The fallback has a cause recompute reproduced; its vector is not recomputed (D10).
+    assert detail["fallback_cause"] == (True, "mechanism_error: " + recs[1]["mechanism_error"])
+    assert detail["u16"][0] is None
     assert rep.lines()[-1] == "MATCH"
     for i in (1, 3):  # the rounds around it recompute too (round 3 from round 2's post_state)
         rep, bad = failed(i, broken=False)
         assert rep.ok and bad == [], "\n".join(rep.lines())
-    # On round 2's real inputs the mechanism runs: the logged failure is not reproduced, and
-    # the clusters and payout recompute computes are not the logged nulls.
-    assert failed(2, broken=False)[1][:3] == ["mechanism_error", "clusters", "payout"]
+    # On round 2's real inputs the mechanism runs: the logged failure is not reproduced, the
+    # clusters and payout recompute computes are not the logged nulls, and nothing forced the
+    # logged fallback.
+    assert failed(2, broken=False)[1] == ["mechanism_error", "clusters", "payout",
+                                          "fallback_cause"]
     # A failure the validator never had, logged next to its clusters and payout (round 3 is
     # forged first: forging round 2 would also break round 3's prev_log_hash).
     rewrite(pub, 3, lambda lg: lg.update(mechanism_error=recs[1]["mechanism_error"]))
     assert failed(3, broken=False)[1] == ["mechanism_error"]
-    # Another message for the same failure.
+    # Another message for the same failure: not reproduced, so not a cause for the fallback.
     rewrite(pub, 2, lambda lg: lg.update(mechanism_error="ValueError: something else"))
-    assert failed(2, broken=True)[1] == ["mechanism_error"]
+    assert failed(2, broken=True)[1] == ["mechanism_error", "fallback_cause"]
     # A hidden failure: the log claims none, and recompute's mechanism fails.
     rewrite(pub, 2, lambda lg: lg.update(mechanism_error=""))
-    assert failed(2, broken=True)[1] == ["mechanism_error"]
+    assert failed(2, broken=True)[1] == ["mechanism_error", "fallback_cause"]
+
+
+# -- Fix round 1: fallback rounds (I-1) and the window (I-2) ---------------------------------
+
+
+def _chain_cli(monkeypatch, chain):
+    import ledgerline.cli as cli_mod
+    from ledgerline.validator import chain as chain_mod
+
+    chain.close = lambda: None
+    monkeypatch.setattr(chain_mod, "BittensorChain", lambda network, netuid, wallet: chain)
+    monkeypatch.setattr(cli_mod, "validator_settings",
+                        lambda env: SimpleNamespace(network="test", netuid=697))
+
+
+def test_a_fallback_round_is_inconclusive_against_the_chain_and_needs_a_cause(
+        tmp_path, monkeypatch, capsys):
+    """I-1: a fallback re-submits a vector from validator state that is not logged, so the
+    chain's row cannot be verified from it: --chain is exit 3, never 0. The round itself must
+    still show why it fell back (a reproduced error), or `fallback_cause` fails."""
+    v, chain, cfg = fleet(tmp_path)
+    v.run_round()
+    chain.advance(DELTA)
+    with monkeypatch.context() as m:
+        m.setattr(payout, "find_clusters", overlapping)
+        assert v.run_round()["weights"]["status"] == "fallback"
+    pub = cfg.public_dir
+    publish_due(cfg.rounds_dir, pub, current_block=10**9, tempo=10)
+    _chain_cli(monkeypatch, chain)
+    base = ["recompute", "--public", str(pub), "--skip-signatures", "--chain"]
+    with monkeypatch.context() as m:
+        m.setattr(payout, "find_clusters", overlapping)  # recompute reproduces the failure
+        assert main(base) == EXIT_INCONCLUSIVE
+    out = capsys.readouterr().out.rstrip().splitlines()
+    assert out[0] == "on-chain row = round 2's submitted u16 (fallback)"
+    assert "  ok   fallback_cause: mechanism_error: ValueError: overlapping clusters: ['copy']" \
+        in out and "MATCH" not in out
+    assert out[-1].startswith("INCONCLUSIVE: the on-chain row is round 2's fallback vector")
+    # The same row when recompute does not reproduce the logged failure: a mismatch.
+    assert main(base) == 1
+    assert capsys.readouterr().out.rstrip().endswith("MISMATCH")
+    # A validator that logs a fallback without a cause (round 1 had none: it set weights).
+    rewrite(pub, 1, lambda lg: lg["weights"].update(status="fallback"))
+    rep = recompute_round(PublishedLogs(pub), 1, verify=verify)
+    assert [c.name for c in rep.checks if c.ok is False] == ["fallback_cause"]
+
+
+def test_malformed_mechanism_inputs_are_input_errors(tmp_path, capsys):
+    """I-1 (c): an error must not be manufactured from a logged input the validator never
+    writes in that shape (`coldkey_exempt: 5` would be a reproducible TypeError inside the
+    mechanism, hence a "caused" fallback)."""
+    pub = published(tmp_path)
+    rounds = pub / "rounds"
+    pristine = {p: p.read_bytes() for p in (rounds / "round-000003.json.gz",
+                                            rounds / "index.json")}
+
+    def results(lg):
+        return lg["miners"][0]["results"][0]
+
+    cases = [
+        ("coldkey_exempt", lambda lg: lg.update(coldkey_exempt=5)),
+        ("coldkey_exempt", lambda lg: lg.update(coldkey_exempt=[5])),
+        ("registered", lambda lg: lg.update(registered="vali")),
+        ("exclude_hotkeys", lambda lg: lg.update(exclude_hotkeys=None)),
+        ("window_rounds", lambda lg: lg.update(window_rounds=["1", 3])),
+        ("validator", lambda lg: lg["validator"].update(uid="1")),
+        ("hyper", lambda lg: lg["hyper"].update(max_weights_limit="65535")),
+        ("docs", lambda lg: lg["docs"][0].update(stratum=["syn"])),
+        ("miners", lambda lg: lg["miners"][0].update(axon=5)),
+        ("miners", lambda lg: lg["miners"][0].update(coldkey=["ck"])),
+        ("miners", lambda lg: lg["miners"][0].update(uid=70_000)),
+        ("miners", lambda lg: lg["miners"].append(lg["miners"][0])),  # a hotkey twice
+        ("miners", lambda lg: results(lg).update(body_b64="*" + results(lg)["body_b64"])),
+    ]
+    for name, edit in cases:
+        for p, data in pristine.items():
+            p.write_bytes(data)
+        rewrite(pub, 3, edit)
+        with pytest.raises(InputError, match=f"malformed log: {name}"):
+            recompute_round(PublishedLogs(pub), 3, verify=verify)
+    assert main(["recompute", "--public", str(pub), "--skip-signatures", "--round", "3"]) == 2
+    assert "malformed log: miners" in capsys.readouterr().err
+
+
+def test_window_rounds_must_not_omit_a_loadable_published_round(tmp_path):
+    """I-2: a validator logging `window_rounds = [i]` would never link copies. A published round
+    of the window that loads cleanly under the same anchor must be in it; one that does not
+    load may be left out (D3)."""
+    pub = published(tmp_path)
+
+    def window(i):
+        rep = recompute_round(PublishedLogs(pub), i, verify=verify)
+        return next((c.ok, c.detail) for c in rep.checks if c.name == "window")
+
+    assert window(3)[0] is True
+    rewrite(pub, 3, lambda lg: lg.update(window_rounds=[2, 3]))
+    ok, detail = window(3)
+    assert ok is False and "omits published round(s) [1]" in detail
+    rewrite(pub, 3, lambda lg: lg.update(window_rounds=[3]))
+    ok, detail = window(3)
+    assert ok is False and "[1, 2]" in detail
+    # Round 1's published copy is unreadable: leaving it out is what the validator does too.
+    rewrite(pub, 3, lambda lg: lg.update(window_rounds=[2, 3]))
+    (pub / "rounds" / "round-000001.json.gz").write_bytes(b"not gzip")
+    ok, detail = window(3)
+    assert ok is True and "not loadable here: [1]" in detail
 
 
 # -- Spec §7 step 1 against the chain (review T20 L152, T6 L67) ------------------------------
