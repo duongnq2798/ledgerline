@@ -395,3 +395,31 @@ ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline
 Roll back by redeploying the previous SHA with `deploy_push.sh` (this reinstalls its lock and
 project into the shared venv), then `restart all`. `app.prev` keeps the previous tree on disk for
 reference; moving it back alone does not undo the venv install. All of it stays inside our dir.
+
+## 13. Weight formula (Plan 3)
+
+The validator pays with the formula stored in `data/state.json` (`v1-syn` since Plan 2).
+`LEDGERLINE_FORMULA` in `env/validator.env` switches it. The first round after a validator
+restart logs `formula_change` and pays under the new formula. Empty keeps the stored formula,
+so deploying new code alone changes no payout. Every `ll-round/3` log carries the formula's
+constants (`mechanism`), the clusters and the payout, and `ledgerline recompute` reproduces
+them from the published logs alone.
+
+Preview a switch first (read-only; `--public /root/ledgerline/data` reads the private logs,
+so it includes the latest rounds):
+
+    ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/validator.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline recompute --public /root/ledgerline/data --what-if v3-syn-hard'
+
+Coldkeys (spec 9): a shared coldkey is a hard link, so demo miners that must stay apart run
+under their own coldkeys. `vlm` runs as `ll-vlm/default` and `vlm-b` as `ll-vlmb/default`.
+The old `ledgerline/m-vlm` and `ledgerline/m-vlm-b` hotkeys are in `LEDGERLINE_EXCLUDE_HOTKEYS`.
+`LEDGERLINE_UPSTREAM_HOTKEY` of `miner-copy-1`, `miner-copy-2` and `miner-perturb` is the
+`ll-vlm` hotkey. The floor miners stay under `ledgerline`: they form one cluster at skill ~0.
+`LEDGERLINE_COLDKEY_LINK_EXEMPT` is not used here.
+
+Check a live round: `app/scripts/check_ordering.py data roles.json` (latest round) or
+`... public roles.json` (latest published). E4 = every copy and perturb miner is in `vlm`'s
+cluster with an equal payout weight; E5 = `vlm` and `vlm-b` are never in one cluster.
+
+Roll back the formula: `LEDGERLINE_FORMULA='v1-syn'`, then restart the validator. This is
+logged as another `formula_change`.
