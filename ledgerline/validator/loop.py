@@ -30,7 +30,7 @@ from ..protocol.auth import RequestSigner
 from ..protocol.models import build_request, to_body
 from ..protocol.signing import verify_response
 from ..score.aggregate import forget, skills, state_hash, to_dict, update_round
-from ..score.mechanism import mechanism
+from ..score.mechanism import MECHANISMS, mechanism
 from ..score.payout import run_mechanism
 from ..score.weights import U16_MAX, chain_u16
 from ..score.window import obs_from_record
@@ -362,16 +362,31 @@ class Validator:
                                 "anchor")
             self._x = load_secret(cfg.secret_path)
             self.state: ValidatorState = load_state(cfg.state_path)
+            if cfg.formula is None:  # final review M7: no fallback every round instead
+                self._check_stored_formula()
             self._anchor_ref = anchor_ref(self.anchor)
             self._bind_anchor()
+            # The cluster window (spec §6.5) is rebuilt from this data dir's own round logs; an
+            # unreadable log is left out and named in the error log, never fatal. An unusable
+            # index.json is a DataError like any other (final review M3).
+            self.history = History.load(cfg.rounds_dir, self.anchor.to_dict(),
+                                        self.state.last_round)
         except DataError:
             raise
         except (ValueError, OSError, EOFError) as e:  # unreadable or corrupt: permanent
             raise DataError(_err(e)) from e
-        # The cluster window (spec §6.5) is rebuilt from this data dir's own round logs; an
-        # unreadable log is left out and named in the error log, never fatal.
-        self.history = History.load(cfg.rounds_dir, self.anchor.to_dict(),
-                                    self.state.last_round)
+
+    def _check_stored_formula(self) -> None:
+        """With LEDGERLINE_FORMULA unset the validator pays with state.json's formula. One that
+        aggregates but has no weight mechanism (v2-syn-photo) would fail and fall back every
+        round, so it is refused at start: a restart cannot fix it, the operator must."""
+        f = self.state.score.formula
+        try:
+            mechanism(f)
+        except ValueError:
+            raise DataError(f"{self.cfg.state_path} pays with formula {f!r}, which has no weight "
+                            f"mechanism here: set LEDGERLINE_FORMULA to one of "
+                            f"{sorted(MECHANISMS)} (deploy/README.md section 13)") from None
 
     def _bind_anchor(self) -> None:
         """Refuse a data dir or public/rounds that were not written under the committed anchor
@@ -606,11 +621,13 @@ class Validator:
         work.missed.extend(record["missed"])
         save_state(self.cfg.state_path, work)
         self.state = work
-        self._journal_path(i).unlink(missing_ok=True)
+        # Before anything else can fail (final review M2): state.json now holds round i, so the
+        # next round's window must hold it too, as History.load would after a restart.
         try:
             self.history.add(i, obs_from_record(record))
         except ValueError as e:  # the log is written: later windows just lack this round
             log.error("round %d left out of the cluster window: %s", i, _err(e))
+        self._journal_path(i).unlink(missing_ok=True)
         log.info("round %d done: %d miners, commit=%s, weights=%s", i, len(record["miners"]),
                  commit.get("ok"), weights["status"])
         return record

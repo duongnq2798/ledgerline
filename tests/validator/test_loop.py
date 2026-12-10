@@ -1349,3 +1349,57 @@ def test_not_due_rounds_after_a_resumed_set_show_no_vector(world):
     rec = v3_.run_round()
     assert rec["weights"]["status"] == "set" and "resumed" not in rec["weights"]
     assert v3_.state.last_weights_unconfirmed is False
+
+
+# -- Final review M2, M3, M7 -------------------------------------------------------------------
+
+
+def test_a_failure_after_the_state_is_saved_keeps_the_round_in_the_window(world, monkeypatch):
+    """M2: once state.json holds round i, the in-process window holds it too, even when the
+    journal's removal then fails: otherwise round i+1 would leave out a round its log names."""
+    import pathlib
+
+    _net, chain, _cfg, make = world(tempo=10)
+    v = v3(make())
+    real_unlink = pathlib.Path.unlink
+
+    def unlink(self, *a, **k):
+        if self.name.startswith("pending-"):
+            raise OSError("unlink failed")
+        return real_unlink(self, *a, **k)
+
+    monkeypatch.setattr(pathlib.Path, "unlink", unlink)
+    with pytest.raises(OSError, match="unlink failed"):
+        v.run_round()
+    monkeypatch.undo()
+    assert v.state.last_round == 1 and v.history.window(2)[0] == [1]
+    chain.advance(DELTA)
+    assert v.run_round()["window_rounds"] == [1, 2]
+
+
+def test_an_unusable_round_index_at_start_is_a_data_error(world):
+    """M3: History.load reads data/rounds/index.json; a non-object index is a permanent data
+    problem (DataError, exit 3), not a crash the supervisor would restart forever."""
+    _net, _chain, cfg, make = world()
+    make().run_round()
+    (cfg.rounds_dir / "index.json").write_bytes(b"[]")
+    with pytest.raises(loop_mod.DataError, match="index.json"):
+        make()
+
+
+def test_a_stored_formula_without_a_mechanism_refuses_to_start(world):
+    """M7: with LEDGERLINE_FORMULA unset the validator pays with the stored formula; one with
+    no weight mechanism would fall back every round, so it refuses to start instead."""
+    from ledgerline.validator.state import load_state, save_state
+
+    _net, chain, cfg, make = world()
+    make().run_round()
+    st = load_state(cfg.state_path)
+    st.score.formula = "v2-syn-photo"  # an aggregate formula with no weight mechanism
+    save_state(cfg.state_path, st)
+    with pytest.raises(loop_mod.DataError, match="LEDGERLINE_FORMULA"):
+        make()
+    chain.advance(DELTA)
+    rec = v3(Validator(dataclasses.replace(cfg, formula="v3-syn-hard"), chain, Signer(),
+                       fake_docs, lambda i, s: {})).run_round()
+    assert rec["formula_change"] == {"from": "v2-syn-photo", "to": "v3-syn-hard"}
