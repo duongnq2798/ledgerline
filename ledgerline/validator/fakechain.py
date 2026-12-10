@@ -11,6 +11,7 @@ from ledgerline.score.weights import chain_u16
 from .chain import (
     ChainRejected,
     ChainUnavailable,
+    Commitment,
     Hyper,
     Neuron,
     Pulse,
@@ -33,6 +34,9 @@ class FakeChain:
                            weights_version=weights_version, commit_reveal_period=2,
                            commit_reveal_enabled=True)
         self.commits: list[tuple[int, list[tuple[str, bytes]]]] = []
+        # The hotkey that signs `commit` (None: any hotkey reads these commits, as in the
+        # single-validator tests).
+        self.committer: str | None = None
         self.weights: list[tuple[int, list[int], list[float], int]] = []
         self.weights_rate_limit = weights_rate_limit
         self.fail_commit = 0
@@ -55,17 +59,22 @@ class FakeChain:
     def drand_last_round(self) -> int:
         return self._last
 
+    @staticmethod
+    def _signature(round_: int) -> bytes:
+        return hashlib.sha384(b"fake-drand-sig/" + round_.to_bytes(8, "big")).digest()
+
     def drand_randomness(self, round_: int) -> bytes | None:
         if round_ <= 0 or round_ > self._last:
             return None
-        return hashlib.sha256(b"fake-drand/" + round_.to_bytes(8, "big")).digest()
+        # As on drand quicknet: randomness = sha256(signature), so recompute can check it.
+        return hashlib.sha256(self._signature(round_)).digest()
 
     def drand_pulse(self, round_: int) -> Pulse | None:
         # Goes through drand_randomness so tests that patch it affect both.
         r = self.drand_randomness(round_)
         if r is None:
             return None
-        return Pulse(r, hashlib.sha384(b"fake-drand-sig/" + round_.to_bytes(8, "big")).digest())
+        return Pulse(r, self._signature(round_))
 
     def _receipt(self) -> Receipt:
         self._n += 1
@@ -79,6 +88,13 @@ class FakeChain:
             raise ChainUnavailable("fake rpc dropped (commit)")
         self.commits.append((self._block, list(fields)))
         return self._receipt()
+
+    def commitment(self, hotkey: str) -> Commitment | None:
+        """As `Commitments.CommitmentOf`: the latest commit only, at its block."""
+        if not self.commits or (self.committer is not None and hotkey != self.committer):
+            return None
+        block, fields = self.commits[-1]
+        return Commitment(block, tuple(fields))
 
     def _check_weights(self, uids: list[int], weights: list[float]) -> None:
         if len(uids) != len(weights):
@@ -95,6 +111,14 @@ class FakeChain:
             raise ChainRejected("all weights zero")
         if len(out_uids) < self.hyper.min_allowed_weights:
             raise ChainRejected("INVALID_ARGUMENT: fewer than min_allowed_weights")
+
+    def weights_row(self, uid: int) -> dict[int, int]:
+        """Commit-reveal is instant here: the last accepted vector, as the chain stores it."""
+        if not self.weights:
+            return {}
+        _, uids, weights, _ = self.weights[-1]
+        q_uids, q_w = chain_u16(uids, weights, self.hyper.max_weights_limit)
+        return dict(zip(q_uids, q_w))
 
     def set_weights(self, uids: list[int], weights: list[float], version_key: int) -> Receipt:
         if self.fail_weights:

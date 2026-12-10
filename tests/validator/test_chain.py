@@ -164,3 +164,115 @@ def test_snapshot_refuses_degenerate():
         chain_with(NS(block=1, tempo=360, neurons=[])).snapshot()
     with pytest.raises(ChainFailure):
         chain_with(NS(block=1, tempo=0, neurons=[NS()])).snapshot()
+
+
+def test_parse_weights_row():
+    from ledgerline.validator.chain import parse_weights_row
+
+    assert parse_weights_row(None) == {} and parse_weights_row([]) == {}
+    assert parse_weights_row([(2, 65535), [3, 12]]) == {2: 65535, 3: 12}
+    for bad in ("x", [(1,)], [(1, 70000)], [(-1, 5)], [(True, 5)], [(1.0, 5)]):
+        with pytest.raises(ValueError):
+            parse_weights_row(bad)
+
+
+def test_fake_chain_weights_row_and_quicknet_randomness():
+    import hashlib
+
+    c = FakeChain([Neuron(2, "m2", "c2", None, False, 0.0), Neuron(3, "m3", "c3", None, False,
+                                                                     0.0)])
+    assert c.weights_row(1) == {}
+    c.set_weights([2, 3], [0.75, 0.25], 0)
+    assert c.weights_row(1) == {2: 65535, 3: 21845}
+    p = c.drand_pulse(5)
+    assert p.randomness == hashlib.sha256(p.signature).digest() == c.drand_randomness(5)
+
+
+def test_parse_commitment():
+    from ledgerline.validator.chain import Commitment, parse_commitment
+
+    s0, sched = bytes(range(32)), b"ll1;" + bytes(20)
+    want = Commitment(7, (("Sha256", s0), ("Raw", sched), ("Sha256", bytes(32))))
+    as_hex = {"block": 7, "deposit": 0, "info": {"fields": [
+        {"Sha256": "0x" + s0.hex()}, {"Raw24": "0x" + sched.hex()}, {"Sha256": "0x" + "00" * 32}]}}
+    assert parse_commitment(as_hex) == want
+    as_bytes = {"block": 7, "info": {"fields": [[
+        {"Sha256": s0}, {"Raw24": list(sched)}, {"Sha256": bytes(32)}]]}}  # wrapped once more
+    assert parse_commitment(as_bytes) == want
+    assert parse_commitment(None) is None
+    for bad in ("x", {"block": 7}, {"block": True, "info": as_hex["info"]},
+                {"block": 7, "info": {"fields": []}},
+                {"block": 7, "info": {"fields": [{"Sha256": "0x00"}]}},  # not 32 bytes
+                {"block": 7, "info": {"fields": [{"Raw5": "0x" + sched.hex()}]}},  # N != len
+                {"block": 7, "info": {"fields": [{"Sha256": s0, "Raw1": b"x"}]}},
+                {"block": 7, "info": {"fields": [{"Sha256": s0.hex()}]}},  # hex without 0x
+                {"block": 7, "info": {"fields": [{"TimelockEncrypted": b"x"}]}}):
+        with pytest.raises(ValueError):
+            parse_commitment(bad)
+
+
+def test_fake_chain_commitment_is_the_latest_commit_of_its_committer():
+    c = _fc()
+    assert c.commitment("vali") is None
+    c.commit([("Sha256", bytes(32))])
+    c.advance(400)
+    c.commit([("Sha256", b"\x01" * 32), ("Raw", b"ll1;")])
+    got = c.commitment("vali")
+    assert got.block == c.block() and got.fields == (("Sha256", b"\x01" * 32), ("Raw", b"ll1;"))
+    c.committer = "vali"
+    assert c.commitment("vali") == got and c.commitment("someone-else") is None
+
+
+# -- Review T7 L76: _wrap's negative paths -----------------------------------------------------
+
+
+def _raiser(e):
+    def f():
+        raise e
+    return f
+
+
+def test_wrap_leaves_other_errors_alone():
+    """Only classes named exactly ChainError or BittensorError (anywhere in the MRO) map to
+    ChainRejected. Everything else, including look-alike names, propagates unchanged."""
+    class MyChainError(Exception):
+        code = "RATE_LIMITED"
+
+    class ChainErrorLike(Exception):
+        pass
+
+    for e in (ValueError("v"), KeyError("k"), LookupError("l"), MyChainError("m"),
+              ChainErrorLike("c")):
+        with pytest.raises(type(e)) as got:
+            _wrap(_raiser(e))
+        assert got.value is e
+    with pytest.raises(KeyboardInterrupt):
+        _wrap(_raiser(KeyboardInterrupt()))
+    assert _wrap(lambda: 5) == 5
+
+
+def test_wrap_matches_names_through_the_mro_and_keeps_the_cause():
+    class BittensorError(Exception):
+        pass
+
+    class ExtrinsicFailed(BittensorError):  # a subclass the SDK might raise
+        pass
+
+    class ChainError(Exception):
+        code = None
+
+    e = ExtrinsicFailed("NotRegistered")
+    with pytest.raises(ChainRejected, match="NotRegistered") as got:
+        _wrap(_raiser(e))
+    assert got.value.__cause__ is e
+    with pytest.raises(ChainRejected, match="no code"):  # code None: the message instead
+        _wrap(_raiser(ChainError("no code")))
+
+
+def test_wrap_passes_typed_failures_through_and_names_empty_os_errors():
+    mine = ChainRejected("mine")
+    with pytest.raises(ChainRejected) as got:
+        _wrap(_raiser(mine))
+    assert got.value is mine
+    with pytest.raises(ChainUnavailable, match="ConnectionRefusedError"):
+        _wrap(_raiser(ConnectionRefusedError()))

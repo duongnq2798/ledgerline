@@ -84,6 +84,16 @@ class Pulse:
     signature: bytes | None
 
 
+@dataclass(frozen=True)
+class Commitment:
+    """A hotkey's commitment on the subnet as `Commitments.CommitmentOf` holds it: only the
+    latest one, with the block it was stored at. `fields` are (kind, bytes) pairs, kind
+    "Sha256" or "Raw", in the shape `commit` takes."""
+
+    block: int
+    fields: tuple[tuple[str, bytes], ...]
+
+
 class Chain(Protocol):
     def block(self) -> int: ...
     def snapshot(self) -> Snapshot: ...
@@ -93,6 +103,8 @@ class Chain(Protocol):
     def drand_pulse(self, round_: int) -> Pulse | None: ...
     def commit(self, fields: list[tuple[str, bytes]]) -> Receipt: ...
     def set_weights(self, uids: list[int], weights: list[float], version_key: int) -> Receipt: ...
+    def weights_row(self, uid: int) -> dict[int, int]: ...
+    def commitment(self, hotkey: str) -> Commitment | None: ...
 
 
 def neuron_from(n: Any) -> Neuron:
@@ -149,6 +161,71 @@ def commitment_info(fields: list[tuple[str, bytes]]) -> dict[str, Any]:
         else:
             raise ValueError(f"unsupported commitment field kind {kind!r}")
     return {"fields": out}
+
+
+def parse_weights_row(v: Any) -> dict[int, int]:
+    """Decoded `SubtensorModule.Weights[netuid][uid]`: the revealed (uid, u16) pairs of one
+    validator. None or empty means no weights. Any other shape is a ValueError naming it."""
+    if v is None:
+        return {}
+    if not isinstance(v, (list, tuple)):
+        raise ValueError(f"unexpected weights row shape: {type(v).__name__}")  # noqa: TRY004
+    out: dict[int, int] = {}
+    for pair in v:
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            raise ValueError(f"unexpected weights row entry: {pair!r}")
+        uid, w = pair
+        if (not isinstance(uid, int) or not isinstance(w, int) or isinstance(uid, bool)
+                or isinstance(w, bool) or not 0 <= uid <= 65535 or not 0 <= w <= 65535):
+            raise ValueError(f"weights row entry out of range: {pair!r}")
+        out[uid] = w
+    return out
+
+
+def _field_bytes(v: Any) -> bytes:
+    if isinstance(v, (bytes, bytearray)):
+        return bytes(v)
+    if isinstance(v, str) and v.startswith("0x"):
+        return bytes.fromhex(v[2:])
+    if isinstance(v, (list, tuple)) and all(
+            isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 255 for x in v):
+        return bytes(v)
+    raise ValueError(f"unexpected commitment field value: {type(v).__name__}")
+
+
+def parse_commitment(v: Any) -> Commitment | None:
+    """Decoded `Commitments.CommitmentOf[netuid][hotkey]` (research/SDK_11_3_8_API.md §7,
+    "Read back": {"block", "deposit", "info": {"fields": [...]}}), or None when the hotkey has
+    no commitment. A field is a one-key dict, {"Sha256": v} or {"Raw<N>": v}, where v is bytes,
+    "0x" hex or a list of byte values; a field list wrapped in one more list is unwrapped. The
+    read is unprobed until the deploy task's probe, so any other shape is a ValueError naming
+    what it found."""
+    if v is None:
+        return None
+    if not isinstance(v, dict) or not isinstance(v.get("info"), dict):
+        raise ValueError(f"unexpected commitment shape: {type(v).__name__}")  # noqa: TRY004
+    block = v.get("block")
+    if not isinstance(block, int) or isinstance(block, bool) or block < 0:
+        raise ValueError(f"unexpected commitment block: {block!r}")
+    fields = v["info"].get("fields")
+    if (isinstance(fields, (list, tuple)) and len(fields) == 1
+            and isinstance(fields[0], (list, tuple))):
+        fields = fields[0]
+    if not isinstance(fields, (list, tuple)) or not 1 <= len(fields) <= MAX_FIELDS:
+        raise ValueError(f"unexpected commitment fields: {type(fields).__name__}")
+    out = []
+    for f in fields:
+        if not isinstance(f, dict) or len(f) != 1:
+            raise ValueError(f"unexpected commitment field: {f!r}"[:200])
+        ((kind, raw),) = f.items()
+        data = _field_bytes(raw)
+        if kind == "Sha256" and len(data) == 32:
+            out.append(("Sha256", data))
+        elif kind == f"Raw{len(data)}" and 0 < len(data) <= RAW_MAX:
+            out.append(("Raw", data))
+        else:
+            raise ValueError(f"unexpected commitment field {kind!r} of {len(data)} bytes")
+    return Commitment(block, tuple(out))
 
 
 def hyper_from(d: dict[str, Any]) -> Hyper:
@@ -243,6 +320,16 @@ class BittensorChain:
 
         res = _wrap(go)
         return receipt_from(res)
+
+    def weights_row(self, uid: int) -> dict[int, int]:
+        """The weights the chain holds for validator `uid` (the latest revealed vector)."""
+        return parse_weights_row(_wrap(lambda: self._client.query(
+            self._bt.storage.SubtensorModule.Weights, [self.netuid, uid])))
+
+    def commitment(self, hotkey: str) -> Commitment | None:
+        """`hotkey`'s latest commitment on this subnet (None: it has none). Read-only."""
+        return parse_commitment(_wrap(lambda: self._client.query(
+            self._bt.storage.Commitments.CommitmentOf, [self.netuid, hotkey])))
 
     def set_weights(self, uids: list[int], weights: list[float], version_key: int) -> Receipt:
         intent = self._bt.SetWeights(netuid=self.netuid, uids=list(uids), weights=list(weights),
