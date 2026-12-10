@@ -118,3 +118,52 @@ def test_same_ip_needs_two_known_equal_addresses():
 def test_fidelity_must_leave_both_hypotheses_possible(phi):
     with pytest.raises(ValueError):
         pair_evidence([shared_error(0)], "a", "b", dataclasses.replace(V3, llr_fidelity=phi))
+
+
+# -- Final review I4: an abstention is not a value ----------------------------------------------
+
+
+def abstaining(i, n_rare=0):
+    """a and b leave the buyer empty and return no rows (abstentions) where four honest miners
+    are right; on the first `n_rare` documents they also share the rare wrong total "x"."""
+    from ledgerline.score.fingerprint import LINE_FIELD, NO_ROWS_DIGEST, NULL_DIGEST
+
+    fields = ("buyer", "total", LINE_FIELD)
+    total = "x" if i < n_rare else "t"
+    ans = {"a": (NULL_DIGEST, total, NO_ROWS_DIGEST), "b": (NULL_DIGEST, total, NO_ROWS_DIGEST),
+           **{h: ("t", "t", "t") for h in HONEST}}
+    return DocObs(i, f"d{i}", fields, {h: sum(v == "t" for v in vs) / 3 for h, vs in ans.items()},
+                  {h: "|".join(vs) for h, vs in ans.items()}, ans,
+                  {h: tuple(v != "t" for v in vs) for h, vs in ans.items()})
+
+
+def test_shared_abstentions_never_link_two_miners():
+    """Two honest miners that abstain on the same fields share no wrong value: an abstention
+    is never tested, never counted as shared and never in p-hat's numerator."""
+    w = [abstaining(i) for i in range(50)]
+    ev = pair_evidence(w, "a", "b", V3)
+    assert (ev.docs, ev.informative, ev.llr) == (50, 0, 0.0)
+    mech = dataclasses.replace(V3, llr_tau=0.0, identity_share=2.0)  # any evidence would link
+    assert find_clusters(w, ["a", "b", *HONEST], {}, mech).links == ()
+
+
+def test_a_copy_repeating_rare_non_null_mistakes_still_links():
+    w = [abstaining(i, n_rare=10) for i in range(50)]
+    ev = pair_evidence(w, "a", "b", V3)
+    p = 1 / 6
+    assert ev.informative == 10 and ev.llr == round(10 * math.log((0.5 + 0.5 * p) / p), 9)
+    mech = dataclasses.replace(V3, llr_tau=5.0, identity_share=2.0)
+    (lk,) = find_clusters(w, ["a", "b", *HONEST], {}, mech).links
+    assert (lk.kind, lk.a, lk.b, lk.informative) == ("llr", "a", "b", 10)
+
+
+def test_an_abstention_after_a_rare_mistake_is_a_miss():
+    """b abstains where a gave a rare wrong value: a's value is still tested, and missed."""
+    from ledgerline.score.fingerprint import NULL_DIGEST
+
+    o = doc(0, a=("x", "t"), b=(NULL_DIGEST, "t"), **{h: ("t", "t") for h in HONEST})
+    # b's own rare mistake, which a misses: L(b -> a) = log 0.5. The pair's LLR is the max of
+    # both directions, so it is log 0.5 only if L(a -> b) holds the miss on document 0 too.
+    other = doc(1, a=("t", "t"), b=("y", "t"), **{h: ("t", "t") for h in HONEST})
+    ev = pair_evidence([o, other], "a", "b", V3)
+    assert (ev.informative, ev.llr) == (0, round(math.log(0.5), 9))

@@ -17,9 +17,9 @@ Total weight of one operator running k hotkeys (6 honest miners, the operator be
 | perturb | 4 | 0.534 | 0.587 | 0.421 |
 | perturb | 8 | 0.689 | 0.680 | 0.421 |
 | partition | 1 | 0.258 | 0.421 | 0.421 |
-| partition | 2 | 0.135 | 0.081 | 0.081 |
+| partition | 2 | 0.135 | 0.081 | 0.045 |
 | partition | 4 | 0.089 | 0.053 | 0.016 |
-| partition | 8 | 0.080 | 0.048 | 0.007 |
+| partition | 8 | 0.080 | 0.048 | 0.011 |
 
 ## Rank swaps vs delta (equal leaders)
 

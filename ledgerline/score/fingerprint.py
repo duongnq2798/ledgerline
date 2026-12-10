@@ -60,6 +60,20 @@ def fingerprint(schema_id: str, result: dict[str, Any]) -> str:
     return digest(canonical_result(schema_id, result))
 
 
+# Abstentions (final review I4): the field digests of "no value given". A header field that is
+# absent, null or blank canonicalizes to None; a response with no (dict) rows to []. These are
+# the only abstentions: [] in a header field is a (mistyped) value.
+NULL_DIGEST = digest(None)
+NO_ROWS_DIGEST = digest([])
+
+
+def is_abstention(field: str, value_digest: str) -> bool:
+    """True when `value_digest` (a field_digests entry for `field`) gives no value at all. The
+    statistical link never treats an abstention as a wrong value (spec §6.5, final review I4):
+    honest models that both leave a hard field empty share no mistake."""
+    return value_digest == NULL_DIGEST or (field == LINE_FIELD and value_digest == NO_ROWS_DIGEST)
+
+
 def field_names(schema_id: str) -> tuple[str, ...]:
     return tuple(f.path for f in get_schema(schema_id).header) + (LINE_FIELD,)
 

@@ -1,6 +1,7 @@
 import random
 
-from ledgerline.sim.model import F, K, Miner, run_world, simulate_round, wrong_value
+from ledgerline.score.fingerprint import NULL_DIGEST, is_abstention
+from ledgerline.sim.model import NULL, F, K, Miner, run_world, simulate_round, wrong_value
 
 
 def test_rounds_are_seeded_and_shaped():
@@ -17,8 +18,14 @@ def test_rounds_are_seeded_and_shaped():
 def test_wrong_values_follow_a_zipf_law():
     r = random.Random(0)
     draws = [wrong_value(r) for _ in range(6000)]
-    assert draws.count("null") > draws.count("w1") > draws.count("w5") > 0
+    assert draws.count(NULL) > draws.count("w1") > draws.count("w5") > 0
     assert "t" not in draws
+
+
+def test_the_simulated_null_is_the_production_abstention():
+    """Final review I4: the simulator's empty field is the digest field_digests gives an
+    empty field, so the LLR (and tau's calibration) treat it as they treat a live one."""
+    assert NULL == NULL_DIGEST and is_abstention("f0", NULL)
 
 
 def test_partition_copies_answer_uncertain_fields_in_turn():
@@ -27,7 +34,7 @@ def test_partition_copies_answer_uncertain_fields_in_turn():
     docs, _ = simulate_round(random.Random(1), 1, ms)
     for o in docs:
         for a, b in zip(o.values["p0"], o.values["p1"], strict=True):
-            assert "null" in (a, b) or a == b == "t"  # never both answer an uncertain field
+            assert NULL in (a, b) or a == b == "t"  # never both answer an uncertain field
     assert any(o.values["p0"] != o.values["p1"] for o in docs)
 
 

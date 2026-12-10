@@ -53,3 +53,25 @@ def test_canonical_values():
     assert canonical_value(line["quantity"], 2.001) == 2001
     assert canonical_value(line["quantity"], 1e308) == repr(1e308)
     assert canonical_value(spec["total"], 125000) == 125000
+
+
+def test_abstentions_have_one_canonical_form_per_field_kind():
+    """Final review I4: an empty header field (null, or a blank string) and a response with no
+    rows are abstentions, named once in fingerprint.py; anything else is a value."""
+    from ledgerline.score.fingerprint import NO_ROWS_DIGEST, NULL_DIGEST, is_abstention
+
+    names = field_names("receipt.v1")
+    blank = {"line_items": []} | {n: None for n in names[:-1]}
+    blank[names[0]] = "   "  # a blank string is null too
+    got = field_digests("receipt.v1", blank)
+    assert got == (NULL_DIGEST,) * (len(names) - 1) + (NO_ROWS_DIGEST,)
+    assert field_digests("receipt.v1", {}) == got  # absent keys are abstentions as well
+    assert all(is_abstention(n, d) for n, d in zip(names, got, strict=True))
+    truth = build_truth(PLANS[0]).truth
+    sid = PLANS[0].schema_id
+    assert not any(is_abstention(n, d) for n, d in zip(field_names(sid),
+                                                        field_digests(sid, truth), strict=True)
+                   if d not in (NULL_DIGEST, NO_ROWS_DIGEST))
+    # [] is "no rows" only for line_items; in a header field it is a (mistyped) value.
+    assert not is_abstention(names[0], NO_ROWS_DIGEST) and is_abstention(LINE_FIELD,
+                                                                         NO_ROWS_DIGEST)

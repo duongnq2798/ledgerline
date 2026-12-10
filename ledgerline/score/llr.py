@@ -5,7 +5,12 @@ p-hat(v) = (n + 1) / (M + 2), where M counts the hard-link groups (coldkey/ident
 each counted once) other than a's and b's that passed the gate on the document, and n of them
 gave the canonical value v. Leaving the pair out keeps a's and b's own answers from making
 their shared mistake look common; counting a group once keeps exact copies from doing so.
-Values with p-hat > informative_p are common mistakes and carry no evidence.
+Values with p-hat > informative_p are common mistakes and carry no evidence. An abstention
+(`fingerprint.is_abstention`: an empty header field, or no rows) is not a value at all, so it
+is never a wrong value (final review I4): never tested, never shared, never in p-hat's
+numerator (a value of a's that b abstains on is still tested, and missed). Honest models leave
+the same hard fields empty: in live rounds 15-27 shared abstentions alone linked two honest
+miners.
 
 For an ordered pair (source a, copy b), every informative wrong value of a is a test:
 - H0, independent models: b repeats it with probability p-hat;
@@ -24,6 +29,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from itertools import combinations
 
+from .fingerprint import is_abstention
 from .mechanism import Mechanism
 from .window import DocObs
 
@@ -68,10 +74,12 @@ def pair_evidence(window: Sequence[DocObs], a: str, b: str, mech: Mechanism, *,
         def p_hat(k: int, v: str, table: list[dict[str, set[str]]] = table, m: int = m) -> float:
             return (len(table[k].get(v, set()) - pair) + 1) / (m + 2)
 
-        ea, eb, va, vb = o.errors[a], o.errors[b], o.values[a], o.values[b]
-        for k in range(len(o.fields)):
-            repeat = ea[k] and eb[k] and va[k] == vb[k]
-            for wrong, v, terms in ((ea[k], va[k], a_to_b), (eb[k], vb[k], b_to_a)):
+        va, vb = o.values[a], o.values[b]
+        for k, name in enumerate(o.fields):  # a wrong value: an error that is not an abstention
+            wa = o.errors[a][k] and not is_abstention(name, va[k])
+            wb = o.errors[b][k] and not is_abstention(name, vb[k])
+            repeat = wa and wb and va[k] == vb[k]
+            for wrong, v, terms in ((wa, va[k], a_to_b), (wb, vb[k], b_to_a)):
                 if wrong and (p := p_hat(k, v)) <= cut:
                     terms.append(math.log((phi + (1.0 - phi) * p) / p) if repeat else miss)
             if repeat and p_hat(k, va[k]) <= cut:

@@ -34,7 +34,9 @@ def _ceil6(x: float) -> float:
 def null_llr(worlds: int = 200, seed: int = 0, miners: int = 10, rounds: int = 50, k: int = K,
              base: Mechanism | None = None) -> dict[str, Any]:
     """LLR of every pair of independent honest miners, all behind ONE IP (the IP bonus is in
-    every sample), over a full window. Honest error rates are uniform in [0.02, 0.40]."""
+    every sample), over a full window. Honest error rates are uniform in [0.02, 0.40]. Their
+    most popular wrong answer is an empty field (the production abstention), which the LLR
+    never counts as a wrong value (final review I4)."""
     mech = dataclasses.replace(base or mechanism("v3-syn-hard"), llr_tau=None)
     llrs: list[float] = []
     informative: list[int] = []

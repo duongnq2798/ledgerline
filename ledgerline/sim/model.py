@@ -3,17 +3,19 @@
 A world is a list of miners answering K documents per round, F fields per document. Every
 (document, field) has a hardness h = 0.25 + 1.5 u^2 (u uniform, so h is in [0.25, 1.75]). An
 honest miner with error rate e gets a field wrong with probability min(1, e h) and then picks a
-wrong value from a Zipf law over W candidates (candidate 0 is null), so popular confusions are
-shared by chance, as real OCR and VLM mistakes are. A document's score is its fraction of
-correct fields. The observations are real `DocObs`, so the production clusters, LLR and payout
-code runs on them unchanged.
+wrong answer from a Zipf law over W candidates, so popular confusions are shared by chance, as
+real OCR and VLM mistakes are. Candidate 0, the most popular, is an abstention (an empty field):
+it is the production NULL_DIGEST, so the LLR treats it exactly as it treats a real empty field
+(never a wrong value, final review I4). A document's score is its fraction of correct fields.
+The observations are real `DocObs`, so the production clusters, LLR and payout code runs on
+them unchanged.
 
 Copy strategies (red-team Evasion 1 and 2), each relaying a `source` miner's answers:
 - exact: the same answers (the live copy and perturb miners: canonically identical);
 - perturb: each field independently replaced by a fresh wrong value with probability `noise`,
   so whole-document identity drops below 90% while the source's mistakes are still shared;
 - partition: certain fields (h < 1) are relayed; uncertain fields (h >= 1) are answered by one
-  of the k copies each, in turn, and the others return null.
+  of the k copies each, in turn, and the others abstain (NULL).
 A miner whose kind starts with "hidden" answers but is not registered (a partition's source).
 
 Only `random.Random.random()` is used: its stream is stable across Python versions for a seed.
@@ -28,12 +30,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ..score.aggregate import ScoreState, skills, update_round
+from ..score.fingerprint import NULL_DIGEST
 from ..score.mechanism import Mechanism, mechanism
 from ..score.payout import MechResult, run_mechanism
 from ..score.window import DocObs
 
 F, W, K = 8, 6, 8  # fields per document, wrong-value candidates, documents per round
 TRUE = "t"
+NULL = NULL_DIGEST  # an empty field: the abstention, as field_digests gives it
 BASELINE_ERROR = 0.5
 _ZIPF = [1.0 / (c + 1) for c in range(W)]
 UNCERTAIN_H = 1.0
@@ -61,7 +65,7 @@ def wrong_value(r: random.Random) -> str:
     for c, w in enumerate(_ZIPF):
         u -= w
         if u < 0:
-            return "null" if c == 0 else f"w{c}"
+            return NULL if c == 0 else f"w{c}"
     return f"w{W - 1}"
 
 
@@ -76,7 +80,7 @@ def _answers(r: random.Random, noise: random.Random, m: Miner, hard: list[float]
     if m.kind == "perturb":  # its own stream: adding copies leaves the honest world unchanged
         return tuple(v if noise.random() >= m.noise else wrong_value(noise) for v in src)
     if m.kind == "partition":
-        return tuple(v if h < UNCERTAIN_H or (doc * len(hard) + j) % m.k == m.index else "null"
+        return tuple(v if h < UNCERTAIN_H or (doc * len(hard) + j) % m.k == m.index else NULL
                      for j, (v, h) in enumerate(zip(src, hard, strict=True)))
     raise ValueError(f"unknown miner kind {m.kind!r}")
 
