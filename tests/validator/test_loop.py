@@ -231,7 +231,7 @@ def test_fallback_resubmits_previous_vector(world, monkeypatch):
     def boom(*a, **k):
         raise ValueError("bad skill")
 
-    monkeypatch.setattr(loop_mod, "pool_weights", boom)
+    monkeypatch.setattr(loop_mod, "run_mechanism", boom)
     chain.advance(DELTA)
     rec = v.run_round()
     assert rec["weights"]["status"] == "fallback"
@@ -470,7 +470,7 @@ def test_fallback_skips_recycled_uid_and_excluded_hotkey(world, monkeypatch):
     def boom(*a, **k):
         raise ValueError("bad skill")
 
-    monkeypatch.setattr(loop_mod, "pool_weights", boom)
+    monkeypatch.setattr(loop_mod, "run_mechanism", boom)
     # uid 3 is recycled to a new hotkey: it must not inherit "bad"'s weight
     chain.neurons = [n if n.uid != 3 else Neuron(3, "newbie", "ck9", "127.0.0.1:9003", False, 0.0)
                      for n in chain.neurons]
@@ -493,7 +493,7 @@ def test_fallback_skips_newly_excluded_hotkey(world, monkeypatch):
     def boom(*a, **k):
         raise TypeError("bad skill")
 
-    monkeypatch.setattr(loop_mod, "pool_weights", boom)
+    monkeypatch.setattr(loop_mod, "run_mechanism", boom)
     v.cfg = dataclasses.replace(v.cfg, exclude_hotkeys=frozenset({"bad"}))
     chain.advance(DELTA)
     rec = v.run_round()
@@ -581,7 +581,7 @@ def test_round_log_carries_recompute_inputs(world):
     v.cfg = dataclasses.replace(v.cfg, exclude_hotkeys=frozenset({"zz-excluded"}))
     snap_block = chain.block()
     rec = v.run_round()
-    assert rec["version"] == "ll-round/2"
+    assert rec["version"] == "ll-round/3"
     assert rec["hyper"] == dataclasses.asdict(chain.hyper)
     assert rec["validator"] == {"hotkey": "vali", "uid": 1}
     assert rec["exclude_hotkeys"] == ["zz-excluded"]
@@ -1189,3 +1189,126 @@ def test_a_blocking_chain_call_exits_1_at_the_poll_deadline(tmp_path, monkeypatc
 def test_poll_deadline_default_is_generous(tmp_path):
     cfg = ValidatorConfig(data_dir=tmp_path / "d", public_dir=tmp_path / "p")
     assert cfg.poll_deadline_s == 900.0  # 15 min, five times a worst-case round
+
+
+# -- Plan 3: clusters, winner pool, formula switch, window from logs ----------------------
+
+
+def v3(v):
+    v.cfg = dataclasses.replace(v.cfg, formula="v3-syn-hard")
+    return v
+
+
+def rounds(v, chain, n):
+    out = []
+    for _ in range(n):
+        out.append(v.run_round())
+        chain.advance(DELTA)
+    return out
+
+
+def test_formula_switch_is_logged_and_versioned(world):
+    _net, chain, _cfg, make = world(tempo=10)
+    v = make()
+    r1 = v.run_round()
+    assert r1["formula"] == "v1-syn" and r1["formula_change"] is None
+    assert r1["mechanism"]["formula"] == "v1-syn" and r1["clusters"] is None
+    chain.advance(DELTA)
+    r2 = v3(v).run_round()
+    assert r2["formula_change"] == {"from": "v1-syn", "to": "v3-syn-hard"}
+    assert r2["formula"] == r2["post_state"]["formula"] == r2["mechanism"]["formula"] \
+        == "v3-syn-hard"
+    assert r2["pre_state_hash"] == r1["state_hash"]  # hashed before the switch
+    assert r2["window_rounds"] == [1, 2] and r2["clusters"]["clusters"] == [["bad"], ["good"]]
+    assert r2["payout"]["top"] == ["good"] and r2["post_state"]["incumbent"] == "good"
+    chain.advance(DELTA)
+    assert v.run_round()["formula_change"] is None
+
+
+def test_unknown_formula_refuses_to_start(world):
+    _net, _chain, cfg, make = world()
+    make()  # init
+    with pytest.raises(ValueError, match="no weight mechanism"):
+        Validator(dataclasses.replace(cfg, formula="v2-syn-photo"), FakeChain(list(NEURONS)),
+                  Signer(), fake_docs, lambda i, s: {})
+
+
+def test_identical_miners_are_clustered_and_split(world):
+    net, chain, _cfg, make = world(tempo=10)
+    net.behaviour[9003] = "oracle"  # "bad" now answers exactly like "good"
+    v = v3(make())
+    recs = rounds(v, chain, 7)  # 3 docs per round: 21 shared documents by round 7
+    assert recs[5]["clusters"]["clusters"] == [["bad"], ["good"]]  # 18 docs: not yet
+    last = recs[6]
+    assert last["clusters"]["clusters"] == [["bad", "good"]]
+    assert [lk["kind"] for lk in last["clusters"]["links"]] == ["identity"]
+    assert last["payout"]["weights"] == {"bad": 0.5, "good": 0.5}
+    _, uids, weights, _ = chain.weights[-1]
+    assert uids == [2, 3] and weights == [0.5, 0.5]
+
+
+def test_restart_rebuilds_the_same_window_from_logs(world):
+    """Review Focus 2: a restarted validator sees exactly the window it had in memory."""
+    _net, chain, _cfg, make = world(tempo=10)
+    v = v3(make())
+    rounds(v, chain, 4)
+    v2 = v3(make())
+    assert v2.history.window(5) == v.history.window(5)
+    assert v2.run_round()["window_rounds"] == [1, 2, 3, 4, 5]
+
+
+def test_resumed_journal_logs_the_journaled_clusters(world, monkeypatch):
+    net, _chain, cfg, make = world(tempo=10)
+    v = v3(make())
+    real_write = loop_mod.write_log
+    calls = {"n": 0}
+
+    def flaky_write(*a, **k):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise OSError("disk full")
+        return real_write(*a, **k)
+
+    monkeypatch.setattr(loop_mod, "write_log", flaky_write)
+    v.run_forever(stop=lambda: v.state.last_round >= 1, sleep=lambda s: None)
+    rec = read_log(cfg.rounds_dir / "round-000001.json.gz")
+    assert rec["clusters"]["clusters"] == [["bad"], ["good"]] and len(net.hits) == 6
+    assert v.history.window(2)[0] == [1]
+
+
+def test_upgrade_from_v1_state_and_v2_logs(world):
+    """Review Focus 3: live data written by Plan 2 code (ll-round/2 logs, a v1-syn state
+    without incumbent) feeds the window, and the switch is logged on the next round."""
+    from ledgerline.validator.logs import write_log
+    from ledgerline.validator.state import load_state, save_state
+
+    _net, chain, cfg, make = world(tempo=10)
+    r1 = make().run_round()
+    old = {k: v for k, v in r1.items() if k not in (
+        "registered", "formula_change", "mechanism", "coldkey_exempt", "window_rounds",
+        "mechanism_error", "clusters", "payout")}
+    old["version"] = "ll-round/2"
+    old["miners"] = [{k: v for k, v in m.items() if k != "axon"} for m in r1["miners"]]
+    h = write_log(cfg.rounds_dir, old)
+    st = load_state(cfg.state_path)
+    assert "incumbent" not in r1["post_state"]
+    st.last_log_hash = h
+    save_state(cfg.state_path, st)
+    chain.advance(DELTA)
+    v = v3(make())
+    r2 = v.run_round()
+    assert r2["window_rounds"] == [1, 2] and r2["prev_log_hash"] == h
+    assert r2["formula_change"] == {"from": "v1-syn", "to": "v3-syn-hard"}
+    assert r2["pre_state_hash"] == r1["state_hash"]
+
+
+def test_v3_round_log_carries_mechanism_inputs(world):
+    _net, _chain, cfg, make = world(tempo=10)
+    v = v3(make())
+    v.cfg = dataclasses.replace(v.cfg, coldkey_exempt=frozenset({"ck9"}))
+    rec = v.run_round()
+    assert rec["registered"] == ["bad", "good", "owner", "vali"]
+    assert [m["axon"] for m in rec["miners"]] == ["127.0.0.1:9002", "127.0.0.1:9003"]
+    assert rec["coldkey_exempt"] == ["ck9"] and rec["mechanism_error"] == ""
+    assert rec["mechanism"]["identity_min_docs"] == 20
+    assert read_log(cfg.rounds_dir / "round-000001.json.gz") == rec

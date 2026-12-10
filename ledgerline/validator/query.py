@@ -56,6 +56,15 @@ def axon_url(axon: str | None, allow_local: bool) -> tuple[str | None, str]:
     return (f"http://[{ip}]:{p}" if ip.version == 6 else f"http://{ip}:{p}"), ""
 
 
+def axon_ip(axon: str | None) -> str | None:
+    """The IP part of an "ip:port" / "[v6]:port" axon string (IP evidence, spec §6.5)."""
+    if not axon:
+        return None
+    host, sep, _port = axon.rpartition(":")
+    host = host.strip("[]")
+    return host if sep and host else None
+
+
 async def _fetch(client: httpx.AsyncClient, target: Target, body: bytes, signer: RequestSigner,
                  timeout: float) -> Reply:
     t0 = time.perf_counter()

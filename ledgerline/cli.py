@@ -97,7 +97,9 @@ def _validator_parts(s):
     chain = BittensorChain(s.network, s.netuid, wallet)
     cfg = ValidatorConfig(data_dir=s.data_dir, public_dir=s.public_dir, allow_local=s.allow_local,
                           exclude_hotkeys=s.exclude_hotkeys, poll_s=s.poll_s,
-                          max_failures=s.max_failures, poll_deadline_s=float(s.poll_deadline_s))
+                          max_failures=s.max_failures,
+                          poll_deadline_s=float(s.poll_deadline_s), formula=s.formula,
+                          coldkey_exempt=s.coldkey_exempt)
     return wallet, chain, cfg
 
 

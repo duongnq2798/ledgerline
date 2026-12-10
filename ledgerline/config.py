@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .miner.backends.vlm import VlmConfig
+from .score.mechanism import MECHANISMS
 
 # Review N1: see MinerSettings.limit_concurrency.
 DEFAULT_LIMIT_CONCURRENCY = 900
@@ -213,6 +214,19 @@ class ValidatorSettings:
     code_sha_file: Path | None = None
     max_failures: int = 10
     poll_deadline_s: int = 900
+    formula: str | None = None
+    coldkey_exempt: frozenset[str] = frozenset()
+
+
+def _formula(env: Mapping[str, str]) -> str | None:
+    """LEDGERLINE_FORMULA: the weight formula to switch to (logged as formula_change). Unset or
+    empty keeps the formula in state.json, so deploying new code alone changes no payout."""
+    v = env.get("LEDGERLINE_FORMULA", "").strip()
+    if not v:
+        return None
+    if v not in MECHANISMS:
+        raise ConfigError(f"LEDGERLINE_FORMULA must be one of {'/'.join(sorted(MECHANISMS))}")
+    return v
 
 
 def _netuid(env: Mapping[str, str]) -> int:
@@ -238,6 +252,9 @@ def validator_settings(env: Mapping[str, str]) -> ValidatorSettings:
         max_failures=_int_range(env, "LEDGERLINE_MAX_FAILURES", "10", 1, 10_000),
         # Poll watchdog (review Minor 7): at least 5 min, above a worst-case round (~3 min).
         poll_deadline_s=_int_range(env, "LEDGERLINE_POLL_DEADLINE_S", "900", 300, 86_400),
+        formula=_formula(env),
+        coldkey_exempt=frozenset(_ss58_list(env, "LEDGERLINE_COLDKEY_LINK_EXEMPT",
+                                            required=False)),
     )
 
 

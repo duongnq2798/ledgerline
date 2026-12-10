@@ -3,6 +3,15 @@
 The index.json files assume a single writer: `ledgerline validator init|run` hold an exclusive
 lock on the data dir for their lifetime (validator.lock), so a second process exits instead.
 
+Log format `ll-round/3` adds, for clusters and the winner pool (Plan 3):
+- registered (sorted metagraph hotkeys at snapshot_block: which state entries were forgotten),
+  miners[].axon ("ip:port", the IP evidence), formula_change ({"from", "to"} or null),
+  mechanism (the formula's constants, score/mechanism.py), coldkey_exempt, window_rounds (the
+  completed rounds whose observations fed the mechanism, this round included),
+  mechanism_error, clusters ({"clusters", "links"} or null), payout ({"weights", "top",
+  "incumbent", "challenge"} or null).
+`ll-round/2` logs remain readable: they feed the window and recompute replays them.
+
 Log format `ll-round/2` (v1 lacked the recompute inputs marked *):
 - round, end_block (the chain block read just before the queries; publication counts from
   it), *snapshot_block (the metagraph the round used);
@@ -39,7 +48,7 @@ from typing import Any
 from ..canon import canonical_json, sha256_hex
 from .state import atomic_write
 
-LOG_VERSION = "ll-round/2"
+LOG_VERSION = "ll-round/3"
 PUBLISH_TEMPOS = 2
 
 

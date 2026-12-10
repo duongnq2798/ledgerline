@@ -302,3 +302,26 @@ def test_round_delta_floor_keeps_the_commitment_budget():
     tempo_drand_rounds = 360 * 12 // 3
     assert math.ceil(tempo_drand_rounds / MIN_ROUND_DELTA) * 100 <= 3100 // 2
     assert math.ceil(tempo_drand_rounds / 600) * 100 <= 3100  # the live anchor
+
+
+# -- Plan 3: formula switch and coldkey-link exemption ---------------------------------------
+
+
+def test_formula_switch_setting():
+    base = {"LEDGERLINE_WALLET_HOTKEY": "v", "LEDGERLINE_NETUID": "1"}
+    assert validator_settings(base).formula is None
+    assert validator_settings({**base, "LEDGERLINE_FORMULA": ""}).formula is None
+    assert validator_settings({**base, "LEDGERLINE_FORMULA": "v3-syn-hard"}).formula == \
+        "v3-syn-hard"
+    for bad in ("v2-syn-photo", "v9", "V3-SYN-HARD"):
+        with pytest.raises(ConfigError, match="LEDGERLINE_FORMULA"):
+            validator_settings({**base, "LEDGERLINE_FORMULA": bad})
+
+
+def test_coldkey_link_exempt_setting():
+    base = {"LEDGERLINE_WALLET_HOTKEY": "v", "LEDGERLINE_NETUID": "1"}
+    assert validator_settings(base).coldkey_exempt == frozenset()
+    s = validator_settings({**base, "LEDGERLINE_COLDKEY_LINK_EXEMPT": f"{VALI}"})
+    assert s.coldkey_exempt == frozenset({VALI})
+    with pytest.raises(ConfigError, match="LEDGERLINE_COLDKEY_LINK_EXEMPT"):
+        validator_settings({**base, "LEDGERLINE_COLDKEY_LINK_EXEMPT": "ledgerline"})

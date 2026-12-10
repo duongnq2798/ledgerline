@@ -30,8 +30,12 @@ from ..protocol.auth import RequestSigner
 from ..protocol.models import build_request, to_body
 from ..protocol.signing import verify_response
 from ..score.aggregate import forget, skills, state_hash, to_dict, update_round
-from ..score.weights import U16_MAX, chain_u16, pool_weights
+from ..score.mechanism import mechanism
+from ..score.payout import run_mechanism
+from ..score.weights import U16_MAX, chain_u16
+from ..score.window import obs_from_record
 from .chain import Chain, Hyper, Neuron, Snapshot
+from .history import History
 from .judge import Judgement, Verify, judge, judge_result
 from .logs import (
     LOG_VERSION,
@@ -44,7 +48,7 @@ from .logs import (
     write_leaderboard,
     write_log,
 )
-from .query import Reply, Target, axon_url, run_queries
+from .query import Reply, Target, axon_ip, axon_url, run_queries
 from .randomness import (
     DELTA,
     ZERO32,
@@ -94,6 +98,10 @@ class ValidatorConfig:
     # One poll (a round, chain calls included) running longer than this exits the process 1
     # (PollWatchdog, review Minor 7). 15 min is five times a worst-case round (~3 min).
     poll_deadline_s: float = 900.0
+    # Plan 3: the formula to switch to (None = keep the state's formula) and coldkeys whose
+    # shared-coldkey hard link is waived. Both are logged in every round.
+    formula: str | None = None
+    coldkey_exempt: frozenset[str] = frozenset()
 
     @property
     def state_path(self) -> Path:
@@ -336,6 +344,8 @@ class Validator:
         """Reads and checks the whole data dir (and public/rounds) before anything else, so
         `validator run` reports a permanent problem (DataError, exit 3) before the expensive
         renderer/OCR start-up. Only a v1 state.json is written here (anchor adoption)."""
+        if cfg.formula is not None:
+            mechanism(cfg.formula)  # unknown formula: ValueError before the data dir is read
         self.cfg, self.chain, self.signer = cfg, chain, signer
         self.make_docs, self.baseline, self.verify = make_docs, baseline, verify
         self.transport = transport
@@ -358,6 +368,10 @@ class Validator:
             raise
         except (ValueError, OSError, EOFError) as e:  # unreadable or corrupt: permanent
             raise DataError(_err(e)) from e
+        # The cluster window (spec §6.5) is rebuilt from this data dir's own round logs; an
+        # unreadable log is left out and named in the error log, never fatal.
+        self.history = History.load(cfg.rounds_dir, self.anchor.to_dict(),
+                                    self.state.last_round)
 
     def _bind_anchor(self) -> None:
         """Refuse a data dir or public/rounds that were not written under the committed anchor
@@ -437,7 +451,14 @@ class Validator:
         judgements, evidence = self._query_and_judge(seed, docs, snap)
         base_runs = [self._baseline(d) for d in docs]
         base = [j for j, _ in base_runs]
-        pre_hash = state_hash(work.score)
+        pre_hash = state_hash(work.score)  # before a formula switch: the previous post_state
+        formula_change = None
+        if self.cfg.formula is not None and self.cfg.formula != work.score.formula:
+            formula_change = {"from": work.score.formula, "to": self.cfg.formula}
+            log.warning("round %d: formula %s -> %s", i, work.score.formula, self.cfg.formula)
+            work.score.formula = self.cfg.formula
+            if not mechanism(self.cfg.formula).clusters:
+                work.score.incumbent = None
 
         agg_error = ""
         try:
@@ -452,13 +473,43 @@ class Validator:
         for hk in list(work.score.miners):
             if hk not in registered:
                 forget(work.score, hk)
-        sh = state_hash(work.score)
         try:
             sk = skills(work.score)
         except (ValueError, TypeError) as e:
             sk = {}
             agg_error = agg_error or _err(e)
-        plan = self._plan_weights(work, snap, hyper, block, agg_error)
+        miners_rec = [{"uid": registered[hk].uid, "hotkey": hk, "coldkey": registered[hk].coldkey,
+                       "axon": registered[hk].axon,
+                       "results": [{**j.to_dict(), **e} for j, e in zip(js, evidence[hk])]}
+                      for hk, js in judgements.items()]
+        docs_rec = [{"doc_id": d.doc_id, "stratum": d.stratum, "schema_id": d.plan.schema_id,
+                     "tier": d.plan.tier, "variant": d.plan.variant,
+                     "defective": d.plan.defective, "image_sha256": d.image_sha256,
+                     "truth_sha256": d.truth_sha256} for d in docs]
+        window_rounds, prior = self.history.window(i)
+        mech_out, mech_error = None, ""
+        if not agg_error:
+            try:
+                cur = obs_from_record(json.loads(canonical_json(
+                    {"round": i, "docs": docs_rec, "miners": miners_rec})))
+                mech_out = run_mechanism(
+                    work.score.formula, {hk: s for hk, s in sk.items() if hk in judgements},
+                    {n["hotkey"]: n["coldkey"] for n in miners_rec}, prior + cur,
+                    work.score.incumbent,
+                    ips={n["hotkey"]: axon_ip(n["axon"]) for n in miners_rec},
+                    coldkey_exempt=self.cfg.coldkey_exempt)
+                if mechanism(work.score.formula).clusters:
+                    work.score.incumbent = mech_out.incumbent
+            except (ValueError, TypeError) as e:
+                mech_error = _err(e)
+                log.error("weight mechanism failed: %s", mech_error)
+        sh = state_hash(work.score)
+        plan = self._plan_weights(work, snap, hyper, block, agg_error or mech_error,
+                                  None if mech_out is None else mech_out.weights)
+        try:
+            params = mechanism(work.score.formula).to_dict()
+        except ValueError:
+            params = None
 
         me = self.signer.hotkey
         record = {
@@ -478,17 +529,20 @@ class Validator:
             "exclude_hotkeys": sorted(self.cfg.exclude_hotkeys),
             "query": {"timeout_s": self.cfg.timeout_s, "per_miner": self.cfg.per_miner,
                       "allow_local": self.cfg.allow_local},
-            "docs": [{"doc_id": d.doc_id, "stratum": d.stratum, "schema_id": d.plan.schema_id,
-                      "tier": d.plan.tier, "variant": d.plan.variant,
-                      "defective": d.plan.defective, "image_sha256": d.image_sha256,
-                      "truth_sha256": d.truth_sha256} for d in docs],
+            # ll-round/3: the metagraph's hotkeys (which state entries are forgotten), the
+            # formula switch, the mechanism's constants and inputs, and its outputs.
+            "registered": sorted(registered),
+            "formula_change": formula_change, "mechanism": params,
+            "coldkey_exempt": sorted(self.cfg.coldkey_exempt),
+            "window_rounds": [*window_rounds, i],
+            "docs": docs_rec,
             # The baseline's raw output per doc, so A_ref is checkable without re-running OCR.
             "baseline": [{**j.to_dict(), "result": r} for j, r in base_runs],
-            "miners": [{"uid": registered[hk].uid, "hotkey": hk, "coldkey": registered[hk].coldkey,
-                        "results": [{**j.to_dict(), **e} for j, e in zip(js, evidence[hk])]}
-                       for hk, js in judgements.items()],
-            "aggregate_error": agg_error, "skills": sk, "pre_state_hash": pre_hash,
-            "post_state": to_dict(work.score), "state_hash": sh,
+            "miners": miners_rec,
+            "aggregate_error": agg_error, "mechanism_error": mech_error, "skills": sk,
+            **(mech_out.log_fields() if mech_out is not None
+               else {"clusters": None, "payout": None}),
+            "pre_state_hash": pre_hash, "post_state": to_dict(work.score), "state_hash": sh,
         }
         journal = {"journal": JOURNAL_VERSION, "round": i, "base_last_round": self.state.last_round,
                    "tempo": hyper.tempo, "weights_version": hyper.weights_version,
@@ -553,6 +607,10 @@ class Validator:
         save_state(self.cfg.state_path, work)
         self.state = work
         self._journal_path(i).unlink(missing_ok=True)
+        try:
+            self.history.add(i, obs_from_record(record))
+        except ValueError as e:  # the log is written: later windows just lack this round
+            log.error("round %d left out of the cluster window: %s", i, _err(e))
         log.info("round %d done: %d miners, commit=%s, weights=%s", i, len(record["miners"]),
                  commit.get("ok"), weights["status"])
         return record
@@ -643,7 +701,7 @@ class Validator:
         return ""
 
     def _plan_weights(self, work: ValidatorState, snap: Snapshot, hyper: Hyper, block: int,
-                      agg_error: str) -> dict[str, Any]:
+                      error: str, weights: dict[str, float] | None) -> dict[str, Any]:
         """Decide this round's weights without touching the chain (journaled before any call)."""
         if work.last_weights_block >= 0 and block - work.last_weights_block < hyper.tempo:
             return {"status": "not_due", "u16": {},
@@ -658,10 +716,10 @@ class Validator:
                     and hk not in self.cfg.exclude_hotkeys)
 
         try:
-            if agg_error:
-                raise ValueError(agg_error)
-            pool = pool_weights({hk: s for hk, s in skills(work.score).items() if eligible(hk)})
-            pairs = sorted((by_hk[hk].uid, w, hk) for hk, w in pool.items() if w > 0)
+            if error or weights is None:
+                raise ValueError(error or "no weights computed")
+            pairs = sorted((by_hk[hk].uid, w, hk) for hk, w in weights.items()
+                           if w > 0 and eligible(hk))
             return self._vector("set", pairs, hyper, self_uid, block)
         except (ValueError, TypeError) as e:
             # Re-submit the previous vector, but only to uids that still belong to the hotkey

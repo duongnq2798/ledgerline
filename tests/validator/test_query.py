@@ -170,3 +170,12 @@ def test_httpx_timeout_exception_maps_to_timeout():
 
     r = run_queries(plan(), FakeSigner(), transport=httpx.MockTransport(handler))["m1"]["d0"]
     assert r.error == "timeout"
+
+
+def test_axon_ip():
+    """Plan 3: the IP evidence of spec §6.5 is the host part of the logged axon."""
+    from ledgerline.validator.query import axon_ip
+
+    assert axon_ip("77.216.230.5:8091") == "77.216.230.5"
+    assert axon_ip("[2001:db8::1]:8091") == "2001:db8::1"
+    assert axon_ip(None) is None and axon_ip("") is None and axon_ip("no-port") is None
