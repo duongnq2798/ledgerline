@@ -18,12 +18,11 @@ def _pow(x: float, power: int) -> float:
     return x ** power
 
 
-def pool_weights(skills: dict[str, float], clusters: list[set[str]] | None = None,
-                 power: int = 3) -> dict[str, float]:
-    """Skill^power pool weights, summing to 1 (or all 0.0 when no skill is positive).
+def _groups(skills: dict[str, float], clusters) -> list[list[str]]:
+    """Validated skills -> disjoint groups (given clusters, then singletons), sorted.
 
-    Precondition: `clusters` must be disjoint (transitively merged). Overlapping clusters are
-    resolved first-come, so a copy-set split across two clusters can gain extra shares.
+    Overlapping clusters raise ValueError: resolving them first-come would let a copy-set split
+    across two clusters gain extra shares (Plan 1 carry-forward).
     """
     for hk, s in skills.items():
         if not math.isfinite(s) or s < 0:
@@ -31,20 +30,61 @@ def pool_weights(skills: dict[str, float], clusters: list[set[str]] | None = Non
     groups: list[list[str]] = []
     seen: set[str] = set()
     for c in clusters or []:
-        members = sorted(hk for hk in c if hk in skills and hk not in seen)
+        members = sorted(hk for hk in c if hk in skills)
+        if seen.intersection(members):
+            raise ValueError(f"overlapping clusters: {sorted(seen.intersection(members))}")
         if members:
             groups.append(members)
             seen.update(members)
-    groups += [[hk] for hk in sorted(skills) if hk not in seen]
+    return groups + [[hk] for hk in sorted(skills) if hk not in seen]
 
+
+def _group_shares(skills: dict[str, float], clusters, power: int
+                  ) -> tuple[list[list[str]], list[float], float]:
+    """Groups with their raw skill^power weight (max member skill) and the fsum total."""
+    groups = _groups(skills, clusters)
     raw = [_pow(max(skills[hk] for hk in g), power) for g in groups]
-    total = math.fsum(raw)
+    return groups, raw, math.fsum(raw)
+
+
+def pool_weights(skills: dict[str, float], clusters: list[set[str]] | None = None,
+                 power: int = 3) -> dict[str, float]:
+    """Skill^power pool weights, summing to 1 (or all 0.0 when no skill is positive).
+
+    `clusters` must be disjoint (ValueError otherwise); members split their cluster's share.
+    """
+    groups, raw, total = _group_shares(skills, clusters, power)
     out = {hk: 0.0 for hk in skills}
     if total <= 0.0:
         return out
     for g, r in zip(groups, raw):
         for hk in g:
             out[hk] = r / total / len(g)
+    return out
+
+
+def winner_pool_weights(skills: dict[str, float], clusters, top, winner_share: float = 0.4,
+                        power: int = 3) -> dict[str, float]:
+    """Spec §6.6: `winner_share` to the `top` cluster, the rest proportional to cluster
+    skill^power over all clusters (top included); members split their cluster's weight equally.
+
+    `top` must be exactly one of the groups and have positive skill whenever any skill is
+    positive (ValueError otherwise). All 0.0 when no skill is positive.
+    """
+    if not 0.0 <= winner_share <= 1.0:
+        raise ValueError(f"winner_share must be in [0, 1], got {winner_share!r}")
+    groups, raw, total = _group_shares(skills, clusters, power)
+    out = {hk: 0.0 for hk in skills}
+    if total <= 0.0:
+        return out
+    want = sorted(top or ())
+    hits = [k for k, g in enumerate(groups) if g == want]
+    if len(hits) != 1 or raw[hits[0]] <= 0.0:
+        raise ValueError(f"top cluster {want} is not a positive-skill group")
+    for k, (g, r) in enumerate(zip(groups, raw)):
+        w = (1.0 - winner_share) * r / total + (winner_share if k == hits[0] else 0.0)
+        for hk in g:
+            out[hk] = w / len(g)
     return out
 
 
