@@ -937,20 +937,21 @@ def test_documented_reinit_procedure_starts_at_round_1(world):
     The new anchor's round 1 runs, chains from zeros and is published on its own."""
     import gzip
 
-    _net, chain, cfg, v_old = _rounds_under_delta_200(world)
+    net, chain, cfg, v_old = _rounds_under_delta_200(world)
     old_last = v_old.state.last_round
     cfg.data_dir.rename(cfg.data_dir.parent / "data.delta200")
     (cfg.public_dir / "rounds").rename(cfg.public_dir / "rounds.delta200")
     init_validator(cfg, chain, delta=600)
     chain.advance(600)
-    v = Validator(cfg, chain, Signer(), fake_docs, lambda i, s: {},
+    v = Validator(cfg, chain, Signer(), net.make_docs, lambda i, s: {},
                   verify=lambda hk, rid, body, sig: sig == "0xok",
-                  transport=httpx.MockTransport(Net({9000: "oracle", 9002: "oracle",
-                                                     9003: "empty"}).handler))
+                  transport=httpx.MockTransport(net.handler))
     assert v.anchor.delta == 600 and v.state.last_round == 0 < old_last
     rec = v.run_round()
     assert rec["round"] == 1 and rec["missed"] == [] and rec["prev_log_hash"] == "00" * 32
     assert rec["anchor"]["delta"] == 600
+    good = rec["miners"][0]["results"]  # a real round: the oracle miner is scored
+    assert rec["miners"][0]["hotkey"] == "good" and all(r["score"] == 1.0 for r in good)
     for _ in range(2):
         chain.advance(600)
         v.run_round()
