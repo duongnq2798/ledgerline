@@ -14,7 +14,6 @@ to another anchor is skipped with an error; each round log lists the rounds it a
 
 from __future__ import annotations
 
-import json
 import logging
 import zlib
 from collections.abc import Iterable
@@ -22,19 +21,18 @@ from pathlib import Path
 from typing import Any
 
 from ..score.window import DocObs, obs_from_record
-from .logs import log_hash, log_name, read_log
+from .logs import load_index, log_hash, log_name, read_log
 
 log = logging.getLogger("ledgerline.validator")
 WINDOW_ROUNDS = 50
 
 
 def _index(rounds_dir: Path) -> dict[str, Any]:
-    p = Path(rounds_dir) / "index.json"
-    if not p.exists():
-        return {}
-    d = json.loads(p.read_bytes())
+    """The private index, fail-closed: a corrupt or non-object index.json raises, as
+    `load_index` does everywhere else. Only individual logs are left out of a window."""
+    d = load_index(Path(rounds_dir))
     if not isinstance(d, dict):
-        raise ValueError(f"{p} is not an object")  # noqa: TRY004 - caught as a bad log
+        raise ValueError(f"{Path(rounds_dir) / 'index.json'} is not an object")  # noqa: TRY004
     return d
 
 
@@ -43,7 +41,9 @@ def load_round_obs(rounds_dir: Path, anchor: dict[str, Any], rounds: Iterable[in
     """(observations by round, problem by round) for the requested rounds in `rounds_dir`.
 
     Every log is checked against index.json's sha256, its own round number and `anchor` (the
-    Anchor.to_dict() of the chain the window belongs to). Failures are returned, never raised.
+    Anchor.to_dict() of the chain the window belongs to). Per-log failures (not indexed, missing
+    or unreadable file, non-object record, sha256 mismatch, wrong round, foreign anchor) are
+    returned as problems, never raised. An unreadable or non-object index.json raises.
     """
     index = _index(rounds_dir)
     obs: dict[int, list[DocObs]] = {}
@@ -78,12 +78,7 @@ class History:
     def load(cls, rounds_dir: Path, anchor: dict[str, Any], last_round: int,
              size: int = WINDOW_ROUNDS) -> History:
         h = cls(anchor, size)
-        try:
-            index = _index(rounds_dir)
-            wanted = [int(j) for j in index if last_round - size < int(j) <= last_round]
-        except (OSError, ValueError) as e:
-            log.error("cluster window left empty: %s unreadable (%s)", rounds_dir, e)
-            return h
+        wanted = [int(j) for j in _index(rounds_dir) if last_round - size < int(j) <= last_round]
         obs, problems = load_round_obs(rounds_dir, anchor, wanted)
         for j, why in sorted(problems.items()):
             log.error("round %d left out of the cluster window: %s", j, why)

@@ -3,7 +3,9 @@ import gzip
 import json
 import logging
 
-from ledgerline.canon import canonical_json
+import pytest
+
+from ledgerline.canon import canonical_json, sha256_hex
 from ledgerline.validator.history import History, load_round_obs
 from ledgerline.validator.logs import log_name, write_log
 
@@ -51,3 +53,30 @@ def test_window_skips_unreadable_and_foreign_logs(tmp_path, caplog):
 
 def test_empty_dir_is_an_empty_window(tmp_path):
     assert History.load(tmp_path / "none", A, last_round=0).window(1) == ([], [])
+
+
+def test_corrupt_index_raises_from_history_load(tmp_path):
+    """Fix round 1: a corrupt index.json is fail-closed (as load_index is), not an empty window."""
+    write_log(tmp_path, rec(1))
+    (tmp_path / "index.json").write_bytes(b"{not json")
+    with pytest.raises(ValueError):
+        History.load(tmp_path, A, last_round=1)
+    (tmp_path / "index.json").write_text("[]")
+    with pytest.raises(ValueError):
+        History.load(tmp_path, A, last_round=1)
+
+
+def test_valid_json_non_object_log_is_left_out_and_named(tmp_path, caplog):
+    for i in range(1, 4):
+        write_log(tmp_path, rec(i))
+    data = canonical_json([1, 2])
+    (tmp_path / log_name(2)).write_bytes(gzip.compress(data, mtime=0))
+    index = json.loads((tmp_path / "index.json").read_text())
+    index["2"]["sha256"] = sha256_hex(data)
+    (tmp_path / "index.json").write_text(json.dumps(index))
+    obs, problems = load_round_obs(tmp_path, A, range(1, 4))
+    assert sorted(obs) == [1, 3] and 2 in problems and problems[2]
+    with caplog.at_level(logging.ERROR):
+        h = History.load(tmp_path, A, last_round=3)
+    assert h.window(4)[0] == [1, 3]
+    assert "round 2 left out of the cluster window" in caplog.text
