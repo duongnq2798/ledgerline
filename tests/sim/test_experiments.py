@@ -14,7 +14,7 @@ from ledgerline.sim.experiments import (
 def test_null_is_seeded_and_floored():
     a = null_llr(worlds=2, rounds=5, miners=4)
     assert a == null_llr(worlds=2, rounds=5, miners=4)
-    assert a["pairs"] == 2 * 6 and a["tau"] >= round(TAU_FLOOR, 6)
+    assert a["pairs"] == 2 * 6 and a["tau"] >= TAU_FLOOR
     assert a["formula"] == "v4-syn-llr" and a["ip_bonus_included"] is True
 
 
@@ -67,7 +67,7 @@ def test_sim_cli_writes_calibration_and_tables(tmp_path, monkeypatch, capsys):
     out = tmp_path / "cal.json"
     assert main(["sim", "calibrate", "--worlds", "1", "--out", str(out)]) == 0
     cal = json.loads(out.read_text())
-    assert cal["worlds"] == 1 and cal["tau"] >= round(TAU_FLOOR, 6)
+    assert cal["worlds"] == 1 and cal["tau"] >= TAU_FLOOR
     assert "honest pairs" in capsys.readouterr().out
     fake = {"ks": [1], "formulas": ["v1-syn"], "seeds": 1,
             "operator_share": {f"{s}/1/v1-syn": 0.5 for s in ("exact", "perturb", "partition")},
