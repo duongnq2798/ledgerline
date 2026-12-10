@@ -6,6 +6,7 @@ import asyncio
 import ipaddress
 import logging
 import time
+from collections.abc import Collection
 from dataclasses import dataclass
 
 import httpx
@@ -17,6 +18,15 @@ from ..protocol.signing import SIG_HEADER
 log = logging.getLogger(__name__)
 
 PATH = "/extract"
+OWNER_UID = 0  # the subnet owner's uid: never queried, never paid
+
+
+def is_miner(uid: int, hotkey: str, validator: str, exclude: Collection[str]) -> bool:
+    """The one rule for whom a validator queries and pays (spec §4.2): every registered neuron
+    except the owner's uid, the validator itself and the excluded hotkeys. `loop.Validator`
+    picks the miners it queries and the uids it weights with it, and `ledgerline recompute`
+    checks a log's queried set and replays its weights with it."""
+    return uid != OWNER_UID and hotkey != validator and hotkey not in exclude
 
 
 @dataclass(frozen=True)

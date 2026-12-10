@@ -6,7 +6,9 @@ Inputs are the published logs only (public/rounds/*.json.gz + index.json). For r
 2. the synthetic ground truth, regenerated from the seed (images are not re-rendered: that
    needs the logged Chromium build);
 3. every response: request id, signature (unless skipped) and score, re-judged from the logged
-   signed body;
+   signed body; and that the log holds every response it had to (`completeness`: each miner
+   and the baseline cover each document once; on ll-round/3 logs the queried miners are the
+   registered hotkeys the validator's own rule, `query.is_miner`, selects);
 4. the state transition from the previous log's post_state: the formula switch, the EMAs, the
    forgotten hotkeys, the skills;
 5. the weight mechanism over the logged window_rounds (clusters, challenger, payout);
@@ -33,6 +35,7 @@ import hashlib
 import json
 import math
 import zlib
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -56,7 +59,7 @@ from .validator.chain import Commitment
 from .validator.history import load_round_obs
 from .validator.judge import Judgement, Verify, judge, judge_result
 from .validator.logs import ON_CHAIN, chain_weights, log_hash, log_name, read_log
-from .validator.query import Reply, axon_ip
+from .validator.query import OWNER_UID, Reply, axon_ip, is_miner
 from .validator.randomness import (
     CHAIN_N,
     Anchor,
@@ -68,6 +71,10 @@ from .validator.randomness import (
 
 EXIT_OK, EXIT_MISMATCH, EXIT_INPUT, EXIT_INCONCLUSIVE = 0, 1, 2, 3
 _COMPARED = ("score", "valid", "reason", "field_values", "header", "f1_rows")
+# What an ll-round/3 validator (loop.Validator.run_round) writes in every log, besides the
+# ll-round/2 fields. Keyed on `version`: in an ll-round/3 log a missing one is an InputError.
+PLAN3_KEYS = ("registered", "formula_change", "mechanism", "coldkey_exempt", "window_rounds",
+              "mechanism_error", "clusters", "payout")
 CHAIN_CHECKS = ("chain_validator", "chain_anchor", "chain_round", "chain_link",
                 "chain_log_hash")
 
@@ -203,7 +210,18 @@ def _check_inputs(lg: dict[str, Any], i: int) -> None:
     miners, docs = lg.get("miners"), lg.get("docs")
     wr = lg.get("window_rounds")
     change = lg.get("formula_change")
+    if lg.get("version") == "ll-round/3":  # final review I1: never a check that vanishes
+        missing = [k for k in PLAN3_KEYS if k not in lg]
+        if isinstance(miners, list) and any(isinstance(m, dict) and "axon" not in m
+                                            for m in miners):
+            missing.append("miners' axon")
+        if missing:
+            raise InputError(f"round {i}: an ll-round/3 log without {', '.join(missing)} "
+                             "(the validator writes them in every round)")
     bad = [k for k in ("coldkey_exempt", "registered") if k in lg and not _str_list(lg[k])]
+    if lg.get("version") == "ll-round/3" and mechanism(lg["formula"]).clusters \
+            and not isinstance(lg["mechanism"], dict):
+        bad.append("mechanism")
     if not _str_list(lg.get("exclude_hotkeys")):
         bad.append("exclude_hotkeys")
     if wr is not None and not (isinstance(wr, list) and all(_uint(j) for j in wr)):
@@ -240,6 +258,62 @@ def _check_inputs(lg: dict[str, Any], i: int) -> None:
                          "validator writes")
 
 
+def completeness(lg: dict[str, Any]) -> tuple[bool | None, str]:
+    """Final review I1: the log holds every response the validator had to record.
+
+    - Every miner's results, and the baseline's, cover exactly the logged documents, once each.
+    - ll-round/3: the queried miners are exactly the registered hotkeys that `is_miner` (the
+      validator's own rule) selects, given the logged validator hotkey/uid and exclusions.
+
+    Any violation is a FAIL. The queried set cannot always be decided: ll-round/2 logs do not
+    list the registered hotkeys, and no log records the uid of a registered hotkey that was not
+    queried. `is_miner` depends on that uid only through OWNER_UID, which one hotkey at most
+    holds, so one such hotkey is the owner or a dropped miner: a skip naming it, never ok.
+    Two or more, or one while the owner uid is known to be someone else's, are a FAIL."""
+    docs = [d["doc_id"] for d in lg["docs"]]
+    want = set(docs)
+    bad: list[str] = []
+    who = [(m["hotkey"], m["results"]) for m in lg["miners"]]
+    for name, results in [*who, ("the baseline", lg["baseline"])]:
+        got = Counter(r["doc_id"] for r in results)
+        for what, ids in (("missing", [d for d in docs if not got[d]]),
+                          ("twice", sorted(d for d, n in got.items() if n > 1 and d in want)),
+                          ("unknown", sorted(map(str, set(got) - want)))):
+            if ids:
+                bad.append(f"{name}: {what} {[d[:8] for d in ids]}")
+    covered = f"{len(who)} miners x {len(docs)} documents"
+    undecided = ""
+    if lg.get("version") != "ll-round/3":
+        undecided = f"{lg.get('version')} logs do not list the registered hotkeys"
+    else:
+        me, excluded = lg["validator"]["hotkey"], frozenset(lg["exclude_hotkeys"])
+        registered = set(lg["registered"])
+        queried = {m["hotkey"]: m["uid"] for m in lg["miners"]}
+        for what, hks in (("queried but not registered", [h for h in queried
+                                                          if h not in registered]),
+                          ("queried but never a miner", [h for h, u in queried.items()
+                                                         if not is_miner(u, h, me, excluded)])):
+            if hks:
+                bad.append(f"{what}: {sorted(hks)}")
+        # A registered hotkey that was not queried: a miner at every uid but OWNER_UID.
+        dropped = sorted(h for h in registered - queried.keys()
+                         if is_miner(OWNER_UID + 1, h, me, excluded))
+        owner = me if lg["validator"]["uid"] == OWNER_UID else next(
+            (h for h, u in queried.items() if u == OWNER_UID), None)
+        if dropped and (owner is not None or len(dropped) > 1):
+            bad.append(f"registered but not queried: {dropped} (uid {OWNER_UID} is "
+                       + (f"{owner}'s)" if owner is not None else "held by one hotkey at most)"))
+        elif dropped:
+            undecided = (f"{dropped[0]!r} is registered and was not queried: the validator "
+                         f"skips uid {OWNER_UID} only, and the log does not record its uid")
+    if bad:
+        return False, "; ".join(bad)
+    if undecided:
+        return None, f"{covered}, each once; queried set not checked: {undecided}"
+    return True, (f"{covered}, each once; queried = the registered hotkeys but uid {OWNER_UID}, "
+                  "the validator and the excluded")
+
+
 def _trust_logged_signature(reason: str) -> Verify:
     return lambda _hk, _rid, _body, _sig: reason != "bad_signature"
 
@@ -269,6 +343,8 @@ def _rejudge(lg: dict[str, Any], seed: bytes, docs: dict[str, RenderedDoc],
     for m in lg["miners"]:
         hk, js = m["hotkey"], []
         for r in m["results"]:
+            if r["doc_id"] not in docs:  # an unknown document: a `completeness` FAIL
+                continue
             d = docs[r["doc_id"]]
             rid = derive_request_id(seed, d.doc_id, hk)
             body = (None if r.get("body_b64") is None
@@ -296,6 +372,8 @@ def _rejudge(lg: dict[str, Any], seed: bytes, docs: dict[str, RenderedDoc],
 def _baseline(lg: dict[str, Any], docs: dict[str, RenderedDoc], rep: Report) -> list[Judgement]:
     out, bad = [], []
     for b in lg["baseline"]:
+        if b["doc_id"] not in docs:  # an unknown document: a `completeness` FAIL
+            continue
         d = docs[b["doc_id"]]
         if b["reason"] == "baseline_error":
             j = dataclasses.replace(judge_result(d, "baseline", "", None), reason="baseline_error")
@@ -377,6 +455,7 @@ def _recompute(logs: PublishedLogs, i: int, lg: dict[str, Any], verify: Verify |
     rep.add("missed", lg["missed"] == list(range((prev or 0) + 1, i)))
 
     docs = _docs(lg, seed, rep)
+    rep.add("completeness", *completeness(lg))
     judged = _rejudge(lg, seed, docs, verify, rep)
     base = _baseline(lg, docs, rep)
 
@@ -537,9 +616,9 @@ def _by_stratum(js: list[Judgement], strata: dict[str, str], f: Callable[[Judgem
 def _u16(lg: dict[str, Any], result: MechResult | None) -> dict[str, int] | None:
     if result is None:
         return None
-    me, excluded = lg["validator"]["hotkey"], set(lg["exclude_hotkeys"])
+    me, excluded = lg["validator"]["hotkey"], frozenset(lg["exclude_hotkeys"])
     uid = {m["hotkey"]: m["uid"] for m in lg["miners"]
-           if m["uid"] != 0 and m["hotkey"] != me and m["hotkey"] not in excluded}
+           if is_miner(m["uid"], m["hotkey"], me, excluded)}
     pairs = sorted((uid[hk], w) for hk, w in result.weights.items() if w > 0 and hk in uid)
     if not pairs:
         return {}

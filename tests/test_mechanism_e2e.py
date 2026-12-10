@@ -163,8 +163,10 @@ def test_copies_cluster_split_and_recompute(tmp_path):
         rep = recompute_round(logs, i, verify=verify, onchain=onchain)
         assert rep.ok, "\n".join(rep.lines())
         # The latest commitment is round 3's: its field 3 speaks about rounds 3 and 2 only.
+        # The owner (uid 0, not the validator) is registered and never queried, and the log
+        # does not record its uid: the queried set is not decided (I1).
         skipped = [c.name for c in rep.checks if c.ok is None]
-        assert skipped == (["chain_log_hash"] if i == 1 else []) + ["images"]
+        assert skipped == (["chain_log_hash"] if i == 1 else []) + ["images", "completeness"]
     code, lines = match_chain(logs, chain.weights_row(1), verify=verify, onchain=onchain)
     assert code == EXIT_OK and lines[0] == "on-chain row = round 3's submitted u16 (set)"
     assert match_chain(logs, {7: 1}, verify=verify)[0] == EXIT_INCONCLUSIVE
@@ -478,8 +480,8 @@ def test_a_self_consistent_forged_directory_fails_only_against_the_chain(tmp_pat
     _real, chain = published_on(tmp_path / "real")
     logs = PublishedLogs(published(tmp_path / "forged"))
     alone = recompute_round(logs, 3, verify=verify)
-    assert alone.ok and [c.name for c in alone.checks if c.ok is None] == [*CHAIN_CHECKS,
-                                                                            "images"]
+    assert alone.ok and [c.name for c in alone.checks if c.ok is None] == [
+        *CHAIN_CHECKS, "images", "completeness"]
     rep = recompute_round(logs, 3, verify=verify,
                           onchain=OnChain("vali", chain.commitment("vali"), "vali"))
     assert not rep.ok
@@ -609,3 +611,73 @@ def test_v4_switch_keeps_the_clusters_and_recomputes(tmp_path):
     for i in (1, 2, 3):
         rep = recompute_round(logs, i, verify=verify)
         assert rep.ok, "\n".join(rep.lines())
+
+
+# -- Final review I1: a silently dropped miner or result is a FAIL, not a MATCH --------------
+
+
+def _drop(monkeypatch, *, doc=False, miner=False):
+    """The reviewer's probe: the validator silently drops vlm-b's first document, or never
+    queries (nor logs) the registered, non-excluded `perturb`."""
+    real = Validator._query_and_judge
+
+    def dropping(self, seed, docs, snap):
+        out, ev = real(self, seed, docs, snap)
+        if doc:
+            out["vlm-b"], ev["vlm-b"] = out["vlm-b"][1:], ev["vlm-b"][1:]
+        if miner:
+            del out["perturb"], ev["perturb"]
+        return out, ev
+
+    monkeypatch.setattr(Validator, "_query_and_judge", dropping)
+
+
+@pytest.mark.parametrize("what", ["doc", "miner", "both"])
+def test_a_dropped_document_or_miner_fails_completeness(tmp_path, monkeypatch, what):
+    _drop(monkeypatch, doc=what in ("doc", "both"), miner=what in ("miner", "both"))
+    pub = published(tmp_path)
+    monkeypatch.undo()
+    rep = recompute_round(PublishedLogs(pub), 3, verify=verify)
+    assert [c.name for c in rep.checks if c.ok is False] == ["completeness"]
+    detail = next(c.detail for c in rep.checks if c.name == "completeness")
+    if what != "miner":
+        assert "vlm-b: missing" in detail
+    if what != "doc":  # owner (uid 0) and perturb: only one of them can hold uid 0
+        assert "['owner', 'perturb']" in detail
+    assert rep.lines()[-1] == "MISMATCH"
+
+
+def test_completeness_of_an_honest_round(tmp_path):
+    """The fleet's owner holds uid 0 and is not the validator: the log does not record the
+    uid of a hotkey that was not queried, so one such hotkey is a skip naming it, never ok."""
+    pub = published(tmp_path)
+    rep = recompute_round(PublishedLogs(pub), 3, verify=verify)
+    ok, detail = next((c.ok, c.detail) for c in rep.checks if c.name == "completeness")
+    assert rep.ok and ok is None and "owner" in detail and "uid" in detail
+    assert "4 miners x 8 documents" in detail
+    # Without that hotkey the queried set is fully determined by the logged inputs.
+    rewrite(pub, 3, lambda lg: lg["registered"].remove("owner"))
+    rep = recompute_round(PublishedLogs(pub), 3, verify=verify)
+    assert rep.ok and next(c.ok for c in rep.checks if c.name == "completeness") is True
+
+
+@pytest.mark.parametrize("key", ["registered", "window_rounds", "clusters", "payout",
+                                 "mechanism", "mechanism_error", "coldkey_exempt",
+                                 "formula_change"])
+def test_an_ll_round_3_log_without_a_plan_3_input_is_an_input_error(tmp_path, key):
+    """Final review I1: the ll-round/3 expectations are keyed on `version`, so a missing input
+    is exit 2, never a check that silently vanishes (D13)."""
+    pub = published(tmp_path)
+    rewrite(pub, 3, lambda lg: lg.pop(key))
+    with pytest.raises(InputError, match=f"ll-round/3 log without {key}"):
+        recompute_round(PublishedLogs(pub), 3, verify=verify)
+
+
+def test_an_ll_round_3_log_with_a_null_mechanism_for_a_clustered_formula(tmp_path):
+    pub = published(tmp_path)
+    rewrite(pub, 3, lambda lg: lg.update(mechanism=None))
+    with pytest.raises(InputError, match="malformed log: mechanism"):
+        recompute_round(PublishedLogs(pub), 3, verify=verify)
+    rewrite(pub, 3, lambda lg: [m.pop("axon") for m in lg["miners"]])
+    with pytest.raises(InputError, match="ll-round/3 log without miners' axon"):
+        recompute_round(PublishedLogs(pub), 3, verify=verify)

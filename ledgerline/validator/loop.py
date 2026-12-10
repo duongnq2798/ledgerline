@@ -48,7 +48,7 @@ from .logs import (
     write_leaderboard,
     write_log,
 )
-from .query import Reply, Target, axon_ip, axon_url, run_queries
+from .query import Reply, Target, axon_ip, axon_url, is_miner, run_queries
 from .randomness import (
     DELTA,
     ZERO32,
@@ -618,9 +618,8 @@ class Validator:
     # -- steps ------------------------------------------------------------------------------
 
     def _miners(self, snap: Snapshot) -> list[Neuron]:
-        me = self.signer.hotkey
         return [n for n in snap.neurons
-                if n.uid != 0 and n.hotkey != me and n.hotkey not in self.cfg.exclude_hotkeys]
+                if is_miner(n.uid, n.hotkey, self.signer.hotkey, self.cfg.exclude_hotkeys)]
 
     def _query_and_judge(self, seed: bytes, docs: list[RenderedDoc], snap: Snapshot
                          ) -> tuple[dict[str, list[Judgement]], dict[str, list[dict[str, Any]]]]:
@@ -715,8 +714,7 @@ class Validator:
         self_uid = by_hk[me].uid if me in by_hk else None
 
         def eligible(hk: str) -> bool:
-            return (hk in by_hk and by_hk[hk].uid != 0 and hk != me
-                    and hk not in self.cfg.exclude_hotkeys)
+            return hk in by_hk and is_miner(by_hk[hk].uid, hk, me, self.cfg.exclude_hotkeys)
 
         try:
             if error or weights is None:
