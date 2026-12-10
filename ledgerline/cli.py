@@ -27,23 +27,33 @@ from .miner.backends import BACKENDS, make_backend
 
 log = logging.getLogger("ledgerline")
 
-# Exit code for a corrupt round journal. deploy/supervisord.conf.template lists it in the
-# validator's `exitcodes`, so supervisord does not restart it (review N2).
+# Exit code for a permanent data problem (a corrupt round journal, a data dir or public/rounds
+# that do not match the committed anchor, an exhausted hash chain). deploy/supervisord.conf.
+# template lists it in the validator's `exitcodes`, so supervisord does not restart it (N2).
 EXIT_JOURNAL = 3
 
 
 def _wallet(ws):
+    """The wallet, with its hotkey loaded now: a missing or misnamed hotkey (the env example's
+    '<set-me>') is a config error (exit 2, left EXITED), never a crash loop (Minor 1)."""
     import bittensor as bt
 
-    return bt.Wallet(ws.name, ws.hotkey, path=ws.path)
+    try:
+        wallet = bt.Wallet(ws.name, ws.hotkey, path=ws.path)
+        _ = wallet.hotkey.ss58_address
+    except Exception as e:  # noqa: BLE001 - the SDK's keyfile errors vary; the class name is kept
+        raise ConfigError(f"the wallet did not load ({type(e).__name__}): check "
+                          "LEDGERLINE_WALLET_NAME, LEDGERLINE_WALLET_HOTKEY and "
+                          "LEDGERLINE_WALLET_PATH") from None
+    return wallet
 
 
 def _exit_code_for(exc: BaseException | None) -> int:
     """The exit code `main` would return for `exc`; used if the renderer is wedged at exit."""
-    from .validator.loop import JournalError
+    from .validator.loop import DataError
     from .validator.randomness import ChainExhausted
 
-    return EXIT_JOURNAL if isinstance(exc, (JournalError, ChainExhausted)) else 1
+    return EXIT_JOURNAL if isinstance(exc, (DataError, ChainExhausted)) else 1
 
 
 def cmd_miner(args: argparse.Namespace) -> int:
@@ -145,6 +155,10 @@ def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transpo
     """The production validator wiring (renderer, warm-up, baseline, doc metadata), yielding a
     ready `Validator`. `baseline`, `verify` and `transport` are injectable for tests only.
 
+    The `Validator` (which reads and checks the data dir and public/rounds) is built first, so
+    a permanent data problem exits 3 before Chromium and the 10-20 s OCR warm-up start
+    (Minor 1); its documents and baseline are wired in once the renderer is up.
+
     The renderer lives on its own thread (`RenderThread`): sync Playwright would otherwise leave
     its event loop marked running in this thread, and `run_queries`' `asyncio.run` would fail
     on every round (review C1). This thread never makes a Playwright call.
@@ -156,6 +170,11 @@ def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transpo
     from .gen.round import render_round
     from .validator.loop import Validator
 
+    def not_ready(*_a):
+        raise RuntimeError("validator_session: the renderer is not ready")
+
+    kw = {} if verify is None else {"verify": verify}
+    v = Validator(cfg, chain, signer, not_ready, not_ready, transport=transport, **kw)
     if baseline is None:
         from .miner.backends.baseline import BaselineBackend
 
@@ -163,11 +182,11 @@ def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transpo
     with RenderThread(exit_code_for=_exit_code_for) as renderer:
         warm = render_round(bytes(32), renderer, 1)[0]
         baseline(warm.image, warm.plan.schema_id)  # first OCR call takes 10-20 s
-        kw = {} if verify is None else {"verify": verify}
-        meta = {"font_pack": font_pack_hash(), "ledgerline": __version__, "code_sha": sha,
-                "chromium": renderer.browser_version, "playwright": version("playwright")}
-        yield Validator(cfg, chain, signer, lambda seed: render_round(seed, renderer), baseline,
-                        transport=transport, doc_meta=meta, **kw)
+        v.doc_meta = {"font_pack": font_pack_hash(), "ledgerline": __version__, "code_sha": sha,
+                      "chromium": renderer.browser_version, "playwright": version("playwright")}
+        v.make_docs = lambda seed: render_round(seed, renderer)
+        v.baseline = baseline
+        yield v
 
 
 def cmd_validator_run(args: argparse.Namespace) -> int:
@@ -327,7 +346,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     from .validator.chain import ChainFailure
     from .validator.lock import DataDirLocked
-    from .validator.loop import JournalError, ValidatorStuck
+    from .validator.loop import DataError, ValidatorStuck
     from .validator.randomness import ChainExhausted
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -348,13 +367,15 @@ def main(argv: list[str] | None = None) -> int:
         if os.environ.get("LEDGERLINE_TRACEBACK") == "1":
             raise
         print(f"error: {type(e).__name__}: {e}\n"
-              "The hash chain is exhausted and a restart cannot "
-              "fix it: re-initialise the validator per the runbook (deploy/README.md, section "
-              "10: `validator init`), then `supervisorctl start validator`.", file=sys.stderr)
+              "The hash chain is exhausted and a restart cannot fix it: re-initialise the "
+              "validator under a new anchor. Stop it, move the whole data dir and "
+              "public/rounds aside, run `ledgerline validator init`, then `supervisorctl start "
+              "validator` (deploy/README.md section 10).", file=sys.stderr)
         return EXIT_JOURNAL
-    except JournalError as e:
-        # A corrupt journal needs an operator and a restart cannot fix it: a distinct code that
-        # supervisord does not restart (autorestart=unexpected, exitcodes=0,3).
+    except DataError as e:
+        # A corrupt journal, a data dir or public/rounds from another anchor, a missing or
+        # corrupt anchor/state/secret: a restart cannot fix it, so a distinct code that
+        # supervisord does not restart (autorestart=unexpected, exitcodes=0,2,3).
         if os.environ.get("LEDGERLINE_TRACEBACK") == "1":
             raise
         print(f"error: {type(e).__name__}: {e}", file=sys.stderr)
@@ -362,9 +383,9 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, LookupError, ChainFailure, ValidatorStuck) as e:
         if os.environ.get("LEDGERLINE_TRACEBACK") == "1":
             raise
-        # Corrupt journal/state, anchor mismatch, exhausted hash chain, chain RPC failure, too
-        # many failed polls: show the cause plainly instead of a traceback, exit 1 (the
-        # supervisor restarts). Never include environment values.
+        # Chain RPC failure, too many failed polls, anything else transient: show the cause
+        # plainly instead of a traceback, exit 1 (the supervisor restarts). Never include
+        # environment values.
         print(f"error: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
 

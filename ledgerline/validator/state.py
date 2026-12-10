@@ -10,11 +10,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..canon import canonical_json
+from ..canon import canonical_json, sha256_hex
 from ..score.aggregate import ScoreState, from_dict, to_dict
 from .randomness import Anchor
 
 STATE_VERSION = 1
+_HEX64 = frozenset("0123456789abcdef")
+
+
+def anchor_ref(anchor: Anchor) -> dict[str, Any]:
+    """How state.json names the anchor its rounds ran under (review I-1): the sha256 of the
+    canonical anchor.json bytes (s0, r_start, Δ, n, version), plus r_start and Δ for people."""
+    return {"sha256": sha256_hex(canonical_json(anchor.to_dict())), "r_start": anchor.r_start,
+            "delta": anchor.delta}
 
 
 @dataclass
@@ -28,6 +36,11 @@ class ValidatorState:
     last_weights_hotkeys: dict[int, str] = field(default_factory=dict)
     last_log_hash: str = "00" * 32
     missed: list[int] = field(default_factory=list)
+    # anchor_ref() of the anchor these rounds ran under. Round indices, last_round and the log
+    # chain only mean something under one anchor, so `Validator` refuses a state bound to
+    # another one. None in files written before the field existed (optional key, same
+    # version): `Validator` adopts the committed anchor for those after checking the last log.
+    anchor: dict[str, Any] | None = None
 
 
 def _int(name: str, v: Any, lo: int) -> int:
@@ -37,12 +50,28 @@ def _int(name: str, v: Any, lo: int) -> int:
 
 
 def state_to_dict(vs: ValidatorState) -> dict[str, Any]:
-    return {"version": STATE_VERSION, "score": to_dict(vs.score), "last_round": vs.last_round,
-            "last_weights_block": vs.last_weights_block,
-            "last_weights": {str(u): w for u, w in sorted(vs.last_weights.items())},
-            "last_weights_hotkeys": {str(u): hk for u, hk in
-                                     sorted(vs.last_weights_hotkeys.items())},
-            "last_log_hash": vs.last_log_hash, "missed": list(vs.missed)}
+    d = {"version": STATE_VERSION, "score": to_dict(vs.score), "last_round": vs.last_round,
+         "last_weights_block": vs.last_weights_block,
+         "last_weights": {str(u): w for u, w in sorted(vs.last_weights.items())},
+         "last_weights_hotkeys": {str(u): hk for u, hk in
+                                  sorted(vs.last_weights_hotkeys.items())},
+         "last_log_hash": vs.last_log_hash, "missed": list(vs.missed)}
+    if vs.anchor is not None:  # unbound states serialise exactly as before the field existed
+        d["anchor"] = dict(vs.anchor)
+    return d
+
+
+def _anchor_binding(a: Any) -> dict[str, Any] | None:
+    if a is None:
+        return None
+    if not isinstance(a, dict) or set(a) != {"sha256", "r_start", "delta"}:
+        raise ValueError("state.anchor must be an object with sha256, r_start and delta")
+    h = a["sha256"]
+    if not isinstance(h, str) or len(h) != 64 or not set(h) <= _HEX64:
+        raise ValueError("state.anchor.sha256 must be 64 lowercase hex chars")
+    _int("anchor.r_start", a["r_start"], 0)
+    _int("anchor.delta", a["delta"], 1)
+    return {"sha256": h, "r_start": a["r_start"], "delta": a["delta"]}
 
 
 def _uid_key(k: Any, where: str = "last_weights") -> int:
@@ -94,7 +123,8 @@ def state_from_dict(d: Any) -> ValidatorState:
                               last_weights=weights,
                               last_weights_hotkeys=_uid_hotkeys(d.get("last_weights_hotkeys", {})),
                               last_log_hash=h,
-                              missed=[_int("missed[]", m, 1) for m in missed])
+                              missed=[_int("missed[]", m, 1) for m in missed],
+                              anchor=_anchor_binding(d.get("anchor")))
     except KeyError as e:
         raise ValueError(f"state: missing key {e}") from e
 

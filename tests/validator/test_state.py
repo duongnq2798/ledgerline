@@ -144,3 +144,50 @@ def test_malformed_last_weights_hotkeys_refused(bad):
     d["last_weights_hotkeys"] = bad
     with pytest.raises(ValueError):
         state_from_dict(d)
+
+
+# -- review I-1: state.json is bound to the anchor it was written under ----------------------
+
+
+def test_anchor_ref_identifies_the_anchor():
+    from ledgerline.canon import canonical_json, sha256_hex
+    from ledgerline.validator.state import anchor_ref
+
+    a = make_anchor(b"\x01" * 32, r_start=100, delta=600)
+    ref = anchor_ref(a)
+    assert ref == {"sha256": sha256_hex(canonical_json(a.to_dict())), "r_start": 100,
+                   "delta": 600}
+    assert anchor_ref(make_anchor(b"\x01" * 32, r_start=100, delta=200)) != ref
+    assert anchor_ref(make_anchor(b"\x02" * 32, r_start=100, delta=600)) != ref
+
+
+def test_anchor_binding_roundtrips_and_v1_files_have_none(tmp_path):
+    from ledgerline.validator.state import anchor_ref
+
+    p = tmp_path / "state.json"
+    vs = sample()
+    assert vs.anchor is None
+    save_state(p, vs)
+    assert "anchor" not in state_to_dict(vs)  # an unbound state serialises exactly as in v1
+    assert load_state(p).anchor is None
+    vs.anchor = anchor_ref(make_anchor(b"\x01" * 32, r_start=5, delta=600))
+    save_state(p, vs)
+    assert load_state(p).anchor == vs.anchor
+    d = state_to_dict(vs)
+    assert d["version"] == 1  # an optional field: code from before it still reads the file
+    del d["anchor"]
+    assert state_from_dict(d).anchor is None
+
+
+@pytest.mark.parametrize("bad", [
+    [], "ab" * 32, {"sha256": "zz" * 32, "r_start": 1, "delta": 600},
+    {"sha256": "AB" * 32, "r_start": 1, "delta": 600}, {"sha256": "ab" * 32, "delta": 600},
+    {"sha256": "ab" * 32, "r_start": -1, "delta": 600},
+    {"sha256": "ab" * 32, "r_start": 1, "delta": 0},
+    {"sha256": "ab" * 32, "r_start": 1, "delta": True},
+])
+def test_malformed_anchor_binding_refused(bad):
+    d = state_to_dict(sample())
+    d["anchor"] = bad
+    with pytest.raises(ValueError, match="state.anchor"):
+        state_from_dict(d)

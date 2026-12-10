@@ -32,7 +32,17 @@ from ..score.aggregate import forget, skills, state_hash, to_dict, update_round
 from ..score.weights import U16_MAX, chain_u16, pool_weights
 from .chain import Chain, Hyper, Neuron, Snapshot
 from .judge import Judgement, Verify, judge, judge_result
-from .logs import LOG_VERSION, publish_due, write_leaderboard, write_log
+from .logs import (
+    LOG_VERSION,
+    PublishConflict,
+    check_public,
+    load_index,
+    log_name,
+    publish_due,
+    read_log,
+    write_leaderboard,
+    write_log,
+)
 from .query import Reply, Target, axon_url, run_queries
 from .randomness import (
     DELTA,
@@ -48,6 +58,7 @@ from .randomness import (
 )
 from .state import (
     ValidatorState,
+    anchor_ref,
     atomic_write,
     load_anchor,
     load_secret,
@@ -101,9 +112,20 @@ class ValidatorConfig:
         return self.data_dir / "heartbeat.json"
 
 
-class JournalError(ValueError):
+class DataError(ValueError):
+    """A permanent problem with the validator's files (data dir or public/rounds) that a
+    restart cannot fix: `main` exits 3, which supervisord leaves EXITED for the operator."""
+
+
+class JournalError(DataError):
     """A round journal is corrupt or does not continue the saved state. A restart cannot fix
     it, so the run loop exits at once and the operator must inspect the file."""
+
+
+class DataDirMismatch(DataError):
+    """state.json, rounds/ or public/rounds/ were not written under the committed anchor (or
+    not by this data dir). Round indices restart at 1 under every anchor, so continuing would
+    stall until the old last_round and skip rounds with no `missed` record (review I-1)."""
 
 
 class ValidatorStuck(RuntimeError):
@@ -114,36 +136,59 @@ def _err(e: BaseException) -> str:
     return f"{type(e).__name__}: {str(e)[:200]}"
 
 
+def reinit_advice(cfg: ValidatorConfig) -> str:
+    """The one re-anchor procedure (a Δ change, ChainExhausted, a mixed-up data dir)."""
+    return (f"Stop the validator, move the whole data dir ({cfg.data_dir}) and "
+            f"{cfg.public_dir / 'rounds'} aside, run `ledgerline validator init`, then start it "
+            "(deploy/README.md section 10)")
+
+
 def _read_commit(path: Path) -> Any:
     try:
         return json.loads(path.read_bytes())
     except ValueError as e:  # JSONDecodeError and UnicodeDecodeError
-        raise ValueError(f"{path} is not valid JSON ({type(e).__name__}); "
-                         "restore or recreate it") from None
+        raise DataError(f"{path} is not valid JSON ({type(e).__name__}); "
+                        "restore or recreate it") from None
 
 
-def _warn_existing_delta(anchor_delta: int, delta: int | None) -> None:
+def _warn_existing_delta(cfg: ValidatorConfig, anchor_delta: int, delta: int | None) -> None:
     if delta is not None and anchor_delta != delta:
-        log.warning("%s=%d ignored: this data dir is already initialised with Δ=%d. Move "
-                    "secret.bin, anchor.json and anchor_commit.json aside and run `validator "
-                    "init` again to change it", ROUND_DELTA_ENV, delta, anchor_delta)
+        log.warning("%s=%d ignored: this data dir is already initialised with Δ=%d. To change "
+                    "it: %s", ROUND_DELTA_ENV, delta, anchor_delta, reinit_advice(cfg))
+
+
+def _round_data(cfg: ValidatorConfig) -> list[str]:
+    """Files that only exist once rounds have run under some anchor."""
+    found = [str(cfg.state_path)] if cfg.state_path.exists() else []
+    found += [str(p) for p in sorted(cfg.data_dir.glob("pending-*.json"))]
+    for d in (cfg.rounds_dir, cfg.public_dir / "rounds"):
+        if load_index(d):
+            found.append(str(d / "index.json"))
+    return found
 
 
 def init_validator(cfg: ValidatorConfig, chain: Chain,
                    delta: int | None = None) -> dict[str, Any]:
     """Create, save and commit the anchor (idempotent). `delta` (Δ, drand rounds per round;
     None = not configured, so DELTA) applies only to a new anchor. An existing anchor keeps its
-    own, with a warning only when a different Δ was explicitly asked for."""
+    own, with a warning only when a different Δ was explicitly asked for. A new anchor is
+    refused while the data dir or public/rounds still hold rounds of an earlier one."""
     receipt_path = cfg.data_dir / ANCHOR_COMMIT
     if receipt_path.exists():
         out = _read_commit(receipt_path)
         d = out.get("anchor", {}).get("delta") if isinstance(out, dict) else None
         if isinstance(d, int):
-            _warn_existing_delta(d, delta)
+            _warn_existing_delta(cfg, d, delta)
         return out
+    stale = _round_data(cfg)
+    if stale:
+        raise DataDirMismatch(f"cannot start a new anchor here: {', '.join(stale)} belong to "
+                              f"rounds already run. {reinit_advice(cfg)}; move the whole "
+                              "data dir, not just secret.bin, anchor.json and "
+                              "anchor_commit.json.")
     if cfg.secret_path.exists() != cfg.anchor_path.exists():
-        raise ValueError("half-initialised data dir: secret.bin and anchor.json must both exist "
-                         "or both be absent")
+        raise DataError("half-initialised data dir: secret.bin and anchor.json must both exist "
+                        "or both be absent")
     if not cfg.secret_path.exists():
         cfg.data_dir.mkdir(parents=True, exist_ok=True)
         x = new_secret()
@@ -151,11 +196,10 @@ def init_validator(cfg: ValidatorConfig, chain: Chain,
         save_anchor(cfg.anchor_path, make_anchor(x, r_start=chain.drand_last_round(),
                                                  delta=DELTA if delta is None else delta))
     anchor = load_anchor(cfg.anchor_path)
-    _warn_existing_delta(anchor.delta, delta)
+    _warn_existing_delta(cfg, anchor.delta, delta)
     if anchor.round_at(chain.drand_last_round()) > 0:
-        raise ValueError("too late: round 1's drand pulse is already public, so this anchor is no "
-                         "longer a pre-commitment. Move secret.bin and anchor.json aside, then "
-                         "run `ledgerline validator init` again.")
+        raise DataError("too late: round 1's drand pulse is already public, so this anchor is no "
+                        f"longer a pre-commitment. {reinit_advice(cfg)}.")
     receipt = chain.commit(commitment_fields(anchor, 0, ZERO32, ZERO32))
     out = {"anchor": anchor.to_dict(), "receipt": receipt.to_dict()}
     atomic_write(receipt_path, canonical_json(out))
@@ -190,7 +234,11 @@ def _check_journal(d: dict[str, Any], p: Path) -> None:
               and isinstance(rec["miners"], list)
               and isinstance(d["tempo"], int) and isinstance(d["weights_version"], int)
               and isinstance(plan, dict) and isinstance(plan.get("status"), str)
-              and (not plan.get("call") or all(k in plan for k in _CALL_KEYS)))
+              and (not plan.get("call") or all(k in plan for k in _CALL_KEYS))
+              # outcomes journaled by _finish (absent in journals from before Minor 2)
+              and (d.get("commit_result") is None
+                   or isinstance(d["commit_result"].get("ok"), bool))
+              and isinstance(d.get("publish_error", ""), str))
         if ok:
             state_from_dict(d["state"])
     except (KeyError, TypeError, ValueError, AttributeError) as e:
@@ -209,8 +257,10 @@ class Validator:
     - Before the first external side effect (the commitment), the finished round is journaled to
       `data_dir/pending-<i>.json`: the prospective log record, the new score state and the
       weights plan. A rerun after a crash resumes from the journal: miners are not re-queried,
-      the commitment is re-sent byte-identically, and `set_weights` is never sent twice (a
-      `weights_attempt` is journaled before the call, its outcome after).
+      `set_weights` is never sent twice (a `weights_attempt` is journaled before the call, its
+      outcome after), and the commitment's outcome and the publish outcome are journaled too,
+      so a log rewritten on resume is byte-identical to one already written. The commitment is
+      re-sent (byte-identically) only when the crash came before its outcome was journaled.
     - A journal is always finished before any newer round starts, lowest index first, even if
       the due index has moved on meanwhile; that call returns the journaled round's record and
       the next call runs the due round (the gap is recorded as missed as usual).
@@ -222,20 +272,75 @@ class Validator:
                  verify: Verify = verify_response,
                  transport: httpx.AsyncBaseTransport | None = None,
                  doc_meta: dict[str, Any] | None = None) -> None:
-        receipt_path = cfg.data_dir / ANCHOR_COMMIT
-        if not receipt_path.exists():
-            raise ValueError("no committed anchor: run `ledgerline validator init` first")
+        """Reads and checks the whole data dir (and public/rounds) before anything else, so
+        `validator run` reports a permanent problem (DataError, exit 3) before the expensive
+        renderer/OCR start-up. Only a v1 state.json is written here (anchor adoption)."""
         self.cfg, self.chain, self.signer = cfg, chain, signer
         self.make_docs, self.baseline, self.verify = make_docs, baseline, verify
         self.transport = transport
         self.doc_meta = dict(doc_meta or {})
-        self.anchor: Anchor = load_anchor(cfg.anchor_path)
-        committed = _read_commit(receipt_path)
-        if not isinstance(committed, dict) or committed.get("anchor") != self.anchor.to_dict():
-            raise ValueError(f"{cfg.anchor_path} does not match the anchor committed in "
-                             f"{receipt_path}; refusing to run rounds under an uncommitted anchor")
-        self._x = load_secret(cfg.secret_path)
-        self.state: ValidatorState = load_state(cfg.state_path)
+        receipt_path = cfg.data_dir / ANCHOR_COMMIT
+        if not receipt_path.exists():
+            raise DataError("no committed anchor: run `ledgerline validator init` first")
+        try:
+            self.anchor: Anchor = load_anchor(cfg.anchor_path)
+            committed = _read_commit(receipt_path)
+            if not isinstance(committed, dict) or committed.get("anchor") != self.anchor.to_dict():
+                raise DataError(f"{cfg.anchor_path} does not match the anchor committed in "
+                                f"{receipt_path}; refusing to run rounds under an uncommitted "
+                                "anchor")
+            self._x = load_secret(cfg.secret_path)
+            self.state: ValidatorState = load_state(cfg.state_path)
+            self._anchor_ref = anchor_ref(self.anchor)
+            self._bind_anchor()
+        except DataError:
+            raise
+        except (ValueError, OSError, EOFError) as e:  # unreadable or corrupt: permanent
+            raise DataError(_err(e)) from e
+
+    def _bind_anchor(self) -> None:
+        """Refuse a data dir or public/rounds that were not written under the committed anchor
+        (review I-1), and bind a state.json written before the binding existed."""
+        cfg, st, ref = self.cfg, self.state, self._anchor_ref
+        fix = reinit_advice(cfg)
+        if st.anchor is not None and st.anchor != ref:
+            raise DataDirMismatch(
+                f"{cfg.state_path} belongs to another anchor (r_start {st.anchor['r_start']}, "
+                f"Δ {st.anchor['delta']}) than the committed one (r_start {ref['r_start']}, "
+                f"Δ {ref['delta']}). {fix}.")
+        index = load_index(cfg.rounds_dir)
+        journals = {int(m.group(1)) for p in cfg.data_dir.glob("pending-*.json")
+                    if (m := _PENDING_RE.fullmatch(p.name))}
+        # A logged round newer than the state is legitimate only while its journal exists
+        # (the process died between write_log and save_state).
+        orphans = sorted(int(i) for i in index if int(i) > st.last_round and int(i) not in journals)
+        if orphans:
+            what = (f"{cfg.state_path} is missing" if not cfg.state_path.exists() else
+                    f"{cfg.state_path} ends at round {st.last_round}")
+            raise DataDirMismatch(f"{what} but {cfg.rounds_dir / 'index.json'} lists round(s) "
+                                  f"{', '.join(map(str, orphans[:5]))}: those rounds belong to "
+                                  f"another anchor or another state. {fix}.")
+        if st.anchor is None and st.last_round > 0:
+            # A state.json from before the binding: its last round's log records the anchor.
+            logged = (read_log(cfg.rounds_dir / log_name(st.last_round)).get("anchor")
+                      if str(st.last_round) in index else None)
+            if logged != self.anchor.to_dict():
+                raise DataDirMismatch(
+                    f"{cfg.state_path} (last_round {st.last_round}) was written under another "
+                    f"anchor than the committed one: its round log "
+                    f"{'is missing' if logged is None else 'names another anchor'}. {fix}.")
+        try:
+            check_public(cfg.rounds_dir, cfg.public_dir)
+        except PublishConflict as e:
+            raise DataDirMismatch(f"{e}. Move {cfg.public_dir / 'rounds'} aside and start the "
+                                  f"validator again (a re-anchor moves it with the data dir: "
+                                  "deploy/README.md section 10).") from None
+        if st.anchor is None:
+            st.anchor = ref
+            if cfg.state_path.exists():  # persist the adoption; nothing else in the file changes
+                save_state(cfg.state_path, st)
+                log.warning("bound %s (last_round %d) to the committed anchor (r_start %d, Δ %d)",
+                            cfg.state_path, st.last_round, ref["r_start"], ref["delta"])
 
     # -- round ------------------------------------------------------------------------------
 
@@ -357,6 +462,9 @@ class Validator:
                 raise JournalError(f"round journal {p} does not continue the saved state "
                                    f"(last_round {self.state.last_round}); inspect it by hand")
             _check_journal(d, p)
+            if d["record"].get("anchor") != self.anchor.to_dict():
+                raise JournalError(f"round journal {p} was written under another anchor than "
+                                   "the committed one; inspect it by hand")
             return d
         return None
 
@@ -365,9 +473,17 @@ class Validator:
         i = journal["round"]
         record = dict(journal["record"])
         work = state_from_dict(journal["state"])
-        commit = self._commit(i, record["prev_log_hash"], record["state_hash"])
+        work.anchor = self._anchor_ref  # journals from before the binding have none
+        if journal.get("commit_result") is None:  # Minor 2: never re-sent once journaled
+            journal["commit_result"] = self._commit(i, record["prev_log_hash"],
+                                                    record["state_hash"])
+            self._write_journal(journal)
+        commit = journal["commit_result"]
         weights = self._set_weights(journal, work)
-        publish_error = self._publish(record["end_block"], journal["tempo"])
+        if "publish_error" not in journal:  # fixed once journaled, so the log never changes
+            journal["publish_error"] = self._publish(record["end_block"], journal["tempo"])
+            self._write_journal(journal)
+        publish_error = journal["publish_error"]
         record.update(commit=commit, weights=weights, publish_error=publish_error)
         h = write_log(self.cfg.rounds_dir, record)
         work.last_log_hash = h
@@ -445,7 +561,9 @@ class Validator:
         return {"ok": True, **r.to_dict()}
 
     def _publish(self, block: int, tempo: int) -> str:
-        """Publish logs that are >= 2 tempos old. A failure is returned, never raised.
+        """Publish logs that are >= 2 tempos old. A failure is returned, never raised, except
+        a published round that is not ours (DataDirMismatch, exit 3: a restart cannot fix it,
+        and skipping it would hide our round behind another anchor's).
 
         Only earlier rounds can be due (this round's end_block is `block` and tempo > 0), so this
         runs before the round's own log is written, which can then record a failure.
@@ -455,6 +573,9 @@ class Validator:
             if published:
                 write_leaderboard(self.cfg.public_dir)
                 log.info("published rounds %s", published)
+        except PublishConflict as e:
+            raise DataDirMismatch(f"{e}. Move {self.cfg.public_dir / 'rounds'} aside and start "
+                                  "the validator again (deploy/README.md section 10).") from None
         except Exception as e:  # noqa: BLE001 - publishing must not stop scoring or weights
             log.error("publish failed: %s", _err(e))
             return _err(e)
@@ -548,14 +669,15 @@ class Validator:
                     sleep: Callable[[float], None] = time.sleep) -> None:
         """Poll every `poll_s`. A transient failure is retried at the next poll, but after
         `max_failures` consecutive failures this raises ValidatorStuck (exit non-zero) so the
-        supervisor restarts the process; a corrupt journal (JournalError) or an exhausted hash
-        chain raises at once. `heartbeat.json` in the data dir is rewritten on every poll, so a
-        process that is running but not completing rounds is visible from outside."""
+        supervisor restarts the process; a permanent data problem (DataError: a corrupt journal,
+        a public/rounds conflict) or an exhausted hash chain raises at once. `heartbeat.json` in
+        the data dir is rewritten on every poll, so a process that is running but not completing
+        rounds is visible from outside."""
         failures, last_error, last_ok = 0, "", None
         while not stop():
             try:
                 self.run_round()
-            except (ChainExhausted, JournalError) as e:
+            except (ChainExhausted, DataError) as e:
                 self._heartbeat(failures + 1, _err(e), last_ok)
                 log.critical("cannot continue: %s", _err(e))
                 raise

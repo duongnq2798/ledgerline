@@ -4,7 +4,8 @@ The index.json files assume a single writer: `ledgerline validator init|run` hol
 lock on the data dir for their lifetime (validator.lock), so a second process exits instead.
 
 Log format `ll-round/2` (v1 lacked the recompute inputs marked *):
-- round, end_block (read after the queries), *snapshot_block (the metagraph the round used);
+- round, end_block (the chain block read just before the queries; publication counts from
+  it), *snapshot_block (the metagraph the round used);
 - drand_round, drand_randomness, *drand_signature (quicknet: randomness = sha256(signature),
   so the seed is checkable offline against drand's public key), chain_value s_i, seed, anchor;
 - *hyper (subnet hyperparameters used: tempo, max_weights_limit, min_allowed_weights,
@@ -54,9 +55,35 @@ def log_name(i: int) -> str:
     return f"round-{int(i):06d}.json.gz"
 
 
-def _load_index(d: Path) -> dict[str, dict[str, Any]]:
+class PublishConflict(ValueError):
+    """`public/rounds` holds a round this data dir's `rounds/` did not write: its index is
+    missing from the private index, or present with a different sha256 (another anchor's round
+    with the same index, or a tampered copy). Never overwritten and never skipped silently."""
+
+
+def load_index(d: Path) -> dict[str, dict[str, Any]]:
     p = Path(d) / "index.json"
     return json.loads(p.read_bytes()) if p.exists() else {}
+
+
+def public_conflicts(index: dict[str, dict[str, Any]],
+                     published: dict[str, dict[str, Any]]) -> list[int]:
+    """Published round indices that do not match the private index (see PublishConflict)."""
+    return sorted(int(i) for i, m in published.items()
+                  if i not in index or m.get("sha256") != index[i].get("sha256"))
+
+
+def check_public(rounds_dir: Path, public_dir: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Raise PublishConflict unless every published round is one of ours, byte for byte.
+    Returns (private index, published index)."""
+    rounds_dir, out = Path(rounds_dir), Path(public_dir) / "rounds"
+    index, published = load_index(rounds_dir), load_index(out)
+    bad = public_conflicts(index, published)
+    if bad:
+        shown = ", ".join(map(str, bad[:5])) + (" ..." if len(bad) > 5 else "")
+        raise PublishConflict(f"{out} holds round(s) {shown} that {rounds_dir} did not write "
+                              "(another anchor's rounds, or a changed copy)")
+    return index, published
 
 
 def write_log(rounds_dir: Path, log: dict[str, Any]) -> str:
@@ -65,7 +92,7 @@ def write_log(rounds_dir: Path, log: dict[str, Any]) -> str:
     data = log_bytes(log)
     h = sha256_hex(data)
     atomic_write(rounds_dir / log_name(i), gzip.compress(data, compresslevel=9, mtime=0))
-    index = _load_index(rounds_dir)
+    index = load_index(rounds_dir)
     index[str(i)] = {"end_block": end_block, "sha256": h}
     atomic_write(rounds_dir / "index.json", canonical_json(index))
     return h
@@ -76,10 +103,13 @@ def read_log(path: Path) -> dict[str, Any]:
 
 
 def publish_due(rounds_dir: Path, public_dir: Path, current_block: int, tempo: int) -> list[int]:
+    """Copy the private logs that are >= PUBLISH_TEMPOS tempos old to `public/rounds`. A round
+    already published with the same sha256 is a no-op; a published round that is not ours
+    (PublishConflict) stops publishing instead of being skipped or overwritten (review I-1)."""
     if tempo <= 0:
         raise ValueError(f"tempo must be positive, got {tempo}")
     rounds_dir, out = Path(rounds_dir), Path(public_dir) / "rounds"
-    index, published = _load_index(rounds_dir), _load_index(out)
+    index, published = check_public(rounds_dir, public_dir)
     due = sorted(
         int(i)
         for i, m in index.items()
@@ -106,7 +136,7 @@ def publish_due(rounds_dir: Path, public_dir: Path, current_block: int, tempo: i
 
 def latest_published(public_dir: Path) -> dict[str, Any] | None:
     out = Path(public_dir) / "rounds"
-    published = _load_index(out)
+    published = load_index(out)
     if not published:
         return None
     return read_log(out / log_name(max(int(i) for i in published)))
@@ -200,7 +230,7 @@ def write_leaderboard(public_dir: Path) -> None:
         f"<td>{e(', '.join(f'{k}×{v}' for k, v in sorted(r['reasons'].items())))}</td></tr>"
         for r in rows
     )
-    published = sorted(int(i) for i in _load_index(public_dir / "rounds"))
+    published = sorted(int(i) for i in load_index(public_dir / "rounds"))
     links = " ".join(f'<a href="rounds/{log_name(i)}">{i}</a>' for i in published[-50:])
     page = (
         "<!doctype html><meta charset=utf-8><title>Ledgerline leaderboard</title>"

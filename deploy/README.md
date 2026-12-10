@@ -279,8 +279,11 @@ What `supervisorctl status` shows, by exit code:
 | Exit | Cause | supervisord |
 |---|---|---|
 | 1 | `ValidatorStuck` (RPC outage), chain failure, any crash | restarted automatically, without a practical limit (`startretries=1000`) |
-| 2 | bad config, or `data/.lock` held by another process | **EXITED**, not restarted |
-| 3 | corrupt or malformed round journal (`data/pending-<i>.json`), or an exhausted hash chain | **EXITED**, not restarted |
+| 2 | bad config, a wallet whose hotkey does not load (e.g. the example's `'<set-me>'`), or `data/.lock` held by another process | **EXITED**, not restarted |
+| 3 | a permanent data problem (`DataError`): a corrupt or malformed round journal (`data/pending-<i>.json`); no committed anchor (`validator init` not run), `anchor.json` not the committed anchor, or a corrupt `state.json`/`secret.bin`; `data/` or `public/rounds/` holding rounds of another anchor (`DataDirMismatch`, below); or an exhausted hash chain | **EXITED**, not restarted |
+
+The validator checks `data/` and `public/rounds/` before it starts Chromium and the OCR
+warm-up, so these exits come within seconds and cost nothing.
 
 `startsecs=1` is deliberate: supervisord counts any exit before `startsecs` as a failed start
 and retries it whatever `exitcodes` says, and exits 2 and 3 happen a few seconds after
@@ -291,9 +294,37 @@ Exit 2 can happen in under 1 s, before bittensor and Chromium load, so superviso
 it as a failed start and BACKOFF-retry it, eventually FATAL. After a deploy always check
 `supervisorctl status` and the program's log.
 
-After fixing the cause (journal inspected, hash chain re-initialised with `validator init`,
-config corrected) restart by hand:
+After fixing the cause (journal inspected, re-anchored as below, config corrected) restart by
+hand:
 `ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf start validator'`.
+
+### Re-anchor: changing Δ, or after `ChainExhausted`
+
+Round indices start at 1 under every anchor, and `state.json`, `data/rounds/` and
+`public/rounds/` are keyed by index. So a new anchor needs a new data dir **and** a new
+`public/rounds/`; moving only `secret.bin`, `anchor.json` and `anchor_commit.json` aside is not
+enough. The one procedure:
+
+```
+ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf stop validator'
+ssh ledgerline-vps 'cd /root/ledgerline && mv data data.<label> && mv public/rounds public/rounds.<label>'
+# edit LEDGERLINE_ROUND_DELTA in env/validator.env if Δ changes, then:
+ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/validator.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline validator init'
+ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf start validator'
+```
+
+Keep the moved directories: the old anchor's logs stay verifiable from them. The new anchor's
+round 1 runs at its first drand pulse. The leaderboard page (`public/index.html`,
+`public/leaderboard.json`) keeps the old anchor's last published round until the new anchor's
+first publish, two tempos after its round 1.
+
+`state.json` records the anchor it was written under. `validator init` refuses a data dir or
+`public/rounds/` that still holds rounds, and `validator run` exits 3 (`DataDirMismatch`, with
+this procedure in the message) when `state.json`, `data/rounds/` or `public/rounds/` belong to
+another anchor, instead of idling until the new anchor's index passes the old `last_round`.
+A `state.json` from before this check (no `anchor` field) is bound to the committed anchor on
+the first start, after checking that its last round's log names that anchor; nothing else in
+it changes.
 
 ## 11. Public leaderboard (D4 USER GATE)
 

@@ -804,3 +804,301 @@ def test_reinit_without_round_delta_set_does_not_warn(tmp_path, caplog):
     with caplog.at_level("WARNING", logger="ledgerline.validator"):
         init_validator(cfg, chain, delta=600)  # set, and equal: still quiet
     assert not caplog.records
+
+
+# -- review I-1: state, rounds/ and public/rounds are bound to the committed anchor ----------
+
+
+def test_state_records_the_anchor_it_ran_under(world):
+    from ledgerline.validator.state import anchor_ref
+
+    _net, _chain, cfg, make = world()
+    v = make()
+    v.run_round()
+    saved = json.loads(cfg.state_path.read_bytes())
+    assert saved["anchor"] == anchor_ref(v.anchor) and v.state.anchor == anchor_ref(v.anchor)
+
+
+def _strip_anchor(path):
+    d = json.loads(path.read_bytes())
+    d.pop("anchor", None)
+    if "state" in d:  # a journal: its prospective state too
+        d["state"].pop("anchor", None)
+    path.write_bytes(canonical_json(d))
+
+
+def test_v1_state_without_anchor_is_adopted_and_left_intact(world):
+    """The live state.json on netuid 697 predates the binding: it is adopted (after checking
+    the last round's log was written under this anchor) without touching last_round, the EMAs,
+    the missed list or the log chain."""
+    from ledgerline.validator.state import anchor_ref
+
+    _net, chain, cfg, make = world()
+    v = make()
+    v.run_round()
+    chain.advance(3 * DELTA)
+    last = v.run_round()
+    _strip_anchor(cfg.state_path)
+    before = json.loads(cfg.state_path.read_bytes())
+    assert "anchor" not in before  # exactly the v1 shape
+    v2 = make()
+    after = json.loads(cfg.state_path.read_bytes())
+    assert after.pop("anchor") == anchor_ref(v2.anchor)  # persisted at start-up
+    assert after == before  # nothing else changed
+    assert v2.state.last_round == 4 and v2.state.missed == [2, 3]
+    chain.advance(DELTA)
+    rec = v2.run_round()
+    assert rec["round"] == 5 and rec["missed"] == [] and rec["prev_log_hash"] == log_hash(last)
+
+
+def test_v1_state_and_journal_resume_after_adoption(world):
+    """A crash under the old code leaves a v1 state.json and a journal without the binding:
+    the new code adopts the anchor and finishes the journaled round without re-querying."""
+    from ledgerline.validator.state import anchor_ref
+
+    net, chain, cfg, make = world()
+    v = make()
+    v.run_round()
+    chain.advance(DELTA)
+    real_commit = chain.commit
+
+    def die(fields):
+        real_commit(fields)
+        raise Crash
+
+    chain.commit = die
+    with pytest.raises(Crash):
+        v.run_round()
+    chain.commit = real_commit
+    _strip_anchor(cfg.state_path)
+    _strip_anchor(cfg.data_dir / "pending-2.json")
+    hits = len(net.hits)
+    v2 = make()
+    rec = v2.run_round()
+    assert rec["round"] == 2 and len(net.hits) == hits
+    assert json.loads(cfg.state_path.read_bytes())["anchor"] == anchor_ref(v2.anchor)
+
+
+def _rounds_under_delta_200(world, n=3):
+    net, chain, cfg, make = world(tempo=10)
+    v = make()
+    for _ in range(n):
+        v.run_round()
+        chain.advance(DELTA)
+    v.run_round()  # publishes the early rounds (tempo 10)
+    assert json.loads((cfg.public_dir / "rounds" / "index.json").read_text())
+    return net, chain, cfg, v
+
+
+def _old_reinit(cfg, chain, delta=600):
+    """The procedure the code used to document: move only secret.bin, anchor.json and
+    anchor_commit.json aside, then `validator init` (here forced past the new init guard)."""
+    aside = cfg.data_dir.parent / "aside"
+    aside.mkdir()
+    for name in ("secret.bin", "anchor.json", "anchor_commit.json"):
+        (cfg.data_dir / name).rename(aside / name)
+    state = cfg.state_path.rename(aside / "state.json")
+    rounds = cfg.rounds_dir.rename(aside / "rounds")
+    public = (cfg.public_dir / "rounds").rename(aside / "public-rounds")
+    init_validator(cfg, chain, delta=delta)
+    state.rename(cfg.state_path)
+    rounds.rename(cfg.rounds_dir)
+    public.rename(cfg.public_dir / "rounds")
+
+
+@pytest.mark.parametrize("v1_state", [False, True])
+def test_reinit_with_a_stale_state_refuses_instead_of_stalling(world, v1_state):
+    """Review I-1 repro: the new anchor's round 1 used to return None (due() compared it with
+    the old last_round), then a later index ran with no `missed` record. Now: exit 3."""
+    _net, chain, cfg, _v = _rounds_under_delta_200(world)
+    if v1_state:
+        _strip_anchor(cfg.state_path)  # the binding cannot help: the last log names its anchor
+    _old_reinit(cfg, chain)
+    chain.advance(600)
+    with pytest.raises(loop_mod.DataDirMismatch, match="another anchor") as e:
+        Validator(cfg, chain, Signer(), fake_docs, lambda i, s: {})
+    msg = str(e.value)
+    assert str(cfg.data_dir) in msg and "rounds" in msg and "validator init" in msg
+    assert isinstance(e.value, loop_mod.DataError)  # exit 3, supervisord leaves it EXITED
+
+
+def test_init_refuses_a_data_dir_that_holds_rounds(world):
+    _net, chain, cfg, _v = _rounds_under_delta_200(world)
+    for name in ("secret.bin", "anchor.json", "anchor_commit.json"):
+        (cfg.data_dir / name).unlink()
+    n = len(chain.commits)
+    with pytest.raises(loop_mod.DataDirMismatch, match="move the whole"):
+        init_validator(cfg, chain, delta=600)
+    assert len(chain.commits) == n and not cfg.anchor_path.exists()
+
+
+def test_documented_reinit_procedure_starts_at_round_1(world):
+    """deploy/README.md section 10: move the whole data/ and public/rounds/ aside, then init.
+    The new anchor's round 1 runs, chains from zeros and is published on its own."""
+    import gzip
+
+    _net, chain, cfg, v_old = _rounds_under_delta_200(world)
+    old_last = v_old.state.last_round
+    cfg.data_dir.rename(cfg.data_dir.parent / "data.delta200")
+    (cfg.public_dir / "rounds").rename(cfg.public_dir / "rounds.delta200")
+    init_validator(cfg, chain, delta=600)
+    chain.advance(600)
+    v = Validator(cfg, chain, Signer(), fake_docs, lambda i, s: {},
+                  verify=lambda hk, rid, body, sig: sig == "0xok",
+                  transport=httpx.MockTransport(Net({9000: "oracle", 9002: "oracle",
+                                                     9003: "empty"}).handler))
+    assert v.anchor.delta == 600 and v.state.last_round == 0 < old_last
+    rec = v.run_round()
+    assert rec["round"] == 1 and rec["missed"] == [] and rec["prev_log_hash"] == "00" * 32
+    assert rec["anchor"]["delta"] == 600
+    for _ in range(2):
+        chain.advance(600)
+        v.run_round()
+    pub = cfg.public_dir / "rounds"
+    index = json.loads((pub / "index.json").read_text())
+    assert "1" in index
+    first = json.loads(gzip.decompress((pub / "round-000001.json.gz").read_bytes()))
+    assert first["anchor"]["delta"] == 600 and first == rec
+
+
+def test_missing_state_with_listed_rounds_is_refused(world):
+    """Earlier review m9: state.json gone but rounds/ kept would restart at round 1 and chain
+    from zeros over the old logs."""
+    _net, _chain, cfg, make = world()
+    v = make()
+    v.run_round()
+    cfg.state_path.unlink()
+    with pytest.raises(loop_mod.DataDirMismatch, match="state.json"):
+        make()
+
+
+def test_crash_before_the_first_state_save_still_resumes(world, monkeypatch):
+    """The one legitimate 'rounds listed, no state.json' case: round 1's log was written and
+    the process died before save_state. Its journal covers it."""
+    _net, _chain, cfg, make = world()
+    v = make()
+    real_save = loop_mod.save_state
+
+    def die(*a, **k):
+        raise Crash
+
+    monkeypatch.setattr(loop_mod, "save_state", die)
+    with pytest.raises(Crash):
+        v.run_round()
+    monkeypatch.setattr(loop_mod, "save_state", real_save)
+    assert not cfg.state_path.exists() and (cfg.rounds_dir / "index.json").exists()
+    rec = make().run_round()
+    assert rec["round"] == 1 and v.state.last_round == 0
+
+
+def test_foreign_public_rounds_are_refused_at_start(world):
+    _net, chain, cfg, _v_old = _rounds_under_delta_200(world)
+    cfg.data_dir.rename(cfg.data_dir.parent / "data.delta200")  # public/rounds forgotten
+    with pytest.raises(loop_mod.DataDirMismatch, match="public"):
+        init_validator(cfg, chain, delta=600)  # caught at init already
+    pub = cfg.public_dir / "rounds"
+    pub.rename(cfg.public_dir / "held")  # an init done anyway (e.g. by the old code)
+    init_validator(cfg, chain, delta=600)
+    (cfg.public_dir / "held").rename(pub)
+    with pytest.raises(loop_mod.DataDirMismatch, match="public") as e:
+        Validator(cfg, chain, Signer(), fake_docs, lambda i, s: {})
+    assert "move" in str(e.value) and str(cfg.public_dir / "rounds") in str(e.value)
+
+
+def test_publish_conflict_mid_run_stops_with_exit_3(world):
+    """A foreign round that appears in public/rounds after start-up stops the loop at once
+    (no retries), and the restart refuses before any query."""
+    _net, chain, cfg, make = world(tempo=10)
+    v = make()
+    v.run_round()
+    chain.advance(DELTA)
+    pub = cfg.public_dir / "rounds"
+    pub.mkdir(parents=True)
+    (pub / "index.json").write_bytes(canonical_json({"1": {"end_block": 1, "sha256": "ab" * 32}}))
+    with pytest.raises(loop_mod.DataDirMismatch, match="public"):
+        v.run_forever(sleep=lambda s: None)
+    assert "DataDirMismatch" in _beat(cfg)["last_error"]
+    with pytest.raises(loop_mod.DataDirMismatch):
+        make()
+
+
+def test_journal_from_another_anchor_is_refused(world):
+    _net, chain, cfg, make = world()
+    v = make()
+    real_commit = chain.commit
+
+    def die(fields):
+        real_commit(fields)
+        raise Crash
+
+    chain.commit = die
+    with pytest.raises(Crash):
+        v.run_round()
+    chain.commit = real_commit
+    p = cfg.data_dir / "pending-1.json"
+    j = json.loads(p.read_bytes())
+    j["record"]["anchor"]["delta"] = 600
+    p.write_bytes(canonical_json(j))
+    with pytest.raises(loop_mod.JournalError, match="anchor"):
+        make().run_round()
+
+
+def test_permanent_data_errors_are_data_errors(world):
+    """Minor 1: the start-up errors a restart cannot fix are DataError (exit 3)."""
+    _net, _chain, cfg, make = world()
+    cfg.state_path.write_bytes(b"{corrupt")
+    with pytest.raises(loop_mod.DataError, match="state"):
+        make()
+    cfg.state_path.unlink()
+    (cfg.data_dir / "secret.bin").unlink()
+    with pytest.raises(loop_mod.DataError, match="secret.bin"):
+        make()
+
+
+# -- Minor 2: a resumed round reuses its journaled commitment receipt -------------------------
+
+
+def test_resume_after_write_log_reuses_the_commit_and_rewrites_identically(world, monkeypatch):
+    """The log is rewritten on resume; with the commitment (and publish) outcome journaled it
+    is byte-identical, so any copy already taken of it still matches, and the commitment
+    extrinsic is not sent a second time."""
+    _net, chain, cfg, make = world()
+    v = make()
+    real_save = loop_mod.save_state
+
+    def die(*a, **k):
+        raise Crash
+
+    monkeypatch.setattr(loop_mod, "save_state", die)
+    with pytest.raises(Crash):
+        v.run_round()
+    monkeypatch.setattr(loop_mod, "save_state", real_save)
+    first = (cfg.rounds_dir / "round-000001.json.gz").read_bytes()
+    index = (cfg.rounds_dir / "index.json").read_bytes()
+    j = json.loads((cfg.data_dir / "pending-1.json").read_bytes())
+    assert j["commit_result"]["ok"] is True and j["publish_error"] == ""
+    chain.advance(7)  # a later block: a re-sent commit would get another receipt
+    rec = make().run_round()
+    assert rec["round"] == 1 and len(round_commits(chain, 1)) == 1  # not re-sent
+    assert rec["commit"] == j["commit_result"]
+    assert (cfg.rounds_dir / "round-000001.json.gz").read_bytes() == first
+    assert (cfg.rounds_dir / "index.json").read_bytes() == index
+
+
+def test_failed_commit_outcome_is_journaled_too(world, monkeypatch):
+    _net, chain, cfg, make = world()
+    chain.fail_commit = 1
+    v = make()
+    real_set = chain.set_weights
+
+    def die(*a, **k):
+        raise Crash
+
+    chain.set_weights = die
+    with pytest.raises(Crash):
+        v.run_round()
+    chain.set_weights = real_set
+    j = json.loads((cfg.data_dir / "pending-1.json").read_bytes())
+    assert j["commit_result"]["ok"] is False and "rpc dropped" in j["commit_result"]["error"]
+    rec = make().run_round()
+    assert rec["commit"] == j["commit_result"] and round_commits(chain, 1) == []

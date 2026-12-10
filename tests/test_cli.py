@@ -433,3 +433,139 @@ def test_validator_reinit_warns_about_delta_only_when_the_variable_is_set(monkey
     with caplog.at_level("WARNING"):
         assert main(["validator", "init"]) == 0
     assert [r for r in caplog.records if "ROUND_DELTA" in r.getMessage()]
+
+
+# -- Minor 1 / review I-1: permanent start-up errors exit 2 or 3, before Chromium/OCR --------
+
+
+class _NoRenderer:
+    """Stands in for RenderThread: entering it means the expensive start-up was reached."""
+
+    entered = 0
+
+    def __init__(self, *a, **k):
+        pass
+
+    def __enter__(self):
+        type(self).entered += 1
+        raise AssertionError("the renderer must not start before the data dir is checked")
+
+    def __exit__(self, *exc):
+        return None
+
+
+def _run_without_renderer(monkeypatch):
+    from ledgerline.gen import render
+
+    _NoRenderer.entered = 0
+    monkeypatch.setattr(render, "RenderThread", _NoRenderer)
+
+
+def test_validator_run_without_init_exits_3_before_the_renderer(monkeypatch, tmp_path, capsys):
+    _validator_env(monkeypatch, tmp_path)
+    _fake_parts(monkeypatch, tmp_path)
+    _run_without_renderer(monkeypatch)
+    assert main(["validator", "run"]) == 3
+    assert "validator init" in capsys.readouterr().err and _NoRenderer.entered == 0
+
+
+@pytest.mark.parametrize("damage", ["state", "anchor", "secret"])
+def test_validator_run_data_errors_exit_3_before_the_renderer(monkeypatch, tmp_path, capsys,
+                                                             damage):
+    import json
+
+    _validator_env(monkeypatch, tmp_path)
+    _, cfg = _fake_parts(monkeypatch, tmp_path)
+    assert main(["validator", "init"]) == 0
+    if damage == "state":
+        cfg.state_path.write_bytes(b"{corrupt")
+    elif damage == "anchor":  # anchor.json no longer what was committed
+        a = json.loads(cfg.anchor_path.read_bytes())
+        a["r_start"] += 1
+        cfg.anchor_path.write_text(json.dumps(a))
+    else:
+        cfg.secret_path.unlink()
+    _run_without_renderer(monkeypatch)
+    capsys.readouterr()
+    assert main(["validator", "run"]) == 3
+    assert "error: DataError" in capsys.readouterr().err
+    assert _NoRenderer.entered == 0
+
+
+def test_validator_run_with_a_stale_state_exits_3(monkeypatch, tmp_path, capsys):
+    """Review I-1 at the CLI: a state.json from another anchor is exit 3 (EXITED), not a
+    silent stall, and the message names the one procedure."""
+    from ledgerline.validator.state import ValidatorState, save_state
+
+    _validator_env(monkeypatch, tmp_path)
+    _, cfg = _fake_parts(monkeypatch, tmp_path)
+    assert main(["validator", "init"]) == 0
+    stale = ValidatorState(last_round=40, anchor={"sha256": "ab" * 32, "r_start": 1,
+                                                  "delta": 200})
+    save_state(cfg.state_path, stale)
+    _run_without_renderer(monkeypatch)
+    capsys.readouterr()
+    assert main(["validator", "run"]) == 3
+    err = capsys.readouterr().err
+    assert "DataDirMismatch" in err and "another anchor" in err and "validator init" in err
+    assert str(cfg.public_dir / "rounds") in err and _NoRenderer.entered == 0
+
+
+def test_data_errors_exit_3_and_name_the_one_procedure(monkeypatch, capsys):
+    from ledgerline import cli
+    from ledgerline.validator.loop import DataDirMismatch, DataError
+    from ledgerline.validator.randomness import ChainExhausted
+
+    codes = {}
+    for exc in (DataError("d"), DataDirMismatch("m"), ChainExhausted("x")):
+        def boom(args, exc=exc):
+            raise exc
+
+        monkeypatch.setattr(cli, "build_parser", lambda boom=boom: _parser_with(boom))
+        codes[type(exc).__name__] = main(["chain-info"])
+    assert codes == {"DataError": 3, "DataDirMismatch": 3, "ChainExhausted": 3}
+    err = capsys.readouterr().err
+    # ChainExhausted: move data/ AND public/rounds aside, then init (review I-1)
+    assert "data" in err and "public/rounds" in err and "validator init" in err
+    assert "secret.bin" not in err
+    assert cli._exit_code_for(DataDirMismatch("m")) == 3
+
+
+class _BadWallet:
+    def __init__(self, name, hotkey, path=None):
+        self.name = name
+
+    @property
+    def hotkey(self):
+        raise OSError("Keyfile at: /root/ledgerline/wallets/ledgerline/hotkeys/<set-me> "
+                      "does not exist")
+
+
+def _fake_bittensor(monkeypatch):
+    import sys
+    import types
+
+    bt = types.ModuleType("bittensor")
+    bt.Wallet = _BadWallet
+    monkeypatch.setitem(sys.modules, "bittensor", bt)
+
+
+def test_miner_wallet_that_does_not_load_exits_2(monkeypatch, capsys):
+    """Minor 1: the '<set-me>' placeholder (or a wrong hotkey name) is a config error, so the
+    miner stays EXITED (exitcodes=0,2) instead of restarting forever."""
+    for k in list(os.environ):
+        if k.startswith("LEDGERLINE_"):
+            monkeypatch.delenv(k)
+    monkeypatch.setenv("LEDGERLINE_WALLET_HOTKEY", "<set-me>")
+    monkeypatch.setenv("LEDGERLINE_ALLOWLIST", "5" + "U" * 47)
+    _fake_bittensor(monkeypatch)
+    assert main(["miner", "--backend", "random"]) == 2
+    err = capsys.readouterr().err
+    assert "LEDGERLINE_WALLET_HOTKEY" in err and "<set-me>" not in err
+
+
+def test_validator_wallet_that_does_not_load_exits_2(monkeypatch, tmp_path, capsys):
+    _validator_env(monkeypatch, tmp_path)
+    _fake_bittensor(monkeypatch)
+    assert main(["validator", "run"]) == 2
+    assert "LEDGERLINE_WALLET_HOTKEY" in capsys.readouterr().err

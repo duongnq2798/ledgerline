@@ -159,3 +159,45 @@ def test_leaderboard_files_mark_unset_weights(tmp_path, weights, status):
     html = (pub / "index.html").read_text(encoding="utf-8")
     assert "65535" not in html and "not set" in html
     assert "Submitted weight (u16; revealed after commit-reveal)" in html
+
+
+# -- review I-1: a published round is never skipped or overwritten silently ------------------
+
+
+def test_publish_same_round_same_bytes_is_a_noop(tmp_path):
+    priv, pub = tmp_path / "rounds", tmp_path / "public"
+    write_log(priv, mk(1, 100))
+    assert publish_due(priv, pub, current_block=10_000, tempo=360) == [1]
+    before = (pub / "rounds" / "index.json").read_bytes()
+    assert publish_due(priv, pub, current_block=10_000, tempo=360) == []
+    assert (pub / "rounds" / "index.json").read_bytes() == before
+
+
+def test_publish_refuses_a_published_round_with_other_bytes(tmp_path):
+    """Review I-1: after a re-anchor, public/rounds still holding the old anchor's round 1 must
+    stop publishing, not hide the new round 1 behind the old one."""
+    from ledgerline.validator.logs import PublishConflict
+
+    old_priv, priv, pub = tmp_path / "old", tmp_path / "rounds", tmp_path / "public"
+    write_log(old_priv, mk(1, 100, hk="5Old"))
+    publish_due(old_priv, pub, current_block=10_000, tempo=360)
+    old_bytes = (pub / "rounds" / log_name(1)).read_bytes()
+    write_log(priv, mk(1, 100, hk="5New"))  # the same index under a new anchor
+    with pytest.raises(PublishConflict, match="round"):
+        publish_due(priv, pub, current_block=10_000, tempo=360)
+    assert (pub / "rounds" / log_name(1)).read_bytes() == old_bytes  # never overwritten
+
+
+def test_publish_refuses_a_published_round_we_never_wrote(tmp_path):
+    from ledgerline.validator.logs import PublishConflict, check_public
+
+    old_priv, priv, pub = tmp_path / "old", tmp_path / "rounds", tmp_path / "public"
+    for i in (1, 2, 3):
+        write_log(old_priv, mk(i, 100))
+    publish_due(old_priv, pub, current_block=10_000, tempo=360)
+    write_log(priv, mk(1, 100))  # byte-identical round 1, but rounds 2-3 are foreign
+    with pytest.raises(PublishConflict, match="2, 3"):
+        check_public(priv, pub)
+    with pytest.raises(PublishConflict):
+        publish_due(priv, pub, current_block=10_000, tempo=360)
+    check_public(old_priv, pub)  # the data dir that wrote them is fine
