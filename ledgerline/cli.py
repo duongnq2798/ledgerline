@@ -387,6 +387,93 @@ def cmd_chain_info(args: argparse.Namespace) -> int:
     return 0
 
 
+def _read_chain(logs, i: int, *, need_row: bool):
+    """One read-only pass over the chain for `recompute --chain` (no wallet): the commitment of
+    round i's validator, the hotkey holding its uid now, and (`need_row`) its weights row."""
+    from .recompute import InputError, OnChain
+    from .validator.chain import BittensorChain
+
+    s = validator_settings(os.environ)
+    me = logs.get(i)["validator"]
+    if me.get("uid") is None:
+        raise InputError(f"round {i}'s log has no validator uid")
+    chain = BittensorChain(s.network, s.netuid, None)  # read-only
+    try:
+        holder = {n.uid: n.hotkey for n in chain.snapshot().neurons}.get(int(me["uid"]))
+        onchain = OnChain(me["hotkey"], chain.commitment(me["hotkey"]), holder)
+        row = chain.weights_row(int(me["uid"])) if need_row else None
+    finally:
+        chain.close()
+    return onchain, row
+
+
+def cmd_recompute(args: argparse.Namespace) -> int:
+    """Replay published round logs into the same weights (spec §7). Exit 0 match, 1 mismatch,
+    2 input error, 3 inconclusive (--chain: the chain's vector is not published yet).
+    `--chain` also checks step 1 against the validator's on-chain commitment; with `--round`
+    it recomputes that round instead of searching for the on-chain weights row."""
+    import importlib.util
+
+    from .recompute import (
+        EXIT_INPUT,
+        EXIT_MISMATCH,
+        EXIT_OK,
+        InputError,
+        PublishedLogs,
+        match_chain,
+        recompute_round,
+    )
+    from .validator.chain import ChainFailure
+
+    public = Path(args.public or os.environ.get("LEDGERLINE_PUBLIC_DIR", "~/ledgerline/public")
+                  ).expanduser()
+    verify = None
+    if not args.skip_signatures:
+        if sys.platform == "win32" or importlib.util.find_spec("bittensor") is None:
+            print("error: verifying sr25519 signatures needs bittensor (extra 'chain', "
+                  "Linux/macOS); pass --skip-signatures to take them from the log",
+                  file=sys.stderr)
+            return EXIT_INPUT
+        from .protocol.signing import verify_response
+
+        verify = verify_response
+    try:
+        logs = PublishedLogs(public)
+        if not logs.rounds():
+            raise InputError("no published round yet")
+        i = args.round if args.round is not None else logs.rounds()[-1]
+        onchain = None
+        if args.chain:
+            try:
+                onchain, row = _read_chain(logs, i, need_row=args.round is None)
+            except InputError:
+                raise
+            except (ChainFailure, LookupError, ValueError, OSError) as e:
+                # No chain read is no verdict: an input error, never a mismatch (exit 1).
+                raise InputError(f"the chain read failed: {type(e).__name__}: {e}") from e
+            if row is not None:
+                code, lines = match_chain(logs, row, verify=verify, onchain=onchain)
+                print("\n".join(lines))
+                return code
+        rep = recompute_round(logs, i, verify=verify, what_if=args.what_if, onchain=onchain)
+    except InputError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_INPUT
+    print("\n".join(rep.lines()))
+    if args.what_if:
+        print(f"(what-if {args.what_if}: computed, not compared)")
+        return EXIT_OK
+    return EXIT_OK if rep.ok else EXIT_MISMATCH
+
+
+def _formula_arg(v: str) -> str:
+    from .score.mechanism import MECHANISMS
+
+    if v not in MECHANISMS:
+        raise argparse.ArgumentTypeError(f"formula must be one of {sorted(MECHANISMS)}")
+    return v
+
+
 def _port(v: str) -> int:
     try:
         n = int(v)
@@ -417,6 +504,17 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(fn=cmd_serve_public)
     sub.add_parser("chain-info", help="print hyperparameters and neurons").set_defaults(
         fn=cmd_chain_info)
+    rc = sub.add_parser("recompute", help="replay published round logs into the same weights")
+    rc.add_argument("--public", help="public dir (default $LEDGERLINE_PUBLIC_DIR)")
+    rc.add_argument("--round", type=int, help="round index (default: latest published)")
+    rc.add_argument("--chain", action="store_true",
+                    help="check against the validator's on-chain commitment; without --round, "
+                         "also match the on-chain weights to a published round")
+    rc.add_argument("--what-if", type=_formula_arg, metavar="FORMULA",
+                    help="compute this formula's clusters and weights (no comparison)")
+    rc.add_argument("--skip-signatures", action="store_true",
+                    help="take signature outcomes from the log (no bittensor needed)")
+    rc.set_defaults(fn=cmd_recompute)
     return p
 
 

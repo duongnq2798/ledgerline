@@ -91,7 +91,11 @@ def make_anchor(x: bytes, r_start: int, delta: int = DELTA, n: int = CHAIN_N) ->
     return Anchor(s0=chain_value(x, 0, n), r_start=r_start, delta=delta, n=n)
 
 
-def verify_chain_value(s_i: bytes, i: int, s0: bytes) -> bool:
+def verify_chain_value(s_i: bytes, i: int, s0: bytes, n: int = CHAIN_N) -> bool:
+    """H^i(s_i) == s0. The work is i hashes, so i must lie in [0, n] (review T6 L67:
+    `recompute` takes i from a published log); anything else is a ValueError."""
+    _uint("chain length", n, 1, 2**32 - 1)
+    _uint("round index", i, 0, n)
     v = s_i
     for _ in range(i):
         v = _h(v)
@@ -108,6 +112,15 @@ def schedule_bytes(anchor: Anchor, i: int) -> bytes:
     _uint("round index", i, 0, 2**32 - 1)
     return (SCHEDULE_TAG + anchor.r_start.to_bytes(8, "big") + anchor.delta.to_bytes(4, "big")
             + anchor.n.to_bytes(4, "big") + i.to_bytes(4, "big"))
+
+
+def parse_schedule(b: bytes) -> tuple[int, int, int, int]:
+    """Inverse of schedule_bytes: (r_start, delta, n, i). ValueError for anything else."""
+    t = len(SCHEDULE_TAG)
+    if not isinstance(b, bytes) or len(b) != t + 20 or not b.startswith(SCHEDULE_TAG):
+        raise ValueError("not a ledgerline schedule field")
+    return (int.from_bytes(b[t:t + 8], "big"), int.from_bytes(b[t + 8:t + 12], "big"),
+            int.from_bytes(b[t + 12:t + 16], "big"), int.from_bytes(b[t + 16:t + 20], "big"))
 
 
 def commitment_fields(anchor: Anchor, i: int, prev_log_hash: bytes,

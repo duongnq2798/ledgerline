@@ -108,3 +108,26 @@ def test_request_ids_are_distinct_and_stable():
     r1 = derive_request_id(seed, "doc1", "hkA")
     assert r1 == derive_request_id(seed, "doc1", "hkA") and len(r1) == 32
     assert r1 != derive_request_id(seed, "doc1", "hkB") != derive_request_id(seed, "doc2", "hkA")
+
+
+def test_verify_chain_value_bounds_the_index():
+    """Review T6 L67: recompute takes i from a published log, so the work is bounded by n."""
+    a = make_anchor(X, r_start=1000, n=16)
+    assert verify_chain_value(chain_value(X, 16, 16), 16, a.s0, 16)
+    for bad in (-1, 17, 2**40, True, 1.0):
+        with pytest.raises(ValueError):
+            verify_chain_value(a.s0, bad, a.s0, 16)
+    with pytest.raises(ValueError):
+        verify_chain_value(a.s0, CHAIN_N + 1, a.s0)  # default n = CHAIN_N
+
+
+def test_parse_schedule_inverts_schedule_bytes():
+    from ledgerline.validator.randomness import parse_schedule
+
+    a = make_anchor(X, r_start=2**40 + 3, delta=600)
+    assert parse_schedule(schedule_bytes(a, 42)) == (2**40 + 3, 600, CHAIN_N, 42)
+    assert parse_schedule(commitment_fields(a, 7, ZERO32, ZERO32)[1][1])[3] == 7
+    one = schedule_bytes(a, 1)
+    for bad in (b"", b"ll2;" + bytes(20), one[:-1], one + b"x", "ll1;"):
+        with pytest.raises(ValueError):
+            parse_schedule(bad)

@@ -1,0 +1,499 @@
+"""`ledgerline recompute`: replay a published round log into the same weights (spec §7).
+
+Inputs are the published logs only (public/rounds/*.json.gz + index.json). For round i:
+1. the hash chain (H^i(s_i) = s_0), the drand round, randomness = sha256(signature) (quicknet)
+   and the seed; the link to the previous published log (prev_log_hash) and the missed list;
+2. the synthetic ground truth, regenerated from the seed (images are not re-rendered: that
+   needs the logged Chromium build);
+3. every response: request id, signature (unless skipped) and score, re-judged from the logged
+   signed body;
+4. the state transition from the previous log's post_state: the formula switch, the EMAs, the
+   forgotten hotkeys, the skills;
+5. the weight mechanism over the logged window_rounds (clusters, challenger, payout);
+6. the u16 vector the validator submitted, through the SDK quantization mirror.
+
+Each step is a named check; any mismatch exits 1. `--chain` adds what only the chain can say.
+Step 1 is checked against the validator's on-chain commitment, not only against the log's own
+anchor: a forged directory can be self-consistent, but its chain values cannot hash to the
+committed s_0 (`chain_*` checks; skipped, never passed, without a chain read). Without
+`--round`, it also finds the published round whose submitted vector the chain holds now (the
+chain keeps only the latest revealed vector, so no match among published rounds is
+"inconclusive", exit 3, never a pass).
+
+The validator's logged failures are outcomes like any other (D11): `aggregate_error` and
+`mechanism_error` must be reproduced with the same text, so a round whose mechanism failed
+recomputes as MATCH only when the recomputed mechanism fails the same way (PF-1).
+"""
+
+from __future__ import annotations
+
+import base64
+import dataclasses
+import hashlib
+import json
+import zlib
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .gen.round import RenderedDoc, build_truth, doc_id, plan_round, truth_sha256
+from .score.aggregate import (
+    ScoreState,
+    forget,
+    from_dict,
+    skills,
+    state_hash,
+    to_dict,
+    update_round,
+)
+from .score.mechanism import mechanism
+from .score.payout import MechResult, run_mechanism
+from .score.weights import chain_u16
+from .score.window import DocObs, obs_from_record
+from .validator.chain import Commitment
+from .validator.history import load_round_obs
+from .validator.judge import Judgement, Verify, judge, judge_result
+from .validator.logs import ON_CHAIN, chain_weights, log_hash, log_name, read_log
+from .validator.query import Reply, axon_ip
+from .validator.randomness import (
+    CHAIN_N,
+    Anchor,
+    derive_request_id,
+    derive_seed,
+    parse_schedule,
+    verify_chain_value,
+)
+
+EXIT_OK, EXIT_MISMATCH, EXIT_INPUT, EXIT_INCONCLUSIVE = 0, 1, 2, 3
+_COMPARED = ("score", "valid", "reason", "field_values", "header", "f1_rows")
+CHAIN_CHECKS = ("chain_validator", "chain_anchor", "chain_round", "chain_link",
+                "chain_log_hash")
+
+
+class InputError(ValueError):
+    """A published log is missing, unreadable, tampered with, or too old to recompute."""
+
+
+@dataclass
+class Check:
+    name: str
+    ok: bool | None  # None: skipped (the detail says why)
+    detail: str = ""
+
+
+@dataclass
+class Report:
+    round: int
+    formula: str
+    checks: list[Check] = field(default_factory=list)
+    result: MechResult | None = None
+    u16: dict[str, int] | None = None
+
+    @property
+    def ok(self) -> bool:
+        return all(c.ok is not False for c in self.checks)
+
+    def add(self, name: str, ok: bool | None, detail: str = "") -> None:
+        self.checks.append(Check(name, ok, detail))
+
+    def lines(self) -> list[str]:
+        mark = {True: "ok  ", False: "FAIL", None: "skip"}
+        out = [f"round {self.round} formula {self.formula}"]
+        out += [f"  {mark[c.ok]} {c.name}{': ' + c.detail if c.detail else ''}"
+                for c in self.checks]
+        if self.result is not None and self.result.clustering is not None:
+            for c in self.result.clustering.clusters:
+                pool = "  <- winner pool" if c == self.result.top else ""
+                out.append(f"  cluster {list(c)}{pool}")
+        if self.u16 is not None:
+            out.append(f"  u16 {json.dumps(self.u16, sort_keys=True)}")
+        out.append("MATCH" if self.ok else "MISMATCH")
+        return out
+
+
+@dataclass(frozen=True)
+class OnChain:
+    """What `recompute --chain` read, once: the latest commitment of `hotkey` (None: it has
+    none) and the hotkey that holds the logged validator uid now (None: nobody)."""
+
+    hotkey: str
+    commitment: Commitment | None
+    uid_hotkey: str | None
+
+
+class PublishedLogs:
+    def __init__(self, public_dir: Path) -> None:
+        self.rounds_dir = Path(public_dir) / "rounds"
+        p = self.rounds_dir / "index.json"
+        try:
+            index = json.loads(p.read_bytes())
+        except (OSError, ValueError) as e:
+            raise InputError(f"no readable published index at {p}: {type(e).__name__}") from e
+        if not isinstance(index, dict):
+            raise InputError(f"{p} is not an object")
+        if not all(k.isdecimal() for k in index):
+            raise InputError(f"{p} has a key that is not a round index")
+        self.index = index
+        self._cache: dict[int, dict[str, Any]] = {}
+
+    def rounds(self) -> list[int]:
+        return sorted(int(i) for i in self.index)
+
+    def get(self, i: int) -> dict[str, Any]:
+        if i not in self._cache:
+            meta = self.index.get(str(i))
+            if not isinstance(meta, dict):
+                raise InputError(f"round {i} is not published")
+            try:
+                lg = read_log(self.rounds_dir / log_name(i))
+            except (OSError, EOFError, ValueError, zlib.error) as e:
+                raise InputError(f"round {i}: unreadable log ({type(e).__name__})") from e
+            if not isinstance(lg, dict) or log_hash(lg) != meta.get("sha256"):
+                raise InputError(f"round {i}: log does not match its published sha256")
+            if type(lg.get("round")) is not int or lg["round"] != i:  # review T6 L67
+                raise InputError(f"round {i}: the published file holds round {lg.get('round')!r}")
+            self._cache[i] = lg
+        return self._cache[i]
+
+    def previous(self, i: int, anchor: dict[str, Any]) -> int | None:
+        """The last published round before i under the same anchor."""
+        for j in reversed([j for j in self.rounds() if j < i]):
+            if self.get(j).get("anchor") == anchor:
+                return j
+        return None
+
+
+def _logged_error(e: BaseException) -> str:
+    """The text the validator logs for a failed step (`loop._err`): recompute reproduces the
+    logged `aggregate_error` / `mechanism_error` exactly, so it formats them the same way."""
+    return f"{type(e).__name__}: {str(e)[:200]}"
+
+
+def _same_error(recomputed: str, logged: Any) -> tuple[bool, str]:
+    """A logged failure is an outcome: both sides failed with the same text, or neither did."""
+    if recomputed == logged:
+        return True, recomputed
+    return False, f"recomputed {recomputed or 'no error'!r}, logged {logged or 'no error'!r}"
+
+
+def _trust_logged_signature(reason: str) -> Verify:
+    return lambda _hk, _rid, _body, _sig: reason != "bad_signature"
+
+
+def _docs(lg: dict[str, Any], seed: bytes, rep: Report) -> dict[str, RenderedDoc]:
+    docs, bad = {}, []
+    for p, d in zip(plan_round(seed, len(lg["docs"])), lg["docs"], strict=True):
+        truth = build_truth(p).truth
+        did = doc_id(seed, p.doc_idx)
+        if (did, p.schema_id, p.tier, truth_sha256(truth)) != (
+                d["doc_id"], d["schema_id"], d["tier"], d["truth_sha256"]):
+            bad.append(d["doc_id"])
+        docs[d["doc_id"]] = RenderedDoc(d["doc_id"], p, truth, b"", "image/png",
+                                        d["image_sha256"], truth_sha256(truth),
+                                        d.get("stratum", "syn"))
+    rep.add("ground_truth", not bad, f"differs for {bad}" if bad else f"{len(docs)} documents")
+    rep.add("images", None, "not re-rendered (needs the logged Chromium build)")
+    return docs
+
+
+def _rejudge(lg: dict[str, Any], seed: bytes, docs: dict[str, RenderedDoc],
+             verify: Verify | None, rep: Report) -> dict[str, list[Judgement]]:
+    timeout = float((lg.get("query") or {}).get("timeout_s", 20.0))
+    out: dict[str, list[Judgement]] = {}
+    bad: list[str] = []
+    sig_bad: list[str] = []  # the signature outcome differs from the logged one
+    for m in lg["miners"]:
+        hk, js = m["hotkey"], []
+        for r in m["results"]:
+            d = docs[r["doc_id"]]
+            rid = derive_request_id(seed, d.doc_id, hk)
+            body = None if r.get("body_b64") is None else base64.b64decode(r["body_b64"])
+            reply = Reply(body, r.get("sig"), r.get("status"), float(r["latency_s"]),
+                          "" if body is not None else r["reason"])
+            j = judge(d, hk, rid, reply, timeout_s=timeout,
+                      verify=verify or _trust_logged_signature(r["reason"]))
+            if rid != r["request_id"] or any(getattr(j, k) != r[k] for k in _COMPARED):
+                bad.append(f"{hk}/{d.doc_id[:8]}")
+            if (j.reason == "bad_signature") != (r["reason"] == "bad_signature"):
+                sig_bad.append(f"{hk}/{d.doc_id[:8]}")
+            js.append(j)
+        out[hk] = js
+    n = sum(len(v) for v in out.values())
+    if verify is None:
+        rep.add("signatures", None, "not verified: outcome taken from the log (--skip-signatures)")
+    else:
+        rep.add("signatures", not sig_bad,
+                f"outcome differs for {sig_bad[:5]}" if sig_bad else f"verified, {n} responses")
+    rep.add("rescore", not bad, f"differs for {bad[:5]}" if bad else f"{n} responses")
+    return out
+
+
+def _baseline(lg: dict[str, Any], docs: dict[str, RenderedDoc], rep: Report) -> list[Judgement]:
+    out, bad = [], []
+    for b in lg["baseline"]:
+        d = docs[b["doc_id"]]
+        if b["reason"] == "baseline_error":
+            j = dataclasses.replace(judge_result(d, "baseline", "", None), reason="baseline_error")
+        else:
+            j = judge_result(d, "baseline", "", b["result"])
+        if (j.score, j.valid, j.reason) != (b["score"], b["valid"], b["reason"]):
+            bad.append(d.doc_id[:8])
+        out.append(j)
+    rep.add("baseline", not bad, f"differs for {bad}" if bad else "")
+    return out
+
+
+def _window(logs: PublishedLogs, lg: dict[str, Any], i: int, size: int,
+            rep: Report) -> list[DocObs]:
+    """The observations of the earlier rounds the validator logged as used (`window_rounds`),
+    rebuilt from the published logs (D2, D3). This round's own are added by the caller."""
+    wr = lg.get("window_rounds")
+    published = [j for j in logs.rounds() if i - size < j < i]
+    if wr is None:  # ll-round/2 (what-if only): every published round in range
+        wr = [*published, i]
+    prior = [j for j in wr if j != i]
+    ok = (wr == [*prior, i] and prior == sorted(set(prior))
+          and all(i - size < j < i for j in prior))
+    obs, problems = load_round_obs(logs.rounds_dir, lg["anchor"], prior)
+    unused = sorted(set(published) - set(prior))
+    if not ok:
+        detail = f"window_rounds {wr} is not a window of round {i} ({size} rounds)"
+    elif problems:
+        detail = f"unreadable {problems}"
+    else:
+        detail = (f"{len(prior)} earlier round(s)"
+                  + (f" {prior[0]}..{prior[-1]}" if prior else "")
+                  + (f"; published but unused by the validator: {unused}" if unused else ""))
+    rep.add("window", ok and not problems, detail)
+    return [o for j in sorted(obs) for o in obs[j]]
+
+
+def recompute_round(logs: PublishedLogs, i: int, *, verify: Verify | None = None,
+                    what_if: str | None = None, onchain: OnChain | None = None) -> Report:
+    lg = logs.get(i)
+    if "hyper" not in lg or "validator" not in lg:
+        raise InputError(f"round {i}: {lg.get('version')} logs lack the recompute inputs")
+    try:
+        return _recompute(logs, i, lg, verify, what_if, onchain)
+    except InputError:
+        raise
+    except (KeyError, TypeError, AttributeError, ValueError) as e:
+        raise InputError(f"round {i}: malformed log ({type(e).__name__}: {e})") from e
+
+
+def _recompute(logs: PublishedLogs, i: int, lg: dict[str, Any], verify: Verify | None,
+               what_if: str | None, onchain: OnChain | None) -> Report:
+    rep = Report(i, what_if or lg["formula"])
+    anchor = Anchor.from_dict(lg["anchor"])
+    if anchor.n > CHAIN_N or not 0 < i <= anchor.n:  # review T6 L67: bounded hashing work
+        raise InputError(f"round {i} is outside the logged anchor's chain (n = {anchor.n}; "
+                         f"ledgerline anchors have at most {CHAIN_N})")
+    s_i, rnd = bytes.fromhex(lg["chain_value"]), bytes.fromhex(lg["drand_randomness"])
+    rep.add("hash_chain", verify_chain_value(s_i, i, anchor.s0, anchor.n))
+    _chain_checks(logs, i, lg, anchor, s_i, onchain, rep)
+    rep.add("drand_round", lg["drand_round"] == anchor.drand_round(i))
+    sig = lg.get("drand_signature")
+    rep.add("drand_randomness", None if sig is None else
+            hashlib.sha256(bytes.fromhex(sig)).digest() == rnd,
+            "no signature logged" if sig is None else "sha256(signature)")
+    seed = derive_seed(s_i, rnd)
+    rep.add("seed", seed.hex() == lg["seed"])
+    prev = logs.previous(i, lg["anchor"])
+    rep.add("prev_log_hash", lg["prev_log_hash"] == ("00" * 32 if prev is None else
+                                                     logs.index[str(prev)]["sha256"]))
+    rep.add("missed", lg["missed"] == list(range((prev or 0) + 1, i)))
+
+    docs = _docs(lg, seed, rep)
+    judged = _rejudge(lg, seed, docs, verify, rep)
+    base = _baseline(lg, docs, rep)
+
+    # Step 4, in the validator's order (loop.Validator.run_round).
+    state = ScoreState() if prev is None else from_dict(logs.get(prev)["post_state"])
+    rep.add("pre_state_hash", state_hash(state) == lg["pre_state_hash"])
+    change = lg.get("formula_change")
+    if change:
+        rep.add("formula_change", change["from"] == state.formula, f"{change}")
+        state.formula = change["to"]
+    if what_if:
+        state.formula = what_if
+    if (change or what_if) and not mechanism(state.formula).clusters:
+        state.incumbent = None
+    if not what_if:
+        rep.add("formula", state.formula == lg["formula"])
+
+    strata = {d: docs[d].stratum for d in docs}
+    agg_error = ""
+    try:
+        update_round(
+            state,
+            {hk: _by_stratum(js, strata, lambda j: j.score) for hk, js in judged.items()},
+            {hk: [j.latency_s for j in js] for hk, js in judged.items()},
+            _by_stratum(base, strata, lambda j: j.score))
+    except (ValueError, TypeError) as e:
+        agg_error = _logged_error(e)
+    if "registered" in lg:
+        gone = [hk for hk in state.miners if hk not in set(lg["registered"])]
+    else:
+        gone = [hk for hk in state.miners if hk not in lg["post_state"]["miners"]]
+        rep.add("registered", None, f"{lg.get('version')}: forget set taken from post_state")
+    for hk in gone:
+        forget(state, hk)
+    try:
+        sk = skills(state)
+    except (ValueError, TypeError) as e:
+        sk, agg_error = {}, agg_error or _logged_error(e)
+    rep.add("aggregate_error", *_same_error(agg_error, lg["aggregate_error"]))
+    if not what_if:
+        rep.add("skills", sk == lg["skills"])
+
+    # Step 5: the mechanism, over the same inputs the validator gave it.
+    mech = mechanism(state.formula)
+    if not what_if and lg.get("mechanism") is not None:
+        rep.add("mechanism_params", mech.to_dict() == lg["mechanism"])
+    eligible = {m["hotkey"]: m for m in lg["miners"]}
+    prior = _window(logs, lg, i, mech.window, rep) if mech.clusters else []
+    mech_error = ""
+    if not agg_error:
+        try:
+            # Inside the try, as in the ll-round/3 validator (it parses this round's
+            # observations for every formula): a malformed record is a mechanism_error. An
+            # ll-round/2 validator never parsed them, so only a clustered what-if needs them.
+            cur = obs_from_record(lg) if mech.clusters or "mechanism_error" in lg else []
+            window = prior + cur
+            rep.result = run_mechanism(
+                state.formula, {hk: s for hk, s in sk.items() if hk in eligible},
+                {hk: m["coldkey"] for hk, m in eligible.items()}, window, state.incumbent,
+                ips={hk: axon_ip(m.get("axon")) for hk, m in eligible.items()},
+                coldkey_exempt=frozenset(lg.get("coldkey_exempt") or ()))
+            if mech.clusters:
+                state.incumbent = rep.result.incumbent
+        except (ValueError, TypeError) as e:
+            mech_error = _logged_error(e)
+    if what_if:
+        if mech_error:  # nothing logged to compare with: the what-if has no weights
+            rep.add("mechanism_error", False, mech_error)
+        rep.u16 = _u16(lg, rep.result)
+        return rep
+    # PF-1: a logged mechanism_error is an outcome, compared like aggregate_error. ll-round/2
+    # logs had no mechanism step, so their mechanism must not fail.
+    rep.add("mechanism_error", *_same_error(mech_error, lg.get("mechanism_error", "")))
+    if "payout" in lg:
+        got = rep.result.log_fields() if rep.result is not None else {"clusters": None,
+                                                                       "payout": None}
+        rep.add("clusters", got["clusters"] == lg["clusters"])
+        rep.add("payout", got["payout"] == lg["payout"])
+    rep.add("post_state", to_dict(state) == lg["post_state"])
+    rep.add("state_hash", state_hash(state) == lg["state_hash"])
+    _weights_check(lg, rep)
+    return rep
+
+
+def _chain_checks(logs: PublishedLogs, i: int, lg: dict[str, Any], anchor: Anchor, s_i: bytes,
+                  onchain: OnChain | None, rep: Report) -> None:
+    """Spec §7 step 1 against the chain (review T20 L152), as named checks:
+    - chain_validator: the read was for the log's validator, and its uid holds that hotkey;
+    - chain_anchor: the committed s_0 and schedule (r_start, Δ, n) are the log's anchor;
+    - chain_round: round i is not after the latest committed round j;
+    - chain_link: H^i(s_i) = the committed s_0, which needs the validator's secret to forge;
+    - chain_log_hash: commitment field 3, when the latest commitment still speaks about round i.
+    Without a chain read every check is skipped, never passed."""
+    if onchain is None:
+        for name in CHAIN_CHECKS:
+            rep.add(name, None, "no chain read (ledgerline recompute --chain)")
+        return
+    me, uid = lg["validator"]["hotkey"], lg["validator"]["uid"]
+    rep.add("chain_validator", me == onchain.hotkey == onchain.uid_hotkey,
+            f"log: uid {uid} = {me}; chain: uid {uid} = {onchain.uid_hotkey}")
+    if me != onchain.hotkey:
+        for name in CHAIN_CHECKS[1:]:
+            rep.add(name, None, f"the commitment read is {onchain.hotkey}'s")
+        return
+    c = onchain.commitment
+    fields = list(c.fields) if c is not None else []
+    try:
+        if [k for k, _ in fields] != ["Sha256", "Raw", "Sha256"]:
+            raise ValueError("not a ledgerline commitment")
+        r_start, delta, n, j = parse_schedule(fields[1][1])
+    except ValueError as e:
+        rep.add("chain_anchor", False, f"{me}: {'no commitment on chain' if c is None else e}")
+        for name in CHAIN_CHECKS[2:]:
+            rep.add(name, None, "nothing committed to compare with")
+        return
+    s0, field3 = fields[0][1], fields[2][1]
+    at = f"latest commitment: round {j}, block {c.block}"
+    rep.add("chain_anchor", (s0, r_start, delta, n) == (anchor.s0, anchor.r_start,
+                                                        anchor.delta, anchor.n), at)
+    rep.add("chain_round", i <= j, at)
+    rep.add("chain_link", i <= n and verify_chain_value(s_i, i, s0, n),
+            "H^i(s_i) = the committed s_0")
+    rep.add("chain_log_hash", *_field3(logs, i, lg, j, field3))
+
+
+def _field3(logs: PublishedLogs, i: int, lg: dict[str, Any], j: int, field3: bytes
+            ) -> tuple[bool | None, str]:
+    """Field 3 of round j's commitment is sha256(prev_log_hash_j + state_hash_j), and the
+    chain keeps only the latest commitment. So it speaks about round i only when j = i (log i's
+    own two hashes) or j = i + 1 with log i+1 published (its prev_log_hash is H(log i), which
+    binds every byte of log i)."""
+    def h(prev_hex: str, state_hex: str) -> bytes:
+        return hashlib.sha256(bytes.fromhex(prev_hex) + bytes.fromhex(state_hex)).digest()
+
+    if j == i:
+        return (h(lg["prev_log_hash"], lg["state_hash"]) == field3,
+                f"round {i}: sha256(prev_log_hash + state_hash)")
+    if j == i + 1 and str(j) in logs.index:
+        return (h(logs.index[str(i)]["sha256"], logs.get(j)["state_hash"]) == field3,
+                f"round {j}: sha256(H(log {i}) + state_hash of round {j})")
+    return None, (f"the latest commitment is round {j}; it speaks about round {i} only while "
+                  f"it is round {i}, or round {i + 1} with that round published")
+
+
+def _by_stratum(js: list[Judgement], strata: dict[str, str], f: Callable[[Judgement], float]
+                ) -> dict[str, list[float]]:
+    out: dict[str, list[float]] = {}
+    for j in js:
+        out.setdefault(strata[j.doc_id], []).append(f(j))
+    return out
+
+
+def _u16(lg: dict[str, Any], result: MechResult | None) -> dict[str, int] | None:
+    if result is None:
+        return None
+    me, excluded = lg["validator"]["hotkey"], set(lg["exclude_hotkeys"])
+    uid = {m["hotkey"]: m["uid"] for m in lg["miners"]
+           if m["uid"] != 0 and m["hotkey"] != me and m["hotkey"] not in excluded}
+    pairs = sorted((uid[hk], w) for hk, w in result.weights.items() if w > 0 and hk in uid)
+    if not pairs:
+        return {}
+    q_uids, q_w = chain_u16([u for u, _ in pairs], [w for _, w in pairs],
+                            lg["hyper"]["max_weights_limit"], lg["validator"]["uid"])
+    return {str(u): w for u, w in zip(q_uids, q_w)}
+
+
+def _weights_check(lg: dict[str, Any], rep: Report) -> None:
+    w = lg.get("weights") or {}
+    status = str(w.get("status"))
+    if status in ("set", "skip:below_min_allowed_weights", "skip:no_positive_skill"):
+        rep.u16 = _u16(lg, rep.result)
+        rep.add("u16", rep.u16 == (w.get("u16") or {}), f"status {status}")
+    elif status == "fallback":
+        rep.add("u16", None, "fallback re-submits the last set vector: recompute that round")
+    else:
+        rep.add("u16", None, f"no vector planned this round ({status})")
+
+
+def match_chain(logs: PublishedLogs, row: dict[int, int], *, verify: Verify | None = None,
+                newest: int = 12, onchain: OnChain | None = None) -> tuple[int, list[str]]:
+    """Find the published round whose submitted vector the chain now holds, and recompute it."""
+    want = {str(u): w for u, w in sorted(row.items())}
+    for i in reversed(logs.rounds()[-newest:]):
+        vec, status = chain_weights(logs.get(i))
+        if status in ON_CHAIN and vec == want:
+            rep = recompute_round(logs, i, verify=verify, onchain=onchain)
+            return (EXIT_OK if rep.ok else EXIT_MISMATCH), [
+                f"on-chain row = round {i}'s submitted u16 ({status})", *rep.lines()]
+    return EXIT_INCONCLUSIVE, [
+        (f"on-chain row {json.dumps(want, sort_keys=True)} is not the submitted vector of any "
+         f"of the newest {newest} published rounds; a newer round may not be published yet "
+         "(logs are published 2 tempos late). Retry after the next publication.")]
