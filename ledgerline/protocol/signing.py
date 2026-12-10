@@ -33,7 +33,10 @@ def sign_response(signer: Signer, request_id: str, body: bytes) -> str:
 
 
 def verify_response(hotkey_ss58: str, request_id: str, body: bytes, sig: str | None) -> bool:
-    """True only for a valid sr25519 signature by `hotkey_ss58`. Never raises."""
+    """True only for a valid sr25519 signature by `hotkey_ss58`. Never raises for a malformed
+    signature, body or hotkey: any failure of the check is a failed verification (Minor 3),
+    including the Rust binding's PanicException (a BaseException). A missing bittensor
+    install still raises, since it would otherwise zero every miner silently."""
     if not isinstance(sig, str) or not SIG_RE.fullmatch(sig):
         return False
     try:
@@ -45,5 +48,9 @@ def verify_response(hotkey_ss58: str, request_id: str, body: bytes, sig: str | N
 
     try:
         return bool(bt.sp_core.verify_strict(msg, raw, hotkey_ss58, bt.CRYPTO_SR25519))
-    except (ValueError, TypeError):
+    except Exception:  # noqa: BLE001 - whatever the binding raises on hostile input
         return False
+    except BaseException as e:
+        if type(e).__name__ == "PanicException":  # pyo3: a panic in the Rust verifier
+            return False
+        raise

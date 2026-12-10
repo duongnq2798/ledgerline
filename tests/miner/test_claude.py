@@ -313,3 +313,34 @@ def test_workspace_header_reaches_the_client_only_when_set(monkeypatch):
     assert "default_headers" not in seen[0]
     assert seen[1]["default_headers"] == {"anthropic-workspace-id": "wrkspc_01AbC9"}
     assert seen[1]["api_key"] == KEY and seen[1]["max_retries"] == 0
+
+
+def test_proxy_env_vars_are_ignored(monkeypatch):
+    """Review Minor 5: like the OpenAI path (trust_env=False), the Anthropic client must not
+    send the key through a proxy named in the environment. Base URL and workspace header stay."""
+    pytest.importorskip("anthropic")
+    for k in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY",
+              "all_proxy"):
+        monkeypatch.setenv(k, "http://attacker.test:3128")
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.delenv("no_proxy", raising=False)
+    monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
+    ws = VlmConfig(base_url="", model="m", api_key=KEY, provider="anthropic",
+                   workspace_id="wrkspc_01AbC9")
+    cl = ClaudeBackend(ws)._client
+    http = cl._client
+    assert http.trust_env is False
+    assert not http._mounts  # no proxy transport for any scheme
+    assert str(cl.base_url).rstrip("/") == "https://api.anthropic.com"
+    assert cl.default_headers["anthropic-workspace-id"] == "wrkspc_01AbC9"
+    assert cl.max_retries == 0 and cl.timeout == ws.timeout_s
+
+
+def test_proxy_env_vars_would_otherwise_be_used(monkeypatch):
+    """Guards the test above: the SDK's default client does pick the proxy up from the env."""
+    anthropic = pytest.importorskip("anthropic")
+    monkeypatch.setenv("HTTPS_PROXY", "http://attacker.test:3128")
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.delenv("no_proxy", raising=False)
+    http = anthropic.AsyncAnthropic(api_key=KEY)._client
+    assert http.trust_env is True and http._mounts

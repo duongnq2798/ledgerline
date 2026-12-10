@@ -90,3 +90,54 @@ def test_hung_startup_does_not_block_interpreter_exit():
         assert codes == [1]
     finally:
         SlowRenderer.release.set()
+
+
+class HungClose(SlowRenderer):
+    def __exit__(self, *exc):
+        self.release.wait(10)
+
+
+def test_hung_close_is_bounded_and_logged(caplog):
+    """Review Minor 6: Chromium that never closes must not hang the exit. The close is bounded
+    by call_timeout_s, logged, and the process leaves without joining the stuck worker."""
+    codes = []
+    SlowRenderer.release.clear()
+    try:
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(RenderThread, "_hard_exit", staticmethod(codes.append))
+            t0 = time.monotonic()
+            with RenderThread(call_timeout_s=0.3, factory=HungClose) as rt:
+                assert rt.render("ok", 100) == b"png"
+            assert time.monotonic() - t0 < 5
+            keeps_code = RenderThread(call_timeout_s=0.3, factory=HungClose,
+                                      exit_code_for=lambda e: 3 if isinstance(e, KeyError) else 1)
+            # The error in flight still propagates, and its exit code is kept.
+            with pytest.raises(KeyError), keeps_code:
+                raise KeyError("j")
+        assert codes == [1, 3]
+        assert "did not close" in caplog.text
+    finally:
+        SlowRenderer.release.set()
+
+
+def test_hung_close_does_not_hang_the_real_process():
+    """End to end with the real os._exit: interpreter exit joins executor threads, so a process
+    whose Chromium never closes would otherwise never exit."""
+    import subprocess
+    import sys
+
+    code = (
+        "import threading\n"
+        "from ledgerline.gen.render import RenderThread\n"
+        "class Hung:\n"
+        "    browser_version = 'x'\n"
+        "    def __enter__(self): return self\n"
+        "    def __exit__(self, *e): threading.Event().wait()\n"
+        "with RenderThread(call_timeout_s=0.5, factory=Hung):\n"
+        "    pass\n"
+        "print('unreachable')\n"
+    )
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                       timeout=120, check=False)
+    assert r.returncode == 1 and "unreachable" not in r.stdout
+    assert "did not close" in r.stderr

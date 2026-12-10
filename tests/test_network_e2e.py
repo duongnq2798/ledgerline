@@ -231,3 +231,66 @@ def test_network_round_trip(tmp_path):
 
 def _idx(rec, hk):
     return next(i for i, m in enumerate(rec["miners"]) if m["hotkey"] == hk)
+
+
+class CountingOracle(Oracle):
+    def __init__(self):
+        self.calls = []
+
+    async def extract(self, job):
+        self.calls.append(job.image)
+        return TRUTH[job.image]
+
+
+def test_result_cache_in_front_of_the_relayed_upstream(tmp_path):
+    """Review Minor 9: the production layout with LEDGERLINE_RESULT_CACHE='1' on miner-vlm. The
+    validator, copy and perturb all ask miner-vlm about the same documents; the cache makes
+    that one upstream call per document per round, and the relays still score exactly as if
+    each had called it."""
+    from ledgerline.miner.backends.cache import CachingBackend
+
+    router = Router()
+    up = "http://127.0.0.1:9002"
+    inner = CountingOracle()
+    cached = CachingBackend(inner)
+    miners = {  # uid: (hotkey, port, backend, allowlist)
+        2: ("vlm", 9002, cached, ["vali", "copy", "perturb"]),
+        3: ("copy", 9003,
+            ProxyBackend("copy", up, "vlm", KeyedSigner("copy"), transport=router), ["vali"]),
+        4: ("perturb", 9004,
+            ProxyBackend("perturb", up, "vlm", KeyedSigner("perturb"), perturb=True,
+                         transport=router), ["vali"]),
+    }
+    neurons = [Neuron(0, "owner", "ck", "127.0.0.1:9000", True, 1e3),
+               Neuron(1, "vali", "ck", None, True, 1e3)]
+    for uid, (hk, port, backend, allow) in miners.items():
+        app = create_app(backend=backend, verifier=HeaderVerifier(hk),
+                         authorizer=Authorizer(allow), signer=KeyedSigner(hk))
+        router.apps[port] = httpx.ASGITransport(app=app)
+        neurons.append(Neuron(uid, hk, f"ck-{hk}", f"127.0.0.1:{port}", False, 0.0))
+    chain = FakeChain(neurons, tempo=10)
+    cfg = ValidatorConfig(data_dir=tmp_path / "data", public_dir=tmp_path / "public",
+                          allow_local=True, timeout_s=10.0)
+    init_validator(cfg, chain)
+    v = Validator(cfg, chain, KeyedSigner("vali"), make_docs, lambda img, sid: {},
+                  verify=verify, transport=router)
+    seen = []
+    for n in (1, 2):
+        chain.advance(DELTA)
+        rec = v.run_round()
+        assert rec["round"] == n
+        assert len({r["doc_id"] for m in rec["miners"] for r in m["results"]}) == 4
+        # One upstream call per document this round, though miner-vlm was asked 3 times each.
+        assert len(inner.calls) == 4 * n and len(set(inner.calls)) == 4 * n
+        assert cached.stats["requests"] == 12 * n
+        assert cached.stats["hits"] + cached.stats["joins"] == 8 * n
+        by = {m["hotkey"]: m["results"] for m in rec["miners"]}
+        assert all(r["score"] == 1.0 for r in by["vlm"])
+        assert [r["score"] for r in by["copy"]] == [r["score"] for r in by["vlm"]]
+        assert [r["score"] for r in by["perturb"]] == [r["score"] for r in by["vlm"]]
+        relayed = [json.loads(base64.b64decode(r["body_b64"]))["result"] for r in by["copy"]]
+        assert relayed == [json.loads(base64.b64decode(r["body_b64"]))["result"]
+                           for r in by["vlm"]]
+        seen.append(rec)
+    sk = seen[1]["skills"]
+    assert sk["vlm"] > 0 and sk["copy"] == sk["vlm"] and sk["perturb"] == sk["vlm"]

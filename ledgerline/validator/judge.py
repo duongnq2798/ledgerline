@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import time
 from collections.abc import Callable
@@ -14,6 +15,8 @@ from ..protocol.models import envelope_problem
 from ..protocol.signing import verify_response
 from ..score.document import score_document
 from .query import Reply
+
+log = logging.getLogger(__name__)
 
 CPU_BUDGET_S = 2.0
 Verify = Callable[[str, str, bytes, str | None], bool]
@@ -59,13 +62,32 @@ def judge_result(doc: RenderedDoc, hotkey: str, request_id: str, result: Any,
                      dict(ds.field_values), flags)
 
 
+def _latency(reply: Reply, timeout_s: float) -> float:
+    try:
+        lat = float(reply.latency_s)
+    except (TypeError, ValueError):
+        return timeout_s
+    if reply.error == "timeout" or not math.isfinite(lat) or lat < 0:
+        return timeout_s
+    return min(lat, timeout_s)
+
+
 def judge(doc: RenderedDoc, hotkey: str, request_id: str, reply: Reply, *,
           verify: Verify = verify_response, timeout_s: float = 20.0) -> Judgement:
-    lat = reply.latency_s
-    if reply.error == "timeout" or not math.isfinite(lat) or lat < 0:
-        latency = timeout_s
-    else:
-        latency = min(lat, timeout_s)
+    """Gate and score one miner reply. Never raises (Minor 3): a reply that breaks a step the
+    gates did not anticipate scores this miner 0 for this document, with reason
+    `judge_error:<exception class>`, and the round goes on for everyone else."""
+    try:
+        return _judge(doc, hotkey, request_id, reply, verify, timeout_s)
+    except Exception as e:  # noqa: BLE001 - one hostile reply must not abort the round
+        log.warning("judge: %s on %s from %s: %s", type(e).__name__, doc.doc_id, hotkey, e)
+        return _zero(doc, hotkey, request_id, f"judge_error:{type(e).__name__}",
+                     _latency(reply, timeout_s))
+
+
+def _judge(doc: RenderedDoc, hotkey: str, request_id: str, reply: Reply, verify: Verify,
+           timeout_s: float) -> Judgement:
+    latency = _latency(reply, timeout_s)
     if reply.error:
         return _zero(doc, hotkey, request_id, reply.error, latency)
     body = reply.body or b""

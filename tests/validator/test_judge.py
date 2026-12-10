@@ -154,3 +154,61 @@ def test_worst_case_within_caps_scores_under_budget():
     assert j.valid and j.reason == "" and j.flags == ()
     assert 0.0 < j.cpu_s < CPU_BUDGET_S
     assert wall < 2.0
+
+
+# -- Minor 3: one malformed reply never aborts the round --------------------------------------
+
+
+def test_an_unexpected_error_scores_that_reply_zero(monkeypatch):
+    import ledgerline.validator.judge as judge_mod
+
+    d = doc()
+
+    def boom(*a, **k):
+        raise KeyError("line_items")
+
+    monkeypatch.setattr(judge_mod, "score_document", boom)
+    j = judge(d, "m1", RID, reply(body(d, copy.deepcopy(d.truth))), verify=ok_verify)
+    assert (j.score, j.valid, j.reason) == (0.0, False, "judge_error:KeyError")
+    assert j.latency_s == 1.5 and j.hotkey == "m1" and j.doc_id == d.doc_id
+    json.dumps(j.to_dict(), allow_nan=False)
+
+
+def test_a_verifier_that_raises_scores_that_reply_zero():
+    d = doc()
+
+    def broken(hk, rid, b, sig):
+        raise RuntimeError("decoder blew up")
+
+    j = judge(d, "m1", RID, reply(body(d, copy.deepcopy(d.truth)), latency=float("nan")),
+              verify=broken)
+    assert j.score == 0.0 and j.reason == "judge_error:RuntimeError" and j.latency_s == 20.0
+
+
+class PanicException(BaseException):
+    """Stands in for pyo3's PanicException (a BaseException) from the sr25519 binding."""
+
+
+def _fake_bt(monkeypatch, exc):
+    import sys
+    import types
+
+    def verify_strict(*a):
+        raise exc
+
+    bt = types.SimpleNamespace(sp_core=types.SimpleNamespace(verify_strict=verify_strict),
+                               CRYPTO_SR25519=1)
+    monkeypatch.setitem(sys.modules, "bittensor", bt)
+
+
+@pytest.mark.parametrize("exc", [RuntimeError("bad point"), OverflowError(), KeyError("x"),
+                                 PanicException("index out of bounds")])
+def test_verify_response_treats_any_failure_as_unverified(monkeypatch, exc):
+    _fake_bt(monkeypatch, exc)
+    assert verify_response("5Grw", RID, b"{}", "0x" + "ab" * 64) is False
+
+
+def test_verify_response_lets_interrupts_through(monkeypatch):
+    _fake_bt(monkeypatch, KeyboardInterrupt())
+    with pytest.raises(KeyboardInterrupt):
+        verify_response("5Grw", RID, b"{}", "0x" + "ab" * 64)

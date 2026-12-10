@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 from pathlib import Path
 from typing import Self
@@ -11,6 +12,8 @@ from urllib.parse import urlparse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from .doc import TruthDoc
+
+log = logging.getLogger(__name__)
 
 _HERE = Path(__file__).parent
 FONT_DIR = _HERE / "assets" / "fonts"
@@ -188,11 +191,24 @@ class RenderThread:
         return self._call(lambda: list(self._r.blocked))
 
     def __exit__(self, exc_type=None, exc=None, tb=None) -> None:
-        if self._wedged:
-            self._ex.shutdown(wait=False, cancel_futures=True)
-            self._hard_exit(self._exit_code_for(exc))  # never returns in production
-            return
-        try:
-            self._call(self._r.__exit__, None, None, None)
-        finally:
-            self._ex.shutdown(wait=not self._wedged)
+        """Close Chromium on its thread, bounded by `call_timeout_s` (review Minor 6).
+
+        A worker that is wedged (by an earlier call, or by this close timing out) can never
+        be joined, and interpreter exit joins executor threads, so "log and continue" would
+        hang the process at exit. Instead it logs and leaves at once, with the exit code
+        `main` would return for the error in flight (`exit_code_for`); supervisord restarts
+        it with a fresh renderer.
+        """
+        if not self._wedged:
+            try:
+                self._call(self._r.__exit__, None, None, None)
+            except RenderTimeout:
+                log.error("renderer did not close within %gs: exiting without joining its "
+                          "thread", self.call_timeout_s)
+            finally:
+                if not self._wedged:
+                    self._ex.shutdown(wait=True)  # idle worker: returns at once
+            if not self._wedged:
+                return
+        self._ex.shutdown(wait=False, cancel_futures=True)
+        self._hard_exit(self._exit_code_for(exc))  # never returns in production

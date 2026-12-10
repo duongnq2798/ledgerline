@@ -25,11 +25,19 @@ DEFAULT_BASE_URL = "https://api.anthropic.com"
 
 def make_client(cfg: VlmConfig) -> Any:
     """One AsyncAnthropic per backend. No SDK retries: the job deadline bounds everything and
-    our own loop does the one repair retry."""
+    our own loop does the one repair retry.
+
+    The HTTP client is the SDK's own (`DefaultAsyncHttpxClient`, its documented `http_client`
+    hook, so its connection limits and keep-alive stay) with `trust_env=False`: like the
+    OpenAI path, an HTTP(S)_PROXY or ALL_PROXY in the environment must not route the API key
+    through someone else's proxy (review Minor 5). The base URL is explicit for the same reason.
+    """
     import anthropic
 
     kw: dict[str, Any] = {"api_key": cfg.api_key, "max_retries": 0, "timeout": cfg.timeout_s,
-                          "base_url": cfg.base_url or DEFAULT_BASE_URL}
+                          "base_url": cfg.base_url or DEFAULT_BASE_URL,
+                          "http_client": anthropic.DefaultAsyncHttpxClient(
+                              trust_env=False, timeout=cfg.timeout_s)}
     if cfg.workspace_id:  # a key not scoped to a workspace needs this header (skill README)
         kw["default_headers"] = {"anthropic-workspace-id": cfg.workspace_id}
     return anthropic.AsyncAnthropic(**kw)
