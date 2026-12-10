@@ -191,3 +191,17 @@ def test_malformed_anchor_binding_refused(bad):
     d["anchor"] = bad
     with pytest.raises(ValueError, match="state.anchor"):
         state_from_dict(d)
+
+
+def test_last_weights_unconfirmed_is_optional_and_strict():
+    """Plan 2 parked M6: the flag is written only when set, so existing state files are
+    unchanged, and anything but a boolean is refused."""
+    vs = sample()
+    assert "last_weights_unconfirmed" not in state_to_dict(vs)
+    vs.last_weights_unconfirmed = True
+    d = state_to_dict(vs)
+    assert d["last_weights_unconfirmed"] is True
+    assert state_from_dict(d).last_weights_unconfirmed is True
+    d["last_weights_unconfirmed"] = 1
+    with pytest.raises(ValueError, match="boolean"):
+        state_from_dict(d)

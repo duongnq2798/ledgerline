@@ -34,6 +34,9 @@ class ValidatorState:
     # The hotkey each weighted uid had when last_weights was set, so a fallback re-submission
     # never pays a recycled uid (spec §4.2: never fall back to unearned weights).
     last_weights_hotkeys: dict[int, str] = field(default_factory=dict)
+    # True when last_weights came from a set_weights call resumed after a restart, whose outcome
+    # is unknown. Not-due rounds then do not show that vector as set (Plan 2 parked M6).
+    last_weights_unconfirmed: bool = False
     last_log_hash: str = "00" * 32
     missed: list[int] = field(default_factory=list)
     # anchor_ref() of the anchor these rounds ran under. Round indices, last_round and the log
@@ -58,6 +61,8 @@ def state_to_dict(vs: ValidatorState) -> dict[str, Any]:
          "last_log_hash": vs.last_log_hash, "missed": list(vs.missed)}
     if vs.anchor is not None:  # unbound states serialise exactly as before the field existed
         d["anchor"] = dict(vs.anchor)
+    if vs.last_weights_unconfirmed:  # optional key, written only when set (same version)
+        d["last_weights_unconfirmed"] = True
     return d
 
 
@@ -109,6 +114,9 @@ def state_from_dict(d: Any) -> ValidatorState:
             raise ValueError("state: wrong container types")  # noqa: TRY004 - strict ValueError contract
         if len(h) != 64 or any(c not in "0123456789abcdef" for c in h):
             raise ValueError("state.last_log_hash must be 64 lowercase hex chars")
+        unconfirmed = d.get("last_weights_unconfirmed", False)
+        if not isinstance(unconfirmed, bool):
+            raise ValueError("state.last_weights_unconfirmed must be a boolean")  # noqa: TRY004
         weights = {}
         for k, v in lw.items():
             uid = _uid_key(k)
@@ -122,6 +130,7 @@ def state_from_dict(d: Any) -> ValidatorState:
                                                       d["last_weights_block"], -1),
                               last_weights=weights,
                               last_weights_hotkeys=_uid_hotkeys(d.get("last_weights_hotkeys", {})),
+                              last_weights_unconfirmed=unconfirmed,
                               last_log_hash=h,
                               missed=[_int("missed[]", m, 1) for m in missed],
                               anchor=_anchor_binding(d.get("anchor")))

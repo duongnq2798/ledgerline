@@ -704,8 +704,11 @@ class Validator:
                       error: str, weights: dict[str, float] | None) -> dict[str, Any]:
         """Decide this round's weights without touching the chain (journaled before any call)."""
         if work.last_weights_block >= 0 and block - work.last_weights_block < hyper.tempo:
-            return {"status": "not_due", "u16": {},
+            plan = {"status": "not_due", "u16": {},
                     "last_set_u16": {str(u): w for u, w in sorted(work.last_weights.items())}}
+            if work.last_weights_unconfirmed:  # sent before a restart: outcome unknown (M6)
+                plan["last_set_unconfirmed"] = True
+            return plan
         by_hk = snap.by_hotkey()
         by_uid = {n.uid: n for n in snap.neurons}
         me = self.signer.hotkey
@@ -780,6 +783,7 @@ class Validator:
             work.last_weights_block = plan["block"]
             work.last_weights = {int(u): w for u, w in plan["u16"].items()}
             work.last_weights_hotkeys = {int(u): hk for u, hk in plan["hotkeys"].items()}
+            work.last_weights_unconfirmed = bool(out.get("resumed"))
         return out
 
     # -- loop -------------------------------------------------------------------------------

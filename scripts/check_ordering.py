@@ -23,11 +23,12 @@ A log without a 'skills' object, a non-int 'round', an oversized or malformed lo
 'aggregate_error' it is printed prominently, since E1 then reflects a scoring failure, not
 miner quality.
 
-E4 (copy and perturb each within 5% of vlm) is expected to HOLD in Plan 2: copies are paid
-like the original until Plan 3 adds clustering. That is the known Sybil gap, so whenever E4
-holds and copy/perturb miners exist, a NOTE says so explicitly (an OK must never hide it).
-An E4 violation means a copy diverged from vlm, which is a defect (a proxy timeout, VLM
-capacity, or a perturbation that changes the score), not the clustering gap.
+E4 (Plan 3, spec section 9 "copies clustered and split"): every copy and perturb miner is in
+the vlm miner's cluster, and every member of that cluster has the same payout weight. A log
+whose formula has no clusters (Plan 2's v1-syn) cannot show this: E4 is then "not evaluated",
+a violation, so an OK never hides unclustered copies.
+E5: the honest miners (vlm, vlm-b) are never in one cluster. All demo miners share one IP, so
+this is also the check that IP evidence alone links nobody.
 """
 
 from __future__ import annotations
@@ -45,8 +46,7 @@ CENSUS = ("vlm", "random", "prior", "oversize", "baseline", "copy", "perturb")
 MAX_COMPRESSED = 8 * 1024 * 1024
 MAX_DECOMPRESSED = 64 * 1024 * 1024
 MAX_ROLES = 1024 * 1024
-E4_DEFECT = "copy diverges from vlm: proxy or capacity failure"
-E4_NOTE = "E4: copy/perturb are paid like vlm (Plan 2 gap, closed by Plan 3 clustering)"
+SPLIT_TOL = 1e-12
 
 
 class InputError(ValueError):
@@ -118,27 +118,59 @@ def check(log: dict, roles: dict[str, str]) -> list[str]:
         )
     if any(s != 0.0 for s in by_role.get("oversize", [])):
         out.append("E3: oversize has non-zero skill")
-    ref = max(by_role.get("vlm", [0.0]))
-    if ref <= 0 and (by_role.get("copy") or by_role.get("perturb")):
-        out.append("E4: not evaluated: vlm skill is 0 (or no vlm miner), nothing to compare to")
-    for role in ("copy", "perturb"):
-        out.extend(
-            f"E4: {role} skill {s:.4f} differs from vlm {ref:.4f} by > 5% ({E4_DEFECT})"
-            for s in by_role.get(role, [])
-            if ref > 0 and abs(s - ref) > 0.05 * ref + 1e-12
-        )
+    out.extend(_e4_e5(log, roles))
     return out
 
 
-def e4_notes(roles: dict[str, str], problems: list[str]) -> list[str]:
-    """The Plan 2 Sybil-gap NOTE: printed whenever E4 was evaluated and holds while copy or
-    perturb miners exist, so a clean OK never hides that copies earn full weight."""
-    roles = _check_roles(roles)
-    if not any(r in ("copy", "perturb") for r in roles.values()):
-        return []
-    if any(p.startswith(("E1", "E4")) for p in problems):  # E4 failed or was not evaluated
-        return []
-    return [E4_NOTE]
+def _clusters(log: dict) -> list[list[str]] | None:
+    raw = log.get("clusters")
+    if raw is None:
+        return None
+    groups = raw.get("clusters") if isinstance(raw, dict) else None
+    if not isinstance(groups, list) or not all(
+            isinstance(g, list) and all(isinstance(h, str) for h in g) for g in groups):
+        raise InputError("log 'clusters' is malformed")
+    return groups
+
+
+def _payout_weights(log: dict) -> dict[str, float]:
+    w = (log.get("payout") or {}).get("weights") if isinstance(log.get("payout"), dict) else None
+    if not isinstance(w, dict) or not all(
+            isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v)
+            for v in w.values()):
+        raise InputError("log 'payout.weights' is missing or malformed")
+    return {str(k): float(v) for k, v in w.items()}
+
+
+def _e4_e5(log: dict, roles: dict[str, str]) -> list[str]:
+    copies = [hk for hk, r in sorted(roles.items()) if r in ("copy", "perturb")]
+    vlm = [hk for hk, r in sorted(roles.items()) if r == "vlm"]
+    groups = _clusters(log)
+    if groups is None:
+        if not copies:
+            return []
+        return [f"E4: not evaluated: formula {_s(log.get('formula', '?'))} has no clusters"]
+    of = {hk: tuple(g) for g in groups for hk in g}
+    out: list[str] = []
+    if copies and not vlm:
+        out.append("E4: not evaluated: no vlm miner to cluster the copies with")
+    if copies and vlm:
+        home = of.get(vlm[0])
+        weights = _payout_weights(log)
+        for hk in copies:
+            if home is None or hk not in home:
+                out.append(f"E4: {roles[hk]} {_s(hk)} is not in the vlm cluster "
+                           f"{[_s(h) for h in home or ()]}")
+        if home is not None:
+            ws = [weights.get(h, 0.0) for h in home]
+            if max(ws) - min(ws) > SPLIT_TOL:
+                out.append(f"E4: the vlm cluster's members are not paid equally: "
+                           f"{[round(w, 6) for w in ws]}")
+    honest = [hk for hk, r in sorted(roles.items()) if r in HONEST and hk in of]
+    for k, a in enumerate(honest):
+        out.extend(f"E5: honest miners {_s(a)} and {_s(b)} share a cluster"
+                   for b in honest[k + 1:] if of[a] == of[b])
+    return out
 
 
 def _read_capped(path: Path, cap: int, what: str) -> bytes:
@@ -206,7 +238,9 @@ def main(argv: list[str]) -> int:
         log = _load_log(Path(argv[1]))
         sk = _skills(log)
         problems = check(log, roles)
-        notes = coverage_notes(log, roles) + e4_notes(roles, problems)
+        notes = coverage_notes(log, roles)
+        member = {hk: k for k, g in enumerate(_clusters(log) or [], start=1) for hk in g}
+        pay = _payout_weights(log) if member else {}
     except InputError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
@@ -217,8 +251,11 @@ def main(argv: list[str]) -> int:
     if log.get("aggregate_error"):
         print(f"WARNING aggregate_error in this round: {_s(log['aggregate_error'])}")
         print("WARNING skills below come from a failed aggregation, not miner quality")
+    print(f"formula {_s(log.get('formula', '?'))}")
     for hk, role in sorted(roles.items(), key=lambda kv: kv[1]):
-        print(f"  {role:9s} {_s(hk)}  skill={sk.get(hk, 0.0):.4f}")
+        extra = (f"  cluster=#{member[hk]} weight={pay.get(hk, 0.0):.6f}" if hk in member
+                 else "")
+        print(f"  {role:9s} {_s(hk)}  skill={sk.get(hk, 0.0):.4f}{extra}")
     for n in notes:
         print("NOTE", n)
     for p in problems:

@@ -1312,3 +1312,40 @@ def test_v3_round_log_carries_mechanism_inputs(world):
     assert rec["coldkey_exempt"] == ["ck9"] and rec["mechanism_error"] == ""
     assert rec["mechanism"]["identity_min_docs"] == 20
     assert read_log(cfg.rounds_dir / "round-000001.json.gz") == rec
+
+
+# -- Plan 2 parked M6: a resumed set is carried as unconfirmed ---------------------------------
+
+
+def test_not_due_rounds_after_a_resumed_set_show_no_vector(world):
+    """The vector of a call resumed after a restart (outcome unknown) is not shown as set by
+    the not-due rounds that carry it, across restarts, until a confirmed set replaces it."""
+    from ledgerline.validator.logs import chain_weights, leaderboard_rows
+
+    _net, chain, _cfg, make = world()
+    v = make()
+    real_set = chain.set_weights
+
+    def set_then_die(*a, **k):
+        real_set(*a, **k)
+        raise Crash
+
+    chain.set_weights = set_then_die
+    with pytest.raises(Crash):
+        v.run_round()
+    chain.set_weights = real_set
+    v2 = make()
+    assert v2.run_round()["weights"]["resumed"] is True
+    assert v2.state.last_weights_unconfirmed is True
+    chain.advance(DELTA)
+    rec = make().run_round()  # a restart in between: the flag is in state.json
+    w = rec["weights"]
+    assert w["status"] == "not_due" and w["last_set_u16"] == {"2": 65535}
+    assert w["last_set_unconfirmed"] is True
+    assert chain_weights(rec) == (None, "not_due:unconfirmed")
+    assert leaderboard_rows(rec)[0]["weight_u16"] is None
+    chain.advance(DELTA * 8)  # past the tempo: due again, and this set has a receipt
+    v3_ = make()
+    rec = v3_.run_round()
+    assert rec["weights"]["status"] == "set" and "resumed" not in rec["weights"]
+    assert v3_.state.last_weights_unconfirmed is False

@@ -201,3 +201,48 @@ def test_publish_refuses_a_published_round_we_never_wrote(tmp_path):
     with pytest.raises(PublishConflict):
         publish_due(priv, pub, current_block=10_000, tempo=360)
     check_public(old_priv, pub)  # the data dir that wrote them is fine
+
+
+def test_leaderboard_cluster_column(tmp_path):
+    """Spec §10: each row names its cluster; logs without clusters show none."""
+    log = mk(9, 1)
+    assert leaderboard_rows(log)[0]["cluster"] is None  # Plan 2 log
+    log["clusters"] = {"clusters": [["5Hb", "5Ha"]], "links": []}
+    log["payout"] = {"top": ["5Ha"], "weights": {}}
+    from ledgerline.validator.logs import cluster_membership
+
+    assert cluster_membership(log) == {
+        "5Hb": {"cluster": 1, "cluster_size": 2, "winner_pool": False},
+        "5Ha": {"cluster": 1, "cluster_size": 2, "winner_pool": True}}
+    priv, pub = tmp_path / "rounds", tmp_path / "public"
+    lg = mk(1, 100)
+    hk = lg["miners"][0]["hotkey"]
+    lg["formula"] = "v3-syn-hard"
+    lg["clusters"] = {"clusters": [[hk, "other"]], "links": []}
+    lg["payout"] = {"top": [hk, "other"], "weights": {hk: 0.5, "other": 0.5}}
+    write_log(priv, lg)
+    publish_due(priv, pub, current_block=10_000, tempo=360)
+    write_leaderboard(pub)
+    row = json.loads((pub / "leaderboard.json").read_text(encoding="utf-8"))["rows"][0]
+    assert (row["cluster"], row["cluster_size"], row["winner_pool"]) == (1, 2, True)
+    html = (pub / "index.html").read_text(encoding="utf-8")
+    assert "<th>Cluster</th>" in html and "#1 (2 members, winner pool)" in html
+    assert "Formula <b>v3-syn-hard</b>" in html
+
+
+def test_not_due_round_hides_an_unconfirmed_last_set_vector(tmp_path):
+    """Plan 2 parked M6: a not-due round carrying the vector of a set_weights call resumed
+    after a restart (outcome unknown) shows "not set", not that vector."""
+    log = mk(9, 1)
+    log["weights"] = {"status": "not_due", "u16": {}, "last_set_u16": {"3": 1234},
+                      "last_set_unconfirmed": True}
+    assert chain_weights(log) == (None, "not_due:unconfirmed")
+    assert leaderboard_rows(log)[0]["weight_u16"] is None
+    priv, pub = tmp_path / "rounds", tmp_path / "public"
+    lg = mk(1, 100)
+    lg["weights"] = log["weights"]
+    write_log(priv, lg)
+    publish_due(priv, pub, current_block=10_000, tempo=360)
+    write_leaderboard(pub)
+    html = (pub / "index.html").read_text(encoding="utf-8")
+    assert "<b>not_due:unconfirmed</b>" in html and "outcome is unknown" in html

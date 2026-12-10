@@ -1,5 +1,6 @@
 # tests/test_check_ordering.py
 # ruff: noqa: C408  (dict(a=...) keeps skill tables readable and the brief tests verbatim)
+import copy
 import importlib.util
 from pathlib import Path
 
@@ -12,8 +13,17 @@ ROLES = {"a": "vlm", "b": "vlm-b", "c": "baseline", "d": "random", "e": "prior",
          "f": "oversize", "g": "copy", "h": "perturb"}
 
 
-def log(**sk):
-    return {"round": 7, "skills": sk}
+# Plan 3: the copies (g copy, h perturb) share the vlm miner's (a) cluster and split its weight.
+CLUSTERED = {
+    "formula": "v3-syn-hard",
+    "clusters": {"clusters": [["a", "g", "h"], ["b"], ["c"], ["d"], ["e"], ["f"]], "links": []},
+    "payout": {"weights": {"a": 0.2, "g": 0.2, "h": 0.2, "b": 0.4, "c": 0.0, "d": 0.0, "e": 0.0,
+                           "f": 0.0}, "top": ["a", "g", "h"], "incumbent": "a", "challenge": None},
+}
+
+
+def log(mech=CLUSTERED, **sk):
+    return {"round": 7, "skills": sk, **copy.deepcopy(mech)}
 
 
 def test_expected_ordering_passes():
@@ -23,7 +33,9 @@ def test_expected_ordering_passes():
 
 def test_violations_are_named():
     sk = dict(a=0.40, b=0.35, c=0.0, d=0.5, e=0.0, f=0.1, g=0.20, h=0.40)
-    v = mod.check(log(**sk), ROLES)
+    lg = log(**sk)
+    lg["clusters"]["clusters"] = [["a", "h"], ["b"], ["c"], ["d"], ["e"], ["f"], ["g"]]
+    v = mod.check(lg, ROLES)
     assert any("E2" in x and "random" in x for x in v)
     assert any("E3" in x for x in v)
     assert any("E4" in x and "copy" in x for x in v)
@@ -45,22 +57,41 @@ def sk_with(**over):
     return {**GOOD, **over}
 
 
-def test_e4_violation_is_worded_as_a_defect():
-    # Review I1: a copy diverging from vlm is a proxy/capacity defect, not the Plan 2 gap.
-    v = [x for x in mod.check(log(**sk_with(g=0.10)), ROLES) if "E4" in x]
-    assert v and all("copy diverges from vlm: proxy or capacity failure" in x for x in v)
-    assert not any("not a bug" in x or "Plan 3" in x for x in v)
+def test_e4_holds_when_copies_are_clustered_and_split():
+    assert mod.check(log(**GOOD), ROLES) == []
 
 
-def test_e4_holding_always_notes_the_plan2_gap():
-    note = "E4: copy/perturb are paid like vlm (Plan 2 gap, closed by Plan 3 clustering)"
-    assert mod.e4_notes(ROLES, mod.check(log(**GOOD), ROLES)) == [note]
-    # no note when E4 fails, is not evaluated, or there are no copy/perturb miners
-    assert mod.e4_notes(ROLES, mod.check(log(**sk_with(g=0.1)), ROLES)) == []
-    assert mod.e4_notes(ROLES, mod.check(log(**sk_with(a=0.0)), ROLES)) == []
-    assert mod.e4_notes(ROLES, mod.check(log(a=0.0, b=0.0), ROLES)) == []
-    no_copies = {k: v for k, v in ROLES.items() if v not in ("copy", "perturb")}
-    assert mod.e4_notes(no_copies, []) == []
+def test_e4_unequal_split_is_a_violation():
+    lg = log(**GOOD)
+    lg["payout"]["weights"]["g"] = 0.25
+    assert any("E4" in x and "not paid equally" in x for x in mod.check(lg, ROLES))
+
+
+def test_e4_not_evaluated_without_clusters():
+    plan2 = {"formula": "v1-syn", "clusters": None, "payout": None}
+    assert mod.check(log(mech=plan2, **GOOD), ROLES) == [
+        "E4: not evaluated: formula v1-syn has no clusters"]
+    assert mod.check({"round": 7, "skills": GOOD}, ROLES) == [  # an ll-round/2 log
+        "E4: not evaluated: formula ? has no clusters"]
+
+
+def test_e5_honest_miners_in_one_cluster():
+    lg = log(**GOOD)
+    lg["clusters"]["clusters"] = [["a", "b", "g", "h"], ["c"], ["d"], ["e"], ["f"]]
+    lg["payout"]["weights"].update(a=0.25, b=0.25, g=0.25, h=0.25)
+    assert mod.check(lg, ROLES) == ["E5: honest miners a and b share a cluster"]
+
+
+def test_malformed_clusters_are_input_errors():
+    for bad in ({"clusters": "x"}, {"clusters": [["a", 3]]}, "x"):
+        lg = log(**GOOD)
+        lg["clusters"] = bad
+        with pytest.raises(mod.InputError):
+            mod.check(lg, ROLES)
+    lg = log(**GOOD)
+    lg["payout"] = {"weights": {"a": "x"}}
+    with pytest.raises(mod.InputError):
+        mod.check(lg, ROLES)
 
 
 @pytest.mark.parametrize("hk", ["c", "e", "f", "d"])
@@ -75,22 +106,15 @@ def test_e2_equality_boundary_is_violation():
     assert not any("E2" in x for x in mod.check(log(**sk_with(d=0.34)), ROLES))
 
 
-def test_e4_boundary_exactly_5_percent_passes():
-    s = {"a": 1.0, "b": 0.9, "c": 0.0, "d": 0.0, "e": 0.0, "f": 0.0, "g": 1.05, "h": 0.95}
-    assert mod.check(log(**s), ROLES) == []
-    s["g"] = 1.0501
-    assert any("E4" in x and "copy" in x for x in mod.check(log(**s), ROLES))
-
-
-def test_perturb_fails_e4():
-    v = mod.check(log(**sk_with(h=0.10)), ROLES)
-    assert any("E4" in x and "perturb" in x for x in v)
+def test_perturb_outside_the_vlm_cluster_fails_e4():
+    lg = log(**GOOD)
+    lg["clusters"]["clusters"] = [["a", "g"], ["h"], ["b"], ["c"], ["d"], ["e"], ["f"]]
+    assert any("E4" in x and "perturb" in x for x in mod.check(lg, ROLES))
 
 
 def test_vlm_zero_with_vlm_b_positive():
-    v = mod.check(log(**sk_with(a=0.0)), ROLES)
-    assert not any("E1" in x for x in v)
-    assert any("E4" in x and "not evaluated" in x for x in v)
+    # clusters come from answers, not skill: E4 is still evaluated and holds
+    assert mod.check(log(**sk_with(a=0.0)), ROLES) == []
 
 
 def test_vacuous_ok_is_not_ok():
@@ -138,7 +162,7 @@ def _publish(tmp_path, lg, raw=None):
 
 
 def _lg(**sk):
-    return {"round": 7, "end_block": 100, "skills": sk or GOOD}
+    return {"round": 7, "end_block": 100, "skills": sk or GOOD, **copy.deepcopy(CLUSTERED)}
 
 
 def _roles(tmp_path, data=ROLES):
@@ -151,17 +175,16 @@ def test_cli_ok_and_violation(tmp_path, capsys):
     pub = _publish(tmp_path, _lg())
     assert mod.main(["x", str(pub), str(_roles(tmp_path))]) == 0
     out = capsys.readouterr().out
-    assert "OK" in out
-    assert ("NOTE E4: copy/perturb are paid like vlm (Plan 2 gap, closed by Plan 3 clustering)"
-            in out)
+    assert out.rstrip().endswith("OK") and "formula v3-syn-hard" in out
+    assert "copy      g  skill=0.4000  cluster=#1 weight=0.200000" in out
 
 
 def test_cli_e4_violation_exits_1(tmp_path, capsys):
-    pub = _publish(tmp_path, _lg(**sk_with(g=0.1)))
+    lg = _lg()
+    lg["clusters"]["clusters"] = [["a", "h"], ["g"], ["b"], ["c"], ["d"], ["e"], ["f"]]
+    pub = _publish(tmp_path, lg)
     assert mod.main(["x", str(pub), str(_roles(tmp_path))]) == 1
-    out = capsys.readouterr().out
-    assert "copy diverges from vlm: proxy or capacity failure" in out
-    assert "not a bug" not in out and "NOTE E4" not in out
+    assert "VIOLATION E4: copy g is not in the vlm cluster" in capsys.readouterr().out
 
 
 def test_cli_vacuous_roles_exit_1(tmp_path):

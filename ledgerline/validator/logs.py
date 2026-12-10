@@ -160,7 +160,8 @@ def chain_weights(log: dict[str, Any]) -> tuple[dict[str, int] | None, str]:
     The vector is returned only when it was actually submitted: a `set`/`fallback` call with a
     receipt, or, in a round where weights were not due, the vector carried from the last set
     (`last_set_u16`). Anything else (an `error`, a `skip:*` plan whose `u16` was never sent, a
-    call resumed after a restart whose outcome is unknown) returns None: "not set".
+    call resumed after a restart whose outcome is unknown, and the not-due rounds that carry
+    such a call's vector, `last_set_unconfirmed`) returns None: "not set".
     """
     w = log.get("weights") or {}
     status = str(w.get("status") or "unknown")
@@ -171,13 +172,25 @@ def chain_weights(log: dict[str, Any]) -> tuple[dict[str, int] | None, str]:
             return None, f"{status}:unconfirmed"  # sent before a restart; outcome unknown
         return None, f"{status}:no_receipt"
     if status == "not_due" and isinstance(w.get("last_set_u16"), dict):
+        if w.get("last_set_unconfirmed"):
+            return None, f"{status}:unconfirmed"  # carried from a resumed call (Plan 2 M6)
         return dict(w["last_set_u16"]), status
     return None, status
+
+
+def cluster_membership(log: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """hotkey -> {"cluster": 1-based index, "cluster_size", "winner_pool"} from an ll-round/3
+    log; empty for logs whose formula has no clusters (spec §10 leaderboard column)."""
+    clusters = (log.get("clusters") or {}).get("clusters") or []
+    top = set((log.get("payout") or {}).get("top") or [])
+    return {hk: {"cluster": k, "cluster_size": len(members), "winner_pool": hk in top}
+            for k, members in enumerate(clusters, start=1) for hk in members}
 
 
 def leaderboard_rows(log: dict[str, Any]) -> list[dict[str, Any]]:
     state = log.get("post_state", {}).get("miners", {})
     u16, _ = chain_weights(log)
+    member = cluster_membership(log)
     rows = []
     for m in log.get("miners", []):
         hk = m["hotkey"]
@@ -200,6 +213,10 @@ def leaderboard_rows(log: dict[str, Any]) -> list[dict[str, Any]]:
                 "reasons": dict(
                     Counter(r["reason"].split(":")[0] for r in results if r.get("reason"))
                 ),
+                # None: this round's formula has no clusters (Plan 2 logs, v1-syn)
+                "cluster": member.get(hk, {}).get("cluster"),
+                "cluster_size": member.get(hk, {}).get("cluster_size"),
+                "winner_pool": member.get(hk, {}).get("winner_pool", False),
             }
         )
     rows.sort(key=lambda r: (-r["skill"], r["uid"]))
@@ -224,14 +241,25 @@ def write_leaderboard(public_dir: Path) -> None:
         meaning = "submitted on chain"
     elif vector is not None:
         meaning = "not due; the column shows the vector last set"
+    elif weights_status.endswith(":unconfirmed"):
+        meaning = "the last vector was sent just before a restart and its outcome is unknown"
     else:
         meaning = "not set: no weight vector reached the chain in this round"
     atomic_write(
         public_dir / "leaderboard.json",
         canonical_json({"round": log["round"], "weights_status": weights_status, "rows": rows}),
     )
+
+    def cluster_cell(r: dict[str, Any]) -> str:
+        if r["cluster"] is None:
+            return "&mdash;"
+        size = r["cluster_size"]
+        return (f"#{r['cluster']} ({size} member{'s' if size != 1 else ''}"
+                f"{', winner pool' if r['winner_pool'] else ''})")
+
     trs = "".join(
         f"<tr><td>{e(str(r['uid']))}</td><td><code>{e(r['hotkey'])}</code></td>"
+        f"<td>{cluster_cell(r)}</td>"
         f"<td>{r['skill']:.4f}</td><td>{r['ema_syn']:.4f}</td><td>{r['rounds']}</td>"
         f"<td>{'' if r['median_latency_s'] is None else format(r['median_latency_s'], '.1f')}</td>"
         f"<td>{'not set' if r['weight_u16'] is None else r['weight_u16']}</td>"
@@ -249,7 +277,11 @@ def write_leaderboard(public_dir: Path) -> None:
         f"(published {PUBLISH_TEMPOS} tempos after it ran, so scores cannot undo "
         "commit-reveal). Skill is relative to the validator's OCR baseline.</p>"
         f"<p>Weights in this round: <b>{e(weights_status)}</b> ({meaning}).</p>"
-        "<table><tr><th>UID</th><th>Hotkey</th><th>Skill</th><th>EMA syn</th><th>Rounds</th>"
+        f"<p>Formula <b>{e(str(log.get('formula', '?')))}</b>. A cluster is a set of hotkeys "
+        "linked by a shared coldkey or by their answers; it is paid as one miner and its "
+        "members split that weight equally.</p>"
+        "<table><tr><th>UID</th><th>Hotkey</th><th>Cluster</th><th>Skill</th><th>EMA syn</th>"
+        "<th>Rounds</th>"
         "<th>Median latency (s)</th><th>Submitted weight (u16; revealed after commit-reveal)</th>"
         "<th>Valid docs</th><th>Reasons</th>"
         f"</tr>{trs}</table><h2>Round logs</h2><p>{links}</p>"
