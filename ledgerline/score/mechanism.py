@@ -6,9 +6,13 @@ parameters of the formula that round used. Changing any value needs a new formul
 
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
+
+CALIBRATION = Path(__file__).with_name("calibration.json")
 
 
 @dataclass(frozen=True)
@@ -32,9 +36,25 @@ class Mechanism:
         return asdict(self)
 
 
+def calibrated_tau(path: Path = CALIBRATION) -> float:
+    """tau for v4-syn-llr, written by `ledgerline sim calibrate` (the honest-pair null's 99.9th
+    percentile, floored at log 1000). A new tau needs a new formula id, never an edit."""
+    try:
+        cal = json.loads(path.read_bytes())
+        ok = (isinstance(cal, dict) and cal.get("formula") == "v4-syn-llr"
+              and isinstance(cal["tau"], float) and math.isfinite(cal["tau"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        ok = False
+    if not ok:
+        raise ValueError(f"{path} is not a v4-syn-llr calibration; restore it with: "
+                         "git checkout ledgerline/score/calibration.json")
+    return cal["tau"]
+
+
 MECHANISMS: dict[str, Mechanism] = {
     "v1-syn": Mechanism("v1-syn", clusters=False),
     "v3-syn-hard": Mechanism("v3-syn-hard", clusters=True),
+    "v4-syn-llr": Mechanism("v4-syn-llr", clusters=True, llr_tau=calibrated_tau()),
 }
 
 

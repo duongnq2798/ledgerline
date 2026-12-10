@@ -200,3 +200,12 @@ def test_bad_incumbent_is_rejected(bad):
     d["incumbent"] = bad
     with pytest.raises(ValueError, match="incumbent"):
         from_dict(d)
+
+
+# -- Plan 3: v4 ------------------------------------------------------------------------------
+
+
+def test_v4_formula_is_known():
+    d = to_dict(run(ScoreState(), [0.8]))
+    d["formula"] = "v4-syn-llr"
+    assert from_dict(d).formula == "v4-syn-llr"

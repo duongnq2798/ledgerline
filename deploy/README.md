@@ -421,5 +421,9 @@ Check a live round: `app/scripts/check_ordering.py data roles.json` (latest roun
 `... public roles.json` (latest published). E4 = every copy and perturb miner is in `vlm`'s
 cluster with an equal payout weight; E5 = `vlm` and `vlm-b` are never in one cluster.
 
+`v4-syn-llr` reads `ledgerline/score/calibration.json` at import; if the file is missing or
+edited, the import fails with one clear message: restore it with
+`git checkout ledgerline/score/calibration.json`.
+
 Roll back the formula: `LEDGERLINE_FORMULA='v1-syn'`, then restart the validator. This is
 logged as another `formula_change`.

@@ -591,3 +591,21 @@ def test_recompute_cli_chain_without_the_sdk_is_an_input_error(tmp_path, monkeyp
     assert main(["recompute", "--public", str(pub), "--skip-signatures", "--chain"]) == 2
     err = capsys.readouterr().err
     assert "uv sync --extra chain" in err and "Traceback" not in err
+
+
+# -- Plan 3: v4-syn-llr ----------------------------------------------------------------------
+
+
+def test_v4_switch_keeps_the_clusters_and_recomputes(tmp_path):
+    """v4 on the live fleet's shape: the same clusters as v3 (the honest vlm-b shares no rare
+    mistake with vlm), the switch is logged, and every round recomputes."""
+    pub = published(tmp_path, formula="v4-syn-llr")
+    logs = PublishedLogs(pub)
+    last = logs.get(3)
+    assert logs.get(1)["formula_change"] == {"from": "v1-syn", "to": "v4-syn-llr"}
+    assert last["mechanism"]["llr_tau"] == 6.907756
+    assert last["clusters"]["clusters"] == [["copy", "perturb", "vlm"], ["vlm-b"]]
+    assert {lk["kind"] for lk in last["clusters"]["links"]} == {"identity"}
+    for i in (1, 2, 3):
+        rep = recompute_round(logs, i, verify=verify)
+        assert rep.ok, "\n".join(rep.lines())

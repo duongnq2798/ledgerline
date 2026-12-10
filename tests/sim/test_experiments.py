@@ -76,3 +76,14 @@ def test_sim_cli_writes_calibration_and_tables(tmp_path, monkeypatch, capsys):
     assert main(["sim", "experiments", "--quick", "--out", str(tmp_path / "sim")]) == 0
     assert json.loads((tmp_path / "sim" / "results.json").read_text()) == fake
     assert (tmp_path / "sim" / "results.md").read_text().startswith("# Ledgerline mechanism")
+
+
+# -- Plan 3: v4-syn-llr ----------------------------------------------------------------------
+
+
+def test_v4_perturbing_copies_gain_nothing():
+    """The §13 claim behind v4: with common random numbers, an operator adding perturbing
+    copies is paid exactly what its single best hotkey earns (they are linked and split)."""
+    one = operator_share("exact", 1, "v4-syn-llr", seeds=1, rounds=30, last=3)
+    assert operator_share("perturb", 4, "v4-syn-llr", seeds=1, rounds=30, last=3) == one
+    assert operator_share("perturb", 4, "v3-syn-hard", seeds=1, rounds=30, last=3) > one

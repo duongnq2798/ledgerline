@@ -69,3 +69,39 @@ def test_find_clusters_on_copies():
     assert cl.cluster_of("vlm") == ("copy", "vlm") and cl.cluster_of("zzz") is None
     assert cl.to_dict()["clusters"] == [["copy", "vlm"], ["honest"]]
     assert [lk["kind"] for lk in cl.to_dict()["links"]] == ["identity"]
+
+
+def test_v4_tau_is_pinned_to_its_calibration():
+    """A different tau is a different formula: add v5-..., never edit calibration.json."""
+    import json
+
+    from ledgerline.score.mechanism import CALIBRATION
+
+    v4 = mechanism("v4-syn-llr")
+    cal = json.loads(CALIBRATION.read_bytes())
+    assert v4.llr_tau == cal["tau"] == 6.907756
+    assert (cal["formula"], cal["quantile"], cal["ip_bonus_included"]) == ("v4-syn-llr", 0.999,
+                                                                           True)
+    assert v4.to_dict() | {"formula": "v3-syn-hard", "llr_tau": None} == V3.to_dict()
+
+
+def test_bad_calibration_is_refused(tmp_path):
+    import pytest
+
+    from ledgerline.score.mechanism import calibrated_tau
+
+    for bad in ('{"formula": "v4-syn-llr", "tau": "7"}', '{"formula": "v5", "tau": 7.0}', "[]",
+                "not json", '{"formula": "v4-syn-llr"}'):
+        p = tmp_path / "c.json"
+        p.write_text(bad)
+        with pytest.raises(ValueError, match="not a v4-syn-llr calibration"):
+            calibrated_tau(p)
+
+
+def test_missing_calibration_is_refused_with_the_recovery(tmp_path):
+    import pytest
+
+    from ledgerline.score.mechanism import calibrated_tau
+
+    with pytest.raises(ValueError, match="git checkout ledgerline/score/calibration.json"):
+        calibrated_tau(tmp_path / "absent.json")
