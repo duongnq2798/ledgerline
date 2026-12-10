@@ -12,7 +12,7 @@ from typing import Any
 from ..gen.round import RenderedDoc
 from ..protocol.caps import check_response
 from ..protocol.models import envelope_problem
-from ..protocol.signing import verify_response
+from ..protocol.signing import VerifierUnavailable, verify_response
 from ..score.document import score_document
 from .query import Reply
 
@@ -62,6 +62,13 @@ def judge_result(doc: RenderedDoc, hotkey: str, request_id: str, result: Any,
                      dict(ds.field_values), flags)
 
 
+def brief(e: BaseException, limit: int = 200) -> str:
+    """An exception's text as one printable line of at most `limit` chars. The text can come
+    from what a miner sent, so it must not flood or forge log lines (review minor B)."""
+    text = "".join(c if c.isprintable() else "?" for c in " ".join(str(e).split()))
+    return text if len(text) <= limit else text[:limit - 3] + "..."
+
+
 def _latency(reply: Reply, timeout_s: float) -> float:
     try:
         lat = float(reply.latency_s)
@@ -74,13 +81,18 @@ def _latency(reply: Reply, timeout_s: float) -> float:
 
 def judge(doc: RenderedDoc, hotkey: str, request_id: str, reply: Reply, *,
           verify: Verify = verify_response, timeout_s: float = 20.0) -> Judgement:
-    """Gate and score one miner reply. Never raises (Minor 3): a reply that breaks a step the
-    gates did not anticipate scores this miner 0 for this document, with reason
-    `judge_error:<exception class>`, and the round goes on for everyone else."""
+    """Gate and score one miner reply. A reply that breaks a step the gates did not anticipate
+    scores this miner 0 for this document, with reason `judge_error:<exception class>`, and the
+    round goes on for everyone else (Minor 3). The one exception is VerifierUnavailable: a
+    missing or changed bittensor SDK is the validator's fault, not the reply's, so it fails the
+    round instead of scoring every miner 0 (review minor A)."""
     try:
         return _judge(doc, hotkey, request_id, reply, verify, timeout_s)
+    except VerifierUnavailable:
+        raise
     except Exception as e:  # noqa: BLE001 - one hostile reply must not abort the round
-        log.warning("judge: %s on %s from %s: %s", type(e).__name__, doc.doc_id, hotkey, e)
+        log.warning("judge: %s on %s from %s: %s", type(e).__name__, doc.doc_id, hotkey,
+                    brief(e))
         return _zero(doc, hotkey, request_id, f"judge_error:{type(e).__name__}",
                      _latency(reply, timeout_s))
 

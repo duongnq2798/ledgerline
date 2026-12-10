@@ -266,6 +266,7 @@ class _StaticHandler(SimpleHTTPRequestHandler):
 # people's workloads, and every connection costs a thread.
 PUBLIC_MAX_CONNECTIONS = 64  # served at once; one more is closed unread
 PUBLIC_CONN_DEADLINE_S = 20.0  # per connection in total (request + response), not per read
+PUBLIC_ERROR_LOG_S = 60.0  # at most one connection-error warning per interval (review minor C)
 
 
 class PublicServer(ThreadingHTTPServer):
@@ -284,9 +285,13 @@ class PublicServer(ThreadingHTTPServer):
 
     def __init__(self, address: tuple[str, int], handler, *,
                  max_connections: int = PUBLIC_MAX_CONNECTIONS,
-                 deadline_s: float = PUBLIC_CONN_DEADLINE_S) -> None:
+                 deadline_s: float = PUBLIC_CONN_DEADLINE_S,
+                 error_log_s: float = PUBLIC_ERROR_LOG_S) -> None:
         self.max_connections, self.deadline_s = max_connections, deadline_s
         self.refused = 0
+        self.error_log_s = error_log_s
+        self._errors = 0  # connection errors not yet reported
+        self._next_error_log = -math.inf
         self._slots = threading.BoundedSemaphore(max_connections)
         self._lock = threading.Lock()
         self._open: dict[socket.socket, float] = {}  # served connection -> its deadline
@@ -325,8 +330,18 @@ class PublicServer(ThreadingHTTPServer):
                         sock.shutdown(socket.SHUT_RDWR)
 
     def handle_error(self, request, client_address) -> None:
-        # A client that resets, or is cut at its deadline, is routine on a public port.
-        log.debug("public: connection ended by %s", type(sys.exception()).__name__)
+        # A client that resets, or is cut at its deadline, is routine on a public port, but a
+        # handler bug or a flood must still be visible: WARNING, at most once per error_log_s,
+        # with the count since the last report (review minor C). Never the client's address.
+        now = time.monotonic()
+        with self._lock:
+            self._errors += 1
+            if now < self._next_error_log:
+                return
+            n, self._errors = self._errors, 0
+            self._next_error_log = now + self.error_log_s
+        log.warning("public: %d connection(s) ended by an error since the last report; latest: "
+                    "%s", n, type(sys.exception()).__name__)
 
 
 def make_public_server(directory: Path, host: str, port: int, *,
@@ -414,6 +429,7 @@ def cmd_recompute(args: argparse.Namespace) -> int:
     it recomputes that round instead of searching for the on-chain weights row."""
     import importlib.util
 
+    from .protocol.signing import VerifierUnavailable
     from .recompute import (
         EXIT_INPUT,
         EXIT_MISMATCH,
@@ -448,6 +464,9 @@ def cmd_recompute(args: argparse.Namespace) -> int:
                 onchain, row = _read_chain(logs, i, need_row=args.round is None)
             except InputError:
                 raise
+            except ImportError as e:  # --chain needs the SDK to build the chain client
+                raise InputError(f"--chain needs bittensor (extra 'chain': uv sync --extra "
+                                 f"chain, Linux/macOS): {type(e).__name__}") from e
             except (ChainFailure, LookupError, ValueError, OSError) as e:
                 # No chain read is no verdict: an input error, never a mismatch (exit 1).
                 raise InputError(f"the chain read failed: {type(e).__name__}: {e}") from e
@@ -458,6 +477,10 @@ def cmd_recompute(args: argparse.Namespace) -> int:
         rep = recompute_round(logs, i, verify=verify, what_if=args.what_if, onchain=onchain)
     except InputError as e:
         print(f"error: {e}", file=sys.stderr)
+        return EXIT_INPUT
+    except VerifierUnavailable as e:  # the SDK is missing or changed: no verdict (D22)
+        print(f"error: {e}; pass --skip-signatures, or install the 'chain' extra "
+              "(uv sync --extra chain, Linux/macOS)", file=sys.stderr)
         return EXIT_INPUT
     print("\n".join(rep.lines()))
     if args.what_if:

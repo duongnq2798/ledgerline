@@ -212,3 +212,47 @@ def test_verify_response_lets_interrupts_through(monkeypatch):
     _fake_bt(monkeypatch, KeyboardInterrupt())
     with pytest.raises(KeyboardInterrupt):
         verify_response("5Grw", RID, b"{}", "0x" + "ab" * 64)
+
+
+# -- Plan 2 residuals: review minors A and B ----------------------------------------------------
+
+
+@pytest.mark.parametrize("sdk", [None, "no sp_core"])
+def test_a_missing_or_changed_sdk_fails_the_round(monkeypatch, sdk):
+    """Minor A: the SDK's absence is not this reply's fault. Scored as a failed signature it
+    would give every miner 0 without a word, so it is raised instead."""
+    import sys
+    import types
+
+    from ledgerline.protocol.signing import VerifierUnavailable
+
+    fake = None if sdk is None else types.SimpleNamespace(CRYPTO_SR25519=1)
+    monkeypatch.setitem(sys.modules, "bittensor", fake)  # None: `import bittensor` fails
+    d = doc()
+    r = reply(body(d, copy.deepcopy(d.truth)), sig="0x" + "ab" * 64)
+    with pytest.raises(VerifierUnavailable, match="halted" if sdk is None else "sp_core"):
+        verify_response("5Grw", RID, r.body, r.sig)
+    with pytest.raises(VerifierUnavailable):
+        judge(d, "m1", RID, r, verify=verify_response)
+
+
+def test_a_judge_warning_is_one_short_printable_line(monkeypatch, caplog):
+    """Minor B: the exception text can come from what a miner sent."""
+    import logging
+
+    import ledgerline.validator.judge as judge_mod
+
+    d = doc()
+
+    def boom(*a, **k):
+        raise ValueError("line one\nline two\r\x1b[2J" + "x" * 1000)
+
+    monkeypatch.setattr(judge_mod, "score_document", boom)
+    with caplog.at_level(logging.WARNING, logger=judge_mod.log.name):
+        j = judge(d, "m1", RID, reply(body(d, copy.deepcopy(d.truth))), verify=ok_verify)
+    assert j.reason == "judge_error:ValueError"
+    (msg,) = [r.getMessage() for r in caplog.records if r.name == judge_mod.log.name]
+    head = f"judge: ValueError on {d.doc_id} from m1: "
+    assert msg.startswith(head + "line one line two ?[2Jxxx") and msg.endswith("...")
+    assert len(msg) == len(head) + 200 and msg.isprintable()
+    assert judge_mod.brief(KeyError("k")) == "'k'"

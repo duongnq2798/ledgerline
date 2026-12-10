@@ -425,6 +425,9 @@ def test_malformed_mechanism_inputs_are_input_errors(tmp_path, capsys):
         ("validator", lambda lg: lg["validator"].update(uid="1")),
         ("hyper", lambda lg: lg["hyper"].update(max_weights_limit="65535")),
         ("docs", lambda lg: lg["docs"][0].update(stratum=["syn"])),
+        ("query.timeout_s", lambda lg: lg["query"].update(timeout_s=-1)),
+        ("query.timeout_s", lambda lg: lg["query"].update(timeout_s=0)),
+        ("query.timeout_s", lambda lg: lg["query"].update(timeout_s="20")),
         ("miners", lambda lg: lg["miners"][0].update(axon=5)),
         ("miners", lambda lg: lg["miners"][0].update(coldkey=["ck"])),
         ("miners", lambda lg: lg["miners"][0].update(uid=70_000)),
@@ -551,3 +554,40 @@ def test_recompute_cli_chain_reads_the_commitment(tmp_path, monkeypatch, capsys)
     chain.committer = "someone-else"  # the validator's hotkey has no commitment
     assert main([*base, "--round", "2"]) == 1
     assert "FAIL chain_anchor: vali: no commitment on chain" in capsys.readouterr().out
+
+
+# -- Task 10 rulings: environment failures are exit 2, never a traceback -----------------------
+
+
+def test_recompute_cli_verifier_unavailable_is_an_input_error(tmp_path, monkeypatch, capsys):
+    """PF-7: a missing or changed SDK (D22) is no verdict: exit 2 naming the way out."""
+    import ledgerline.recompute as rc
+    from ledgerline.protocol.signing import VerifierUnavailable
+
+    pub = published(tmp_path, n=1)
+
+    def unavailable(*a, **k):
+        raise VerifierUnavailable("bittensor sr25519 verifier unavailable: ImportError: x")
+
+    monkeypatch.setattr(rc, "recompute_round", unavailable)
+    assert main(["recompute", "--public", str(pub), "--skip-signatures"]) == 2
+    err = capsys.readouterr().err
+    assert "--skip-signatures" in err and "uv sync --extra chain" in err
+
+
+def test_recompute_cli_chain_without_the_sdk_is_an_input_error(tmp_path, monkeypatch, capsys):
+    from ledgerline.validator import chain as chain_mod
+
+    pub = published(tmp_path, n=1)
+
+    def no_sdk(*a, **k):
+        raise ModuleNotFoundError("No module named 'bittensor'")
+
+    monkeypatch.setattr(chain_mod, "BittensorChain", no_sdk)
+    import ledgerline.cli as cli_mod
+
+    monkeypatch.setattr(cli_mod, "validator_settings",
+                        lambda env: SimpleNamespace(network="test", netuid=697))
+    assert main(["recompute", "--public", str(pub), "--skip-signatures", "--chain"]) == 2
+    err = capsys.readouterr().err
+    assert "uv sync --extra chain" in err and "Traceback" not in err

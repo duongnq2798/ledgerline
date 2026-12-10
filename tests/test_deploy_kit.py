@@ -287,3 +287,34 @@ def test_deploy_archive_has_no_carriage_returns():
             if b"\r" in tf.extractfile(m).read():
                 bad.append(m.name)
     assert seen > 50 and not bad, bad
+
+
+# -- Plan 2 residuals: review minor D -----------------------------------------------------------
+
+
+def _reanchor_move() -> str:
+    """The documented re-anchor move (README section 10), as the shell runs it on the VPS."""
+    text = (ROOT / "deploy" / "README.md").read_text(encoding="utf-8")
+    (line,) = [ln for ln in text.splitlines() if ln.startswith("ssh ") and "mv -T" in ln]
+    prefix = f"ssh ledgerline-vps 'cd {ROOT_DIR} && "
+    assert line.startswith(prefix) and line.endswith("'")
+    return line[len(prefix):-1].replace("<label>", "old")
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
+                    reason="needs a POSIX bash with GNU mv (the VPS has both)")
+@pytest.mark.parametrize("have", [("data", "public/rounds"), ("data",), ("data", "data.old")])
+def test_reanchor_move_handles_missing_and_taken_dirs(tmp_path, have):
+    for d in have:
+        (tmp_path / d).mkdir(parents=True)
+        (tmp_path / d / "x").write_text(d)
+    (tmp_path / "public").mkdir(exist_ok=True)
+    r = subprocess.run(["bash", "-c", _reanchor_move()], cwd=tmp_path, capture_output=True,
+                       text=True, check=False)
+    if "data.old" in have:  # a label already used: nothing moves
+        assert r.returncode == 1 and "pick another label" in r.stderr
+        assert (tmp_path / "data" / "x").exists() and not (tmp_path / "data.old" / "data").exists()
+        return
+    assert r.returncode == 0, r.stderr
+    for d in have:
+        assert not (tmp_path / d).exists() and (tmp_path / f"{d}.old" / "x").read_text() == d

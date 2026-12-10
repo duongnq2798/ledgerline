@@ -705,3 +705,41 @@ def test_poll_deadline_setting_reaches_the_validator(monkeypatch):
                         lambda *a: SimpleNamespace())
     _, _, cfg = cli._validator_parts(s)
     assert cfg.poll_deadline_s == 1800.0
+
+
+# -- Plan 2 residuals: review minor C -----------------------------------------------------------
+
+
+def test_public_server_reports_connection_errors_rate_limited(tmp_path, monkeypatch, caplog):
+    """Connection errors are routine on a public port, but a flood or a handler bug must be
+    visible: one WARNING per interval, with the count since the last one, no client address."""
+    import logging
+    from types import SimpleNamespace
+
+    import ledgerline.cli as cli_mod
+
+    clock = [100.0]
+    monkeypatch.setattr(cli_mod, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    srv = make_public_server(tmp_path, "127.0.0.1", 0)
+
+    def fail(exc):
+        try:
+            raise exc
+        except OSError:
+            srv.handle_error(None, ("203.0.113.9", 4242))
+
+    try:
+        with caplog.at_level(logging.WARNING, logger=cli_mod.log.name):
+            fail(ConnectionResetError())
+            clock[0] += 30
+            fail(BrokenPipeError())
+            fail(TimeoutError())
+            clock[0] += 31  # 61 s after the first report
+            fail(ConnectionResetError())
+    finally:
+        srv.server_close()
+    recs = [r for r in caplog.records if r.name == cli_mod.log.name]
+    head = "public: {} connection(s) ended by an error since the last report; latest: {}"
+    assert [r.getMessage() for r in recs] == [head.format(1, "ConnectionResetError"),
+                                              head.format(3, "ConnectionResetError")]
+    assert {r.levelno for r in recs} == {logging.WARNING} and "203.0.113.9" not in caplog.text

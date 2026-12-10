@@ -337,13 +337,16 @@ enough. The one procedure:
 
 ```
 ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf stop validator'
-ssh ledgerline-vps 'cd /root/ledgerline && mv data data.<label> && mv public/rounds public/rounds.<label>'
+ssh ledgerline-vps 'cd /root/ledgerline && set -e && for d in data public/rounds; do if [ -e "$d.<label>" ]; then echo "$d.<label> exists: pick another label" >&2; exit 1; fi; done; for d in data public/rounds; do if [ -e "$d" ]; then mv -T "$d" "$d.<label>"; fi; done'
 # edit LEDGERLINE_ROUND_DELTA in env/validator.env if Δ changes, then:
 ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/validator.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline validator init'
 ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf start validator'
 ```
 
-Keep the moved directories: the old anchor's logs stay verifiable from them. The new anchor's
+The second line moves whichever of `data/` and `public/rounds/` exists (a validator that never
+published has no `public/rounds/`), and refuses a `<label>` already used rather than move a
+directory into an older copy (`mv -T`). Keep the moved directories: the old anchor's logs stay
+verifiable from them. The new anchor's
 round 1 runs at its first drand pulse. The leaderboard page (`public/index.html`,
 `public/leaderboard.json`) keeps the old anchor's last published round until the new anchor's
 first publish, two tempos after its round 1.

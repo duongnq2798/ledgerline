@@ -17,6 +17,11 @@ RESP_DOMAIN = b"ledgerline-resp/1"
 SIG_RE = re.compile(r"0x[0-9a-f]{128}")
 
 
+class VerifierUnavailable(RuntimeError):
+    """The bittensor SDK is missing, or lacks the sr25519 verifier called here. Raised, never
+    scored: as a failed check it would score every miner 0 without a word (review minor A)."""
+
+
 class Signer(Protocol):
     def sign(self, message: bytes) -> bytes: ...
 
@@ -36,7 +41,8 @@ def verify_response(hotkey_ss58: str, request_id: str, body: bytes, sig: str | N
     """True only for a valid sr25519 signature by `hotkey_ss58`. Never raises for a malformed
     signature, body or hotkey: any failure of the check is a failed verification (Minor 3),
     including the Rust binding's PanicException (a BaseException). A missing bittensor
-    install still raises, since it would otherwise zero every miner silently."""
+    install, or one without `sp_core.verify_strict` / `CRYPTO_SR25519`, raises
+    VerifierUnavailable, since it would otherwise zero every miner silently."""
     if not isinstance(sig, str) or not SIG_RE.fullmatch(sig):
         return False
     try:
@@ -44,10 +50,15 @@ def verify_response(hotkey_ss58: str, request_id: str, body: bytes, sig: str | N
     except ValueError:
         return False
     raw = bytes.fromhex(sig[2:])
-    import bittensor as bt
-
     try:
-        return bool(bt.sp_core.verify_strict(msg, raw, hotkey_ss58, bt.CRYPTO_SR25519))
+        import bittensor as bt
+
+        verify_strict, scheme = bt.sp_core.verify_strict, bt.CRYPTO_SR25519
+    except (ImportError, AttributeError) as e:
+        raise VerifierUnavailable(f"bittensor sr25519 verifier unavailable: "
+                                  f"{type(e).__name__}: {e}") from e
+    try:
+        return bool(verify_strict(msg, raw, hotkey_ss58, scheme))
     except Exception:  # noqa: BLE001 - whatever the binding raises on hostile input
         return False
     except BaseException as e:

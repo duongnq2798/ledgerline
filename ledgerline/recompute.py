@@ -31,6 +31,7 @@ import base64
 import dataclasses
 import hashlib
 import json
+import math
 import zlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -210,6 +211,12 @@ def _check_inputs(lg: dict[str, Any], i: int) -> None:
     if change is not None and not (isinstance(change, dict) and isinstance(change.get("from"), str)
                                    and isinstance(change.get("to"), str)):
         bad.append("formula_change")
+    q = lg.get("query")
+    if q is not None and not (isinstance(q, dict) and (
+            "timeout_s" not in q or (isinstance(q["timeout_s"], (int, float))
+                                     and not isinstance(q["timeout_s"], bool)
+                                     and math.isfinite(q["timeout_s"]) and q["timeout_s"] > 0))):
+        bad.append("query.timeout_s")
     if not (isinstance(v, dict) and isinstance(v.get("hotkey"), str)
             and (v.get("uid") is None or _uint(v["uid"], 65535))):
         bad.append("validator")
