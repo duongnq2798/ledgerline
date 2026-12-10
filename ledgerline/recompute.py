@@ -17,7 +17,9 @@ Inputs are the published logs only (public/rounds/*.json.gz + index.json). For r
 Each step is a named check; any mismatch exits 1. `--chain` adds what only the chain can say.
 Step 1 is checked against the validator's on-chain commitment, not only against the log's own
 anchor: a forged directory can be self-consistent, but its chain values cannot hash to the
-committed s_0 (`chain_*` checks; skipped, never passed, without a chain read). Without
+committed s_0; and the logged drand signature and randomness against the pulse the chain
+stores, since sha256(signature) = randomness holds for any signature a validator grinds
+(`chain_*` checks; skipped, never passed, without a chain read). Without
 `--round`, it also finds the published round whose submitted vector the chain holds now (the
 chain keeps only the latest revealed vector, so no match among published rounds is
 "inconclusive", exit 3, never a pass).
@@ -36,7 +38,7 @@ import json
 import math
 import zlib
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -55,7 +57,7 @@ from .score.mechanism import mechanism
 from .score.payout import MechResult, run_mechanism
 from .score.weights import chain_u16
 from .score.window import DocObs, obs_from_record
-from .validator.chain import Commitment
+from .validator.chain import Chain, Commitment, Pulse
 from .validator.history import load_round_obs
 from .validator.judge import Judgement, Verify, judge, judge_result
 from .validator.logs import ON_CHAIN, chain_weights, log_hash, log_name, read_log
@@ -75,8 +77,11 @@ _COMPARED = ("score", "valid", "reason", "field_values", "header", "f1_rows")
 # ll-round/2 fields. Keyed on `version`: in an ll-round/3 log a missing one is an InputError.
 PLAN3_KEYS = ("registered", "formula_change", "mechanism", "coldkey_exempt", "window_rounds",
               "mechanism_error", "clusters", "payout")
-CHAIN_CHECKS = ("chain_validator", "chain_anchor", "chain_round", "chain_link",
-                "chain_log_hash")
+COMMITMENT_CHECKS = ("chain_validator", "chain_anchor", "chain_round", "chain_link",
+                     "chain_log_hash")
+# What only the chain can say (`--chain`); without a chain read each is a printed skip.
+CHAIN_CHECKS = (*COMMITMENT_CHECKS, "chain_drand")
+NEWEST = 12  # published rounds searched for the on-chain weights row
 
 
 class InputError(ValueError):
@@ -123,11 +128,14 @@ class Report:
 @dataclass(frozen=True)
 class OnChain:
     """What `recompute --chain` read, once: the latest commitment of `hotkey` (None: it has
-    none) and the hotkey that holds the logged validator uid now (None: nobody)."""
+    none), the hotkey that holds the logged validator uid now (None: nobody) and the drand
+    pulses of the rounds it may recompute, by drand round (None: the chain no longer holds
+    that pulse)."""
 
     hotkey: str
     commitment: Commitment | None
     uid_hotkey: str | None
+    pulses: Mapping[int, Pulse | None] = field(default_factory=dict)
 
 
 class PublishedLogs:
@@ -446,7 +454,9 @@ def _recompute(logs: PublishedLogs, i: int, lg: dict[str, Any], verify: Verify |
     sig = lg.get("drand_signature")
     rep.add("drand_randomness", None if sig is None else
             hashlib.sha256(bytes.fromhex(sig)).digest() == rnd,
-            "no signature logged" if sig is None else "sha256(signature)")
+            "no signature logged" if sig is None else
+            "sha256(signature) (self-consistency only; the pulse itself: chain_drand)")
+    rep.add("chain_drand", *_chain_drand(lg, onchain))
     seed = derive_seed(s_i, rnd)
     rep.add("seed", seed.hex() == lg["seed"])
     prev = logs.previous(i, lg["anchor"])
@@ -555,14 +565,14 @@ def _chain_checks(logs: PublishedLogs, i: int, lg: dict[str, Any], anchor: Ancho
     - chain_log_hash: commitment field 3, when the latest commitment still speaks about round i.
     Without a chain read every check is skipped, never passed."""
     if onchain is None:
-        for name in CHAIN_CHECKS:
+        for name in COMMITMENT_CHECKS:
             rep.add(name, None, "no chain read (ledgerline recompute --chain)")
         return
     me, uid = lg["validator"]["hotkey"], lg["validator"]["uid"]
     rep.add("chain_validator", me == onchain.hotkey == onchain.uid_hotkey,
             f"log: uid {uid} = {me}; chain: uid {uid} = {onchain.uid_hotkey}")
     if me != onchain.hotkey:
-        for name in CHAIN_CHECKS[1:]:
+        for name in COMMITMENT_CHECKS[1:]:
             rep.add(name, None, f"the commitment read is {onchain.hotkey}'s")
         return
     c = onchain.commitment
@@ -573,7 +583,7 @@ def _chain_checks(logs: PublishedLogs, i: int, lg: dict[str, Any], anchor: Ancho
         r_start, delta, n, j = parse_schedule(fields[1][1])
     except ValueError as e:
         rep.add("chain_anchor", False, f"{me}: {'no commitment on chain' if c is None else e}")
-        for name in CHAIN_CHECKS[2:]:
+        for name in COMMITMENT_CHECKS[2:]:
             rep.add(name, None, "nothing committed to compare with")
         return
     s0, field3 = fields[0][1], fields[2][1]
@@ -584,6 +594,61 @@ def _chain_checks(logs: PublishedLogs, i: int, lg: dict[str, Any], anchor: Ancho
     rep.add("chain_link", i <= n and verify_chain_value(s_i, i, s0, n),
             "H^i(s_i) = the committed s_0")
     rep.add("chain_log_hash", *_field3(logs, i, lg, j, field3))
+
+
+def _chain_drand(lg: dict[str, Any], onchain: OnChain | None) -> tuple[bool | None, str]:
+    """Spec §7 step 1, "against the drand pulse" (final review I2): the logged signature and
+    randomness are the pulse the chain stores for the logged drand round. sha256(signature) =
+    randomness alone holds for any signature a validator grinds; the chain's pulse does not."""
+    r = lg["drand_round"]
+    if onchain is None:
+        return None, "no chain read (ledgerline recompute --chain)"
+    if r not in onchain.pulses:
+        return None, f"drand round {r}: its pulse was not read"
+    p = onchain.pulses[r]
+    if p is None:
+        return None, f"drand round {r}: the chain holds no pulse (pruned or never stored)"
+    same = p.randomness == bytes.fromhex(lg["drand_randomness"])
+    sig = lg.get("drand_signature")
+    if sig is None or p.signature is None:
+        return same, (f"drand round {r}: randomness = the chain's pulse (signature "
+                      f"{'not logged' if sig is None else 'not in the chain pulse'})")
+    return same and p.signature == bytes.fromhex(sig), (
+        f"drand round {r}: signature and randomness = the chain's pulse")
+
+
+def _candidates(logs: PublishedLogs, row: dict[int, int], newest: int) -> list[int]:
+    """Published rounds, newest first, among the newest `newest`, whose submitted vector is
+    the chain's row: the rounds `match_chain` may recompute."""
+    want = {str(u): w for u, w in sorted(row.items())}
+    out = []
+    for i in reversed(logs.rounds()[-newest:]):
+        vec, status = chain_weights(logs.get(i))
+        if status in ON_CHAIN and vec == want:
+            out.append(i)
+    return out
+
+
+def read_chain(chain: Chain, logs: PublishedLogs, i: int, *, need_row: bool,
+               newest: int = NEWEST) -> tuple[OnChain, dict[int, int] | None]:
+    """Everything `recompute --chain` needs, in one read-only pass while the client is open:
+    round i's validator commitment, the hotkey holding its uid now, (`need_row`) its weights
+    row, and the drand pulse of every round the check may recompute (round i, or every round
+    `match_chain` may recompute for that row)."""
+    me = logs.get(i)["validator"]
+    if not isinstance(me, dict) or not _uint(me.get("uid"), 65535) \
+            or not isinstance(me.get("hotkey"), str):
+        raise InputError(f"round {i}'s log has no validator uid")
+    uid = me["uid"]
+    holder = {n.uid: n.hotkey for n in chain.snapshot().neurons}.get(uid)
+    commitment = chain.commitment(me["hotkey"])
+    row = chain.weights_row(uid) if need_row else None
+    pulses: dict[int, Pulse | None] = {}
+    for j in [i] if row is None else _candidates(logs, row, newest):
+        r = logs.get(j).get("drand_round")
+        if _uint(r) and r not in pulses:
+            pulses[r] = chain.drand_pulse(r)
+    return OnChain(me["hotkey"], commitment, holder, pulses), row
 
 
 def _field3(logs: PublishedLogs, i: int, lg: dict[str, Any], j: int, field3: bytes
@@ -660,7 +725,8 @@ def _weights_check(lg: dict[str, Any], rep: Report, causes: list[str]) -> None:
 
 
 def match_chain(logs: PublishedLogs, row: dict[int, int], *, verify: Verify | None = None,
-                newest: int = 12, onchain: OnChain | None = None) -> tuple[int, list[str]]:
+                newest: int = NEWEST, onchain: OnChain | None = None
+                ) -> tuple[int, list[str]]:
     """Find the published round whose submitted vector the chain now holds, and recompute it.
 
     Exit 0 only when that round's u16 check ran and passed. A `fallback` round re-submits a

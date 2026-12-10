@@ -42,6 +42,9 @@ class FakeChain:
         self.fail_commit = 0
         self.fail_weights = 0
         self._n = 0
+        # Pulses a test serves instead of the derived ones, by drand round (a ground pulse, or
+        # None for a pulse the chain no longer holds). Read by drand_randomness and drand_pulse.
+        self.pulses: dict[int, Pulse | None] = {}
 
     def advance(self, drand_rounds: int) -> None:
         self._last += drand_rounds
@@ -64,6 +67,9 @@ class FakeChain:
         return hashlib.sha384(b"fake-drand-sig/" + round_.to_bytes(8, "big")).digest()
 
     def drand_randomness(self, round_: int) -> bytes | None:
+        if round_ in self.pulses:
+            served = self.pulses[round_]
+            return None if served is None else served.randomness
         if round_ <= 0 or round_ > self._last:
             return None
         # As on drand quicknet: randomness = sha256(signature), so recompute can check it.
@@ -74,6 +80,8 @@ class FakeChain:
         r = self.drand_randomness(round_)
         if r is None:
             return None
+        if round_ in self.pulses:
+            return self.pulses[round_]
         return Pulse(r, self._signature(round_))
 
     def _receipt(self) -> Receipt:

@@ -410,6 +410,15 @@ so it includes the latest rounds):
 
     ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/validator.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline recompute --public /root/ledgerline/data --what-if v3-syn-hard'
 
+The judge's check (read-only: no wallet and no env file; anywhere with the `chain` extra on
+Linux/macOS, `<dir>/rounds/` holding a copy of the published `public/rounds/`):
+
+    ledgerline recompute --public <dir> --chain --netuid 697
+
+On the VPS, against the published copy: `ssh ledgerline-vps 'cd /root/ledgerline && HOME=/root/ledgerline/home .venv/bin/ledgerline recompute --public /root/ledgerline/public --chain --netuid 697'`.
+`--chain` reads only the network (`--network`, else `LEDGERLINE_NETWORK`, else `test`) and the
+netuid (`--netuid`, else `LEDGERLINE_NETUID`); a missing netuid is a config error (exit 2).
+
 Coldkeys (spec 9): a shared coldkey is a hard link, so demo miners that must stay apart run
 under their own coldkeys. `vlm` runs as `ll-vlm/default` and `vlm-b` as `ll-vlmb/default`.
 The old `ledgerline/m-vlm` and `ledgerline/m-vlm-b` hotkeys are in `LEDGERLINE_EXCLUDE_HOTKEYS`.

@@ -237,6 +237,24 @@ def _netuid(env: Mapping[str, str]) -> int:
 
 
 @_clean_env
+def chain_read_target(env: Mapping[str, str], network: str | None, netuid: int | None,
+                      logged_netuid: int | None = None) -> tuple[str, int]:
+    """(network, netuid) for a read-only chain check (`ledgerline recompute --chain`): a judge
+    needs no wallet and no validator settings (final review I3). The network is `network`,
+    else LEDGERLINE_NETWORK, else test; the netuid is `netuid`, else LEDGERLINE_NETUID, else
+    the netuid the logs carry."""
+    net = network or env.get("LEDGERLINE_NETWORK", "").strip() or "test"
+    if netuid is not None:
+        return net, netuid
+    if env.get("LEDGERLINE_NETUID", "").strip():
+        return net, _netuid(env)
+    if logged_netuid is not None:
+        return net, logged_netuid
+    raise ConfigError("the subnet to read is unknown: pass --netuid (697 for Ledgerline on "
+                      "testnet) or set LEDGERLINE_NETUID")
+
+
+@_clean_env
 def validator_settings(env: Mapping[str, str]) -> ValidatorSettings:
     return ValidatorSettings(
         wallet=wallet_settings(env),

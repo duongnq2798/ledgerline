@@ -22,6 +22,7 @@ from urllib.parse import unquote
 from .config import (
     ROUND_DELTA_ENV,
     ConfigError,
+    chain_read_target,
     check_env_clean,
     miner_settings,
     round_delta,
@@ -402,31 +403,30 @@ def cmd_chain_info(args: argparse.Namespace) -> int:
     return 0
 
 
-def _read_chain(logs, i: int, *, need_row: bool):
-    """One read-only pass over the chain for `recompute --chain` (no wallet): the commitment of
-    round i's validator, the hotkey holding its uid now, and (`need_row`) its weights row."""
-    from .recompute import InputError, OnChain
+def _read_chain(args: argparse.Namespace, logs, i: int, *, need_row: bool):
+    """One read-only pass over the chain for `recompute --chain` (`recompute.read_chain`). No
+    wallet and no validator settings: only the network and the netuid (final review I3)."""
+    from .recompute import read_chain
     from .validator.chain import BittensorChain
 
-    s = validator_settings(os.environ)
-    me = logs.get(i)["validator"]
-    if me.get("uid") is None:
-        raise InputError(f"round {i}'s log has no validator uid")
-    chain = BittensorChain(s.network, s.netuid, None)  # read-only
+    logged = logs.get(i).get("netuid")
+    network, netuid = chain_read_target(
+        os.environ, args.network, args.netuid,
+        logged if isinstance(logged, int) and not isinstance(logged, bool)
+        and 0 <= logged <= 65535 else None)
+    chain = BittensorChain(network, netuid, None)  # read-only: no wallet
     try:
-        holder = {n.uid: n.hotkey for n in chain.snapshot().neurons}.get(int(me["uid"]))
-        onchain = OnChain(me["hotkey"], chain.commitment(me["hotkey"]), holder)
-        row = chain.weights_row(int(me["uid"])) if need_row else None
+        return read_chain(chain, logs, i, need_row=need_row)
     finally:
         chain.close()
-    return onchain, row
 
 
 def cmd_recompute(args: argparse.Namespace) -> int:
     """Replay published round logs into the same weights (spec §7). Exit 0 match, 1 mismatch,
-    2 input error, 3 inconclusive (--chain: the chain's vector is not published yet).
-    `--chain` also checks step 1 against the validator's on-chain commitment; with `--round`
-    it recomputes that round instead of searching for the on-chain weights row."""
+    2 input or config error, 3 inconclusive (--chain: the chain's vector is not published yet).
+    `--chain` (read-only, no wallet) also checks step 1 against the validator's on-chain
+    commitment and the drand pulse the chain stores; with `--round` it recomputes that round
+    instead of searching for the on-chain weights row."""
     import importlib.util
 
     from .protocol.signing import VerifierUnavailable
@@ -461,8 +461,8 @@ def cmd_recompute(args: argparse.Namespace) -> int:
         onchain = None
         if args.chain:
             try:
-                onchain, row = _read_chain(logs, i, need_row=args.round is None)
-            except InputError:
+                onchain, row = _read_chain(args, logs, i, need_row=args.round is None)
+            except (InputError, ConfigError):  # ConfigError: main's own exit-2 message
                 raise
             except ImportError as e:  # --chain needs the SDK to build the chain client
                 raise InputError(f"--chain needs bittensor (extra 'chain': uv sync --extra "
@@ -522,6 +522,12 @@ def _formula_arg(v: str) -> str:
     return v
 
 
+def _netuid_arg(v: str) -> int:
+    if not v.isascii() or not v.isdigit() or int(v) > 65535:
+        raise argparse.ArgumentTypeError("netuid must be an integer in 0..65535")
+    return int(v)
+
+
 def _port(v: str) -> int:
     try:
         n = int(v)
@@ -562,6 +568,10 @@ def build_parser() -> argparse.ArgumentParser:
                     help="compute this formula's clusters and weights (no comparison)")
     rc.add_argument("--skip-signatures", action="store_true",
                     help="take signature outcomes from the log (no bittensor needed)")
+    rc.add_argument("--network", help="--chain: the network to read (default "
+                                      "$LEDGERLINE_NETWORK, else test)")
+    rc.add_argument("--netuid", type=_netuid_arg, help="--chain: the subnet to read (default "
+                                                       "$LEDGERLINE_NETUID; 697 on testnet)")
     rc.set_defaults(fn=cmd_recompute)
     sim = sub.add_parser("sim", help="mechanism simulations (spec section 13)")
     ss = sim.add_subparsers(dest="sim_cmd", required=True)

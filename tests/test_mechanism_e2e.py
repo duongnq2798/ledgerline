@@ -5,7 +5,6 @@ then `recompute` from the published logs alone, and the on-chain row matched to 
 import copy
 import hashlib
 import json
-from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -19,6 +18,7 @@ from ledgerline.protocol.auth import AuthFailed
 from ledgerline.protocol.signing import response_message
 from ledgerline.recompute import (
     CHAIN_CHECKS,
+    COMMITMENT_CHECKS,
     EXIT_INCONCLUSIVE,
     EXIT_OK,
     InputError,
@@ -28,7 +28,7 @@ from ledgerline.recompute import (
     recompute_round,
 )
 from ledgerline.score import payout
-from ledgerline.validator.chain import Commitment, Neuron
+from ledgerline.validator.chain import Commitment, Neuron, Pulse
 from ledgerline.validator.fakechain import FakeChain
 from ledgerline.validator.logs import publish_due, read_log, write_log
 from ledgerline.validator.loop import Validator, ValidatorConfig, init_validator
@@ -158,7 +158,8 @@ def test_copies_cluster_split_and_recompute(tmp_path):
     publish_due(cfg.rounds_dir, cfg.public_dir, current_block=10**9, tempo=10)
     logs = PublishedLogs(cfg.public_dir)
     assert logs.rounds() == [1, 2, 3]
-    onchain = OnChain("vali", chain.commitment("vali"), "vali")  # what --chain reads
+    onchain = OnChain("vali", chain.commitment("vali"), "vali",
+                      drand_pulses(chain, logs))  # what --chain reads
     for i in (1, 2, 3):
         rep = recompute_round(logs, i, verify=verify, onchain=onchain)
         assert rep.ok, "\n".join(rep.lines())
@@ -270,7 +271,6 @@ def test_signatures_and_window_rounds_are_checked_not_assumed(tmp_path):
 
 def test_recompute_cli_chain_read_failure_is_an_input_error(tmp_path, monkeypatch, capsys):
     """No chain read is no verdict: exit 2, never 1 (a mismatch)."""
-    import ledgerline.cli as cli_mod
     from ledgerline.validator import chain as chain_mod
 
     pub = published(tmp_path, n=1)
@@ -286,8 +286,7 @@ def test_recompute_cli_chain_read_failure_is_an_input_error(tmp_path, monkeypatc
             pass
 
     monkeypatch.setattr(chain_mod, "BittensorChain", Down)
-    monkeypatch.setattr(cli_mod, "validator_settings",
-                        lambda env: SimpleNamespace(network="test", netuid=697))
+    monkeypatch.setenv("LEDGERLINE_NETUID", "697")  # no wallet: a read-only check (I3)
     assert main(["recompute", "--public", str(pub), "--skip-signatures", "--chain"]) == 2
     assert "the chain read failed: ChainUnavailable: rpc dropped" in capsys.readouterr().err
 
@@ -365,13 +364,11 @@ def test_a_logged_mechanism_error_recomputes_and_a_forged_one_does_not(tmp_path,
 
 
 def _chain_cli(monkeypatch, chain):
-    import ledgerline.cli as cli_mod
     from ledgerline.validator import chain as chain_mod
 
     chain.close = lambda: None
     monkeypatch.setattr(chain_mod, "BittensorChain", lambda network, netuid, wallet: chain)
-    monkeypatch.setattr(cli_mod, "validator_settings",
-                        lambda env: SimpleNamespace(network="test", netuid=697))
+    monkeypatch.setenv("LEDGERLINE_NETUID", "697")  # no wallet: a read-only check (I3)
 
 
 def test_a_fallback_round_is_inconclusive_against_the_chain_and_needs_a_cause(
@@ -495,27 +492,31 @@ def test_chain_checks_name_what_the_chain_cannot_vouch_for(tmp_path):
     logs = PublishedLogs(pub)
     latest = chain.commitment("vali")
 
-    def outcome(i, onchain):
-        rep = recompute_round(logs, i, verify=verify, onchain=onchain)
+    pulses = drand_pulses(chain, logs)
+
+    def outcome(i, hotkey, commitment, holder):
+        rep = recompute_round(logs, i, verify=verify,
+                              onchain=OnChain(hotkey, commitment, holder, pulses))
         return {c.name: c.ok for c in rep.checks if c.name in CHAIN_CHECKS}
 
+    # The drand pulse is the chain's whatever the commitment says: chain_drand ok throughout.
     ok = dict.fromkeys(CHAIN_CHECKS, True)
-    assert outcome(3, OnChain("vali", latest, "vali")) == ok
-    # The read was for another hotkey: nothing else is compared.
-    assert outcome(3, OnChain("owner", latest, "vali")) == {
-        "chain_validator": False, **dict.fromkeys(CHAIN_CHECKS[1:])}
+    assert outcome(3, "vali", latest, "vali") == ok
+    # The read was for another hotkey: no commitment check is compared.
+    assert outcome(3, "owner", latest, "vali") == {
+        **dict.fromkeys(COMMITMENT_CHECKS), "chain_validator": False, "chain_drand": True}
     # The logged uid is held by another hotkey now.
-    assert outcome(3, OnChain("vali", latest, "owner")) == {**ok, "chain_validator": False}
+    assert outcome(3, "vali", latest, "owner") == {**ok, "chain_validator": False}
     # No commitment at all.
-    assert outcome(3, OnChain("vali", None, "vali")) == {
-        "chain_validator": True, "chain_anchor": False, **dict.fromkeys(CHAIN_CHECKS[2:])}
+    assert outcome(3, "vali", None, "vali") == {
+        **ok, "chain_anchor": False, **dict.fromkeys(COMMITMENT_CHECKS[2:])}
     # The latest commitment is older than the round (round 2's commit, read for round 3).
     block, fields = chain.commits[-2]
-    assert outcome(3, OnChain("vali", Commitment(block, tuple(fields)), "vali")) == {
+    assert outcome(3, "vali", Commitment(block, tuple(fields)), "vali") == {
         **ok, "chain_round": False, "chain_log_hash": None}
     # Round 3 is the latest commitment, but it is not published: round 2 cannot be bound.
     del logs.index["3"]
-    assert outcome(2, OnChain("vali", latest, "vali")) == {**ok, "chain_log_hash": None}
+    assert outcome(2, "vali", latest, "vali") == {**ok, "chain_log_hash": None}
 
 
 def test_recompute_refuses_a_swapped_file_and_an_unbounded_round(tmp_path):
@@ -538,14 +539,12 @@ def test_recompute_refuses_a_swapped_file_and_an_unbounded_round(tmp_path):
 
 
 def test_recompute_cli_chain_reads_the_commitment(tmp_path, monkeypatch, capsys):
-    import ledgerline.cli as cli_mod
     from ledgerline.validator import chain as chain_mod
 
     pub, chain = published_on(tmp_path)
     chain.close = lambda: None
     monkeypatch.setattr(chain_mod, "BittensorChain", lambda network, netuid, wallet: chain)
-    monkeypatch.setattr(cli_mod, "validator_settings",
-                        lambda env: SimpleNamespace(network="test", netuid=697))
+    monkeypatch.setenv("LEDGERLINE_NETUID", "697")  # no wallet: a read-only check (I3)
     base = ["recompute", "--public", str(pub), "--skip-signatures", "--chain"]
     assert main(base) == 0
     out = capsys.readouterr().out
@@ -586,10 +585,7 @@ def test_recompute_cli_chain_without_the_sdk_is_an_input_error(tmp_path, monkeyp
         raise ModuleNotFoundError("No module named 'bittensor'")
 
     monkeypatch.setattr(chain_mod, "BittensorChain", no_sdk)
-    import ledgerline.cli as cli_mod
-
-    monkeypatch.setattr(cli_mod, "validator_settings",
-                        lambda env: SimpleNamespace(network="test", netuid=697))
+    monkeypatch.setenv("LEDGERLINE_NETUID", "697")  # no wallet: a read-only check (I3)
     assert main(["recompute", "--public", str(pub), "--skip-signatures", "--chain"]) == 2
     err = capsys.readouterr().err
     assert "uv sync --extra chain" in err and "Traceback" not in err
@@ -681,3 +677,102 @@ def test_an_ll_round_3_log_with_a_null_mechanism_for_a_clustered_formula(tmp_pat
     rewrite(pub, 3, lambda lg: [m.pop("axon") for m in lg["miners"]])
     with pytest.raises(InputError, match="ll-round/3 log without miners' axon"):
         recompute_round(PublishedLogs(pub), 3, verify=verify)
+
+
+# -- Final review I2: the logged drand pulse against the chain's ------------------------------
+
+
+def drand_pulses(chain, logs):
+    """What `recompute --chain` reads besides the commitment: each round's drand pulse."""
+    return {logs.get(i)["drand_round"]: chain.drand_pulse(logs.get(i)["drand_round"])
+            for i in logs.rounds()}
+
+
+def check_of(rep, name):
+    return next((c.ok, c.detail) for c in rep.checks if c.name == name)
+
+
+def test_chain_drand_compares_the_logged_pulse_with_the_chains(tmp_path):
+    pub, chain = published_on(tmp_path)
+    logs = PublishedLogs(pub)
+    latest = chain.commitment("vali")
+    onchain = OnChain("vali", latest, "vali", drand_pulses(chain, logs))
+    for i in (1, 2, 3):
+        rep = recompute_round(logs, i, verify=verify, onchain=onchain)
+        ok, detail = check_of(rep, "chain_drand")
+        assert rep.ok and ok is True and "signature and randomness" in detail
+    # No chain read, a pulse not read, a pulse the chain no longer holds: skipped, never ok.
+    assert check_of(recompute_round(logs, 3, verify=verify), "chain_drand")[0] is None
+    unread = OnChain("vali", latest, "vali")
+    assert check_of(recompute_round(logs, 3, verify=verify, onchain=unread),
+                    "chain_drand")[0] is None
+    pruned = OnChain("vali", latest, "vali", dict.fromkeys(onchain.pulses))
+    ok, detail = check_of(recompute_round(logs, 3, verify=verify, onchain=pruned), "chain_drand")
+    assert ok is None and "pruned" in detail
+    # The self-consistency check is labelled as such.
+    assert "self-consistency" in check_of(recompute_round(logs, 3, verify=verify),
+                                          "drand_randomness")[1]
+
+
+def test_a_ground_drand_signature_fails_only_against_the_chain(tmp_path):
+    """Final review I2: sha256(signature) = randomness holds for any signature a validator
+    picks, so `drand_randomness` checks only self-consistency. A validator that grinds its
+    pulse publishes a fully self-consistent log; only `chain_drand` (--chain) catches it."""
+    v, chain, cfg = fleet(tmp_path)
+    for i in (1, 2, 3):  # the validator reads these instead of the chain's pulses
+        sig = hashlib.sha384(b"ground/" + bytes([i])).digest()
+        chain.pulses[v.anchor.drand_round(i)] = Pulse(hashlib.sha256(sig).digest(), sig)
+    for _ in range(3):
+        v.run_round()
+        chain.advance(DELTA)
+    publish_due(cfg.rounds_dir, cfg.public_dir, current_block=10**9, tempo=10)
+    chain.pulses.clear()  # what the chain really stores
+    logs = PublishedLogs(cfg.public_dir)
+    onchain = OnChain("vali", chain.commitment("vali"), "vali", drand_pulses(chain, logs))
+    rep = recompute_round(logs, 3, verify=verify, onchain=onchain)
+    assert [c.name for c in rep.checks if c.ok is False] == ["chain_drand"]
+    assert check_of(rep, "drand_randomness")[0] is True
+    assert recompute_round(logs, 3, verify=verify).ok  # without the chain: no verdict on it
+
+
+# -- Final review I3: a read-only chain check needs no wallet ---------------------------------
+
+
+def test_recompute_chain_runs_in_a_clean_environment(tmp_path, monkeypatch, capsys):
+    """A judge has no wallet and no LEDGERLINE_* settings: --chain reads the network (default
+    test) and the netuid (--netuid, else LEDGERLINE_NETUID) and nothing else."""
+    import os
+
+    from ledgerline.validator import chain as chain_mod
+
+    pub, chain = published_on(tmp_path)
+    chain.close = lambda: None
+    for k in [k for k in os.environ if k.startswith("LEDGERLINE_")]:
+        monkeypatch.delenv(k)
+    opened = []
+
+    def connect(network, netuid, wallet):
+        opened.append((network, netuid, wallet))
+        return chain
+
+    monkeypatch.setattr(chain_mod, "BittensorChain", connect)
+    base = ["recompute", "--public", str(pub), "--skip-signatures", "--chain"]
+    assert main([*base, "--netuid", "697"]) == 0
+    assert opened == [("test", 697, None)]
+    out = capsys.readouterr().out
+    assert "ok   chain_link" in out and "ok   chain_drand" in out
+    monkeypatch.setenv("LEDGERLINE_NETUID", "698")
+    monkeypatch.setenv("LEDGERLINE_NETWORK", "finney")
+    assert main(base) == 0 and opened[-1] == ("finney", 698, None)
+    assert main([*base, "--network", "test", "--netuid", "697"]) == 0
+    assert opened[-1] == ("test", 697, None)
+    capsys.readouterr()
+    monkeypatch.delenv("LEDGERLINE_NETUID")
+    assert main(base) == 2
+    err = capsys.readouterr().err
+    assert "--netuid" in err and "chain read failed" not in err
+    monkeypatch.setenv("LEDGERLINE_NETUID", "x")
+    assert main(base) == 2
+    err = capsys.readouterr().err
+    assert "LEDGERLINE_NETUID" in err and "chain read failed" not in err
+    assert len(opened) == 3  # a config error never contacts the chain
