@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from itertools import combinations
 from typing import Any
 
+from .llr import is_linked, llr_evidence, same_ip
 from .mechanism import Mechanism
 from .window import DocObs
 
@@ -94,4 +95,9 @@ def find_clusters(window: Sequence[DocObs], hotkeys: Iterable[str], coldkeys: Ma
     hks = sorted(set(hotkeys))
     links = coldkey_links({h: coldkeys.get(h, "") for h in hks}, coldkey_exempt)
     links += identity_links(window, hks, mech.identity_min_docs, mech.identity_share)
+    if mech.llr_tau is not None:  # rarity counts each hard-linked group once
+        evidence = llr_evidence(window, hks, mech, ips or {}, components(hks, links))
+        links += [Link(a, b, "llr", docs=ev.docs, llr=ev.llr, informative=ev.informative,
+                       same_ip=same_ip(ips or {}, a, b))
+                  for (a, b), ev in sorted(evidence.items()) if is_linked(ev, mech)]
     return Clustering(components(hks, links), tuple(links))
