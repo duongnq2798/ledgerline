@@ -489,6 +489,31 @@ def cmd_recompute(args: argparse.Namespace) -> int:
     return EXIT_OK if rep.ok else EXIT_MISMATCH
 
 
+def cmd_sim(args: argparse.Namespace) -> int:
+    """Spec §13 simulations. `calibrate` writes the v4-syn-llr tau file; `experiments` writes
+    results.json and results.md (the tables in docs/sim)."""
+    from .canon import canonical_json
+    from .validator.state import atomic_write
+
+    out = Path(args.out)
+    if args.sim_cmd == "calibrate":
+        from .sim.experiments import null_llr
+
+        res = null_llr(worlds=args.worlds, seed=args.seed)
+        atomic_write(out, canonical_json(res) + b"\n")
+        print(f"tau {res['tau']} (99.9th percentile {res['q']:.3f}, floor {res['floor']}) "
+              f"over {res['pairs']} honest pairs -> {out}")
+        return 0
+    from .sim.experiments import experiments, markdown
+
+    res = experiments(quick=args.quick)
+    out.mkdir(parents=True, exist_ok=True)
+    atomic_write(out / "results.json", canonical_json(res) + b"\n")
+    atomic_write(out / "results.md", markdown(res).encode())
+    print(markdown(res))
+    return 0
+
+
 def _formula_arg(v: str) -> str:
     from .score.mechanism import MECHANISMS
 
@@ -538,6 +563,16 @@ def build_parser() -> argparse.ArgumentParser:
     rc.add_argument("--skip-signatures", action="store_true",
                     help="take signature outcomes from the log (no bittensor needed)")
     rc.set_defaults(fn=cmd_recompute)
+    sim = sub.add_parser("sim", help="mechanism simulations (spec section 13)")
+    ss = sim.add_subparsers(dest="sim_cmd", required=True)
+    cal = ss.add_parser("calibrate", help="honest-pair LLR null -> tau for v4-syn-llr")
+    cal.add_argument("--worlds", type=int, default=200)
+    cal.add_argument("--seed", type=int, default=0)
+    cal.add_argument("--out", default="ledgerline/score/calibration.json")
+    ex = ss.add_parser("experiments", help="operator share vs k, rank swaps, identity links")
+    ex.add_argument("--out", default="docs/sim")
+    ex.add_argument("--quick", action="store_true", help="fewer seeds and k values (tests)")
+    sim.set_defaults(fn=cmd_sim)
     return p
 
 
