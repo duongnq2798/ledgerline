@@ -292,13 +292,40 @@ def test_deploy_archive_has_no_carriage_returns():
 # -- Plan 2 residuals: review minor D -----------------------------------------------------------
 
 
-def _reanchor_move() -> str:
-    """The documented re-anchor move (README section 10), as the shell runs it on the VPS."""
+REANCHOR_PREFIX = f"set -e; cd {ROOT_DIR} || exit 1; "
+
+
+def _reanchor_move(root: Path) -> str:
+    """The documented re-anchor move (README section 10), as the shell runs it on the VPS: the
+    README's own command, with only /root/ledgerline replaced by `root`. It starts with
+    `set -e; cd ... || exit 1` (final review T10): a failed cd must never move another
+    workload's `data` on the shared VPS."""
+    import shlex
+
     text = (ROOT / "deploy" / "README.md").read_text(encoding="utf-8")
     (line,) = [ln for ln in text.splitlines() if ln.startswith("ssh ") and "mv -T" in ln]
-    prefix = f"ssh ledgerline-vps 'cd {ROOT_DIR} && "
-    assert line.startswith(prefix) and line.endswith("'")
-    return line[len(prefix):-1].replace("<label>", "old")
+    prefix = "ssh ledgerline-vps '"
+    assert line.startswith(prefix + REANCHOR_PREFIX) and line.endswith("'")
+    cmd = line[len(prefix):-1].replace("<label>", "old")
+    return cmd.replace(f"cd {ROOT_DIR} ", f"cd {shlex.quote(str(root))} ", 1)
+
+
+def test_reanchor_move_starts_in_our_dir_or_stops():
+    text = (ROOT / "deploy" / "README.md").read_text(encoding="utf-8")
+    (line,) = [ln for ln in text.splitlines() if ln.startswith("ssh ") and "mv -T" in ln]
+    assert line.startswith(f"ssh ledgerline-vps '{REANCHOR_PREFIX}")
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
+                    reason="needs a POSIX bash with GNU mv (the VPS has both)")
+def test_reanchor_move_never_runs_outside_our_dir(tmp_path):
+    """The shell starts elsewhere (here: another workload's dir holding a `data`) and our dir
+    is missing: nothing moves, exit non-zero."""
+    other = tmp_path / "other"
+    (other / "data").mkdir(parents=True)
+    r = subprocess.run(["bash", "-c", _reanchor_move(tmp_path / "missing")], cwd=other,
+                       capture_output=True, text=True, check=False)
+    assert r.returncode != 0 and (other / "data").is_dir() and not (other / "data.old").exists()
 
 
 @pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None,
@@ -309,8 +336,9 @@ def test_reanchor_move_handles_missing_and_taken_dirs(tmp_path, have):
         (tmp_path / d).mkdir(parents=True)
         (tmp_path / d / "x").write_text(d)
     (tmp_path / "public").mkdir(exist_ok=True)
-    r = subprocess.run(["bash", "-c", _reanchor_move()], cwd=tmp_path, capture_output=True,
-                       text=True, check=False)
+    elsewhere = tmp_path.parent  # the README's own cd takes the shell into tmp_path
+    r = subprocess.run(["bash", "-c", _reanchor_move(tmp_path)], cwd=elsewhere,
+                       capture_output=True, text=True, check=False)
     if "data.old" in have:  # a label already used: nothing moves
         assert r.returncode == 1 and "pick another label" in r.stderr
         assert (tmp_path / "data" / "x").exists() and not (tmp_path / "data.old" / "data").exists()

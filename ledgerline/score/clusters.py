@@ -1,4 +1,5 @@
-"""Clusters (spec §6.5): hard links -> connected components. Pure; no I/O."""
+"""Clusters (spec §6.5): hard links (coldkey, identity) and, for formulas with a tau,
+statistical links (llr.py) -> connected components. Pure; no I/O."""
 
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ class Link:
     kind: str  # "coldkey" | "identity" | "llr"
     docs: int = 0  # identity: documents where both responses passed the gate
     same: int = 0  # identity: canonically identical among them
-    llr: float = 0.0  # llr: rarity-weighted shared wrong values (+ IP evidence)
+    llr: float = 0.0  # llr: the pair's log-likelihood ratio (llr.py), IP bonus included
     informative: int = 0  # llr: shared wrong values with p-hat <= informative_p
     same_ip: bool = False
 
