@@ -178,3 +178,25 @@ def test_v3_formula_is_known():
     d = to_dict(run(ScoreState(), [0.8]))
     d["formula"] = "v3-syn-hard"
     assert from_dict(d).formula == "v3-syn-hard"
+
+
+# -- Plan 3: incumbent in the score state ---------------------------------------------------
+
+
+def test_incumbent_round_trips_and_absent_means_none():
+    s = run(ScoreState(), [0.8])
+    before = to_dict(s)
+    assert "incumbent" not in before  # v1-syn state bytes (and hashes) are unchanged
+    assert from_dict(before).incumbent is None
+    s.incumbent = "5Hk"
+    d = to_dict(s)
+    assert d["incumbent"] == "5Hk" and from_dict(d).incumbent == "5Hk"
+    assert state_hash(s) != state_hash(from_dict(before))
+
+
+@pytest.mark.parametrize("bad", ["", 3, ["x"]])
+def test_bad_incumbent_is_rejected(bad):
+    d = to_dict(run(ScoreState(), [0.8]))
+    d["incumbent"] = bad
+    with pytest.raises(ValueError, match="incumbent"):
+        from_dict(d)
