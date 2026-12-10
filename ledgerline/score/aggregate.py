@@ -18,6 +18,7 @@ LAT_MIN_MULT = 0.95
 FORMULAS: dict[str, dict[str, float]] = {
     "v1-syn": {"syn": 1.0},
     "v2-syn-photo": {"syn": 0.7, "photo": 0.3},
+    "v3-syn-hard": {"syn": 1.0},
 }
 
 

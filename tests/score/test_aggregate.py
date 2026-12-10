@@ -169,3 +169,12 @@ def test_valid_round_trip_hash_unchanged_and_skill_finite():
     s2 = from_dict(to_dict(s))
     assert state_hash(s2) == state_hash(s)
     assert skills(s2) == skills(s)
+
+
+# -- Plan 3 formulas ------------------------------------------------------------------------
+
+
+def test_v3_formula_is_known():
+    d = to_dict(run(ScoreState(), [0.8]))
+    d["formula"] = "v3-syn-hard"
+    assert from_dict(d).formula == "v3-syn-hard"
