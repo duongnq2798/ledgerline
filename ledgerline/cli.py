@@ -441,6 +441,11 @@ def cmd_recompute(args: argparse.Namespace) -> int:
     )
     from .validator.chain import ChainFailure
 
+    if args.what_if and args.chain and args.round is None:
+        print("error: --what-if with --chain needs --round: without it --chain matches the "
+              "on-chain weights row to a published round, and no round submitted a what-if",
+              file=sys.stderr)
+        return EXIT_INPUT
     public = Path(args.public or os.environ.get("LEDGERLINE_PUBLIC_DIR", "~/ledgerline/public")
                   ).expanduser()
     verify = None
@@ -482,10 +487,7 @@ def cmd_recompute(args: argparse.Namespace) -> int:
         print(f"error: {e}; pass --skip-signatures, or install the 'chain' extra "
               "(uv sync --extra chain, Linux/macOS)", file=sys.stderr)
         return EXIT_INPUT
-    print("\n".join(rep.lines()))
-    if args.what_if:
-        print(f"(what-if {args.what_if}: computed, not compared)")
-        return EXIT_OK
+    print("\n".join(rep.lines()))  # --what-if: a WHAT-IF verdict, exit 1 on the log's own FAILs
     return EXIT_OK if rep.ok else EXIT_MISMATCH
 
 
@@ -565,7 +567,9 @@ def build_parser() -> argparse.ArgumentParser:
                     help="check against the validator's on-chain commitment; without --round, "
                          "also match the on-chain weights to a published round")
     rc.add_argument("--what-if", type=_formula_arg, metavar="FORMULA",
-                    help="compute this formula's clusters and weights (no comparison)")
+                    help="compute this formula's clusters and weights from the logged inputs "
+                         "(not compared; verdict WHAT-IF, exit 1 only when a check of the log "
+                         "itself fails); with --chain it needs --round")
     rc.add_argument("--skip-signatures", action="store_true",
                     help="take signature outcomes from the log (no bittensor needed)")
     rc.add_argument("--network", help="--chain: the network to read (default "

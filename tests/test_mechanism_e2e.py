@@ -305,6 +305,17 @@ def overlapping(window, hotkeys, *a, **kw):
     return type(c)((*c.clusters, c.clusters[0]), c.links)
 
 
+def overlapping_in(rnd):
+    """`overlapping` for round `rnd` only (the newest round in the window), as when only that
+    round's mechanism failed for the validator."""
+    def find(window, hotkeys, *a, **kw):
+        if max(o.round for o in window) == rnd:
+            return overlapping(window, hotkeys, *a, **kw)
+        return _FIND_CLUSTERS(window, hotkeys, *a, **kw)
+
+    return find
+
+
 def test_a_logged_mechanism_error_recomputes_and_a_forged_one_does_not(tmp_path, monkeypatch):
     """A round whose weight mechanism failed is logged with `mechanism_error` and no
     clusters/payout. Recompute must fail the same way to MATCH; a mechanism_error the
@@ -371,29 +382,41 @@ def _chain_cli(monkeypatch, chain):
     monkeypatch.setenv("LEDGERLINE_NETUID", "697")  # no wallet: a read-only check (I3)
 
 
-def test_a_fallback_round_is_inconclusive_against_the_chain_and_needs_a_cause(
-        tmp_path, monkeypatch, capsys):
-    """I-1: a fallback re-submits a vector from validator state that is not logged, so the
-    chain's row cannot be verified from it: --chain is exit 3, never 0. The round itself must
-    still show why it fell back (a reproduced error), or `fallback_cause` fails."""
+def _fallback_fleet(tmp_path, monkeypatch, exclude=frozenset()):
+    """Round 1 sets weights; round 2's mechanism fails, so it re-submits round 1's vector
+    (`exclude`: hotkeys excluded before round 2, which that re-submission leaves out)."""
+    import dataclasses
+
     v, chain, cfg = fleet(tmp_path)
     v.run_round()
     chain.advance(DELTA)
+    v.cfg = dataclasses.replace(v.cfg, exclude_hotkeys=frozenset(exclude))
     with monkeypatch.context() as m:
         m.setattr(payout, "find_clusters", overlapping)
         assert v.run_round()["weights"]["status"] == "fallback"
-    pub = cfg.public_dir
-    publish_due(cfg.rounds_dir, pub, current_block=10**9, tempo=10)
+    publish_due(cfg.rounds_dir, cfg.public_dir, current_block=10**9, tempo=10)
     _chain_cli(monkeypatch, chain)
-    base = ["recompute", "--public", str(pub), "--skip-signatures", "--chain"]
-    with monkeypatch.context() as m:
-        m.setattr(payout, "find_clusters", overlapping)  # recompute reproduces the failure
-        assert main(base) == EXIT_INCONCLUSIVE
+    return cfg.public_dir, ["recompute", "--public", str(cfg.public_dir), "--skip-signatures",
+                            "--chain"]
+
+
+def test_a_fallback_round_needs_a_cause_and_the_set_round_it_resubmits(
+        tmp_path, monkeypatch, capsys):
+    """I-1: a fallback re-submits a vector from validator state that is not logged, so its u16
+    is not recomputed; the round itself must still show why it fell back (a reproduced error),
+    or `fallback_cause` fails. M4: the search then goes on to an older `set` round with the
+    same vector, whose u16 recompute does verify."""
+    pub, base = _fallback_fleet(tmp_path, monkeypatch)
+    with monkeypatch.context() as m:  # recompute reproduces round 2's failure
+        m.setattr(payout, "find_clusters", overlapping_in(2))
+        assert main(base) == EXIT_OK
     out = capsys.readouterr().out.rstrip().splitlines()
     assert out[0] == "on-chain row = round 2's submitted u16 (fallback)"
     assert "  ok   fallback_cause: mechanism_error: ValueError: overlapping clusters: ['copy']" \
-        in out and "MATCH" not in out
-    assert out[-1].startswith("INCONCLUSIVE: the on-chain row is round 2's fallback vector")
+        in out and out.count("MATCH") == 1
+    then = out.index("on-chain row = round 1's submitted u16 (set)")
+    assert out[then - 1].startswith("round 2 recomputes; its fallback vector is not")
+    assert "  ok   u16: status set" in out[then:] and out[-1] == "MATCH"
     # The same row when recompute does not reproduce the logged failure: a mismatch.
     assert main(base) == 1
     assert capsys.readouterr().out.rstrip().endswith("MISMATCH")
@@ -401,6 +424,92 @@ def test_a_fallback_round_is_inconclusive_against_the_chain_and_needs_a_cause(
     rewrite(pub, 1, lambda lg: lg["weights"].update(status="fallback"))
     rep = recompute_round(PublishedLogs(pub), 1, verify=verify)
     assert [c.name for c in rep.checks if c.ok is False] == ["fallback_cause"]
+
+
+def test_a_fallback_vector_no_set_round_submitted_is_inconclusive(
+        tmp_path, monkeypatch, capsys):
+    """vlm-b is excluded before round 2, so its fallback re-submits round 1's vector without
+    vlm-b's uid: no published `set` round has that vector, so the chain's row is never
+    verified: exit 3, never 0, and no MATCH line."""
+    _pub, base = _fallback_fleet(tmp_path, monkeypatch, exclude={"vlm-b"})
+    with monkeypatch.context() as m:
+        m.setattr(payout, "find_clusters", overlapping_in(2))
+        assert main(base) == EXIT_INCONCLUSIVE
+    out = capsys.readouterr().out.rstrip().splitlines()
+    assert out[0] == "on-chain row = round 2's submitted u16 (fallback)" and "MATCH" not in out
+    assert "on-chain row = round 1's submitted u16 (set)" not in out
+    assert out[-1].startswith("INCONCLUSIVE: the on-chain row is round 2's fallback vector")
+
+
+# -- Final review M1: --what-if has its own verdict -------------------------------------------
+
+
+def test_what_if_prints_its_own_verdict_and_fails_on_the_logs_own_checks(tmp_path, capsys):
+    pub = published(tmp_path)
+    base = ["recompute", "--public", str(pub), "--skip-signatures", "--round", "3"]
+    assert main([*base, "--what-if", "v1-syn"]) == 0
+    out = capsys.readouterr().out.rstrip().splitlines()
+    assert out[-1].startswith("WHAT-IF v1-syn") and "MATCH" not in out
+    # A FAIL among the checks of the log itself (here a rescored response) is exit 1.
+    rewrite(pub, 3, lambda lg: lg["miners"][0]["results"][0].update(score=0.123))
+    assert main([*base, "--what-if", "v1-syn"]) == 1
+    out = capsys.readouterr().out.rstrip().splitlines()
+    assert "  FAIL rescore" in "\n".join(out) and out[-1].startswith("WHAT-IF v1-syn")
+    assert "MISMATCH" not in out
+
+
+def test_what_if_with_a_bare_chain_is_a_usage_error(tmp_path, monkeypatch, capsys):
+    pub, chain = published_on(tmp_path)
+    _chain_cli(monkeypatch, chain)
+    base = ["recompute", "--public", str(pub), "--skip-signatures", "--chain"]
+    assert main([*base, "--what-if", "v1-syn"]) == 2
+    assert "--what-if with --chain needs --round" in capsys.readouterr().err
+    assert main([*base, "--what-if", "v1-syn", "--round", "3"]) == 0
+
+
+def test_a_what_if_whose_mechanism_fails_is_no_mismatch(tmp_path, monkeypatch):
+    """The hypothetical's own failure is a note: the log's checks still decide the exit."""
+    pub = published(tmp_path)
+    monkeypatch.setattr(payout, "find_clusters", overlapping)
+    rep = recompute_round(PublishedLogs(pub), 3, verify=verify, what_if="v4-syn-llr")
+    assert rep.ok and rep.u16 is None
+    assert any("the mechanism fails under v4-syn-llr" in ln for ln in rep.lines())
+    assert rep.lines()[-1].startswith("WHAT-IF v4-syn-llr")
+
+
+# -- Final review M5: the logged weights decision against the recomputed facts ----------------
+
+
+def test_the_logged_weights_status_must_follow_from_the_recomputed_vector(tmp_path):
+    pub = published(tmp_path)
+
+    def failing(i, status, **w):
+        rewrite(pub, i, lambda lg: lg["weights"].update(status=status, **w))
+        rep = recompute_round(PublishedLogs(pub), i, verify=verify)
+        return [c.name for c in rep.checks if c.ok is False], check_of(rep, "weights_status")
+
+    pristine = recompute_round(PublishedLogs(pub), 3, verify=verify)
+    assert check_of(pristine, "weights_status")[0] is True
+    bad, (_, detail) = failing(3, "skip:below_min_allowed_weights")
+    assert bad == ["weights_status"] and "min_allowed_weights 1" in detail
+    bad, _ = failing(3, "skip:no_positive_skill", u16={})
+    assert bad == ["u16", "weights_status"]
+    bad, (_, detail) = failing(3, "skip:error", u16={})
+    assert bad == ["weights_status"] and "nothing forced" in detail
+
+
+def test_an_honest_below_min_skip_recomputes(tmp_path):
+    import dataclasses
+
+    v, chain, cfg = fleet(tmp_path)
+    chain.hyper = dataclasses.replace(chain.hyper, min_allowed_weights=10)
+    assert v.run_round()["weights"]["status"] == "skip:below_min_allowed_weights"
+    publish_due(cfg.rounds_dir, cfg.public_dir, current_block=10**9, tempo=10)
+    rep = recompute_round(PublishedLogs(cfg.public_dir), 1, verify=verify)
+    assert rep.ok and check_of(rep, "weights_status")[0] is True
+    rewrite(cfg.public_dir, 1, lambda lg: lg["weights"].update(status="set"))
+    rep = recompute_round(PublishedLogs(cfg.public_dir), 1, verify=verify)
+    assert [c.name for c in rep.checks if c.ok is False] == ["weights_status"]
 
 
 def test_malformed_mechanism_inputs_are_input_errors(tmp_path, capsys):

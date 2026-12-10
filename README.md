@@ -36,5 +36,10 @@ uv run ledgerline recompute --public <dir> --chain --netuid 697     # and agains
   `$LEDGERLINE_NETUID`; Ledgerline is netuid 697 on testnet). It checks the round against the
   validator's on-chain commitment (`chain_*`) and the drand pulse the chain stores
   (`chain_drand`); without `--round` it also finds the published round whose weight vector the
-  chain holds now (exit 3 while that round is not published yet).
+  chain holds now and recomputes it (exit 3 while that round is not published yet, or when the
+  vector is a fallback re-submission no published `set` round produced).
+- `--what-if FORMULA` computes another formula's clusters and weights from the logged inputs.
+  Nothing that depends on the formula is compared, so the verdict is `WHAT-IF`, never `MATCH`;
+  the checks it prints are checks of the log itself (hash chain, drand, rescore, ...) and a
+  `FAIL` among them is exit 1. With `--chain` it needs `--round`.
 - `--skip-signatures` takes the signature outcomes from the log (no bittensor; Windows).

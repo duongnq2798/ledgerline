@@ -97,11 +97,20 @@ class Check:
 
 @dataclass
 class Report:
+    """The checks of one round. Its verdict is MATCH/MISMATCH, or for `--what-if` WHAT-IF:
+    a what-if makes no comparison that depends on the formula (formula, skills, clusters,
+    payout, post_state, u16, ...), so every check it prints is a check of the log itself
+    (hash chain, drand, seed, completeness, rescore, ...), and a FAIL among them is exit 1 as
+    for any recompute (final review M1). The hypothetical's own outcome (its mechanism failing
+    under the other formula) is a note, never a FAIL."""
+
     round: int
     formula: str
     checks: list[Check] = field(default_factory=list)
     result: MechResult | None = None
     u16: dict[str, int] | None = None
+    what_if: str | None = None
+    notes: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -121,7 +130,14 @@ class Report:
                 out.append(f"  cluster {list(c)}{pool}")
         if self.u16 is not None:
             out.append(f"  u16 {json.dumps(self.u16, sort_keys=True)}")
-        out.append("MATCH" if self.ok else "MISMATCH")
+        out += [f"  {n}" for n in self.notes]
+        if self.what_if is None:
+            out.append("MATCH" if self.ok else "MISMATCH")
+        elif self.ok:
+            out.append(f"WHAT-IF {self.what_if}: computed from the logged inputs, not compared")
+        else:
+            out.append(f"WHAT-IF {self.what_if}: computed, not compared; a check of the log "
+                       "itself FAILs above")
         return out
 
 
@@ -246,7 +262,8 @@ def _check_inputs(lg: dict[str, Any], i: int) -> None:
     if not (isinstance(v, dict) and isinstance(v.get("hotkey"), str)
             and (v.get("uid") is None or _uint(v["uid"], 65535))):
         bad.append("validator")
-    if not (isinstance(hyper, dict) and _uint(hyper.get("max_weights_limit"), 65535)):
+    if not (isinstance(hyper, dict) and _uint(hyper.get("max_weights_limit"), 65535)
+            and _uint(hyper.get("min_allowed_weights"), 65535)):
         bad.append("hyper")
     if not (isinstance(docs, list) and all(
             isinstance(d, dict) and isinstance(d.get("doc_id"), str)
@@ -441,7 +458,7 @@ def recompute_round(logs: PublishedLogs, i: int, *, verify: Verify | None = None
 
 def _recompute(logs: PublishedLogs, i: int, lg: dict[str, Any], verify: Verify | None,
                what_if: str | None, onchain: OnChain | None) -> Report:
-    rep = Report(i, what_if or lg["formula"])
+    rep = Report(i, what_if or lg["formula"], what_if=what_if)
     _check_inputs(lg, i)
     anchor = Anchor.from_dict(lg["anchor"])
     if anchor.n > CHAIN_N or not 0 < i <= anchor.n:  # review T6 L67: bounded hashing work
@@ -532,8 +549,8 @@ def _recompute(logs: PublishedLogs, i: int, lg: dict[str, Any], verify: Verify |
         except (ValueError, TypeError) as e:
             mech_error = _logged_error(e)
     if what_if:
-        if mech_error:  # nothing logged to compare with: the what-if has no weights
-            rep.add("mechanism_error", False, mech_error)
+        if mech_error:  # the hypothetical's own outcome: no weights, and no FAIL of the log
+            rep.notes.append(f"what-if: the mechanism fails under {what_if}: {mech_error}")
         rep.u16 = _u16(lg, rep.result)
         return rep
     # PF-1: a logged mechanism_error is an outcome, compared like aggregate_error. ll-round/2
@@ -709,18 +726,37 @@ def _fallback_cause(lg: dict[str, Any], result: MechResult | None, causes: list[
     return False, "no error, and this round's set vector builds: nothing forced a fallback"
 
 
+def _vector_status(lg: dict[str, Any], u16: dict[str, int] | None, status: str
+                   ) -> tuple[bool, str]:
+    """Final review M5: the status `loop.Validator._vector` gives the recomputed vector: no
+    uid left after quantization is skip:no_positive_skill, fewer than min_allowed_weights is
+    skip:below_min_allowed_weights, anything else is set. No vector at all (an error) is the
+    fallback path, never one of these."""
+    if u16 is None:
+        return False, f"status {status}, but no weights recomputed: the validator falls back"
+    n, need = len(u16), lg["hyper"]["min_allowed_weights"]
+    want = ("skip:no_positive_skill" if n == 0 else
+            "skip:below_min_allowed_weights" if n < need else "set")
+    return status == want, (f"recomputed vector: {n} uid(s), min_allowed_weights {need}: "
+                            f"{want}; logged {status}")
+
+
 def _weights_check(lg: dict[str, Any], rep: Report, causes: list[str]) -> None:
     w = lg.get("weights") or {}
     status = str(w.get("status"))
     if status in ("set", "skip:below_min_allowed_weights", "skip:no_positive_skill"):
         rep.u16 = _u16(lg, rep.result)
         rep.add("u16", rep.u16 == (w.get("u16") or {}), f"status {status}")
+        rep.add("weights_status", *_vector_status(lg, rep.u16, status))
     elif status == "fallback":
         # The re-submitted vector comes from ValidatorState.last_weights, which is not logged:
         # it is not recomputed (review I-1 (d)), only the reason for re-submitting it.
         rep.add("fallback_cause", *_fallback_cause(lg, rep.result, causes))
         rep.add("u16", None, "fallback re-submits the last set vector: recompute that round")
-    else:
+    elif status == "skip:error":  # the same path as a fallback, with nothing to re-submit
+        rep.add("weights_status", *_fallback_cause(lg, rep.result, causes))
+        rep.add("u16", None, f"no vector planned this round ({status})")
+    else:  # not_due depends on the last call's block, which is state, not logged
         rep.add("u16", None, f"no vector planned this round ({status})")
 
 
@@ -729,24 +765,36 @@ def match_chain(logs: PublishedLogs, row: dict[int, int], *, verify: Verify | No
                 ) -> tuple[int, list[str]]:
     """Find the published round whose submitted vector the chain now holds, and recompute it.
 
-    Exit 0 only when that round's u16 check ran and passed. A `fallback` round re-submits a
-    vector from validator state that is not logged, so its u16 is not recomputed: even when the
-    round recomputes (its fallback cause included), the chain's row is inconclusive, exit 3
-    (review I-1 (a))."""
+    Exit 0 only when a round's u16 check ran and passed for that vector; any matching round
+    that does not recompute is exit 1. A `fallback` round re-submits a vector from validator
+    state that is not logged, so its u16 is not recomputed (review I-1 (a)): the search then
+    goes on to older `set` rounds among the newest `newest` with the identical vector (final
+    review M4), and without one the chain's row is inconclusive, exit 3."""
     want = {str(u): w for u, w in sorted(row.items())}
-    for i in reversed(logs.rounds()[-newest:]):
-        vec, status = chain_weights(logs.get(i))
-        if status in ON_CHAIN and vec == want:
-            rep = recompute_round(logs, i, verify=verify, onchain=onchain)
-            lines = [f"on-chain row = round {i}'s submitted u16 ({status})", *rep.lines()]
-            if not rep.ok:
-                return EXIT_MISMATCH, lines
-            if [c.ok for c in rep.checks if c.name == "u16"] != [True]:
-                return EXIT_INCONCLUSIVE, [*lines[:-1], (
-                    f"INCONCLUSIVE: the on-chain row is round {i}'s {status} vector, which "
-                    "recompute did not verify: a fallback re-submits an earlier vector from "
-                    "validator state that is not logged (the round itself recomputes)")]
-            return EXIT_OK, lines
+    lines: list[str] = []
+    fallback: tuple[int, str] | None = None
+    for i in _candidates(logs, row, newest):
+        status = chain_weights(logs.get(i))[1]
+        if fallback is not None and status != "set":
+            continue
+        rep = recompute_round(logs, i, verify=verify, onchain=onchain)
+        out = rep.lines()
+        lines.append(f"on-chain row = round {i}'s submitted u16 ({status})")
+        if not rep.ok:
+            return EXIT_MISMATCH, [*lines, *out]
+        if [c.ok for c in rep.checks if c.name == "u16"] == [True]:
+            return EXIT_OK, [*lines, *out]
+        fallback = fallback or (i, status)
+        lines += [*out[:-1], (f"round {i} recomputes; its {status} vector is not recomputed "
+                              "(it re-submits an earlier vector from validator state that is "
+                              "not logged): looking for an older set round with that vector")]
+    if fallback is not None:
+        i, status = fallback
+        return EXIT_INCONCLUSIVE, [*lines[:-1], (
+            f"INCONCLUSIVE: the on-chain row is round {i}'s {status} vector, which recompute "
+            "did not verify: a fallback re-submits an earlier vector from validator state that "
+            f"is not logged (the round itself recomputes), and no older set round among the "
+            f"newest {newest} published submitted the same vector")]
     return EXIT_INCONCLUSIVE, [
         (f"on-chain row {json.dumps(want, sort_keys=True)} is not the submitted vector of any "
          f"of the newest {newest} published rounds; a newer round may not be published yet "
