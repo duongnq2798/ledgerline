@@ -1,0 +1,109 @@
+[20:52:44] waiting for round 48 to be published
+[21:47:45] round 48 published
+=== recompute --chain --round 48 (public)
+round 48 formula v4-syn-llr
+  ok   hash_chain
+  ok   chain_validator: log: uid 0 = 5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV; chain: uid 0 = 5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV
+  ok   chain_anchor: latest commitment: round 53, block 8633058
+  ok   chain_round: latest commitment: round 53, block 8633058
+  ok   chain_link: H^i(s_i) = the committed s_0
+  skip chain_log_hash: the latest commitment is round 53; it speaks about round 48 only while it is round 48, or round 49 with that round published
+  ok   drand_round
+  ok   drand_randomness: sha256(signature) (self-consistency only; the pulse itself: chain_drand)
+  ok   chain_drand: drand round 34708908: signature and randomness = the chain's pulse
+  ok   seed
+  ok   prev_log_hash
+  ok   missed
+  ok   ground_truth: 8 documents
+  skip images: not re-rendered (needs the logged Chromium build)
+  ok   completeness: 9 miners x 8 documents, each once; queried = the registered hotkeys but uid 0, the validator and the excluded
+  ok   signatures: verified, 72 responses
+  ok   rescore: 72 responses
+  ok   baseline
+  ok   pre_state_hash
+  ok   formula
+  ok   aggregate_error
+  ok   skills
+  ok   mechanism_params
+  ok   window: 33 earlier round(s) 15..47
+  ok   mechanism_error
+  ok   clusters
+  ok   payout
+  ok   post_state
+  ok   state_hash
+  ok   u16: status set
+  ok   weights_status: recomputed vector: 5 uid(s), min_allowed_weights 1: set; logged set
+  cluster ['5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W', '5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq', '5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef', '5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ']
+  cluster ['5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau', '5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD', '5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np', '5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo']  <- winner pool
+  cluster ['5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C']
+  u16 {"10": 55670, "11": 55670, "12": 65535, "8": 55670, "9": 55670}
+MATCH
+exit=0
+=== check_ordering public
+round 48 (end block 8632301)
+formula v4-syn-llr
+  baseline  5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq  skill=0.0000  cluster=#1 weight=0.000000
+  copy      5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD  skill=0.9620  cluster=#2 weight=0.193154
+  copy      5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np  skill=0.9620  cluster=#2 weight=0.193154
+  oversize  5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W  skill=0.0000  cluster=#1 weight=0.000000
+  perturb   5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo  skill=0.9620  cluster=#2 weight=0.193154
+  prior     5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ  skill=0.0000  cluster=#1 weight=0.000000
+  random    5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef  skill=0.0000  cluster=#1 weight=0.000000
+  vlm       5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau  skill=0.7509  cluster=#2 weight=0.193154
+  vlm-b     5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C  skill=0.8160  cluster=#3 weight=0.227383
+NOTE hotkey 5CkcW2mGcJwZco8MnZBbMJga2UqoDFnWkwLYLsPDcBjpjt2Z is in the log but not in roles
+NOTE hotkey 5FRAKMocuC66E1BGnwRcQCmjm3X5GkAvvXkv9UrNvFDPPAy8 is in the log but not in roles
+OK
+=== recompute --chain (latest on-chain row)
+--- recompute --chain attempt 1 at 21:47:57
+on-chain row = round 48's submitted u16 (set)
+round 48 formula v4-syn-llr
+  ok   hash_chain
+  ok   chain_validator: log: uid 0 = 5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV; chain: uid 0 = 5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV
+  ok   chain_anchor: latest commitment: round 53, block 8633058
+  ok   chain_round: latest commitment: round 53, block 8633058
+  ok   chain_link: H^i(s_i) = the committed s_0
+  skip chain_log_hash: the latest commitment is round 53; it speaks about round 48 only while it is round 48, or round 49 with that round published
+  ok   drand_round
+  ok   drand_randomness: sha256(signature) (self-consistency only; the pulse itself: chain_drand)
+  ok   chain_drand: drand round 34708908: signature and randomness = the chain's pulse
+  ok   seed
+  ok   prev_log_hash
+  ok   missed
+  ok   ground_truth: 8 documents
+  skip images: not re-rendered (needs the logged Chromium build)
+  ok   completeness: 9 miners x 8 documents, each once; queried = the registered hotkeys but uid 0, the validator and the excluded
+  ok   signatures: verified, 72 responses
+  ok   rescore: 72 responses
+  ok   baseline
+  ok   pre_state_hash
+  ok   formula
+  ok   aggregate_error
+  ok   skills
+  ok   mechanism_params
+  ok   window: 33 earlier round(s) 15..47
+  ok   mechanism_error
+  ok   clusters
+  ok   payout
+  ok   post_state
+  ok   state_hash
+  ok   u16: status set
+  ok   weights_status: recomputed vector: 5 uid(s), min_allowed_weights 1: set; logged set
+  cluster ['5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W', '5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq', '5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef', '5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ']
+  cluster ['5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau', '5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD', '5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np', '5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo']  <- winner pool
+  cluster ['5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C']
+  u16 {"10": 55670, "11": 55670, "12": 65535, "8": 55670, "9": 55670}
+MATCH
+exit=0
+=== judge-style: clean env, no wallet, --network test --netuid 697, --round 48
+round 48 formula v4-syn-llr
+  cluster ['5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W', '5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq', '5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef', '5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ']
+  cluster ['5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau', '5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD', '5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np', '5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo']  <- winner pool
+  cluster ['5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C']
+  u16 {"10": 55670, "11": 55670, "12": 65535, "8": 55670, "9": 55670}
+MATCH
+29
+exit=0
+=== leaderboard
+http 200
+[21:48:10] chain48 checks done

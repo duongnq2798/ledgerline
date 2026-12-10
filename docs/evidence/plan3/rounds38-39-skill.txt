@@ -1,0 +1,10 @@
+round 38 formula v1-syn weights.status not_due u16 {} receipt None
+  baseline ema syn 0.3395760576812215
+  5Fc21cpq n 3 ema 0.3200126262626263 stratum_skill 0.0 logged skill 0.0
+  5HEKPcmb n 2 ema 0.4876466836734694 stratum_skill 0.22420541792044243 logged skill 0.22420541792044243
+  5H3sCUWo n 24 ema 0.9703867747487027 stratum_skill 0.9551602790969027 logged skill 0.9551602790969027
+round 39 formula v1-syn weights.status set u16 {'10': 65535, '11': 909, '12': 8129, '8': 65535, '9': 65535} receipt 8630962-0006
+  baseline ema syn 0.33421291214037213
+  5Fc21cpq n 4 ema 0.4875355113636364 stratum_skill 0.23028773314929504 logged skill 0.23028773314929504
+  5HEKPcmb n 3 ema 0.6524636350752422 stratum_skill 0.4780067513144215 logged skill 0.4780067513144215
+  5H3sCUWo n 25 ema 0.9723585139404991 stratum_skill 0.95848299469375 logged skill 0.95848299469375

@@ -63,3 +63,5 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# verbatim records of what ran on the live subnet; kept byte-identical, not project code
+extend-exclude = ["docs/evidence"]

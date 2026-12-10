@@ -1,0 +1,110 @@
+[16:20:09] live DEPLOYED_SHA 73e1b34a8f4733aa6b0d2d70b920f27ef17c547d
+[16:20:27] last_round 42: waiting for round 43 to end
+[16:47:39] round 43 ended: deploying f53fc05eee76b2675a35c51005845a9fdbfa0cc7
+deployed f53fc05eee76b2675a35c51005845a9fdbfa0cc7
+validator: stopped
+public: stopped
+validator: started
+public: started
+validator                        RUNNING   pid 4012362, uptime 0:00:54
+public                           RUNNING   pid 4012532, uptime 0:00:53
+[16:49:03] deployed: f53fc05eee76b2675a35c51005845a9fdbfa0cc7, validator + public RUNNING
+leaderboard http 404
+[16:49:06] waiting for round 44
+=== recompute (latest private round, HEAD)
+round 44 formula v3-syn-hard
+  ok   hash_chain
+  skip chain_validator: no chain read (ledgerline recompute --chain)
+  skip chain_anchor: no chain read (ledgerline recompute --chain)
+  skip chain_round: no chain read (ledgerline recompute --chain)
+  skip chain_link: no chain read (ledgerline recompute --chain)
+  skip chain_log_hash: no chain read (ledgerline recompute --chain)
+  ok   drand_round
+  ok   drand_randomness: sha256(signature) (self-consistency only; the pulse itself: chain_drand)
+  skip chain_drand: no chain read (ledgerline recompute --chain)
+  ok   seed
+  ok   prev_log_hash
+  ok   missed
+  ok   ground_truth: 8 documents
+  skip images: not re-rendered (needs the logged Chromium build)
+  ok   completeness: 9 miners x 8 documents, each once; queried = the registered hotkeys but uid 0, the validator and the excluded
+  ok   signatures: verified, 72 responses
+  ok   rescore: 72 responses
+  ok   baseline
+  ok   pre_state_hash
+  ok   formula
+  ok   aggregate_error
+  ok   skills
+  ok   mechanism_params
+  ok   window: 29 earlier round(s) 15..43
+  ok   mechanism_error
+  ok   clusters
+  ok   payout
+  ok   post_state
+  ok   state_hash
+  skip u16: no vector planned this round (not_due)
+  cluster ['5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W', '5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq', '5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef', '5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ']
+  cluster ['5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau', '5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD', '5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np', '5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo']  <- winner pool
+  cluster ['5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C']
+MATCH
+exit=0
+=== what-if v4-syn-llr
+round 44 formula v4-syn-llr
+  ok   hash_chain
+  skip chain_validator: no chain read (ledgerline recompute --chain)
+  skip chain_anchor: no chain read (ledgerline recompute --chain)
+  skip chain_round: no chain read (ledgerline recompute --chain)
+  skip chain_link: no chain read (ledgerline recompute --chain)
+  skip chain_log_hash: no chain read (ledgerline recompute --chain)
+  ok   drand_round
+  ok   drand_randomness: sha256(signature) (self-consistency only; the pulse itself: chain_drand)
+  skip chain_drand: no chain read (ledgerline recompute --chain)
+  ok   seed
+  ok   prev_log_hash
+  ok   missed
+  ok   ground_truth: 8 documents
+  skip images: not re-rendered (needs the logged Chromium build)
+  ok   completeness: 9 miners x 8 documents, each once; queried = the registered hotkeys but uid 0, the validator and the excluded
+  ok   signatures: verified, 72 responses
+  ok   rescore: 72 responses
+  ok   baseline
+  ok   pre_state_hash
+  ok   aggregate_error
+  ok   window: 29 earlier round(s) 15..43
+  cluster ['5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W', '5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq', '5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef', '5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ']
+  cluster ['5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau', '5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD', '5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np', '5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo']  <- winner pool
+  cluster ['5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C']
+  u16 {"10": 65535, "11": 65535, "12": 63679, "8": 65535, "9": 65535}
+WHAT-IF v4-syn-llr: computed from the logged inputs, not compared
+exit=0
+=== LLR preview, coldkey links off
+rounds 15..44, 240 documents, tau 6.907756, min informative 10
+coldkeys: {6: '5GCFE4A9', 3: '5GCFE4A9', 4: '5GCFE4A9', 11: '5D8CrQsw', 5: '5GCFE4A9', 8: '5DFxvsaF', 9: '5ELffsZ4', 12: '5EcecqYp', 10: '5DLsTcZT'}
+identity groups: [[8, 9, 10, 11]]
+
+shipped rule (HEAD):
+  uid 6-3 docs 0 informative 0 llr 2.303 linked False same coldkey True
+  uid 6-4 docs 0 informative 0 llr 2.303 linked False same coldkey True
+  uid 6-11 docs 0 informative 0 llr 2.303 linked False same coldkey False
+  uid 6-5 docs 0 informative 0 llr 2.303 linked False same coldkey True
+  uid 6-8 docs 0 informative 0 llr 2.303 linked False same coldkey False
+  uid 6-9 docs 0 informative 0 llr 2.303 linked False same coldkey False
+  llr links: []
+  clusters (coldkey links off): [[8, 9, 10, 11]]
+exit=0
+=== check_ordering
+round 44 (end block 8631703)
+formula v3-syn-hard
+  baseline  5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq  skill=0.0000  cluster=#1 weight=0.000000
+  copy      5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD  skill=0.9612  cluster=#2 weight=0.201139
+  copy      5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np  skill=0.9612  cluster=#2 weight=0.201139
+  oversize  5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W  skill=0.0000  cluster=#1 weight=0.000000
+  perturb   5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo  skill=0.9612  cluster=#2 weight=0.201139
+  prior     5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ  skill=0.0000  cluster=#1 weight=0.000000
+  random    5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef  skill=0.0000  cluster=#1 weight=0.000000
+  vlm       5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau  skill=0.6476  cluster=#2 weight=0.201139
+  vlm-b     5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C  skill=0.7542  cluster=#3 weight=0.195442
+NOTE hotkey 5CkcW2mGcJwZco8MnZBbMJga2UqoDFnWkwLYLsPDcBjpjt2Z is in the log but not in roles
+NOTE hotkey 5FRAKMocuC66E1BGnwRcQCmjm3X5GkAvvXkv9UrNvFDPPAy8 is in the log but not in roles
+OK
+[17:18:05] step 2 done
