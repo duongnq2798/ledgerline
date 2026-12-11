@@ -52,5 +52,5 @@ export function verdictFor(index: RoundIndex, i: number, check: Check | null, di
       detail: `no verdict yet (attempt ${c.attempts} of ${MAX_ATTEMPTS}: ${c.error ?? "no error recorded"})`,
     };
   const n = c.counts;
-  return { word: c.verdict, detail: `${n.ok} checks ok, ${n.skip} skipped, ${n.fail} failed; checked ${c.checkedAt}` };
+  return { word: c.verdict, detail: `${n.ok} ${n.ok === 1 ? "check" : "checks"} ok, ${n.skip} skipped, ${n.fail} failed; checked ${c.checkedAt}` };
 }

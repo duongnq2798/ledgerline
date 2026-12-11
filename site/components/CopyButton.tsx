@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import s from "./CopyButton.module.css";
 
 const noop = () => () => {};
@@ -12,6 +12,9 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
@@ -19,7 +22,8 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
     } catch {
       setState("failed");
     }
-    window.setTimeout(() => setState("idle"), 2500);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setState("idle"), 2500);
   }
 
   return (

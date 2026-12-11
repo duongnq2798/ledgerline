@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AsOf } from "@/components/AsOf";
 import { CommandBlock } from "@/components/CommandBlock";
 import { type Figure, Figures } from "@/components/Figures";
@@ -6,42 +7,74 @@ import { LedgerTable } from "@/components/LedgerTable";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Stamp } from "@/components/Stamp";
+import n from "@/components/Notice.module.css";
 import { VpsDown } from "@/components/VpsDown";
 import { vpsUrl } from "@/lib/config";
 import { fixed4, shortKey } from "@/lib/format";
-import { downloadRecipe } from "@/lib/judge";
+import { downloadRecipe, stem } from "@/lib/judge";
 import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex } from "@/lib/vps";
 import { clusterText } from "@/lib/words";
 import s from "./home.module.css";
 
 export const revalidate = 60;
 
+function NoRounds() {
+  return (
+    <div className={n.notice} role="status">
+      <p className={n.title}>No round has been published yet</p>
+      <p className="small">The validator&apos;s files are reachable, but rounds/index.json lists no rounds. This page tries again about once a minute.</p>
+    </div>
+  );
+}
+
 export default async function Home() {
   const [board, index, gateway] = await Promise.all([getLeaderboard(), getRoundIndex(), getGateway()]);
   const stamps = index.ok ? await getRecentStamps(index.data) : [];
   const newest = index.ok ? index.data.entries.at(-1) : undefined;
-  const hero = stamps.find((x) => x.stamp.word !== "NOT CHECKED") ?? stamps[0];
+  const hero = stamps.find((x) => x.basis === "verdict") ?? stamps[0];
   const heroEntry = hero && index.ok ? index.data.entries.find((e) => e.round === hero.round) : undefined;
-  const count = (w: string) => stamps.filter((x) => x.stamp.word === w).length;
+  const count = (b: string) => stamps.filter((x) => x.basis === b).length;
+  const matches = stamps.filter((x) => x.stamp.word === "MATCH").length;
+  const mismatches = stamps.filter((x) => x.stamp.word === "MISMATCH").length;
+  const unconfirmed = count("unconfirmed");
+  const checkedAt = stamps.find((x) => x.fetchedAt !== null)?.fetchedAt ?? null;
+  const base = vpsUrl();
 
   const figures: Figure[] = [];
-  if (newest) figures.push({ label: "Latest published round", value: newest.round, note: `end block ${newest.endBlock}` });
+  const sources: ReactNode[] = [];
+  if (newest && index.ok) {
+    figures.push({ label: "Latest published round", value: newest.round, note: `end block ${newest.endBlock}` });
+    sources.push(<>Latest round: {index.url}, <AsOf at={index.fetchedAt} />.</>);
+  }
   if (board.ok) {
     const top = board.data.rows[0];
     figures.push({ label: "Miners scored", value: board.data.rows.length, note: `in round ${board.data.round}` });
     if (top) figures.push({ label: "Top skill", value: fixed4(top.skill), note: `uid ${top.uid}` });
+    sources.push(<>Miners and skill: {board.url} (round {board.data.round}), <AsOf at={board.fetchedAt} />.</>);
   }
-  if (index.ok)
+  if (index.ok && stamps.length > 0) {
     figures.push({
       label: `Self-check, newest ${stamps.length} round${stamps.length === 1 ? "" : "s"}`,
-      value: `${count("MATCH")} MATCH`,
-      note: `${count("MISMATCH")} MISMATCH, ${count("NOT CHECKED")} not checked`,
+      value: `${matches} MATCH`,
+      note: `${mismatches} MISMATCH, ${count("none")} not checked${unconfirmed > 0 ? `, ${unconfirmed} not confirmed (could not be read)` : ""}`,
     });
-  figures.push(
-    gateway.state === "open"
-      ? { label: "Gateway", value: "Open", note: `${gateway.health.budgetLeftToday} miner calls left today` }
-      : { label: "Gateway", value: gateway.state === "not-open" ? "Not open yet" : "Unreachable" },
-  );
+    sources.push(
+      checkedAt ? (
+        <>Self-check: the check files under {base}/rounds/, <AsOf at={checkedAt} />.</>
+      ) : (
+        <>Self-check: the check files under {base}/rounds/ could not be read.</>
+      ),
+    );
+  }
+  if (gateway.state === "open") {
+    figures.push({ label: "Gateway", value: "Open", note: `${gateway.health.budgetLeftToday} miner calls left today` });
+    sources.push(<>Gateway: {gateway.url}/health, <AsOf at={gateway.fetchedAt} />.</>);
+  } else {
+    figures.push({ label: "Gateway", value: gateway.state === "not-open" ? "Not open yet" : "Unreachable" });
+    if (gateway.state === "unreachable") sources.push(<>Gateway: {gateway.url}/health did not answer: {gateway.reason}.</>);
+  }
+  const missing = [board, index].filter((x) => !x.ok);
+  for (const x of missing) if (!x.ok) sources.push(<>Not shown: {x.url} could not be read ({x.reason}).</>);
 
   return (
     <>
@@ -63,19 +96,29 @@ export default async function Home() {
               <>
                 <Stamp round={hero.round} word={hero.stamp.word} sha={heroEntry.sha256} large />
                 <p className={s.proofText}>
-                  {hero.stamp.word === "NOT CHECKED"
-                    ? `Round ${hero.round} is the newest published round. No round has a self-check result yet (${hero.stamp.detail}); the command below checks any round.`
-                    : `The validator re-ran ledgerline recompute on round ${hero.round}'s published log: ${hero.stamp.detail}.`}{" "}
+                  {hero.basis === "verdict"
+                    ? `The validator re-ran ledgerline recompute on round ${hero.round}'s published log: ${hero.stamp.detail}.`
+                    : unconfirmed > 0
+                      ? `Round ${hero.round} is the newest published round. Its self-check result could not be read, so nothing is claimed about it: ${hero.stamp.detail}. The command below checks any round.`
+                      : `Round ${hero.round} is the newest published round. No round has a self-check result yet (${hero.stamp.detail}); the command below checks any round.`}{" "}
                   <Link href={`/rounds/${hero.round}`}>Round {hero.round} in full</Link>
                 </p>
-                {index.ok && (
-                  <p className={s.proofText}>
-                    From rounds/index.json, <AsOf at={index.fetchedAt} />.
-                  </p>
-                )}
+                <p className={s.proofText}>
+                  {hero.fetchedAt ? (
+                    <>
+                      From {base}/rounds/{stem(hero.round)}.check.json, <AsOf at={hero.fetchedAt} />.
+                    </>
+                  ) : (
+                    <>
+                      From {base}/rounds/{stem(hero.round)}.check.json: not read.
+                    </>
+                  )}
+                </p>
               </>
+            ) : index.ok ? (
+              <NoRounds />
             ) : (
-              <VpsDown url={index.url} reason={index.ok ? "no published rounds yet" : index.reason} />
+              <VpsDown url={index.url} reason={index.reason} />
             )}
           </div>
           <div className={s.actions}>
@@ -94,16 +137,11 @@ export default async function Home() {
           </h2>
           <Figures
             items={figures}
-            source={
-              board.ok && index.ok ? (
-                <>
-                  From leaderboard.json (round {board.data.round}), rounds/index.json and the newest{" "}
-                  {stamps.length} check files at {vpsUrl()}; <AsOf at={board.fetchedAt} />.
-                </>
-              ) : (
-                `Not shown: ${[board, index].filter((x) => !x.ok).map((x) => x.url).join(" and ")} could not be read.`
-              )
-            }
+            source={sources.map((x, k) => (
+              <span className={s.src} key={k}>
+                {x}
+              </span>
+            ))}
           />
         </section>
 
@@ -197,6 +235,9 @@ export default async function Home() {
                   </tr>
                 ))}
               </LedgerTable>
+              <p className="small muted">
+                From {board.url}; <AsOf at={board.fetchedAt} />.
+              </p>
               <p>
                 <Link href="/leaderboard">All {board.data.rows.length} miners</Link>
               </p>
@@ -221,8 +262,10 @@ export default async function Home() {
                 copyLabel={`the commands for round ${newest.round}`}
               />
             </>
+          ) : index.ok ? (
+            <NoRounds />
           ) : (
-            <VpsDown url={index.url} reason={index.ok ? "no published rounds yet" : index.reason} />
+            <VpsDown url={index.url} reason={index.reason} />
           )}
         </section>
       </main>

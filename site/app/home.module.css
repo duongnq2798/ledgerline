@@ -146,3 +146,7 @@
   border-left: 2px solid var(--rule-strong);
   padding-left: 1rem;
 }
+
+.src {
+  display: block;
+}

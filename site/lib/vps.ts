@@ -83,7 +83,11 @@ async function readCheck(base: string, i: number): Promise<Check | null> {
   }
 }
 
-const checkFile = unstable_cache(readCheck, ["ll-check-1"], { revalidate: MINUTE });
+const checkFile = unstable_cache(
+  async (base: string, i: number): Promise<Fresh<Check | null>> => ({ data: await readCheck(base, i), fetchedAt: now() }),
+  ["ll-check-2"],
+  { revalidate: MINUTE },
+);
 
 /** The check files of the newest rounds as one cache entry, read PARALLEL at a time, shared by
  * the home page, /rounds and those rounds' own pages. One entry, so a refresh sends at most
@@ -91,14 +95,14 @@ const checkFile = unstable_cache(readCheck, ["ll-check-1"], { revalidate: MINUTE
  * each file is read about once a minute however many pages show it. Older rounds' pages use
  * `checkFile`. */
 const checkFiles = unstable_cache(
-  async (base: string, rounds: number[]): Promise<(Check | null)[]> => {
+  async (base: string, rounds: number[]): Promise<Fresh<(Check | null)[]>> => {
     const out: (Check | null)[] = [];
     for (let k = 0; k < rounds.length; k += PARALLEL) {
       out.push(...(await Promise.all(rounds.slice(k, k + PARALLEL).map((i) => readCheck(base, i)))));
     }
-    return out;
+    return { data: out, fetchedAt: now() };
   },
-  ["ll-checks-1"],
+  ["ll-checks-2"],
   { revalidate: MINUTE },
 );
 
@@ -136,26 +140,43 @@ export function getRoundIndex(): Promise<Live<RoundIndex>> {
   return live(`${base}/rounds/index.json`, () => roundIndex(base));
 }
 
+/** Why a stamp says what it says. Pages count and word by this, never by the detail text.
+ * - "verdict": the round's check is for the log's current bytes and carries MATCH or MISMATCH.
+ * - "none": the check files were read and there is no usable result for this round (no check
+ *   file, one for other log bytes, or one without a verdict yet).
+ * - "unconfirmed": something needed to decide could not be read (the check file, or the log to
+ *   compare its hash): an outage, shown as such and never as "not checked". */
+export type StampBasis = "verdict" | "none" | "unconfirmed";
+
 export interface RoundStamp {
   round: number;
   stamp: Stamp;
+  basis: StampBasis;
   /** The check result, only when it is for the log's current bytes. */
   check: Check | null;
   /** Whether a check file exists for the round (it may still be for other log bytes, or have no
    * verdict). The VPS has a round page for every published round, checked or not. */
   checked: boolean;
+  /** When the check file(s) were read, null when they could not be. */
+  fetchedAt: string | null;
 }
 
-/** The stamp for round i, given its check.json (null: none, undefined: could not be read). The
- * log's hashes are read only when there is a check. A request that fails with nothing cached is
- * shown as "not confirmed", never as a verdict. */
-async function stampFor(index: RoundIndex, i: number, check: Check | null | undefined): Promise<RoundStamp> {
+/** What was read of round i's check file: null check = none, `failed` = the read itself failed. */
+type CheckRead = { check: Check | null; fetchedAt: string } | { failed: string };
+
+const failure = (e: unknown) => (e instanceof Error ? e.message : "failed");
+
+/** The stamp for round i, given what was read of its check.json. The log's hashes are read only
+ * when there is a check. A request that fails with nothing cached is shown as "not confirmed",
+ * never as a verdict, and its basis is "unconfirmed". */
+async function stampFor(index: RoundIndex, i: number, read: CheckRead): Promise<RoundStamp> {
   const entry = index.entries.find((e) => e.round === i);
-  if (!entry) return { round: i, stamp: verdictFor(index, i, null, null), check: null, checked: false };
-  if (check === undefined) {
-    const detail = "not confirmed: the round's check file could not be read";
-    return { round: i, stamp: { word: "NOT CHECKED", detail }, check: null, checked: false };
+  if (!entry) return { round: i, stamp: verdictFor(index, i, null, null), basis: "none", check: null, checked: false, fetchedAt: null };
+  if ("failed" in read) {
+    const detail = `not confirmed: the round's check file could not be read (${read.failed})`;
+    return { round: i, stamp: { word: "NOT CHECKED", detail }, basis: "unconfirmed", check: null, checked: false, fetchedAt: null };
   }
+  const { check, fetchedAt } = read;
   let digest: LogDigest | null = null;
   if (check) {
     try {
@@ -165,20 +186,28 @@ async function stampFor(index: RoundIndex, i: number, check: Check | null | unde
     }
   }
   const cur = currentCheck(index, i, check, digest);
-  return { round: i, stamp: verdictFor(index, i, check, digest), check: cur.current ? cur.check : null, checked: check !== null };
+  const stamp = verdictFor(index, i, check, digest);
+  const unconfirmed = check !== null && (digest === null || digest.rawSha256 !== entry.sha256);
+  const basis: StampBasis = unconfirmed ? "unconfirmed" : stamp.word === "NOT CHECKED" ? "none" : "verdict";
+  return { round: i, stamp, basis, check: cur.current ? cur.check : null, checked: check !== null, fetchedAt };
 }
 
 export async function getStamp(index: RoundIndex, i: number): Promise<RoundStamp> {
   const recent = newest(index);
-  let check: Check | null | undefined;
+  let read: CheckRead;
   try {
-    if (!index.entries.some((e) => e.round === i)) check = null;
-    else if (recent.includes(i)) check = (await checkFiles(vpsUrl(), recent))[recent.indexOf(i)] ?? null;
-    else check = await checkFile(vpsUrl(), i);
-  } catch {
-    check = undefined;
+    if (!index.entries.some((e) => e.round === i)) read = { check: null, fetchedAt: now() };
+    else if (recent.includes(i)) {
+      const r = await checkFiles(vpsUrl(), recent);
+      read = { check: r.data[recent.indexOf(i)] ?? null, fetchedAt: r.fetchedAt };
+    } else {
+      const r = await checkFile(vpsUrl(), i);
+      read = { check: r.data, fetchedAt: r.fetchedAt };
+    }
+  } catch (e) {
+    read = { failed: failure(e) };
   }
-  return stampFor(index, i, check);
+  return stampFor(index, i, read);
 }
 
 /** The newest RECENT published rounds, newest first: the key of the shared check-file entry. */
@@ -189,16 +218,17 @@ function newest(index: RoundIndex): number[] {
 /** Stamps for the newest RECENT rounds, newest first. */
 export async function getRecentStamps(index: RoundIndex): Promise<RoundStamp[]> {
   const rounds = newest(index);
-  let checks: (Check | null | undefined)[];
+  let reads: CheckRead[];
   try {
-    checks = await checkFiles(vpsUrl(), rounds);
-  } catch {
-    checks = rounds.map(() => undefined);
+    const r = await checkFiles(vpsUrl(), rounds);
+    reads = rounds.map((_, k) => ({ check: r.data[k] ?? null, fetchedAt: r.fetchedAt }));
+  } catch (e) {
+    reads = rounds.map(() => ({ failed: failure(e) }));
   }
   const out: RoundStamp[] = [];
   for (let k = 0; k < rounds.length; k += PARALLEL) {
     const batch = rounds.slice(k, k + PARALLEL);
-    out.push(...(await Promise.all(batch.map((i, j) => stampFor(index, i, checks[k + j])))));
+    out.push(...(await Promise.all(batch.map((i, j) => stampFor(index, i, reads[k + j]!)))));
   }
   return out;
 }

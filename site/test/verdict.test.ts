@@ -30,7 +30,7 @@ describe("verdictFor", () => {
 
   it("shows MATCH and MISMATCH only for a result on the current log bytes", () => {
     expect(verdictFor(index, 1, check("match"), digest)).toEqual({
-      word: "MATCH", detail: "1 checks ok, 1 skipped, 0 failed; checked 2026-12-12T12:00:00Z",
+      word: "MATCH", detail: "1 check ok, 1 skipped, 0 failed; checked 2026-12-12T12:00:00Z",
     });
     expect(verdictFor(index, 1, check("mismatch"), digest).word).toBe("MISMATCH");
   });

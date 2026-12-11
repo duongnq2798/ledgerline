@@ -1,4 +1,5 @@
-// A local stand-in for the validator's public files (port 8100), to check the site's live and
+// A local stand-in for the validator's public files (the VPS serves them on port 8100; this
+// listens on 8199 by default), to check the site's live and
 // failure states without touching the VPS. It serves the test fixtures: leaderboard.json (a real
 // copy), and round 1 from test/fixtures/selfcheck (index, log and one check result). Anything
 // else is 404. One log line per request, so you can count what the site fetched.
