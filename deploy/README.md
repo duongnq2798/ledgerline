@@ -41,7 +41,7 @@ Regenerate with (Linux, Python 3.12 targets; Windows-only packages carry
 `sys_platform != 'win32'`):
 
 ```
-uv export --frozen --no-dev --extra chain --extra ocr --extra deploy --extra claude --no-emit-project -o deploy/requirements.lock.txt
+uv export --frozen --no-dev --extra chain --extra ocr --extra deploy --extra claude --extra pdf --no-emit-project -o deploy/requirements.lock.txt
 ```
 
 It includes `bittensor==11.3.8` (with `btcli`), `supervisor`, `playwright` (a core dependency),

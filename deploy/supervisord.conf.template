@@ -64,6 +64,23 @@ stdout_logfile_backups=3
 stopasgroup=true
 killasgroup=true
 
+[program:gateway]
+; Public gateway (Plan 4): its own env file and its own unregistered 'gateway' hotkey; it never
+; reads validator.env. Binds loopback here; deploy/README.md section 14 opens it to the internet.
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/gateway.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline gateway --host 127.0.0.1 --port 8101'
+environment=HOME="/root/ledgerline/home"
+directory=/root/ledgerline
+; exit 2 (bad config, or the validator's hotkey configured) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+
 [program:miner-vlm]
 command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-vlm.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend vlm'
 environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8091"

@@ -24,6 +24,9 @@ from .config import (
     ConfigError,
     chain_read_target,
     check_env_clean,
+    gateway_dir,
+    gateway_key_daily,
+    gateway_settings,
     miner_settings,
     round_delta,
     validator_settings,
@@ -386,6 +389,70 @@ def cmd_serve_public(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_gateway(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .gateway.accuracy import BookCache
+    from .gateway.app import Gateway, create_gateway_app, identity_problem
+    from .gateway.limits import IpLimiter, KeyStore, UsageLedger
+    from .gateway.route import TrustedMiner
+    from .protocol.auth import BtRequestSigner
+    from .protocol.signing import verify_response
+
+    s = gateway_settings(os.environ)
+    wallet = _wallet(s.wallet)
+    me = wallet.hotkey.ss58_address
+    trusted = tuple(TrustedMiner(hk, url) for hk, url in s.trusted)
+    book = BookCache(s.public_dir, [m.hotkey for m in trusted])
+    problem = identity_problem(me, [m.hotkey for m in trusted], book.get())
+    if problem:
+        raise ConfigError(problem)
+    s.gateway_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    gw = Gateway(trusted=trusted, book=book, keys=KeyStore(s.gateway_dir / "keys.json"),
+                 usage=UsageLedger(s.gateway_dir / "usage.json", s.daily_calls),
+                 ips=IpLimiter(s.ip_per_hour), signer=BtRequestSigner(wallet),
+                 verify=verify_response, public_url=s.public_url, timeout_s=s.timeout_s,
+                 max_inflight=s.max_inflight)
+    log.info("gateway %s on %s:%d: %d trusted miners, %d miner calls a day, %d uploads an hour "
+             "per address", me, args.host, args.port, len(trusted), s.daily_calls,
+             s.ip_per_hour)
+    # No access log (it would hold client addresses); no proxy headers (X-Forwarded-For must
+    # not choose the rate-limited address); connections beyond 256 get a 503. One worker: the
+    # limiters and the ledger live in this process.
+    uvicorn.run(create_gateway_app(gw), host=args.host, port=args.port, log_level="info",
+                access_log=False, proxy_headers=False, server_header=False,
+                limit_concurrency=256, timeout_keep_alive=5, workers=1)
+    return 0
+
+
+def cmd_gateway_key(args: argparse.Namespace) -> int:
+    """API keys for /v1/extract. A new key is printed once, on stdout; only its sha256 is kept."""
+    from .gateway.limits import KeyStore, UsageLedger
+
+    d = gateway_dir(os.environ)
+    store = KeyStore(d / "keys.json")
+    if args.key_cmd == "new":
+        daily = args.daily or gateway_key_daily(os.environ)
+        try:
+            key, kid = store.add(args.label, daily)
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+        print(f"created key {kid} ({args.label!r}, {daily} extractions a day); it is shown "
+              "only now:", file=sys.stderr)
+        print(key)
+        return 0
+    if args.key_cmd == "revoke":
+        if not store.revoke(args.id):
+            print(f"no key with id {args.id!r}", file=sys.stderr)
+            return 1
+        print(f"revoked {args.id}")
+        return 0
+    usage = UsageLedger(d / "usage.json", 1)  # read-only here: try_call is never called
+    for e in store.entries():
+        print(f"{e.id}  {e.label!r}  created {e.created}  {usage.key_used(e.id)}/{e.daily} today")
+    return 0
+
+
 def cmd_chain_info(args: argparse.Namespace) -> int:
     from .validator.chain import BittensorChain
 
@@ -601,6 +668,20 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--host", default="0.0.0.0")
     sp.add_argument("--port", type=_port, default=8100)  # 8091-8099 are the miners
     sp.set_defaults(fn=cmd_serve_public)
+    gw = sub.add_parser("gateway", help="public gateway: upload page and /v1/extract")
+    gw.add_argument("--host", default="127.0.0.1")
+    gw.add_argument("--port", type=_port, default=8101)
+    gw.set_defaults(fn=cmd_gateway)
+    gk = sub.add_parser("gateway-key", help="API keys for the gateway's /v1/extract")
+    gks = gk.add_subparsers(dest="key_cmd", required=True)
+    new = gks.add_parser("new", help="create a key (printed once)")
+    new.add_argument("--label", required=True)
+    new.add_argument("--daily", type=int, help="extractions a day (default "
+                                               "$LEDGERLINE_GATEWAY_KEY_DAILY, else 20)")
+    gks.add_parser("list", help="key ids, labels and today's use")
+    rv = gks.add_parser("revoke", help="delete a key")
+    rv.add_argument("id")
+    gk.set_defaults(fn=cmd_gateway_key)
     sub.add_parser("chain-info", help="print hyperparameters and neurons").set_defaults(
         fn=cmd_chain_info)
     rc = sub.add_parser("recompute", help="replay published round logs into the same weights")
@@ -642,6 +723,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .gateway.limits import KeyStoreError
     from .validator.chain import ChainFailure
     from .validator.lock import DataDirLocked
     from .validator.loop import DataError, ValidatorStuck
@@ -656,6 +738,9 @@ def main(argv: list[str] | None = None) -> int:
         return args.fn(args)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
+        return 2
+    except KeyStoreError as e:  # the message names the file, never a key or a hash
+        print(f"error: {e}", file=sys.stderr)
         return 2
     except DataDirLocked as e:
         print(f"error: {e}", file=sys.stderr)
