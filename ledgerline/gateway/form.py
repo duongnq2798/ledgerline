@@ -44,7 +44,8 @@ def parse_multipart(body: bytes, content_type: str) -> dict[str, Part]:
     end = body.find(b"\r\n" + delim + b"--")
     if end < 0:
         raise FormError("the multipart body is not terminated")
-    raw_parts = body[len(delim) + 2:end].split(b"\r\n" + delim + b"\r\n")
+    # At most MAX_PARTS splits: a flood of tiny parts stays one remainder, not 100,000 objects.
+    raw_parts = body[len(delim) + 2:end].split(b"\r\n" + delim + b"\r\n", MAX_PARTS)
     if len(raw_parts) > MAX_PARTS:
         raise FormError(f"more than {MAX_PARTS} form parts")
     out: dict[str, Part] = {}

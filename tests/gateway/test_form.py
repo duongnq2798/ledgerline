@@ -41,3 +41,17 @@ def test_quoted_boundary():
 def test_malformed_bodies_are_refused(data, ct):
     with pytest.raises(FormError):
         parse_multipart(data, ct)
+
+
+def test_a_flood_of_tiny_parts_is_refused_without_splitting_them_all():
+    import tracemalloc
+
+    flood = b"--B\r\n" + b"\r\n--B\r\n".join([b"xx"] * 100_000) + b"\r\n--B--\r\n"
+    tracemalloc.start()
+    try:
+        with pytest.raises(FormError, match=f"more than {MAX_PARTS} form parts"):
+            parse_multipart(flood, "multipart/form-data; boundary=B")
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < 3 * len(flood)  # 100,000 small bytes objects would be about 6x
