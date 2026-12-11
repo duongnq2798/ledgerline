@@ -40,26 +40,41 @@ def schema_stats(logs: Iterable[Mapping[str, Any]], hotkey: str) -> dict[str, di
     """Per-schema accuracy of `hotkey` over `logs` (round-log dicts), see the module doc."""
     acc: dict[str, dict[str, Any]] = {}
     for lg in logs:
-        schema_of = {d.get("doc_id"): d.get("schema_id") for d in lg.get("docs") or []}
-        for m in lg.get("miners") or []:
-            if m.get("hotkey") != hotkey:
+        try:
+            schema_of = {d.get("doc_id"): d.get("schema_id") for d in lg.get("docs") or []}
+            miners = [m for m in lg.get("miners") or [] if m.get("hotkey") == hotkey]
+        except (AttributeError, TypeError, ValueError):
+            log.warning("gateway: a published log has a malformed docs/miners section; skipped")
+            continue
+        for m in miners:
+            try:
+                results = list(m.get("results") or [])
+            except (AttributeError, TypeError, ValueError):
                 continue
-            for r in m.get("results") or []:
-                sid = schema_of.get(r.get("doc_id"))
-                if not isinstance(sid, str):
-                    continue
+            for r in results:
+                try:
+                    sid = schema_of.get(r.get("doc_id"))
+                    if not isinstance(sid, str):
+                        continue
+                    score = float(r.get("score") or 0.0)
+                    good = r.get("valid") is True and not r.get("reason")
+                    f1 = float(r.get("f1_rows") or 0.0) if good else 0.0
+                    values = ([(path, float(v)) for path, v in
+                               (r.get("field_values") or {}).items()] if good else [])
+                except (AttributeError, TypeError, ValueError):
+                    continue  # one malformed result is skipped, never raised
                 s = acc.setdefault(sid, {"docs": 0, "valid": 0, "score": 0.0, "f1": 0.0,
                                          "fields": {}})
                 s["docs"] += 1
-                s["score"] += float(r.get("score") or 0.0)
-                if r.get("valid") is True and not r.get("reason"):
+                s["score"] += score
+                if good:
                     s["valid"] += 1
-                    s["f1"] += float(r.get("f1_rows") or 0.0)
-                    for path, v in (r.get("field_values") or {}).items():
+                    s["f1"] += f1
+                    for path, v in values:
                         f = s["fields"].setdefault(path, [0, 0, 0.0])
                         f[0] += 1
                         f[1] += v == 1.0
-                        f[2] += float(v)
+                        f[2] += v
     return {sid: {"docs": s["docs"], "valid_docs": s["valid"],
                   "mean_doc_acc": _r(s["score"] / s["docs"]),
                   "line_items_f1": _r(s["f1"] / s["valid"]) if s["valid"] else None,
@@ -121,29 +136,36 @@ def load_book(public_dir: Path, hotkeys: Sequence[str], last: int = LAST_ROUNDS)
     rounds_dir = Path(public_dir) / "rounds"
     try:
         published = sorted(int(i) for i in load_index(rounds_dir))
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, TypeError) as e:
         log.warning("gateway: published index unreadable: %s", type(e).__name__)
         return Book()
     logs: list[tuple[int, dict[str, Any]]] = []
     for i in published[-last:]:
         try:
-            logs.append((i, read_log(rounds_dir / log_name(i))))
+            lg = read_log(rounds_dir / log_name(i))
         except (OSError, ValueError, EOFError) as e:
             log.warning("gateway: round %d unreadable: %s", i, type(e).__name__)
+            continue
+        if isinstance(lg, dict):
+            logs.append((i, lg))
+        else:
+            log.warning("gateway: round %d is not a JSON object; skipped", i)
     if not logs:
         return Book()
     latest_i, latest = logs[-1]
     want = set(hotkeys)
     try:
         rows = {r["hotkey"]: r for r in leaderboard_rows(latest) if r["hotkey"] in want}
-    except (KeyError, TypeError, ValueError) as e:
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
         log.warning("gateway: round %d has no usable miner rows: %s", latest_i, type(e).__name__)
         rows = {}
-    validator = (latest.get("validator") or {}).get("hotkey")
+    v = latest.get("validator")
+    validator = v.get("hotkey") if isinstance(v, dict) else None
+    reg = latest.get("registered")
     return Book(latest_round=latest_i, rounds=tuple(i for i, _ in logs),
                 formula=latest.get("formula"),
                 validator=validator if isinstance(validator, str) else None,
-                registered=frozenset(x for x in latest.get("registered") or []
+                registered=frozenset(x for x in (reg if isinstance(reg, list) else [])
                                      if isinstance(x, str)),
                 rows=rows,
                 stats={hk: schema_stats((lg for _, lg in logs), hk) for hk in hotkeys})

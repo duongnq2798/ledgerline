@@ -101,3 +101,32 @@ def test_cache_reloads_when_a_round_is_published(tmp_path):
     assert cache.get().latest_round == 1 and cache.get().order(["a", "b"]) == ["a", "b"]
     publish(tmp_path, fleet(1, a=0.5, b=0.4), fleet(2, a=0.1, b=0.6))
     assert cache.get().latest_round == 2 and cache.get().order(["a", "b"]) == ["b", "a"]
+
+
+def test_malformed_published_logs_are_skipped_not_raised(tmp_path):
+    good = publish(tmp_path, fleet(1), fleet(3))
+    want = load_book(good, ["a", "b", "c"])
+    bad_score = fleet(2)
+    bad_score["miners"][0]["results"][0]["score"] = "x"
+    bad_list = fleet(4)
+    priv = tmp_path / "data" / "rounds"
+    write_log(priv, bad_score)
+    write_log(priv, bad_list)
+    publish_due(priv, good, current_block=10**9, tempo=10)
+    # round 4 becomes a JSON list (a well-formed but oddly shaped log)
+    import gzip
+    import json
+    (good / "rounds" / log_name(4)).write_bytes(gzip.compress(json.dumps([1, 2]).encode()))
+    book = load_book(good, ["a", "b", "c"])
+    assert 4 not in book.rounds and book.latest_round == 3
+    assert book.order(["a", "b", "c"]) == want.order(["a", "b", "c"]) == ["b", "a", "c"]
+    ctx, ref = book.context("b", "receipt.v1"), want.context("b", "receipt.v1")
+    assert ctx["miner"] == ref["miner"]
+    assert ctx["schema"]["mean_doc_acc"] == ref["schema"]["mean_doc_acc"]
+
+
+def test_garbage_index_gives_the_configured_order(tmp_path):
+    pub = publish(tmp_path, fleet(1))
+    (pub / "rounds" / "index.json").write_text('[{"round": 1}]')
+    book = load_book(pub, ["a", "b"])
+    assert book.latest_round is None and book.order(["a", "b"]) == ["a", "b"]
