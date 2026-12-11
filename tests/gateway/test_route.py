@@ -1,8 +1,12 @@
 import asyncio
+import json
 
+import httpx
 import pytest
 
+from ledgerline.gateway import route
 from ledgerline.gateway.route import NoAnswer, confidence_of, extract_trusted
+from ledgerline.protocol.signing import SIG_HEADER, sign_response
 
 
 def run(fleet, order, *, try_call=lambda first: "", timeout_s=10.0, schema_id="receipt.v1"):
@@ -80,3 +84,42 @@ def test_confidence_keeps_only_probabilities():
     assert confidence_of({"total": 0.9, "x": 1, "bad": 1.5, "neg": -0.1, "b": True,
                           "s": "0.5", "nan": float("nan")}) == {"total": 0.9, "x": 1.0}
     assert confidence_of(["total"]) == {} and confidence_of(None) == {}
+
+
+def test_huge_integers_are_not_confidences():
+    assert confidence_of({"a": 10**400, "b": -10**400, "ok": 0.5}) == {"ok": 0.5}
+
+
+class Confident(httpx.AsyncBaseTransport):
+    """A miner that signs its own envelope, so the test controls the `confidence` field."""
+
+    def __init__(self, signer, result, confidence):
+        self.signer, self.result, self.confidence = signer, result, confidence
+
+    async def handle_async_request(self, request):
+        rid = json.loads(request.content)["request_id"]
+        body = json.dumps({"request_id": rid, "schema_id": "receipt.v1", "result": self.result,
+                           "confidence": self.confidence}).encode()
+        return httpx.Response(200, stream=httpx.ByteStream(body),
+                              headers={SIG_HEADER: sign_response(self.signer, rid, body)})
+
+
+def test_a_huge_integer_confidence_is_ignored_and_the_reply_is_served(fleet):
+    first = fleet.add("conf", 9101, fleet.Fails())
+    fleet.router.apps[9101] = Confident(fleet.KeyedSigner("conf"), fleet.truth,
+                                        {"total": 10**400})
+    s = run(fleet, [first, fleet.add("good", 9102, fleet.Fixed(fleet.truth))])
+    assert s.hotkey == "conf" and s.confidence == {} and s.result == fleet.truth
+
+
+def test_an_unexpected_confidence_failure_falls_back(fleet, monkeypatch):
+    def boom(obj):
+        raise OverflowError("surprise")
+
+    monkeypatch.setattr(route, "confidence_of", boom)
+    order = [fleet.add("odd", 9101, fleet.Fixed(fleet.truth)),
+             fleet.add("good", 9102, fleet.Fixed(fleet.truth))]
+    with pytest.raises(NoAnswer) as e:  # every miner hits the backstop here
+        run(fleet, order)
+    assert [(a.hotkey, a.outcome) for a in e.value.attempts] == [
+        ("odd", "bad_confidence"), ("good", "bad_confidence")]

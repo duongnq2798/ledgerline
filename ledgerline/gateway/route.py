@@ -64,7 +64,7 @@ def confidence_of(obj: Any) -> dict[str, float]:
         return {}
     return {k: float(v) for k, v in sorted(obj.items())
             if isinstance(k, str) and isinstance(v, int | float) and not isinstance(v, bool)
-            and math.isfinite(v) and 0.0 <= v <= 1.0}
+            and 0 <= v <= 1 and math.isfinite(v)}  # range first: no float() of a huge int
 
 
 def check_reply(hotkey: str, request_id: str, schema_id: str, reply: Reply,
@@ -84,7 +84,11 @@ def check_reply(hotkey: str, request_id: str, schema_id: str, reply: Reply,
     result = cap.obj["result"]
     if validate(schema_id, result):
         return "schema"
-    return result, confidence_of(cap.obj.get("confidence"))
+    try:
+        confidence = confidence_of(cap.obj.get("confidence"))
+    except Exception:  # noqa: BLE001  backstop: whatever a signed reply holds, it falls back, never raises
+        return "bad_confidence"
+    return result, confidence
 
 
 async def extract_trusted(order: Sequence[TrustedMiner], schema_id: str, image: bytes,
