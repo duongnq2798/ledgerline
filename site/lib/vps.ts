@@ -5,7 +5,8 @@
  * refresh throws inside the cache, so nothing is stored and the last good value keeps being
  * served (stale-while-revalidate); the value carries its own `fetchedAt`. Only when there has
  * never been a good value does a loader return `{ ok: false }`, which pages render as the honest
- * "VPS not reachable" state. */
+ * "VPS not reachable" state. The gateway's /health is the exception: it is a liveness claim, so
+ * its latest read counts, failed or not, and an old one is not shown as live (`getGateway`). */
 
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
@@ -17,13 +18,13 @@ import {
   type Check, type Health, type Leaderboard, parseCheck, parseHealth, parseLeaderboard,
   parseRoundIndex, type RoundIndex,
 } from "./parse";
-import { currentCheck, type LogDigest, type Stamp, verdictFor } from "./verdict";
+import { BACKLOG, currentCheck, type LogDigest, type Stamp, verdictFor } from "./verdict";
 
 export type Live<T> =
   | { ok: true; data: T; fetchedAt: string; url: string }
   | { ok: false; reason: string; url: string };
 
-export const RECENT = 48; // the self-check covers the newest 48 published rounds (selfcheck.BACKLOG)
+export const RECENT = BACKLOG; // the self-check covers the newest 48 published rounds
 const MINUTE = 60;
 const DAY = 86_400;
 // VPS requests in flight from one render. serve-public (cli.PublicServer) is a ThreadingHTTPServer:
@@ -120,15 +121,39 @@ const logDigest = unstable_cache(
   { revalidate: DAY },
 );
 
-const health = unstable_cache(
-  async (gw: string): Promise<Fresh<Health>> => {
-    const body = await fetchJson(`${gw}/health`, { timeoutMs: 3000, maxBytes: 64_000 });
-    if (body === null) throw new FetchError("/health not found (404)");
-    return { data: must(parseHealth(body)), fetchedAt: now() };
-  },
-  ["ll-health-1"],
-  { revalidate: MINUTE },
-);
+/** What one /health read found. `answered`: the gateway answered, but not with a health report
+ * (a status other than 200, or a body that is not one); `silent`: no answer. */
+type HealthRead =
+  | { kind: "ok"; health: Health; at: string }
+  | { kind: "answered" | "silent"; reason: string; at: string };
+
+async function readHealth(gw: string): Promise<HealthRead> {
+  const at = now();
+  let body: Uint8Array | null;
+  try {
+    body = await fetchBytes(`${gw}/health`, { timeoutMs: 3000, maxBytes: 64_000 });
+  } catch (e) {
+    if (e instanceof FetchError && e.status !== undefined)
+      return { kind: "answered", reason: e.status === 200 ? `answered, but ${e.message}` : `answered HTTP ${e.status}`, at };
+    return { kind: "silent", reason: failure(e), at };
+  }
+  if (body === null) return { kind: "answered", reason: "answered HTTP 404 (not found)", at };
+  let p: ReturnType<typeof parseHealth>;
+  try {
+    p = parseHealth(decodeJson(body));
+  } catch (e) {
+    return { kind: "answered", reason: `answered, but ${failure(e)}`, at };
+  }
+  return p.ok ? { kind: "ok", health: p.data, at } : { kind: "answered", reason: `answered, but ${p.reason}`, at };
+}
+
+/** /health is a liveness claim, not published data: a failed read is stored like a good one and
+ * never throws, so it replaces the last good answer instead of hiding behind it. */
+const health = unstable_cache(readHealth, ["ll-health-2"], { revalidate: MINUTE });
+
+/** A /health answer older than this is not shown as the gateway's state (2 x revalidate, plus a
+ * margin): a page served from the cache must not keep saying "open" after the gateway stopped. */
+export const HEALTH_MAX_AGE_MS = 3 * 60_000;
 
 export function getLeaderboard(): Promise<Live<Leaderboard>> {
   const base = vpsUrl();
@@ -232,16 +257,31 @@ export async function getRecentStamps(index: RoundIndex): Promise<RoundStamp[]> 
   return out;
 }
 
+/** The gateway's state (spec §6), from its /health:
+ * - "not-open": no gateway URL is set (D15), and nothing is requested;
+ * - "open": a health report read within HEALTH_MAX_AGE_MS;
+ * - "failing": the gateway answered, but not with a health report (e.g. HTTP 404);
+ * - "unreachable": no answer, or no answer read within HEALTH_MAX_AGE_MS (`stale`).
+ * Only "open" links the upload page. `fetchedAt` is when the reported read was made. */
 export type GatewayState =
   | { state: "not-open" }
   | { state: "open"; health: Health; fetchedAt: string; url: string }
-  | { state: "unreachable"; reason: string; url: string };
+  | { state: "failing"; reason: string; fetchedAt: string; url: string }
+  | { state: "unreachable"; reason: string; fetchedAt: string; stale: boolean; url: string };
 
 export async function getGateway(): Promise<GatewayState> {
   const gw = gatewayUrl();
   if (gw === "") return { state: "not-open" };
-  const r = await live(`${gw}/health`, () => health(gw));
-  return r.ok
-    ? { state: "open", health: r.data, fetchedAt: r.fetchedAt, url: gw }
-    : { state: "unreachable", reason: r.reason, url: gw };
+  let r: HealthRead;
+  try {
+    r = await health(gw);
+  } catch (e) {
+    r = { kind: "silent", reason: failure(e), at: now() }; // readHealth never throws; the cache might
+  }
+  const age = Date.now() - new Date(r.at).getTime();
+  if (!(age <= HEALTH_MAX_AGE_MS))
+    return { state: "unreachable", reason: `no answer read in the last ${HEALTH_MAX_AGE_MS / 60_000} minutes`, fetchedAt: r.at, stale: true, url: gw };
+  if (r.kind === "ok") return { state: "open", health: r.health, fetchedAt: r.at, url: gw };
+  if (r.kind === "answered") return { state: "failing", reason: r.reason, fetchedAt: r.at, url: gw };
+  return { state: "unreachable", reason: r.reason, fetchedAt: r.at, stale: false, url: gw };
 }

@@ -66,10 +66,14 @@ export default async function TryPage() {
             </div>
           ) : (
             <div className={notice.notice} role="status">
-              <p className={notice.title}>The gateway&apos;s health check failed</p>
-              <p className="small">
-                <code>{gw.url}/health</code> could not be read: {gw.reason}. Try again later.
+              <p className={notice.title}>
+                {gw.state === "failing" ? "The gateway's health check failed" : "The gateway is not answering"}
               </p>
+              <p className="small">
+                <code>{gw.url}/health</code>: {gw.reason},{" "}
+                <AsOf at={gw.fetchedAt} verb={gw.state === "unreachable" && gw.stale ? "last read" : "checked"} />
+              </p>
+              <p className="small">There is no link to the upload page while its health check does not pass. Try again later.</p>
             </div>
           )}
           <p className="small">

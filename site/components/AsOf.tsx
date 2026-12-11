@@ -16,16 +16,19 @@ const serverNow = () => null;
  * is printed invisibly so the line is as wide before the browser knows the age as after. */
 const WIDEST = "(less than a minute ago)";
 
-/** "fetched 2026-12-11 10:04 UTC" on the server, then `end` (the punctuation that closes the
+/** "fetched 2026-12-11 10:04 UTC" on the server (`verb` names what happened at that time, e.g.
+ * "checked" for a read that failed), then `end` (the punctuation that closes the
  * sentence, kept inside the reserved box so no gap opens before it); in the browser it adds the age, and says
  * "stale" in the pending colour once the data is older than 10 minutes (spec §6). A cached page
  * cannot know its own age, so only the browser can say this. */
-export function AsOf({ at, end = "." }: { at: string; end?: string }) {
+export function AsOf({ at, end = ".", verb = "fetched" }: { at: string; end?: string; verb?: string }) {
   const now = useSyncExternalStore(subscribe, clientNow, serverNow);
   const age = now === null ? null : ageOf(at, now);
   return (
     <span className={age?.stale ? s.stale : undefined}>
-      <span className={s.nowrap}>fetched {formatUtc(at)}</span>
+      <span className={s.nowrap}>
+        {verb} {formatUtc(at)}
+      </span>
       <span className={s.age}>
         <span className={s.sizer} aria-hidden="true">
           {WIDEST}

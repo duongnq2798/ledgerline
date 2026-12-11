@@ -6,6 +6,7 @@ import { formatUtc } from "./format";
 import type { Check, RoundIndex } from "./parse";
 
 export const MAX_ATTEMPTS = 4; // ledgerline.selfcheck.MAX_ATTEMPTS
+export const BACKLOG = 48; // ledgerline.selfcheck.BACKLOG: it checks only the newest 48 published rounds
 
 /** sha256 of the published round-NNNNNN.json.gz bytes (what check.json's log_sha256 is) and of
  * its gunzipped bytes (what rounds/index.json's sha256 is). */
@@ -41,7 +42,13 @@ export function currentCheck(
   const not = (kind: "none" | "unconfirmed", detail: string): CurrentCheck => ({ current: false, kind, detail });
   const entry = index.entries.find((e) => e.round === i);
   if (entry === undefined) return not("none", `Round ${i} is not in the published index`);
-  if (check === null) return not("none", "The validator's self-check has no result for this round yet");
+  if (check === null)
+    return not(
+      "none",
+      index.entries.slice(-BACKLOG).includes(entry)
+        ? "The validator's self-check has no result for this round yet"
+        : `The round is older than the newest ${BACKLOG} published rounds, the only ones the validator's self-check covers, so it has no result`,
+    );
   if (digest === null) return not("unconfirmed", "The round's log could not be read to compare its hash");
   if (digest.rawSha256 !== entry.sha256)
     return not("unconfirmed", "The published log does not match its index entry");

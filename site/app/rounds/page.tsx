@@ -35,8 +35,9 @@ export default async function RoundsPage() {
             <p className="muted small">
               MATCH or MISMATCH is the self-check&apos;s own result for the log&apos;s current bytes. NOT
               CHECKED means there is no such result yet: the self-check has not run, has not reached a
-              verdict, or ran on other bytes. NOT CONFIRMED means this site could not read the check or
-              the log to tell, so nothing is claimed either way.
+              verdict, or ran on other bytes. NOT CONFIRMED means this site could not confirm it: the check
+              or the log could not be read, or the log does not match its index entry, so nothing is
+              claimed either way.
               {unconfirmed > 0 && ` ${unconfirmed} of the rounds below could not be confirmed.`}
             </p>
             <LedgerTable

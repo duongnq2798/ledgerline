@@ -8,6 +8,7 @@ import datetime as dt
 import gzip
 import hashlib
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -81,3 +82,11 @@ def test_check_fixtures_are_what_run_check_writes(tmp_path, name):
     gz = (fix / "round-000001.json.gz").read_bytes()
     assert want["log_sha256"] == hashlib.sha256(gz).hexdigest()  # ... in the fixture too
     assert want["version"] == sc.VERSION and sc.MAX_ATTEMPTS == 4  # site/lib/parse.ts, verdict.ts
+
+
+def test_site_backlog_is_the_selfchecks():
+    # the site says the self-check covers only the newest BACKLOG published rounds, and that an
+    # older round has no result (site/lib/verdict.ts); /rounds shows exactly that many
+    ts = (SITE / "lib" / "verdict.ts").read_text(encoding="utf-8")
+    m = re.search(r"^export const BACKLOG = (\d+);", ts, flags=re.MULTILINE)
+    assert m is not None and int(m[1]) == sc.BACKLOG == 48

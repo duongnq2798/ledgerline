@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { type Check, parseCheck, parseRoundIndex, type RoundIndex } from "@/lib/parse";
-import { currentCheck, type LogDigest, verdictFor } from "@/lib/verdict";
+import { BACKLOG, currentCheck, type LogDigest, verdictFor } from "@/lib/verdict";
 
 // A round published by validator.logs.publish_due and checked by selfcheck.run_check
 // (tests/test_site_contract.py regenerates these files and compares).
@@ -49,6 +49,26 @@ describe("verdictFor", () => {
     expect(verdictFor(index, 1, check("match"), swapped).detail).toMatch(/does not match its index/);
     expect(verdictFor(index, 1, check("match"), swapped).word).toBe("NOT CHECKED");
     expect(verdictFor(index, 2, check("match"), digest).detail).toBe("Round 2 is not in the published index");
+  });
+});
+
+describe("a round older than the self-check's backlog (M3)", () => {
+  it("is not promised a result 'yet', and says the self-check covers only the newest BACKLOG rounds", () => {
+    const e1 = index.entries[0]!;
+    const long: RoundIndex = {
+      entries: Array.from({ length: BACKLOG + 1 }, (_, k) => ({ ...e1, round: k + 1 })),
+      dropped: 0,
+    };
+    expect(BACKLOG).toBe(48); // ledgerline.selfcheck.BACKLOG, pinned in tests/test_site_contract.py
+    const old = verdictFor(long, 1, null, digest);
+    expect(old).toEqual({
+      word: "NOT CHECKED",
+      detail: "The round is older than the newest 48 published rounds, the only ones the validator's self-check covers, so it has no result",
+    });
+    expect(old.detail).not.toMatch(/\byet\b/);
+    expect(verdictFor(long, 2, null, digest).detail).toBe("The validator's self-check has no result for this round yet");
+    // a check file kept from when the round was in range still counts
+    expect(verdictFor(long, 1, check("match"), digest).word).toBe("MATCH");
   });
 });
 

@@ -34,12 +34,13 @@
   color: var(--pending);
 }
 
-/* In a table row: a popover over the cell, centred on its row (inside the scroll box, so it is never clipped), so a message never changes a row's height. */
+/* In a table row: a popover that takes no room, so a message never changes a row's height. It
+   sits below the key and its button (above them on a table's last row, so it stays inside the
+   scroll box), never over them, and lets every click through to what is under it. */
 .floating {
   position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
+  top: calc(100% + 0.25rem);
+  left: 0; /* under the key: the box can always scroll to the key's left edge */
   z-index: 3;
   width: max-content;
   max-width: min(14rem, 80vw);
@@ -51,4 +52,10 @@
   background: var(--ink-raised);
   font-size: var(--text-xs);
   color: var(--pending);
+  pointer-events: none;
+}
+
+:global(tr:last-child) .floating {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
 }

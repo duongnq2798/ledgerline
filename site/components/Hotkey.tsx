@@ -10,7 +10,12 @@ export function Hotkey({ value, what }: { value: string; what: string }) {
         <span aria-hidden="true">{shortKey(value)}</span>
         <span className="visually-hidden">{value}</span>
       </code>
-      <CopyButton text={value} label={what} floating />
+      <CopyButton
+        text={value}
+        label={what}
+        floating
+        advice="Could not copy. The key shown is shortened; the full key is in leaderboard.json, named above the table."
+      />
     </span>
   );
 }

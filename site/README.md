@@ -43,7 +43,10 @@ entries shared by every page (the newest 48 rounds' check files are one entry, r
 time), so the VPS sees about one request per file per minute however many people visit. A
 failed refresh keeps the last good data, and every figure says when it was fetched; the
 browser marks it "stale" after 10 minutes. With no good data ever, a page says the VPS is not
-reachable and shows nothing in its place. A round number that is not in `rounds/index.json`
+reachable and shows nothing in its place. The gateway's `/health` is the exception, because
+it is a liveness claim: its latest read counts even when it failed, an answer older than 3
+minutes is shown as "not answering", and only a fresh good answer links the upload page.
+A round number that is not in `rounds/index.json`
 is a 404 without any request for that round.
 
 The stamp on a round is the validator's own self-check result (`round-NNNNNN.check.json`),

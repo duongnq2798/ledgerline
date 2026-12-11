@@ -14,6 +14,14 @@ describe("fetchBytes", () => {
     await expect(fetchBytes("http://x", { fetchImpl: respond("x", { status: 503 }) })).rejects.toThrow("HTTP 503");
   });
 
+  it("says which status the server answered, and none when it did not answer", async () => {
+    await expect(fetchBytes("http://x", { fetchImpl: respond("x", { status: 503 }) })).rejects.toMatchObject({ status: 503 });
+    const refused = (async () => {
+      throw new TypeError("fetch failed");
+    }) as unknown as typeof fetch;
+    await expect(fetchBytes("http://x", { fetchImpl: refused })).rejects.toMatchObject({ message: "not reachable", status: undefined });
+  });
+
   it("refuses a body over the cap, declared or streamed", async () => {
     const declared = respond("x", { headers: { "content-length": "3000001" } });
     await expect(fetchBytes("http://x", { fetchImpl: declared, maxBytes: 3_000_000 })).rejects.toThrow(FetchError);

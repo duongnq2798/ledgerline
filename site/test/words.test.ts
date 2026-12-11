@@ -19,3 +19,27 @@ describe("noEarlierRound", () => {
     expect(noEarlierRound(5)).toBe("Round 4 is not in the published index.");
   });
 });
+
+import { selfCheckFigure } from "@/lib/words";
+
+describe("selfCheckFigure", () => {
+  it("leads with MATCH only when there is no MISMATCH", () => {
+    expect(selfCheckFigure({ matches: 48, mismatches: 0, none: 0, unconfirmed: 0 })).toEqual({
+      value: "48 MATCH",
+      note: "0 MISMATCH, 0 not checked",
+    });
+  });
+
+  it("leads with MISMATCH whenever there is one (M4)", () => {
+    expect(selfCheckFigure({ matches: 47, mismatches: 1, none: 0, unconfirmed: 0 })).toEqual({
+      value: "1 MISMATCH",
+      note: "47 MATCH, 0 not checked",
+    });
+  });
+
+  it("calls an unconfirmed count unconfirmed, not a read failure (a log/index mismatch is one)", () => {
+    const f = selfCheckFigure({ matches: 45, mismatches: 0, none: 1, unconfirmed: 2 });
+    expect(f.note).toBe("0 MISMATCH, 1 not checked, 2 could not be confirmed");
+    expect(f.note).not.toMatch(/could not be read/);
+  });
+});

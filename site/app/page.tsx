@@ -13,7 +13,7 @@ import { vpsUrl } from "@/lib/config";
 import { fixed4, shortKey } from "@/lib/format";
 import { downloadRecipe, stem } from "@/lib/judge";
 import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex } from "@/lib/vps";
-import { clusterText } from "@/lib/words";
+import { clusterText, gatewayWord, selfCheckFigure } from "@/lib/words";
 import s from "./home.module.css";
 
 export const revalidate = 60;
@@ -55,8 +55,7 @@ export default async function Home() {
   if (index.ok && stamps.length > 0) {
     figures.push({
       label: `Self-check, newest ${stamps.length} round${stamps.length === 1 ? "" : "s"}`,
-      value: `${matches} MATCH`,
-      note: `${mismatches} MISMATCH, ${count("none")} not checked${unconfirmed > 0 ? `, ${unconfirmed} not confirmed (could not be read)` : ""}`,
+      ...selfCheckFigure({ matches, mismatches, none: count("none"), unconfirmed }),
     });
     sources.push(
       checkedAt ? (
@@ -67,11 +66,17 @@ export default async function Home() {
     );
   }
   if (gateway.state === "open") {
-    figures.push({ label: "Gateway", value: "Open", note: `${gateway.health.budgetLeftToday} miner calls left today` });
+    figures.push({ label: "Gateway", value: gatewayWord(gateway), note: `${gateway.health.budgetLeftToday} miner calls left today` });
     sources.push(<>Gateway: {gateway.url}/health, <AsOf at={gateway.fetchedAt} /></>);
   } else {
-    figures.push({ label: "Gateway", value: gateway.state === "not-open" ? "Not open yet" : "Unreachable" });
-    if (gateway.state === "unreachable") sources.push(<>Gateway: {gateway.url}/health could not be read: {gateway.reason}.</>);
+    figures.push({ label: "Gateway", value: gatewayWord(gateway) });
+    if (gateway.state !== "not-open")
+      sources.push(
+        <>
+          Gateway: {gateway.url}/health: {gateway.reason},{" "}
+          <AsOf at={gateway.fetchedAt} verb={gateway.state === "unreachable" && gateway.stale ? "last read" : "checked"} />
+        </>,
+      );
   }
   const missing = [board, index].filter((x) => !x.ok);
   for (const x of missing) if (!x.ok) sources.push(<>Not shown: {x.url} could not be read ({x.reason}).</>);

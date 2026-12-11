@@ -9,6 +9,7 @@ import { StampWordTag } from "@/components/Stamp";
 import { VpsDown } from "@/components/VpsDown";
 import { REPO_URL, repoPublic, vpsUrl } from "@/lib/config";
 import { downloadRecipe, WINDOW, windowFrom } from "@/lib/judge";
+import { BACKLOG } from "@/lib/verdict";
 import { getRoundIndex } from "@/lib/vps";
 import s from "./verify.module.css";
 
@@ -61,7 +62,10 @@ export default async function VerifyPage() {
                 The code is at <a href={REPO_URL}>{REPO_URL.replace("https://", "")}</a>.
               </>
             ) : (
-              <>The repository is not public yet; until it is, the validator&apos;s self-check runs these commands on every round.</>
+              <>
+                The repository is not public yet; until it is, the validator&apos;s self-check runs these
+                commands on each newly published round (the newest {BACKLOG} at any time).
+              </>
             )}
           </p>
         </section>
@@ -118,14 +122,15 @@ export default async function VerifyPage() {
             <dd>
               No result for the log&apos;s current bytes: the self-check has not run yet, it has not
               reached a verdict (it tries up to 4 times, 15 minutes apart), or the log changed after it
-              ran. The site never fills this in itself.
+              ran. The self-check covers only the newest {BACKLOG} published rounds, so an older round
+              without a result will not get one. The site never fills this in itself.
             </dd>
             <dt>
               <StampWordTag word="NOT CHECKED" label="NOT CONFIRMED" />
             </dt>
             <dd>
-              This site could not read the check file or the log to tell which of the above applies, so
-              it claims nothing either way.
+              This site could not confirm which of the above applies: it could not read the check file
+              or the log, or the log does not match its entry in the index. It claims nothing either way.
             </dd>
           </dl>
         </section>

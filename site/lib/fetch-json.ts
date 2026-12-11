@@ -1,6 +1,14 @@
 /** Bounded HTTP reads from the VPS (spec §6): a deadline, a byte cap, no redirects. */
 
-export class FetchError extends Error {}
+export class FetchError extends Error {
+  /** The HTTP status when the server answered (a status other than 200 and 404, or a body over
+   * the cap); undefined when it did not answer. */
+  readonly status: number | undefined;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+  }
+}
 
 export interface FetchOptions {
   timeoutMs?: number;
@@ -24,11 +32,11 @@ export async function fetchBytes(
     }
     if (!res.ok) {
       await res.body?.cancel();
-      throw new FetchError(`HTTP ${res.status}`);
+      throw new FetchError(`HTTP ${res.status}`, res.status);
     }
     if (Number(res.headers.get("content-length") ?? "0") > maxBytes) {
       await res.body?.cancel();
-      throw new FetchError(`larger than ${maxBytes} bytes`);
+      throw new FetchError(`larger than ${maxBytes} bytes`, res.status);
     }
     if (res.body === null) return new Uint8Array();
     const reader = res.body.getReader();
@@ -40,7 +48,7 @@ export async function fetchBytes(
       size += value.byteLength;
       if (size > maxBytes) {
         await reader.cancel();
-        throw new FetchError(`larger than ${maxBytes} bytes`);
+        throw new FetchError(`larger than ${maxBytes} bytes`, res.status);
       }
       parts.push(value);
     }
