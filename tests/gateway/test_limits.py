@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import threading
 
 import pytest
 
@@ -98,7 +99,9 @@ def test_key_labels_and_quotas_are_validated(tmp_path, label, daily):
 
 
 @pytest.mark.parametrize("text", ["{{", "[]", '{"keys": []}', '{"keys": {"a": 1}}',
-                                  '{"keys": {"a": {"sha256": "x"}}}'])
+                                  '{"keys": {"a": {"sha256": "x"}}}',
+                                  json.dumps({"keys": {"a": {"sha256": "é" * 64, "label": "l",
+                                                             "created": "c", "daily": 1}}})])
 def test_a_malformed_keys_file_raises_one_typed_error(tmp_path, text):
     p = tmp_path / "keys.json"
     p.write_text(text)
@@ -136,3 +139,18 @@ def test_a_failed_save_is_logged_and_the_call_still_counts(tmp_path, monkeypatch
         assert led.try_call(first=True) == ""
     assert "usage.json" in caplog.text
     assert led.try_call(first=True) == "daily_cap"  # the in-process cap still binds
+
+
+def test_ip_limiter_is_exact_under_threads():
+    lim = IpLimiter(10, clock=Clock())
+    allowed = []
+
+    def hammer():
+        allowed.extend(lim.allow("same-ip") for _ in range(20))
+
+    threads = [threading.Thread(target=hammer) for _ in range(16)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join()
+    assert len(allowed) == 320 and sum(allowed) == 10

@@ -33,6 +33,7 @@ log = logging.getLogger(__name__)
 
 KEY_PREFIX = "llk_"
 KEY_RE = re.compile(r"llk_[A-Za-z0-9_-]{32}")
+SHA_RE = re.compile(r"[0-9a-f]{64}")
 LABEL_RE = re.compile(r"[A-Za-z0-9 ._-]{1,64}")
 
 
@@ -52,24 +53,26 @@ class IpLimiter:
                  clock: Callable[[], float] = time.monotonic) -> None:
         self.per_hour, self.window_s, self.max_ips = per_hour, window_s, max_ips
         self._clock = clock
+        self._lock = threading.Lock()
         self._hits: OrderedDict[str, deque[float]] = OrderedDict()
 
     def allow(self, ip: str) -> bool:
         """Count one request from `ip`; False (and nothing counted) when it is over its limit."""
-        now = self._clock()
-        q = self._hits.get(ip)
-        if q is None:
-            q = self._hits[ip] = deque()
-            while len(self._hits) > self.max_ips:
-                self._hits.popitem(last=False)
-        else:
-            self._hits.move_to_end(ip)
-        while q and q[0] <= now - self.window_s:
-            q.popleft()
-        if len(q) >= self.per_hour:
-            return False
-        q.append(now)
-        return True
+        with self._lock:
+            now = self._clock()
+            q = self._hits.get(ip)
+            if q is None:
+                q = self._hits[ip] = deque()
+                while len(self._hits) > self.max_ips:
+                    self._hits.popitem(last=False)
+            else:
+                self._hits.move_to_end(ip)
+            while q and q[0] <= now - self.window_s:
+                q.popleft()
+            if len(q) >= self.per_hour:
+                return False
+            q.append(now)
+            return True
 
 
 def _count(v: object) -> int:
@@ -192,7 +195,7 @@ class KeyStore:
                     if not isinstance(keys, dict):
                         raise TypeError("keys is not an object")
                     for kid, v in keys.items():
-                        if not (isinstance(kid, str) and isinstance(v["sha256"], str)
+                        if not (isinstance(kid, str) and isinstance(v["sha256"], str) and SHA_RE.fullmatch(v["sha256"])
                                 and isinstance(v["label"], str) and isinstance(v["created"], str)
                                 and isinstance(v["daily"], int) and not isinstance(v["daily"], bool)):
                             raise TypeError("bad entry")
