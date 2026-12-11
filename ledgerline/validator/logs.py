@@ -45,6 +45,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from .. import brand
 from ..canon import canonical_json, sha256_hex
 from .state import atomic_write
 
@@ -223,16 +224,17 @@ def leaderboard_rows(log: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
+_LB_NAV = (("rounds/index.html", "Rounds and self-check"),)
+
+
 def write_leaderboard(public_dir: Path) -> None:
     public_dir = Path(public_dir)
     log = latest_published(public_dir)
     e = html.escape
     if log is None:
-        page = (
-            "<!doctype html><meta charset=utf-8><title>Ledgerline leaderboard</title>"
-            "<h1>Ledgerline</h1><p>No published rounds yet. Logs are published "
-            f"{PUBLISH_TEMPOS} tempos after each round.</p>"
-        )
+        page = brand.page("Ledgerline leaderboard", (
+            "<h1>Leaderboard</h1><p>No published rounds yet. Logs are published "
+            f"{PUBLISH_TEMPOS} tempos after each round.</p>"), _LB_NAV)
         atomic_write(public_dir / "index.html", page.encode())
         return
     rows = leaderboard_rows(log)
@@ -258,32 +260,31 @@ def write_leaderboard(public_dir: Path) -> None:
                 f"{', winner pool' if r['winner_pool'] else ''})")
 
     trs = "".join(
-        f"<tr><td>{e(str(r['uid']))}</td><td><code>{e(r['hotkey'])}</code></td>"
+        f'<tr><td class="n">{e(str(r["uid"]))}</td><td><code>{e(r["hotkey"])}</code></td>'
         f"<td>{cluster_cell(r)}</td>"
-        f"<td>{r['skill']:.4f}</td><td>{r['ema_syn']:.4f}</td><td>{r['rounds']}</td>"
-        f"<td>{'' if r['median_latency_s'] is None else format(r['median_latency_s'], '.1f')}</td>"
-        f"<td>{'not set' if r['weight_u16'] is None else r['weight_u16']}</td>"
-        f"<td>{r['valid_docs']}/{r['docs']}</td>"
+        f'<td class="n">{r["skill"]:.4f}</td><td class="n">{r["ema_syn"]:.4f}</td>'
+        f'<td class="n">{r["rounds"]}</td>'
+        '<td class="n">'
+        f"{'' if r['median_latency_s'] is None else format(r['median_latency_s'], '.1f')}</td>"
+        f'<td class="n">{"not set" if r["weight_u16"] is None else r["weight_u16"]}</td>'
+        f'<td class="n">{r["valid_docs"]}/{r["docs"]}</td>'
         f"<td>{e(', '.join(f'{k}×{v}' for k, v in sorted(r['reasons'].items())))}</td></tr>"
         for r in rows
     )
     published = sorted(int(i) for i in load_index(public_dir / "rounds"))
     links = " ".join(f'<a href="rounds/{log_name(i)}">{i}</a>' for i in published[-50:])
-    page = (
-        "<!doctype html><meta charset=utf-8><title>Ledgerline leaderboard</title>"
-        "<style>body{font:14px system-ui;margin:2rem}td,th{padding:.3rem .6rem;"
-        "border-bottom:1px solid #ddd;text-align:left}code{font-size:12px}</style>"
-        f"<h1>Ledgerline: leaderboard v0</h1><p>As of published round {int(log['round'])} "
+    page = brand.page("Ledgerline leaderboard", (
+        f"<h1>Leaderboard</h1><p>As of published round {int(log['round'])} "
         f"(published {PUBLISH_TEMPOS} tempos after it ran, so scores cannot undo "
         "commit-reveal). Skill is relative to the validator's OCR baseline.</p>"
         f"<p>Weights in this round: <b>{e(weights_status)}</b> ({meaning}).</p>"
         f"<p>Formula <b>{e(str(log.get('formula', '?')))}</b>. A cluster is a set of hotkeys "
         "linked by a shared coldkey or by their answers; it is paid as one miner and its "
         "members split that weight equally.</p>"
-        "<table><tr><th>UID</th><th>Hotkey</th><th>Cluster</th><th>Skill</th><th>EMA syn</th>"
-        "<th>Rounds</th>"
-        "<th>Median latency (s)</th><th>Submitted weight (u16; revealed after commit-reveal)</th>"
-        "<th>Valid docs</th><th>Reasons</th>"
-        f"</tr>{trs}</table><h2>Round logs</h2><p>{links}</p>"
-    )
+        '<div class="scroll"><table><tr><th class="n">UID</th><th>Hotkey</th><th>Cluster</th>'
+        '<th class="n">Skill</th><th class="n">EMA syn</th><th class="n">Rounds</th>'
+        '<th class="n">Median latency (s)</th>'
+        '<th class="n">Submitted weight (u16; revealed after commit-reveal)</th>'
+        '<th class="n">Valid docs</th><th>Reasons</th>'
+        f"</tr>{trs}</table></div><h2>Round logs</h2><p>{links}</p>"), _LB_NAV)
     atomic_write(public_dir / "index.html", page.encode())

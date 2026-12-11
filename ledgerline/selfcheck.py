@@ -31,9 +31,11 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .brand import esc as _esc  # quotes and all
+from .brand import page as _page
+from .brand import stamp as _stamp
 from .canon import canonical_json
-from .gateway.pages import esc as _esc  # the gateway's escaper: quotes and all
-from .validator.logs import load_index, log_name
+from .validator.logs import load_index, log_hash, log_name
 from .validator.state import atomic_write
 
 log = logging.getLogger("ledgerline.selfcheck")
@@ -231,10 +233,7 @@ def run_check(public: Path, i: int, argv: Sequence[str], *, code_sha: str,
 
 # --- pages -------------------------------------------------------------------------------------
 
-CSS = ("body{font:15px/1.5 system-ui,sans-serif;max-width:60rem;margin:1rem auto;padding:0 1rem}"
-       "table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2rem .5rem}"
-       "pre{background:#f6f6f6;padding:.6rem;overflow:auto}.MATCH{color:#060}"
-       ".MISMATCH{color:#a00}.none{color:#666}")
+_NAV = (("index.html", "All rounds"), ("../", "Leaderboard"))
 
 
 def badge(c: dict[str, Any] | None) -> tuple[str, str]:
@@ -274,8 +273,8 @@ def round_page(lg: dict[str, Any], i: int, c: dict[str, Any] | None, rounds: Seq
     cls, text = badge(c)
     uid = {m.get("hotkey"): m.get("uid") for m in lg.get("miners") or []}
     skills = sorted((lg.get("skills") or {}).items(), key=lambda kv: (-kv[1], kv[0]))
-    rows = "".join(f"<tr><td>{_esc(uid.get(hk))}</td><td><code>{_esc(hk)}</code></td>"
-                   f"<td>{_esc(f'{s:.4f}')}</td></tr>" for hk, s in skills)
+    rows = "".join(f'<tr><td class="n">{_esc(uid.get(hk))}</td><td><code>{_esc(hk)}</code></td>'
+                   f'<td class="n">{_esc(f"{s:.4f}")}</td></tr>' for hk, s in skills)
     detail = ""
     if c is not None:
         skipped = ", ".join(c.get("skipped") or []) or "none"
@@ -286,39 +285,38 @@ def round_page(lg: dict[str, Any], i: int, c: dict[str, Any] | None, rounds: Seq
                   f"<p>Skipped (not counted as passed): {_esc(skipped)}. Failed: "
                   f"{_esc(failed)}.</p><pre>{_esc(chr(10).join(c.get('output') or []))}</pre>")
     v = lg.get("validator") or {}
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Round {i}'
-            f"</title><style>{CSS}</style></head><body><h1>Round {i}</h1>"
-            f"<p>End block {_esc(lg.get('end_block'))}, formula {_esc(lg.get('formula'))}, "
-            f"validator <code>{_esc(v.get('hotkey'))}</code> (uid {_esc(v.get('uid'))}), "
-            f"{len(lg.get('docs') or [])} documents, {len(lg.get('miners') or [])} miners, "
-            f"weights {_esc((lg.get('weights') or {}).get('status'))}.</p>"
-            f'<p><a href="{_esc(log_name(i))}">Raw round log</a> | '
-            f'<a href="index.html">All rounds</a> | <a href="../">Leaderboard</a></p>'
-            f'<h2>Validator self-check: <span class="{cls}">{_esc(text)}</span></h2>{detail}'
-            "<h2>Check it yourself</h2><p>Download this round, the rounds it depends on and the "
-            "index, then recompute against the chain (in a checkout of the Ledgerline "
-            "repository with the <code>chain</code> extra, <code>uv sync --extra chain</code>, "
-            "on Linux or macOS; without chain access, drop "
-            "<code>--chain --network ... --netuid ...</code> and add "
-            "<code>--skip-signatures</code>):</p>"
-            f"<pre>{_esc(_download(public_url, i, rounds, network, netuid))}</pre>"
-            "<h2>Skills</h2><table><tr><th>uid</th><th>Hotkey</th><th>Skill</th></tr>"
-            f"{rows}</table></body></html>")
+    return _page(f"Round {i}", (
+        f"<h1>Round {i}</h1>{_stamp(i, cls, log_hash(lg))}"
+        f"<p>End block {_esc(lg.get('end_block'))}, formula {_esc(lg.get('formula'))}, "
+        f"validator <code>{_esc(v.get('hotkey'))}</code> (uid {_esc(v.get('uid'))}), "
+        f"{len(lg.get('docs') or [])} documents, {len(lg.get('miners') or [])} miners, "
+        f"weights {_esc((lg.get('weights') or {}).get('status'))}.</p>"
+        f'<p><a href="{_esc(log_name(i))}">Raw round log</a></p>'
+        f'<h2>Validator self-check: <span class="{cls}">{_esc(text)}</span></h2>{detail}'
+        "<h2>Check it yourself</h2><p>Download this round, the rounds it depends on and the "
+        "index, then recompute against the chain (in a checkout of the Ledgerline "
+        "repository with the <code>chain</code> extra, <code>uv sync --extra chain</code>, "
+        "on Linux or macOS; without chain access, drop "
+        "<code>--chain --network ... --netuid ...</code> and add "
+        "<code>--skip-signatures</code>):</p>"
+        f"<pre>{_esc(_download(public_url, i, rounds, network, netuid))}</pre>"
+        '<h2>Skills</h2><div class="scroll"><table><tr><th class="n">uid</th><th>Hotkey</th>'
+        f'<th class="n">Skill</th></tr>{rows}</table></div>'), _NAV)
 
 
 def index_page(entries: Sequence[tuple[int, dict[str, Any] | None]]) -> str:
     rows = ""
     for i, c in entries:
         cls, text = badge(c)
-        rows += (f'<tr><td><a href="{stem(i)}.html">{i}</a></td><td class="{cls}">'
+        rows += (f'<tr><td class="n"><a href="{stem(i)}.html">{i}</a></td><td class="{cls}">'
                  f'{_esc(text)}</td><td><a href="{log_name(i)}">log</a></td></tr>')
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Rounds</title>'
-            f"<style>{CSS}</style></head><body><h1>Published rounds</h1>"
-            '<p><a href="../">Leaderboard</a></p><table><tr><th>Round</th>'
-            f"<th>Validator self-check</th><th>Raw</th></tr>{rows}</table></body></html>")
+    return _page("Rounds", (
+        "<h1>Published rounds</h1>"
+        '<div class="scroll"><table><tr><th class="n">Round</th><th>Validator self-check</th>'
+        f"<th>Raw</th></tr>{rows}</table></div>"), _NAV)
 
 
-PAGE_FORMAT = "1"  # bump when round_page's markup changes: every page is then rewritten
+PAGE_FORMAT = "2"  # bump when round_page's markup changes: every page is then rewritten
 _KEY = re.compile(rb"^<!-- ll-inputs ([0-9a-f]{64}) -->\n")
 
 

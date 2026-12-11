@@ -1,13 +1,15 @@
 """The gateway's HTML pages. Every value that reaches a page goes through `esc` (spec §7: miner
-strings are HTML-escaped on every page); the pages load no scripts and nothing off-site."""
+strings are HTML-escaped on every page); the pages load no scripts and nothing off-site. The look
+is the shared brand (ledgerline/brand.py)."""
 
 from __future__ import annotations
 
-import html
 import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from .. import brand
+from ..brand import esc
 from .inputs import MAX_SIDE, MAX_UPLOAD_BYTES
 
 BANNER = ("Demo service on Bittensor testnet: do not upload sensitive documents (no IDs, bank "
@@ -20,15 +22,7 @@ PRIVACY = (
     f"{MAX_SIDE} pixels before it leaves this server. The miner sends that image to its "
     "third-party vision-model API to read it, and keeps the extracted JSON (not the image) in "
     "memory for up to 30 minutes, so the same upload again is answered from memory.")
-CSS = ("body{font:15px/1.5 system-ui,sans-serif;max-width:56rem;margin:1rem auto;padding:0 1rem}"
-       ".banner{background:#fff3cd;border:1px solid #e0c25c;padding:.6rem .8rem}"
-       "table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2rem .5rem;"
-       "text-align:left}pre{background:#f6f6f6;padding:.6rem;overflow:auto}"
-       ".err{color:#a00}code{background:#f0f0f0}")
-
-
-def esc(x: Any) -> str:
-    return html.escape("" if x is None else str(x), quote=True)
+NAV = (("/", "Upload"), ("/leaderboard", "Leaderboard"), ("/rounds", "Round logs and recompute"))
 
 
 def _num(x: Any, digits: int = 3) -> str:
@@ -36,19 +30,15 @@ def _num(x: Any, digits: int = 3) -> str:
 
 
 def page(title: str, body: str) -> str:
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
-            f'content="width=device-width,initial-scale=1"><title>{esc(title)}</title>'
-            f"<style>{CSS}</style></head><body><p class=\"banner\"><b>{esc(BANNER)}</b></p>"
-            f"<h1>{esc(title)}</h1>{body}"
-            '<p><a href="/">Upload</a> | <a href="/leaderboard">Leaderboard</a> | '
-            '<a href="/rounds">Round logs and recompute</a></p></body></html>')
+    return brand.page(title, f'<p class="banner"><b>{esc(BANNER)}</b></p><h1>{esc(title)}</h1>'
+                      f"{body}", NAV)
 
 
 def upload_page(schema_ids: Sequence[str], miners: Sequence[Mapping[str, Any]],
                 ip_per_hour: int) -> str:
     opts = "".join(f'<option value="{esc(s)}">{esc(s)}</option>' for s in schema_ids)
-    rows = "".join(f"<tr><td><code>{esc(m['hotkey'])}</code></td><td>{_num(m['skill'])}</td>"
-                   "</tr>" for m in miners)
+    rows = "".join(f"<tr><td><code>{esc(m['hotkey'])}</code></td>"
+                   f'<td class="n">{_num(m["skill"])}</td></tr>' for m in miners)
     return page("Ledgerline document extraction", (
         "<p>Upload a photo (PNG or JPEG) or a one-page PDF of a receipt or invoice and get the "
         "fields back as JSON, read by a miner on the Ledgerline subnet.</p>"
@@ -63,7 +53,8 @@ def upload_page(schema_ids: Sequence[str], miners: Sequence[Mapping[str, Any]],
         f"<h2>Privacy</h2><p>{esc(PRIVACY)}</p>"
         "<h2>Who answers</h2><p>Only the subnet operator's own miners (the trusted lane), the "
         "best published skill first. Skill comes from the validator's published rounds.</p>"
-        f"<table><tr><th>Miner hotkey</th><th>Published skill</th></tr>{rows}</table>"
+        '<div class="scroll"><table><tr><th>Miner hotkey</th><th class="n">Published skill</th>'
+        f"</tr>{rows}</table></div>"
         "<h2>API</h2><p>With an API key (free daily quota):</p><pre>"
         + esc('curl -H "Authorization: Bearer $KEY" -H "Content-Type: image/jpeg" \\\n'
               '  --data-binary @photo.jpg \\\n'
@@ -75,7 +66,7 @@ def _accuracy(ctx: Mapping[str, Any]) -> str:
     m = ctx.get("miner")
     if m is None:
         return out + "<p>No published round scores this miner yet.</p>"
-    out += ("<table>"
+    out += ('<div class="scroll"><table>'
             f"<tr><th>Published round</th><td>{_num(ctx['published_round'])} "
             f"(formula {esc(ctx['formula'])})</td></tr>"
             f"<tr><th>Skill</th><td>{_num(m['skill'])}</td></tr>"
@@ -83,12 +74,13 @@ def _accuracy(ctx: Mapping[str, Any]) -> str:
             f"<tr><th>Rounds scored</th><td>{_num(m['rounds_scored'])}</td></tr>"
             f"<tr><th>Median latency (s)</th><td>{_num(m['median_latency_s'], 2)}</td></tr>"
             f"<tr><th>Latest round</th><td>{_num(m['latest_round_valid_docs'])} valid of "
-            f"{_num(m['latest_round_docs'])} documents</td></tr></table>")
+            f"{_num(m['latest_round_docs'])} documents</td></tr></table></div>")
     s = ctx.get("schema")
     if s is None:
         return out + "<p>No published scores for this miner on this document type yet.</p>"
-    fields = "".join(f"<tr><td><code>{esc(p)}</code></td><td>{_num(f['n'])}</td>"
-                     f"<td>{_num(f['exact'], 2)}</td><td>{_num(f['mean_value'], 2)}</td></tr>"
+    fields = "".join(f'<tr><td><code>{esc(p)}</code></td><td class="n">{_num(f["n"])}</td>'
+                     f'<td class="n">{_num(f["exact"], 2)}</td>'
+                     f'<td class="n">{_num(f["mean_value"], 2)}</td></tr>'
                      for p, f in s["fields"].items())
     return out + (
         f"<p>On <code>{esc(s['schema_id'])}</code> in published rounds {_num(s['rounds'][0])} to "
@@ -96,8 +88,9 @@ def _accuracy(ctx: Mapping[str, Any]) -> str:
         f"answers, mean document accuracy {_num(s['mean_doc_acc'])}, line-item F1 "
         f"{_num(s['line_items_f1'])}.</p><p>Per field: how often the answer was exact, and the "
         "mean field value (+1 exact, down to -3 for a wrong critical field).</p>"
-        "<table><tr><th>Field</th><th>Answers</th><th>Exact share</th><th>Mean value</th></tr>"
-        f"{fields}</table>")
+        '<div class="scroll"><table><tr><th>Field</th><th class="n">Answers</th>'
+        '<th class="n">Exact share</th><th class="n">Mean value</th></tr>'
+        f"{fields}</table></div>")
 
 
 def result_page(schema_id: str, answer: Mapping[str, Any]) -> str:
