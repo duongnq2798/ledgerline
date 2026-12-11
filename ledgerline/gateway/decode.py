@@ -160,7 +160,8 @@ def decode(data: bytes, kind: str, caps: dict[str, Any]) -> tuple[bytes, str, in
         from . import pdfrender
 
         try:
-            im = pdfrender.render(data, max_side=caps["max_side"])
+            im = pdfrender.render(data, max_side=caps["max_side"],
+                                  max_aspect=caps["max_aspect"])
         except Refused:
             raise
         except Exception as e:

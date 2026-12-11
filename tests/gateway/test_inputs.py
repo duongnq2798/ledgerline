@@ -164,6 +164,20 @@ def test_bad_pdfs_are_refused(data, code):
     assert (e.status, e.code) == (422, code)
 
 
+def _pdf_page(w, h):
+    buf = io.BytesIO()
+    Image.new("RGB", (w, h), "white").save(buf, "PDF", resolution=72)  # w x h points
+    return buf.getvalue()
+
+
+def test_a_thin_pdf_page_is_refused_before_rendering():
+    pytest.importorskip("pypdfium2")
+    e = rejected(_pdf_page(14400, 1))
+    assert (e.status, e.code) == (422, "bad_aspect") and "14400x1" in e.detail
+    p = prepare_upload(_pdf_page(1600, 200))  # 8:1 is allowed
+    assert (p.kind, p.width, p.height) == ("pdf", 2048, 256)
+
+
 def test_pdf_without_the_extra_is_a_clean_415(monkeypatch):
     monkeypatch.setitem(sys.modules, "pypdfium2", None)  # import fails as if not installed
     e = rejected(_pdf(1))
