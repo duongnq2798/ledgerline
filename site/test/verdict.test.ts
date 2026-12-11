@@ -1,0 +1,69 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { describe, expect, it } from "vitest";
+import { type Check, parseCheck, parseRoundIndex, type RoundIndex } from "@/lib/parse";
+import { currentCheck, type LogDigest, verdictFor } from "@/lib/verdict";
+
+// A round published by validator.logs.publish_due and checked by selfcheck.run_check
+// (tests/test_site_contract.py regenerates these files and compares).
+const dir = "test/fixtures/selfcheck";
+const gz = readFileSync(`${dir}/round-000001.json.gz`);
+const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
+const digest: LogDigest = { gzSha256: sha(gz), rawSha256: sha(gunzipSync(gz)) };
+const index = ((): RoundIndex => {
+  const p = parseRoundIndex(JSON.parse(readFileSync(`${dir}/index.json`, "utf8")));
+  if (!p.ok) throw new Error(p.reason);
+  return p.data;
+})();
+const check = (name: string): Check => {
+  const p = parseCheck(JSON.parse(readFileSync(`${dir}/${name}.check.json`, "utf8")));
+  if (!p.ok) throw new Error(p.reason);
+  return p.data;
+};
+
+describe("verdictFor", () => {
+  it("binds the two hashes the way the VPS does", () => {
+    expect(index.entries[0]?.sha256).toBe(digest.rawSha256); // index.json: the gunzipped bytes
+    expect(check("match").logSha256).toBe(digest.gzSha256); // check.json: the .json.gz bytes
+  });
+
+  it("shows MATCH and MISMATCH only for a result on the current log bytes", () => {
+    expect(verdictFor(index, 1, check("match"), digest)).toEqual({
+      word: "MATCH", detail: "1 checks ok, 1 skipped, 0 failed; checked 2026-12-12T12:00:00Z",
+    });
+    expect(verdictFor(index, 1, check("mismatch"), digest).word).toBe("MISMATCH");
+  });
+
+  it("is NOT CHECKED for no result, no verdict, other bytes, an unreadable log or an unknown round", () => {
+    expect(verdictFor(index, 1, null, digest).word).toBe("NOT CHECKED");
+    expect(verdictFor(index, 1, check("no-verdict"), digest)).toEqual({
+      word: "NOT CHECKED", detail: "no verdict yet (attempt 1 of 4: exit 3: error: inconclusive: not on chain yet)",
+    });
+    const stale = { ...check("match"), logSha256: "0".repeat(64) };
+    expect(verdictFor(index, 1, stale, digest).detail).toMatch(/other log bytes/);
+    expect(verdictFor(index, 1, check("match"), null).word).toBe("NOT CHECKED");
+    const swapped = { gzSha256: digest.gzSha256, rawSha256: "f".repeat(64) };
+    expect(verdictFor(index, 1, check("match"), swapped).detail).toMatch(/does not match its index/);
+    expect(verdictFor(index, 1, check("match"), swapped).word).toBe("NOT CHECKED");
+    expect(verdictFor(index, 2, check("match"), digest).detail).toBe("round 2 is not in the published index");
+  });
+});
+
+describe("currentCheck", () => {
+  it("returns the check only when it is for the current log bytes (also one without a verdict)", () => {
+    const m = check("match");
+    expect(currentCheck(index, 1, m, digest)).toEqual({ current: true, check: m });
+    const nv = check("no-verdict");
+    expect(currentCheck(index, 1, nv, digest)).toEqual({ current: true, check: nv });
+  });
+
+  it("says why not otherwise", () => {
+    const m = check("match");
+    expect(currentCheck(index, 1, null, digest).current).toBe(false);
+    expect(currentCheck(index, 1, m, null).current).toBe(false);
+    expect(currentCheck(index, 2, m, digest).current).toBe(false);
+    expect(currentCheck(index, 1, { ...m, logSha256: "0".repeat(64) }, digest).current).toBe(false);
+    expect(currentCheck(index, 1, m, { ...digest, rawSha256: "f".repeat(64) }).current).toBe(false);
+  });
+});

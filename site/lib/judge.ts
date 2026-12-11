@@ -1,0 +1,36 @@
+/** The judge's commands, byte-identical to ledgerline.selfcheck (pinned in both languages by
+ * test/fixtures/judge-golden.json). */
+
+import { NETUID, NETWORK } from "./config";
+
+/** ledgerline.selfcheck.WINDOW: recompute reads the rounds in (i - 50, i], and round i + 1 once
+ * it is published (selfcheck.needed). */
+export const WINDOW = 50;
+
+export function logName(i: number): string {
+  return `round-${String(i).padStart(6, "0")}.json.gz`;
+}
+
+export function stem(i: number): string {
+  return logName(i).slice(0, -".json.gz".length);
+}
+
+/** " ".join(display_command(judge_argv(Path("public"), i, "test", 697))) */
+export function commandFor(i: number): string {
+  return `ledgerline recompute --chain --network ${NETWORK} --netuid ${NETUID} --public public --round ${i}`;
+}
+
+/** selfcheck._download(public_url, i, rounds, "test", 697); `rounds` ascending. */
+export function downloadRecipe(i: number, rounds: readonly number[], publicUrl: string): string {
+  const need = rounds.filter((j) => i - WINDOW < j && j <= i + 1).join(" ");
+  return [
+    `U=${publicUrl || "http://HOST:8100"}`,
+    "mkdir -p public/rounds",
+    'curl -fsS -o public/rounds/index.json "$U/rounds/index.json"',
+    `for n in ${need}; do`,
+    '  f=$(printf "round-%06d.json.gz" "$n")',
+    '  curl -fsS -o "public/rounds/$f" "$U/rounds/$f"',
+    "done",
+    commandFor(i),
+  ].join("\n");
+}
