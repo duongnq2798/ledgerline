@@ -1,6 +1,7 @@
 import io
 import os
 import struct
+import subprocess
 import sys
 import zlib
 
@@ -166,3 +167,39 @@ def test_pdf_without_the_extra_is_a_clean_415(monkeypatch):
     monkeypatch.setitem(sys.modules, "pypdfium2", None)  # import fails as if not installed
     e = rejected(_pdf(1))
     assert (e.status, e.code) == (415, "pdf_unavailable")
+
+
+def test_a_thin_image_is_refused_from_the_header_before_decoding():
+    e = rejected(png_header_only(8001, 1000))  # 8.001:1, and its IDAT is empty: never decoded
+    assert (e.status, e.code) == (422, "bad_aspect") and "8001x1000" in e.detail
+
+
+def test_an_8_to_1_image_is_allowed():
+    p = prepare_upload(png(4000, 500))
+    assert (p.width, p.height) == (2048, 256)
+
+
+def test_a_thin_jpeg_is_shrunk_before_transposing():
+    exif = Image.Exif()
+    exif[0x0112] = 6  # swaps width and height once upright
+    p = prepare_upload(jpeg(4000, 500, exif=exif.tobytes()))
+    assert (p.width, p.height) == (256, 2048)
+
+
+@pytest.mark.parametrize("script", ["import time; time.sleep(4)", "import sys; sys.exit(1)",
+                                    "print('not a png')"])
+def test_a_pdf_child_that_hangs_crashes_or_garbles_is_a_422(monkeypatch, script):
+    pytest.importorskip("pypdfium2")
+    monkeypatch.setattr(inputs, "PDF_CMD", [sys.executable, "-c", script])
+    monkeypatch.setattr(inputs, "PDF_TIMEOUT", 1.0)
+    e = rejected(_pdf(1))
+    assert (e.status, e.code) == (422, "pdf_unreadable")
+
+
+def test_the_pdf_child_sets_its_limits_on_posix():
+    pytest.importorskip("resource")
+    code = ("import resource as r; from ledgerline.gateway import pdfrender as p; "
+            "p.apply_limits(); print(r.getrlimit(r.RLIMIT_AS)[0], r.getrlimit(r.RLIMIT_CPU)[0])")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         check=True).stdout.split()
+    assert out == [str(1024**3), "10"]  # 1 GiB address space, 10 s CPU

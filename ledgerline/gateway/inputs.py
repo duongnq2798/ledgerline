@@ -9,8 +9,11 @@ Caps, all applied before any miner call:
 - decoded pixels: at most MAX_PIXELS, checked from the image header before anything is
   decoded, so a small file that would decode to a huge bitmap (a decompression bomb) is refused
   first; Pillow's own bomb check (2 x Image.MAX_IMAGE_PIXELS) is mapped to the same error;
-- a PDF has exactly one page of at most MAX_PDF_POINTS per side, and is rendered at most
-  MAX_SIDE pixels on its long side;
+- an image's long side is at most MAX_ASPECT times its short side (header check, before
+  decoding), and it is scaled down to MAX_SIDE before anything else touches its pixels;
+- a PDF has exactly one page of at most pdfrender.MAX_PDF_POINTS per side, rendered at most
+  MAX_SIDE pixels on its long side, in a child process with a wall timeout (PDF_TIMEOUT) and,
+  on POSIX, address-space and CPU limits;
 - what the miner gets: the long side scaled down to MAX_SIDE, EXIF (GPS, camera) dropped,
   re-encoded to at most protocol.models.MAX_IMAGE_BYTES, the validator's own image cap.
 """
@@ -18,22 +21,24 @@ Caps, all applied before any miner call:
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import io
-import threading
+import subprocess
+import sys
 from dataclasses import dataclass
 from typing import Any
 
 from ..protocol.models import MAX_IMAGE_BYTES
+from . import pdfrender
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # a 12 MP phone JPEG is 2-6 MB
 MAX_PIXELS = 50_000_000  # decoded; 12 MP phones are far below, 50 MP sensors just fit
-MAX_SIDE = 2048  # long side sent to the miner; the validator's pages are ~1240 px wide
-MAX_PDF_POINTS = 14_400.0  # 200 inches: PDF user units are 1/72 inch
-PDF_MAX_SCALE = 300 / 72  # never render a PDF above 300 dpi
+MAX_SIDE = pdfrender.MAX_SIDE  # long side sent to the miner (2048)
 JPEG_QUALITIES = (90, 80, 70)
 HEIF_BRANDS = (b"heic", b"heix", b"hevc", b"heim", b"heis", b"mif1", b"msf1", b"avif")
-# PDFium is not thread-safe: every PDF call runs under this lock, one document at a time.
-_PDF_LOCK = threading.Lock()
+MAX_ASPECT = 8  # long side / short side of an image upload
+PDF_TIMEOUT = 10.0  # seconds of wall time for the PDF child process
+PDF_CMD = [sys.executable, "-m", "ledgerline.gateway.pdfrender"]
 
 
 class UploadRejected(ValueError):
@@ -74,6 +79,48 @@ def _too_many(w: int, h: int) -> UploadRejected:
                           f"the image is {w}x{h} pixels; the limit is {MAX_PIXELS:,} pixels")
 
 
+def _reduce(im: Any, factor: int) -> Any:
+    """Box-reduce by an integer factor. Pillow premultiplies alpha on a full-size copy first, so
+    an image with alpha is reduced in strips to keep that copy small."""
+    from PIL import Image
+
+    if im.mode not in ("RGBA", "LA", "PA"):
+        return im.reduce(factor)
+    w, h = im.size
+    out = Image.new(im.mode, (-(-w // factor), -(-h // factor)))
+    step = factor * 128
+    for y in range(0, h, step):
+        out.paste(im.crop((0, y, w, min(y + step, h))).reduce(factor), (0, y // factor))
+    return out
+
+
+def _shrink(im: Any, kind: str) -> Any:
+    """Load `im` at no more than MAX_SIDE on the long side, as cheaply as the format allows.
+
+    Scaling down happens here, before EXIF transposing, flattening and colour conversion, so
+    those run on the small image. The box is square, so EXIF orientations 5-8 (which swap the
+    width and height) need no special case. A JPEG is decoded at 1/2, 1/4 or 1/8 scale by
+    draft(), asking for the proportional target size so a thin image shrinks too."""
+    from PIL import Image
+
+    w, h = im.size
+    if im.mode == "P":  # palette images resize by nearest neighbour: go to RGB(A) first
+        im = im.convert("RGBA" if "transparency" in im.info else "RGB")
+    elif im.mode == "1":
+        im = im.convert("L")
+    if max(w, h) > MAX_SIDE:
+        k = MAX_SIDE / max(w, h)
+        if kind == "jpeg":
+            im.draft("RGB", (max(1, int(w * k)), max(1, int(h * k))))
+        if kind != "jpeg" and max(im.size) >= 2 * MAX_SIDE:
+            small = _reduce(im, max(im.size) // MAX_SIDE)
+            small.info = im.info
+            im = small
+        im.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)  # in place
+    im.load()
+    return im
+
+
 def _open_image(data: bytes, kind: str) -> Any:
     from PIL import Image
 
@@ -85,48 +132,48 @@ def _open_image(data: bytes, kind: str) -> Any:
     w, h = im.size
     if w * h > MAX_PIXELS:  # from the header: nothing has been decoded yet
         raise _too_many(w, h)
-    if kind == "jpeg":
-        im.draft("RGB", (MAX_SIDE, MAX_SIDE))  # decode big JPEGs at 1/2, 1/4 or 1/8 scale
-    im.load()
-    return im
+    if max(w, h) > MAX_ASPECT * min(w, h):  # also from the header
+        raise UploadRejected(422, "bad_aspect", f"the image is {w}x{h}; its long side may be "
+                             f"at most {MAX_ASPECT} times its short side")
+    return _shrink(im, kind)
 
 
 def _render_pdf(data: bytes) -> Any:
-    try:
-        import pypdfium2 as pdfium
-    except ImportError as e:
+    """Render the PDF's one page in a child process (PDFium is not thread-safe, can be slow and
+    can crash): bytes in on stdin, PNG bytes out on stdout, killed after PDF_TIMEOUT seconds."""
+    from PIL import Image
+
+    if importlib.util.find_spec("pypdfium2") is None:
         raise UploadRejected(415, "pdf_unavailable", "PDF uploads are not enabled on this "
-                             "gateway (the 'pdf' extra is not installed)") from e
-    with _PDF_LOCK:
-        try:
-            pdf = pdfium.PdfDocument(data)
-        except pdfium.PdfiumError as e:
-            raise UploadRejected(422, "pdf_unreadable", "the PDF could not be opened (damaged "
-                                 "or password-protected)") from e
-        try:
-            if len(pdf) != 1:
-                raise UploadRejected(422, "pdf_pages", f"the PDF has {len(pdf)} pages; upload "
-                                     "a single page")
-            page = pdf[0]
-            try:
-                w, h = page.get_size()
-                if not (0 < w <= MAX_PDF_POINTS and 0 < h <= MAX_PDF_POINTS):
-                    raise UploadRejected(422, "pdf_page_size", "the PDF page size is out of "
-                                         "range")
-                bitmap = page.render(scale=min(PDF_MAX_SCALE, MAX_SIDE / max(w, h)))
-                try:
-                    return bitmap.to_pil().convert("RGB")  # a copy: the bitmap is closed next
-                finally:
-                    bitmap.close()
-            finally:
-                page.close()
-        finally:
-            pdf.close()
+                             "gateway (the 'pdf' extra is not installed)")
+    try:
+        r = subprocess.run(PDF_CMD, input=data, capture_output=True, check=False,
+                           timeout=PDF_TIMEOUT)
+    except subprocess.TimeoutExpired as e:
+        raise UploadRejected(422, "pdf_unreadable", f"the PDF took longer than {PDF_TIMEOUT:g} "
+                             "seconds to render") from e
+    except OSError as e:
+        raise UploadRejected(422, "pdf_unreadable", "the PDF renderer could not be started "
+                             f"({type(e).__name__})") from e
+    if r.returncode != 0:
+        code, _, detail = r.stderr.decode("utf-8", "replace").strip().partition("	")
+        if r.returncode == pdfrender.EXIT_REFUSED and code in pdfrender.REFUSALS:
+            raise UploadRejected(*pdfrender.REFUSALS[code], detail[:200])
+        raise UploadRejected(422, "pdf_unreadable", "the PDF could not be rendered (renderer "
+                             f"exit code {r.returncode})")
+    try:
+        im = Image.open(io.BytesIO(r.stdout), formats=["PNG"])
+        im.load()
+    except Exception as e:
+        raise UploadRejected(422, "pdf_unreadable", "the PDF renderer returned no usable "
+                             f"image ({type(e).__name__})") from e
+    return im
 
 
 def _normalise(im: Any) -> Any:
-    """Upright (EXIF orientation applied), RGB on white, long side at most MAX_SIDE, and no
-    metadata carried over (im.info is dropped, so no EXIF, GPS or comments reach the miner)."""
+    """Upright (EXIF orientation applied), RGB on white, and no metadata carried over (im.info
+    is dropped, so no EXIF, GPS or comments reach the miner). `im` is already at most MAX_SIDE
+    on its long side; the work here is on that small image."""
     from PIL import Image, ImageOps
 
     im = ImageOps.exif_transpose(im)
@@ -136,9 +183,6 @@ def _normalise(im: Any) -> Any:
         im.paste(rgba, mask=rgba.getchannel("A"))
     elif im.mode != "RGB":
         im = im.convert("RGB")
-    if max(im.size) > MAX_SIDE:
-        im = im.copy()
-        im.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
     im.info = {}
     return im
 
