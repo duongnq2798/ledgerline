@@ -29,6 +29,7 @@ from .config import (
     gateway_settings,
     miner_settings,
     round_delta,
+    selfcheck_settings,
     validator_settings,
 )
 from .miner.backends import BACKENDS, make_backend
@@ -453,6 +454,29 @@ def cmd_gateway_key(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_selfcheck(args: argparse.Namespace) -> int:
+    """The validator's own recompute of each published round, and the round pages (G8)."""
+    import datetime as dt
+
+    from . import selfcheck as sc
+
+    s = selfcheck_settings(os.environ)
+    sha = code_sha(s.code_sha_file)
+    if args.once:
+        todo = sc.due(s.public_dir, dt.datetime.now(dt.UTC))
+        if todo:
+            r = sc.run_check(s.public_dir, todo[0], sc.recompute_argv(
+                s.public_dir, todo[0], s.network, s.netuid), code_sha=sha)
+            print(f"round {todo[0]}: {r['verdict'] or 'no verdict'} (exit {r['exit_code']})")
+        sc.write_pages(s.public_dir, s.public_url, s.network, s.netuid)
+        return 0
+    log.info("selfcheck of %s (%s, netuid %d) every %g s", s.public_dir, s.network, s.netuid,
+             args.poll_s)
+    sc.run_forever(s.public_dir, public_url=s.public_url, network=s.network, netuid=s.netuid,
+                   code_sha=sha, poll_s=args.poll_s)
+    return 0
+
+
 def cmd_chain_info(args: argparse.Namespace) -> int:
     from .validator.chain import BittensorChain
 
@@ -682,6 +706,10 @@ def build_parser() -> argparse.ArgumentParser:
     rv = gks.add_parser("revoke", help="delete a key")
     rv.add_argument("id")
     gk.set_defaults(fn=cmd_gateway_key)
+    sc = sub.add_parser("selfcheck", help="recompute each published round; write round pages")
+    sc.add_argument("--once", action="store_true", help="check one due round, write the pages")
+    sc.add_argument("--poll-s", type=float, default=60.0)
+    sc.set_defaults(fn=cmd_selfcheck)
     sub.add_parser("chain-info", help="print hyperparameters and neurons").set_defaults(
         fn=cmd_chain_info)
     rc = sub.add_parser("recompute", help="replay published round logs into the same weights")

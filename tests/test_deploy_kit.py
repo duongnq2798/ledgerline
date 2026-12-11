@@ -14,6 +14,7 @@ from ledgerline.config import (
     miner_settings,
     result_cache_settings,
     round_delta,
+    selfcheck_settings,
     validator_settings,
     vlm_config,
 )
@@ -47,7 +48,8 @@ def parse_env(path: Path) -> dict[str, str]:
 def test_every_process_is_defined_and_confined():
     c = conf()
     names = {s.split(":", 1)[1] for s in c.sections() if s.startswith("program:")}
-    assert names == {"validator", "public", "gateway"} | {f"miner-{m}" for m in MINERS}
+    assert names == {"validator", "public", "gateway", "selfcheck"} | {
+        f"miner-{m}" for m in MINERS}
     ports = []
     for s in c.sections():
         if not s.startswith("program:"):
@@ -77,6 +79,8 @@ def test_programs_use_known_backends_and_their_own_env_files():
     gw = c.get("program:gateway", "command")
     assert f". {ROOT_DIR}/env/gateway.env || exit 1;" in gw and "validator.env" not in gw
     assert "ledgerline gateway --host 127.0.0.1 --port 8101'" in gw
+    sc = c.get("program:selfcheck", "command")
+    assert f". {ROOT_DIR}/env/validator.env || exit 1;" in sc and sc.endswith("selfcheck'")
 
 
 def test_env_examples_hold_no_secrets():
@@ -107,6 +111,8 @@ def test_validator_example_loads_through_config():
     assert s.netuid <= 65535 and not s.allow_local and s.poll_s >= 1
     assert env["LEDGERLINE_NETWORK"] == "test"
     assert round_delta(env) == 600  # the deployment opts in to 30-min rounds (spec default 200)
+    sc = selfcheck_settings({**env, "LEDGERLINE_NETUID": "697"})
+    assert (sc.network, sc.netuid, sc.public_url) == ("test", 697, "http://77.216.230.5:8100")
 
 
 def test_gateway_example_loads_through_config():
@@ -273,7 +279,7 @@ def test_expected_exit_codes_need_a_tiny_startsecs():
             if any(codes):
                 assert int(c.get(s, "startsecs", fallback="1")) <= 1, s
                 checked += 1
-    assert checked == 12
+    assert checked == 13
 
 
 def test_deploy_archive_has_no_carriage_returns():

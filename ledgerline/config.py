@@ -445,3 +445,26 @@ def gateway_settings(env: Mapping[str, str]) -> GatewaySettings:
         daily_calls=_int_range(env, "LEDGERLINE_GATEWAY_DAILY_CALLS", "200", 1, 100_000),
         timeout_s=float(_int_range(env, "LEDGERLINE_GATEWAY_TIMEOUT_S", "20", 5, 60)),
         max_inflight=_int_range(env, "LEDGERLINE_GATEWAY_MAX_INFLIGHT", "2", 1, 8))
+
+
+@dataclass(frozen=True)
+class SelfcheckSettings:
+    public_dir: Path
+    public_url: str
+    network: str
+    netuid: int
+    code_sha_file: Path | None
+
+
+@_clean_env
+def selfcheck_settings(env: Mapping[str, str]) -> SelfcheckSettings:
+    """`ledgerline selfcheck` reads validator.env: the same public dir, network and netuid."""
+    public_url = env.get("LEDGERLINE_PUBLIC_URL", "").strip()
+    if public_url:
+        _url(env, "LEDGERLINE_PUBLIC_URL")
+    network, netuid = chain_read_target(env, None, None)
+    sha = env.get("LEDGERLINE_CODE_SHA_FILE", "").strip()
+    return SelfcheckSettings(
+        public_dir=Path(env.get("LEDGERLINE_PUBLIC_DIR", "~/ledgerline/public")).expanduser(),
+        public_url=public_url.rstrip("/"), network=network, netuid=netuid,
+        code_sha_file=Path(sha).expanduser() if sha else None)
