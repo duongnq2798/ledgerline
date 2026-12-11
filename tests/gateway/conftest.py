@@ -8,6 +8,7 @@ import asyncio
 import httpx
 import pytest
 
+from ledgerline.gateway import inputs
 from ledgerline.gateway.route import TrustedMiner
 from ledgerline.gen.round import build_truth, plan_round
 from ledgerline.miner.auth import Authorizer
@@ -118,3 +119,9 @@ class Fleet:
 @pytest.fixture
 def fleet():
     return Fleet()
+
+
+@pytest.fixture(autouse=True)
+def roomy_pdf_timeout(monkeypatch):
+    """Suite load must not fail real PDF renders; the timeout behaviour itself is covered by the dedicated hang test."""
+    monkeypatch.setattr(inputs, "PDF_TIMEOUT", 60.0)
