@@ -1,21 +1,26 @@
 import datetime as dt
 import gzip
 import json
+import logging
+import os
 import subprocess
 import sys
+import time
 
 import pytest
 
 from ledgerline import cli
 from ledgerline import selfcheck as sc
+from ledgerline.config import selfcheck_settings
 from ledgerline.validator.logs import log_name, publish_due, write_log
 
 NOW = dt.datetime(2026, 12, 12, 12, 0, tzinfo=dt.UTC)
 
 
 def local_argv(public, i, *_):
-    """recompute without --chain (no bittensor on Windows/CI): a real run, real verdict."""
-    return [sys.executable, "-m", "ledgerline.cli", "recompute", "--public", str(public),
+    """recompute without --chain (no bittensor on Windows/CI): a real run, real verdict, in an
+    isolated interpreter (-I) as the daemon runs it."""
+    return [sys.executable, "-I", "-m", "ledgerline.cli", "recompute", "--public", str(public),
             "--skip-signatures", "--round", str(i)]
 
 
@@ -28,8 +33,8 @@ def published(tmp_path, fleet):
 
 def test_chain_command_is_the_judges_command(tmp_path):
     argv = sc.recompute_argv(tmp_path, 7, "test", 697)
-    assert argv[1:] == ["-m", "ledgerline.cli", "recompute", "--chain", "--network", "test",
-                        "--netuid", "697", "--public", str(tmp_path), "--round", "7"]
+    assert argv[1:] == ["-I", "-m", "ledgerline.cli", "recompute", "--chain", "--network",
+                        "test", "--netuid", "697", "--public", str(tmp_path), "--round", "7"]
 
 
 def test_a_real_recompute_gives_the_badge_and_a_changed_log_takes_it_away(published, monkeypatch):
@@ -58,12 +63,15 @@ def test_a_real_recompute_gives_the_badge_and_a_changed_log_takes_it_away(publis
     assert f'href="{sc.stem(i)}.html"' in index and f'href="{log_name(i)}"' in index
 
     # The log changes after the check: the result is stale, the badge goes, it is due again.
+    # The pages are rendered with the same settings as above, so only the log changed.
+    s = selfcheck_settings(os.environ)
+    assert sc.write_pages(pub, s.public_url, s.network, s.netuid) == 0
     path = pub / "rounds" / log_name(i)
     lg = json.loads(gzip.decompress(path.read_bytes()))
     lg["skills"]["vlm"] = 0.5
     path.write_bytes(gzip.compress(json.dumps(lg).encode()))
     assert sc.current_check(pub, i) is None and sc.due(pub, NOW)[0] == i
-    sc.write_pages(pub, "", "test", 697)
+    sc.write_pages(pub, s.public_url, s.network, s.netuid)
     assert "not checked yet" in (pub / "rounds" / f"{sc.stem(i)}.html").read_text()
 
 
@@ -75,14 +83,24 @@ def fake(code=0, out="", err="", exc=None):
     return run
 
 
-def one_round(tmp_path, skills=None):
+def publish(tmp_path, *rounds, skills=None):
     pub = tmp_path / "public"
-    lg = {"version": "ll-round/3", "round": 1, "end_block": 100, "formula": "v4-syn-llr",
-          "validator": {"hotkey": "vali", "uid": 0}, "registered": [], "docs": [],
-          "miners": [], "skills": skills or {}, "post_state": {"miners": {}}}
-    write_log(tmp_path / "rounds", lg)
+    for i in rounds:
+        lg = {"version": "ll-round/3", "round": i, "end_block": 100 * i,
+              "formula": "v4-syn-llr", "validator": {"hotkey": "vali", "uid": 0},
+              "registered": [], "docs": [], "miners": [], "skills": skills or {},
+              "post_state": {"miners": {}}}
+        write_log(tmp_path / "rounds", lg)
     publish_due(tmp_path / "rounds", pub, current_block=10**9, tempo=10)
     return pub
+
+
+def one_round(tmp_path, skills=None):
+    return publish(tmp_path, 1, skills=skills)
+
+
+def page(pub, i):
+    return (pub / "rounds" / f"{sc.stem(i)}.html").read_text()
 
 
 @pytest.mark.parametrize("run,verdict,error", [
@@ -177,3 +195,72 @@ def test_a_malformed_check_file_is_treated_as_absent(tmp_path):
     assert sc.due(pub, NOW) == [1]
     assert sc.write_pages(pub, "", "test", 697) > 0  # does not raise
     assert "not checked yet" in (pub / "rounds" / f"{sc.stem(1)}.html").read_text()
+
+
+URL = "http://203.0.113.7:8100"
+
+
+def test_a_new_verdict_alone_rerenders_the_page(tmp_path):
+    pub = one_round(tmp_path)
+    sc.run_check(pub, 1, ["py"], code_sha="abc", runner=fake(0, "MATCH\n"), now=lambda: NOW)
+    sc.write_pages(pub, URL, "test", 697)
+    assert 'class="MATCH">MATCH' in page(pub, 1)
+    sc.run_check(pub, 1, ["py"], code_sha="abc", runner=fake(1, "MISMATCH\n"),
+                 now=lambda: NOW)  # only check.json changes: same log, same settings
+    assert sc.write_pages(pub, URL, "test", 697) == 2  # the page and the index
+    assert 'class="MISMATCH">MISMATCH' in page(pub, 1) and 'class="MATCH"' not in page(pub, 1)
+
+
+@pytest.mark.parametrize("how", [
+    "replace",
+    pytest.param("in_place", marks=pytest.mark.skipif(
+        sys.platform == "win32", reason="Windows st_ctime is the creation time and an in-place "
+        "write keeps the file index, so with the mtime restored nothing in stat() moves")),
+])
+def test_an_equal_size_log_change_with_the_mtime_restored_drops_the_badge(tmp_path, how):
+    pub = one_round(tmp_path)
+    sc.run_check(pub, 1, ["py"], code_sha="abc", runner=fake(0, "MATCH\n"), now=lambda: NOW)
+    sc.write_pages(pub, URL, "test", 697)
+    assert 'class="MATCH">MATCH' in page(pub, 1)
+    path = pub / "rounds" / log_name(1)
+    st = path.stat()
+    data = bytearray(path.read_bytes())
+    data[4] ^= 1  # the gzip header's MTIME field: other bytes, the same size and JSON
+    time.sleep(0.05)  # past coarse filesystem clock ticks, so the ctime moves
+    if how == "replace":
+        tmp = path.with_name("swap.tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+    else:
+        with path.open("r+b") as f:
+            f.write(data)
+    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns))
+    assert (path.stat().st_size, path.stat().st_mtime_ns) == (st.st_size, st.st_mtime_ns)
+    sc.write_pages(pub, URL, "test", 697)
+    assert 'class="MATCH"' not in page(pub, 1) and "not checked yet" in page(pub, 1)
+
+
+def test_the_download_list_has_the_next_round_once_it_is_published(tmp_path):
+    pub = publish(tmp_path, 1)
+    sc.write_pages(pub, URL, "test", 697)
+    assert "for n in 1; do" in page(pub, 1)
+    publish(tmp_path, 2)
+    sc.write_pages(pub, URL, "test", 697)
+    assert "for n in 1 2; do" in page(pub, 1)  # recompute of round 1 also reads log 2
+    assert "for n in 1 2; do" in page(pub, 2)
+    assert sc.needed(60, list(range(1, 70))) == list(range(11, 62))  # (60 - 50, 60 + 1]
+
+
+@pytest.mark.parametrize("content", [b"[1, 2]", b'"text"', b"7", b"null"])
+def test_a_log_that_is_not_an_object_is_skipped_and_the_others_render(tmp_path, caplog,
+                                                                        content):
+    pub = publish(tmp_path, 1, 2, 3)
+    (pub / "rounds" / log_name(2)).write_bytes(gzip.compress(content))
+    caplog.set_level(logging.WARNING, logger="ledgerline.selfcheck")
+    assert sc.write_pages(pub, URL, "test", 697) == 3  # pages 1 and 3, and the index
+    assert not (pub / "rounds" / f"{sc.stem(2)}.html").exists()
+    assert "Round 1" in page(pub, 1) and "Round 3" in page(pub, 3)
+    index = (pub / "rounds" / "index.html").read_text()
+    assert f'href="{sc.stem(1)}.html"' in index and f'href="{sc.stem(2)}.html"' not in index
+    warnings = [r.getMessage() for r in caplog.records]
+    assert len(warnings) == 1 and warnings[0].startswith("selfcheck: round 2 skipped: ")

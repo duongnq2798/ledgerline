@@ -66,15 +66,18 @@ def log_sha256(public: Path, i: int) -> str:
     return hashlib.sha256((Path(public) / "rounds" / log_name(i)).read_bytes()).hexdigest()
 
 
-_sha_cache: dict[tuple[str, int, int], str] = {}
+_sha_cache: dict[tuple[str, int, int, int, int], str] = {}
 
 
 def cached_log_sha256(public: Path, i: int) -> str:
-    """log_sha256, rehashing only when the file's mtime or size changed (a poll over the whole
-    history must not read every log)."""
+    """log_sha256, rehashing only when the file changed (a poll over the whole history must not
+    read every log). Changed means another inode, mtime, ctime or size: a rewrite in place that
+    restores the mtime (os.utime) still moves the ctime on POSIX, and a replace gives a new
+    inode. On Windows st_ctime is the creation time, so only a replace (new file index), an
+    mtime or a size change shows there."""
     path = Path(public) / "rounds" / log_name(i)
     st = path.stat()
-    key = (str(path), st.st_mtime_ns, st.st_size)
+    key = (str(path), st.st_ino, st.st_mtime_ns, st.st_ctime_ns, st.st_size)
     if key not in _sha_cache:
         for k in [k for k in _sha_cache if k[0] == key[0]]:
             del _sha_cache[k]
@@ -103,13 +106,22 @@ def _well_formed(c: Any) -> bool:
                     for k in ("command", "failed", "skipped", "output")))
 
 
+def _load_check(public: Path, i: int) -> tuple[dict[str, Any] | None, bytes]:
+    """The stored result (None when missing, unreadable or malformed) and the file's bytes."""
+    try:
+        raw = check_path(public, i).read_bytes()
+    except OSError:
+        return None, b""
+    try:
+        c = json.loads(raw)
+    except ValueError:
+        return None, raw
+    return (c if _well_formed(c) else None), raw
+
+
 def read_check(public: Path, i: int) -> dict[str, Any] | None:
     """The stored result; a missing, unreadable or malformed file is None (as if never run)."""
-    try:
-        c = json.loads(check_path(public, i).read_bytes())
-    except (OSError, ValueError):
-        return None
-    return c if _well_formed(c) else None
+    return _load_check(public, i)[0]
 
 
 def current_check(public: Path, i: int) -> dict[str, Any] | None:
@@ -142,8 +154,10 @@ def due(public: Path, now: dt.datetime) -> list[int]:
 
 
 def judge_argv(public: Path, i: int, network: str, netuid: int) -> list[str]:
-    return [sys.executable, "-m", "ledgerline.cli", "recompute", "--chain", "--network", network,
-            "--netuid", str(netuid), "--public", str(public), "--round", str(i)]
+    """`python -I`: an isolated interpreter, so the working directory is not on sys.path and
+    the installed package is what runs."""
+    return [sys.executable, "-I", "-m", "ledgerline.cli", "recompute", "--chain", "--network",
+            network, "--netuid", str(netuid), "--public", str(public), "--round", str(i)]
 
 
 def recompute_argv(public: Path, i: int, network: str, netuid: int) -> list[str]:
@@ -170,7 +184,9 @@ def display_command(argv: Sequence[str]) -> list[str]:
     """The judge's command for a run: `python -m ledgerline.cli` is `ledgerline` and the local
     --public path is the relative `public` of the download recipe. Shown on pages and stored in
     check.json; the run itself uses the real argv."""
-    out = ["ledgerline", *list(argv)[3:]]
+    argv = list(argv)
+    start = argv.index("ledgerline.cli") + 1 if "ledgerline.cli" in argv else 3
+    out = ["ledgerline", *argv[start:]]
     for k in range(len(out) - 1):
         if out[k] == "--public":
             out[k + 1] = "public"
@@ -233,8 +249,16 @@ def badge(c: dict[str, Any] | None) -> tuple[str, str]:
                     f"{c.get('error')})")
 
 
+def needed(i: int, rounds: Sequence[int]) -> list[int]:
+    """The published rounds that a recompute of round i reads: the mechanism window
+    (i - WINDOW, i], and round i + 1 once it is published. The chain keeps only the latest
+    commitment, and while that is round i + 1, recompute checks it against log i + 1
+    (recompute._field3)."""
+    return [j for j in rounds if i - WINDOW < j <= i + 1]
+
+
 def _download(public_url: str, i: int, rounds: Sequence[int], network: str, netuid: int) -> str:
-    need = " ".join(str(j) for j in rounds if i - WINDOW < j <= i)
+    need = " ".join(str(j) for j in needed(i, rounds))
     return (f"U={public_url or 'http://HOST:8100'}\n"
             "mkdir -p public/rounds\n"
             'curl -fsS -o public/rounds/index.json "$U/rounds/index.json"\n'
@@ -298,13 +322,13 @@ PAGE_FORMAT = "1"  # bump when round_page's markup changes: every page is then r
 _KEY = re.compile(rb"^<!-- ll-inputs ([0-9a-f]{64}) -->\n")
 
 
-def _page_key(i: int, c: dict[str, Any] | None, log_sha: str, rounds: Sequence[int],
+def _page_key(i: int, check_sha: str, log_sha: str, rounds: Sequence[int],
               public_url: str, network: str, netuid: int) -> str:
-    """Everything a round page is built from, besides the log's parsed content (which the log's
-    sha256 stands for)."""
-    need = [j for j in rounds if i - WINDOW < j <= i]
-    return hashlib.sha256(canonical_json([PAGE_FORMAT, i, log_sha, c, need, public_url, network,
-                                          netuid])).hexdigest()
+    """Everything a round page is built from. The log's parsed content is stood for by the
+    log's sha256, and the check result by its file's sha256 ("" when there is no current
+    result)."""
+    return hashlib.sha256(canonical_json([PAGE_FORMAT, i, log_sha, check_sha, needed(i, rounds),
+                                          public_url, network, netuid])).hexdigest()
 
 
 def _write_if_changed(path: Path, data: bytes) -> bool:
@@ -317,37 +341,46 @@ def _write_if_changed(path: Path, data: bytes) -> bool:
     return True
 
 
+def _round_page_pass(public: Path, i: int, rounds: Sequence[int], public_url: str,
+                     network: str, netuid: int) -> tuple[dict[str, Any] | None, bool]:
+    """Round i's current check result (for the index), and whether its page was written."""
+    c, raw = _load_check(public, i)
+    sha = cached_log_sha256(public, i)
+    if c is not None and c["log_sha256"] != sha:
+        c = None  # a result for other log bytes is stale
+    key = _page_key(i, hashlib.sha256(raw).hexdigest() if c is not None else "", sha, rounds,
+                    public_url, network, netuid)
+    path = public / "rounds" / f"{stem(i)}.html"
+    try:
+        with path.open("rb") as f:
+            m = _KEY.match(f.read(100))
+    except OSError:
+        m = None
+    if m and m.group(1).decode() == key:
+        return c, False
+    lg = json.loads(gzip.decompress((public / "rounds" / log_name(i)).read_bytes()))
+    body = round_page(lg, i, c, rounds, public_url, network, netuid)
+    atomic_write(path, f"<!-- ll-inputs {key} -->\n{body}".encode(), 0o644)
+    return c, True
+
+
 def write_pages(public: Path, public_url: str, network: str, netuid: int) -> int:
     """Rewrite the round pages whose inputs changed, and the index. A page whose inputs (the
     log's sha256, its check result, the download list, the settings) match the key in its first
-    line is not touched, and its log is not even opened. Returns the number of files written."""
+    line is not touched, and its log is not even opened. A round that fails in any way (an
+    unreadable log, one that is not a JSON object, ...) is logged, left out of the index and
+    skipped: it never stops the other rounds or the daemon. Returns the number of files
+    written."""
     public, rounds = Path(public), published(public)
     written, entries = 0, []
     for i in rounds:
         try:
-            c = current_check(public, i)
-            sha = cached_log_sha256(public, i)
-        except OSError as e:
-            log.warning("selfcheck: round %d unreadable: %s", i, type(e).__name__)
+            c, wrote = _round_page_pass(public, i, rounds, public_url, network, netuid)
+        except Exception as e:  # noqa: BLE001 - one bad round must never stop the others
+            log.warning("selfcheck: round %d skipped: %s", i, type(e).__name__)
             continue
         entries.append((i, c))
-        key = _page_key(i, c, sha, rounds, public_url, network, netuid)
-        path = public / "rounds" / f"{stem(i)}.html"
-        try:
-            m = _KEY.match(path.read_bytes()[:100])
-        except OSError:
-            m = None
-        if m and m.group(1).decode() == key:
-            continue
-        try:
-            lg = json.loads(gzip.decompress((public / "rounds" / log_name(i)).read_bytes()))
-        except (OSError, ValueError, EOFError) as e:
-            log.warning("selfcheck: round %d unreadable: %s", i, type(e).__name__)
-            entries.pop()
-            continue
-        body = round_page(lg, i, c, rounds, public_url, network, netuid)
-        atomic_write(path, f"<!-- ll-inputs {key} -->\n{body}".encode(), 0o644)
-        written += 1
+        written += wrote
     written += _write_if_changed(public / "rounds" / "index.html",
                                  index_page(entries[::-1]).encode())
     return written
