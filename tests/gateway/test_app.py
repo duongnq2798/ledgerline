@@ -79,6 +79,16 @@ def test_upload_page_has_the_banner_privacy_note_and_no_scripts(env):
     assert r.headers["content-security-policy"].startswith("default-src 'none'")
 
 
+def test_pages_cannot_be_framed_and_no_response_is_sniffed(env):
+    for r in (env.call("GET", "/"), env.page(b"GIF89a" + b"\x00" * 64)):  # page, error page
+        assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+        assert r.headers.get_list("x-content-type-options") == ["nosniff"]  # set once
+    for r in (env.call("GET", "/health"), env.call("POST", "/v1/extract"),
+              env.call("GET", "/rounds/x"), env.call("GET", "/rounds/7"),
+              env.call("GET", "/no-such-page"), env.call("DELETE", "/health")):
+        assert r.headers.get_list("x-content-type-options") == ["nosniff"], r.request.url
+
+
 def test_page_upload_returns_the_answer_and_its_accuracy_basis(env):
     r = env.page(png_with_marker())
     assert r.status_code == 200, r.text
@@ -114,6 +124,7 @@ def test_bad_uploads_never_reach_a_miner(env, data, status, code):
     r = env.api(data, key)
     assert (r.status_code, r.json()["error"]) == (status, code)
     assert env.fleet.router.calls == [] and env.gw.usage.remaining() == 100
+    assert env.gw.inflight == 0
 
 
 def test_oversize_uploads_are_refused_before_reading(env):
@@ -122,12 +133,14 @@ def test_oversize_uploads_are_refused_before_reading(env):
     assert (r.status_code, r.json()["error"]) == (413, "too_large")
     r = env.page(b"\xff\xd8\xff" + b"\x00" * MAX_UPLOAD_BYTES)
     assert r.status_code == 413 and env.fleet.router.calls == []
+    assert env.gw.inflight == 0
 
 
 def test_unknown_schema_is_422_and_escaped(env):
     r = env.page(png_with_marker(), schema_id="<script>alert(1)</script>")
     assert r.status_code == 422 and "<script>alert" not in r.text
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in r.text and env.fleet.router.calls == []
+    assert env.gw.inflight == 0
 
 
 def test_miner_strings_are_escaped_on_the_result_page(tmp_path, fleet):
@@ -144,7 +157,7 @@ def test_per_ip_rate_limit(tmp_path, fleet):
     e = Env(tmp_path, fleet, ip_per_hour=2)
     assert [e.page(png_with_marker()).status_code for _ in range(3)] == [200, 200, 429]
     assert e.page(png_with_marker(), ip="198.51.100.2").status_code == 200
-    assert len(fleet.router.calls) == 3
+    assert len(fleet.router.calls) == 3 and e.gw.inflight == 0
 
 
 def test_key_quota_and_daily_cap(tmp_path, fleet):
@@ -158,13 +171,14 @@ def test_key_quota_and_daily_cap(tmp_path, fleet):
     assert e.page(png_with_marker()).status_code == 200
     r = e.api(png_with_marker(), k2)
     assert (r.status_code, r.json()["error"]) == (503, "daily_cap")
-    assert len(fleet.router.calls) == 3
+    assert len(fleet.router.calls) == 3 and e.gw.inflight == 0
 
 
 def test_busy_gateway_is_503(env):
     env.gw.inflight = env.gw.max_inflight
     r = env.page(png_with_marker())
     assert r.status_code == 503 and "busy" in r.text and env.fleet.router.calls == []
+    assert env.gw.inflight == env.gw.max_inflight  # refused before it took a slot
 
 
 def test_fallback_and_no_answer(tmp_path, fleet):
@@ -177,6 +191,7 @@ def test_fallback_and_no_answer(tmp_path, fleet):
     e2 = Env(tmp_path / "2", fleet, backends=[fleet.Fails()])
     r = e2.page(png_with_marker())
     assert r.status_code == 502 and "no trusted miner" in r.text
+    assert e.gw.inflight == 0 and e2.gw.inflight == 0
 
 
 def test_upload_bytes_never_touch_disk_or_logs(tmp_path, fleet, monkeypatch, caplog):
@@ -216,6 +231,18 @@ def test_links_go_to_the_public_log_server(env, tmp_path, fleet):
     assert env.call("GET", "/docs").status_code == 404
 
 
+def test_a_bad_round_number_is_a_404_without_a_traceback(env, caplog):
+    caplog.set_level(logging.DEBUG)
+    for path in ["/rounds/" + "9" * 5000, "/rounds/1234567890", "/rounds/-1", "/rounds/1e3",
+                 "/rounds/%2e%2e", "/rounds/٣", "/rounds/7?x=1%00"]:
+        r = env.call("GET", path)
+        assert r.status_code == (307 if path.startswith("/rounds/7") else 404), path
+    assert "Traceback" not in caplog.text
+    assert not [rec for rec in caplog.records if rec.levelno >= logging.WARNING]
+    assert env.call("GET", "/rounds/123456789").headers["location"].endswith(
+        "/rounds/round-123456789.html")
+
+
 def test_unreadable_key_store_is_503_without_echoing_the_key(env):
     env.dir.mkdir(parents=True, exist_ok=True)
     (env.dir / "keys.json").write_text("{garbage", encoding="utf-8")
@@ -224,6 +251,7 @@ def test_unreadable_key_store_is_503_without_echoing_the_key(env):
     assert (r.status_code, r.json()["error"]) == (503, "keys_unavailable")
     assert key not in r.text and env.fleet.router.calls == []
     assert env.call("GET", "/").status_code == 200  # the page takes no key
+    assert env.gw.inflight == 0
 
 
 def wide_png():
@@ -232,8 +260,17 @@ def wide_png():
     return buf.getvalue()
 
 
+def many_scans_jpeg():
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), (200, 120, 40)).save(buf, "JPEG", progressive=True)
+    data = buf.getvalue()
+    k, eoi = data.rindex(b"\xff\xda"), data.rindex(b"\xff\xd9")
+    return data[:eoi] + data[k:eoi] * 100 + data[eoi:]
+
+
 @pytest.mark.parametrize("data,status,code", [
     (wide_png(), 422, "bad_aspect"),
+    (many_scans_jpeg(), 422, "jpeg_structure"),
     (b"%PDF-1.4\n" + b"\x00" * 64, None, None),  # pdf_unavailable (415) or pdf_unreadable (422)
 ])
 def test_every_intake_code_reaches_the_api_and_the_page(env, data, status, code):
@@ -246,4 +283,4 @@ def test_every_intake_code_reaches_the_api_and_the_page(env, data, status, code)
     else:
         assert (r.status_code, r.json()["error"]) in {(415, "pdf_unavailable"),
                                                       (422, "pdf_unreadable")}
-    assert env.fleet.router.calls == []
+    assert env.fleet.router.calls == [] and env.gw.inflight == 0

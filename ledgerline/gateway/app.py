@@ -19,6 +19,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import re
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -44,10 +45,12 @@ log = logging.getLogger("ledgerline.gateway")
 READ_DEADLINE_S = 30.0  # the whole upload must arrive within this
 FORM_OVERHEAD = 64 * 1024  # multipart headers and the schema field around the file
 HTML_HEADERS = {"content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; "
-                                           "form-action 'self'; base-uri 'none'",
+                                           "form-action 'self'; base-uri 'none'; "
+                                           "frame-ancestors 'none'",
                 "x-content-type-options": "nosniff", "referrer-policy": "no-referrer",
                 "cache-control": "no-store"}
 NOTICE = BANNER + " " + PRIVACY
+ROUND_RE = re.compile(r"[0-9]{1,9}")  # ASCII digits only: \d would take other scripts' digits
 
 
 class GatewayError(Exception):
@@ -110,8 +113,28 @@ async def read_capped(request: Request, cap: int) -> bytes:
     return bytes(buf)
 
 
+class NoSniff:
+    """ASGI middleware: X-Content-Type-Options: nosniff on every response that lacks it (the
+    JSON API, the redirects, and Starlette's own 404 and 405); the HTML pages set it already."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        async def send_nosniff(message: dict[str, Any]) -> None:
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers") or [])
+                if not any(k.lower() == b"x-content-type-options" for k, _ in headers):
+                    headers.append((b"x-content-type-options", b"nosniff"))
+                    message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_nosniff if scope["type"] == "http" else send)
+
+
 def create_gateway_app(gw: Gateway) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(NoSniff)
     by_hotkey = {m.hotkey: m for m in gw.trusted}
 
     def admit(request: Request, key: KeyEntry | None) -> None:
@@ -276,8 +299,12 @@ def create_gateway_app(gw: Gateway) -> FastAPI:
     async def rounds() -> Response:
         return to_public("/rounds/index.html")
 
-    @app.get("/rounds/{i:int}")
-    async def round_page(i: int) -> Response:
-        return to_public("/rounds/" + log_name(i).removesuffix(".json.gz") + ".html")
+    @app.get("/rounds/{i}")
+    async def round_page(i: str) -> Response:
+        # A str segment checked here: Starlette's int convertor takes any number of digits,
+        # and a 5000-digit one made int() raise (a 500 and a traceback per request).
+        if not ROUND_RE.fullmatch(i):
+            return JSONResponse({"error": "not_found"}, 404)
+        return to_public("/rounds/" + log_name(int(i)).removesuffix(".json.gz") + ".html")
 
     return app
