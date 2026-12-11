@@ -1,0 +1,71 @@
+/* The live strip (spec §4): labelled figures between two rules, with a source line. */
+.strip {
+  display: grid;
+  gap: 1rem;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1rem;
+  margin: 0;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.figure {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 1rem 0 1.125rem;
+  border-top: 1px solid var(--rule);
+}
+
+.figure:nth-child(-n + 2) {
+  border-top: 0;
+}
+
+/* One row from 60rem: figures side by side, split by hairlines. */
+@media (min-width: 60rem) {
+  .figures {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+
+  .figure {
+    border-top: 0;
+    padding-right: 1rem;
+  }
+
+  .figure + .figure {
+    padding-left: 1rem;
+    border-left: 1px solid var(--rule);
+  }
+}
+
+.label {
+  font-size: var(--text-sm);
+  color: var(--paper-2);
+}
+
+.value {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: var(--text-xl);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--paper-3);
+}
+
+.source {
+  font-size: var(--text-xs);
+  color: var(--paper-3);
+}

@@ -1,0 +1,37 @@
+.block {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.caption {
+  font-size: var(--text-sm);
+  color: var(--paper-2);
+}
+
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--verified);
+  border-radius: 6px;
+  background: var(--ink-raised);
+}
+
+.pre {
+  margin: 0;
+  overflow-x: auto;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: pre;
+}
+
+.actions {
+  display: grid;
+  justify-items: end;
+  gap: 0.25rem;
+}

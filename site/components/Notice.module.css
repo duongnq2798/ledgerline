@@ -1,0 +1,13 @@
+.notice {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 6px;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--pending);
+}
