@@ -49,3 +49,7 @@ def test_stamp_words():
     s = brand.stamp(7, "none", "ab" * 32)
     assert '<p class="stamp none">' in s and "<b>NOT CHECKED</b>" in s
     assert "sha256 abababab</small>" in s and "Round 7" in s
+
+
+def test_site_url_is_the_deployed_site():
+    assert brand.SITE_URL.startswith("https://") and not brand.SITE_URL.endswith("/")
