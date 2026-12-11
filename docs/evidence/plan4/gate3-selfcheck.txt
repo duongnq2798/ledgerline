@@ -1,4 +1,5 @@
 Plan 4 Gate 3: VPS measurements, 2026-12-11 (UTC), deployed commit 93d75123927f0e35c9370c07f18e1f6eed162dca
+(annotation: the daemon timestamps below, 12:05:45 and 12:06:52, are VPS local time (UTC+1); the published round 74 check records checked_at 2026-12-11T11:05:18Z)
 
 $ ledgerline selfcheck --once        (by hand, before the daemon started)
 round 74: MATCH (exit 0)             wall 11 s

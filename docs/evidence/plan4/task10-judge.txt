@@ -1,3 +1,6 @@
+# annotation by operator: commands that produced this output (on the VPS, in /root/ledgerline/home/judge-plan4)
+# 1. downloaded index.json and round-000037 .. round-000086 .json.gz from http://77.216.230.5:8100/rounds/
+# 2. HOME=/root/ledgerline/home /root/ledgerline/.venv/bin/ledgerline recompute --chain --network test --netuid 697 --public public --round 86
 round 86 formula v4-syn-llr
   ok   hash_chain
   ok   chain_validator: log: uid 0 = 5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV; chain: uid 0 = 5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV

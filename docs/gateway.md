@@ -16,16 +16,18 @@ Observed on 2026-12-11, outside checks from 17:42:34 to about 17:50 UTC (the out
 
 ## Deploy (four gates)
 
-Each gate was approved by the user in chat before it ran.
+Each gate was approved by the user in chat before it ran. The gate rows below come from the operator's gate log, copied verbatim into [evidence/plan4/gates.txt](evidence/plan4/gates.txt) (notes written at the time, not raw terminal captures).
 
 | Gate | What changed | When (UTC) | Output |
 |---|---|---|---|
-| 1 | hotkey `gateway` created (mode 600 files; never printed) | 2026-12-11, time not recorded | address `5HYaSZ98fvjgsKFPK1MwrU8kzSjWbzoKqfHNBX1GhWRFQiKx`; not in leaderboard round 69; holds no tTAO |
-| 2 | gateway allowlisted on `miner-vlm`, `miner-vlm-b`; `miner-vlm` concurrency 10 | 2026-12-11, miners restarted 08:48:23 (heartbeat `last_round` 74 to 75 at 08:47:57) | `miner-vlm.env allowlist entries: 5`, `miner-vlm-b.env allowlist entries: 2`; check_ordering after round 76: exit 0, `OK` ([evidence/plan4/gate2-check-ordering.txt](evidence/plan4/gate2-check-ordering.txt)) |
-| 3 | deploy 93d7512, `gateway` (loopback) and `selfcheck` started; 13 programs RUNNING | 2026-12-11; first self-check (round 74) recorded 11:05:18 | `deployed 93d75123927f0e35c9370c07f18e1f6eed162dca`; round 74 `MATCH` in 8.5 s; `GET /health` -> `{"ok":true,"trusted_miners":2,"published_round":74,"budget_left_today":200}` ([evidence/plan4/gate3-selfcheck.txt](evidence/plan4/gate3-selfcheck.txt)) |
-| 4 | gateway bound to 0.0.0.0:8101 | 2026-12-11, time not recorded | `LISTEN 0.0.0.0:8101`; from outside `GET /health` -> 200 `{"ok":true,"trusted_miners":2,"published_round":74,"budget_left_today":200}` |
+| 1 | hotkey `gateway` created (mode 600 files; never printed) | 2026-12-11, time not recorded | address `5HYaSZ98fvjgsKFPK1MwrU8kzSjWbzoKqfHNBX1GhWRFQiKx`; not in leaderboard round 69; holds no tTAO ([gates.txt](evidence/plan4/gates.txt)) |
+| 2 | gateway allowlisted on `miner-vlm`, `miner-vlm-b`; `miner-vlm` concurrency 10 | 2026-12-11, miners restarted 08:48:23 (heartbeat `last_round` 74 to 75 at 08:47:57) | `miner-vlm.env allowlist entries: 5`, `miner-vlm-b.env allowlist entries: 2`; check_ordering after round 76: exit 0, `OK` ([gates.txt](evidence/plan4/gates.txt); [evidence/plan4/gate2-check-ordering.txt](evidence/plan4/gate2-check-ordering.txt)) |
+| 3 | deploy 93d7512, `gateway` (loopback) and `selfcheck` started; 13 programs RUNNING | 2026-12-11; first self-check (round 74) recorded 11:05:18 | `deployed 93d75123927f0e35c9370c07f18e1f6eed162dca`; round 74 `MATCH` in 8.5 s; `GET /health` -> `{"ok":true,"trusted_miners":2,"published_round":74,"budget_left_today":200}` ([gates.txt](evidence/plan4/gates.txt); [evidence/plan4/gate3-selfcheck.txt](evidence/plan4/gate3-selfcheck.txt)) |
+| 4 | gateway bound to 0.0.0.0:8101 | 2026-12-11, time not recorded | `LISTEN 0.0.0.0:8101`; from outside `GET /health` -> 200 `{"ok":true,"trusted_miners":2,"published_round":74,"budget_left_today":200}` (as recorded in the gate log, [gates.txt](evidence/plan4/gates.txt)) |
 
 Known risk accepted by the user at Gate 4: a client that never reads its reply can hold a connection (16 per address, 256 in total), so a deliberate attack from enough addresses can make the gateway unavailable until restart. No money or data is at risk. A write/idle timeout is a follow-up item, not done.
+
+A later observation, not the Gate 4 moment: `curl -s http://77.216.230.5:8101/health` at 2026-12-11T17:57:54Z returned `{"ok":true,"trusted_miners":2,"published_round":87,"budget_left_today":196}` ([evidence/plan4/health-later.txt](evidence/plan4/health-later.txt)).
 
 ## Outside checks
 
@@ -46,7 +48,7 @@ Run from a machine outside the VPS; raw output in [evidence/plan4/task10-outside
 
 Note on the receipt latency. The API receipt.v1 answer took 0.011 s by the served miner's own measure (1.363 s end to end) because the miner answered from its 30-minute memory: the page upload of `marked-receipt.png` came first, and it has the same pixels as `02_receipt_clean_v0.png` (the gateway strips metadata, so the image the miner saw was identical). It is not a model latency. The other two answers (8.597 s and 3.98 s by the miner's own measure) are real model calls.
 
-The HEIC uploads gave 415 for requests 1 to 4 and 429 from request 5, because this address had made earlier requests that hour. The 11 MB, HEIC and 429 lines make no miner call. The count of the sentence "There is no ground truth" on the saved answer page is not recorded: that grep ran outside the saved output.
+The HEIC uploads gave 415 for requests 1 to 4 and 429 from request 5, because this address had made earlier requests that hour. The 11 MB, HEIC and 429 lines make no miner call. The sentence "There is no ground truth" was counted on the saved answer page: 1 (controller console; not teed, see the annotation in task10-outside.txt).
 
 ## Answers against ground truth
 
@@ -60,7 +62,7 @@ Each API answer was scored with `score_document` against the generated ground tr
 
 ## Privacy
 
-Marker `LL-PRIVACY-066f2a0850b1ede0` uploaded once (in the PNG metadata of `marked-receipt.png`); files under `/root/ledgerline/gateway` and `/root/ledgerline/logs` holding it: 0. Positive control: the sha256 of `marked-receipt.png` (`8ee879c8...`, as printed) appears in 2 lines of the gateway log, so the log does record the upload's hash and nothing else about its content. Log lines with `"route": "api"` in the last 20000 log lines: 5. Usage file: `{"calls":4,"day":"2026-12-11","keys":{"ec0b0c6bb797":3}}`.
+Marker `LL-PRIVACY-066f2a0850b1ede0` uploaded once (in the PNG metadata of `marked-receipt.png`); files under `/root/ledgerline/gateway` and `/root/ledgerline/logs` holding it: 0. Positive control: the sha256 of `marked-receipt.png` (`8ee879c824ca2aafe54c83b65f35c6f8b146b993cafba2469f533b6547fd5d23`; the line is an operator annotation in the evidence file) appears in 2 lines of the gateway log, so the log does record the upload's hash. Log lines with `"route": "api"` in the last 20000 log lines: 5 (not broken down; which refused requests were logged was not recorded). Usage file: `{"calls":4,"day":"2026-12-11","keys":{"ec0b0c6bb797":3}}`.
 
 ## Cost
 
@@ -68,7 +70,7 @@ Miner calls today per `usage.json`: 4 (3 from key `ec0b0c6bb797`, 1 page upload)
 
 ## Self-check
 
-Round badges on the public pages, read over HTTP from the round pages and their `.check.json` files. At the time of the outside checks the rounds index showed 58 badges of class `MATCH` and none of any other class.
+Round badges on the public pages, read over HTTP from the rounds' `.check.json` files and saved verbatim in [evidence/plan4/task10-selfcheck-rounds.txt](evidence/plan4/task10-selfcheck-rounds.txt) (fetched 2026-12-11T17:57Z, after the outside checks; the first saved result of round 74 is also in [gate3-selfcheck.txt](evidence/plan4/gate3-selfcheck.txt)). At the time of the outside checks the rounds index showed 58 badges of class `MATCH` and none of any other class.
 
 | Round | Badge | Skipped checks | Duration (s) |
 |---|---|---|---|
@@ -83,6 +85,5 @@ Judge-style run of round 86 from its page, in a fresh directory on the VPS: `MAT
 
 - The real phone photo row: no photo was supplied, so no real-photo upload was made.
 - Response times of the no key, unknown schema, 11 MB and HEIC checks: the log keeps the status only.
-- The "There is no ground truth" grep count on the page answer (it was not captured in the evidence file).
 - The times of Gate 1 and Gate 4: not written down when they ran.
 - Any measurement of the gateway under many simultaneous clients or slow readers.
