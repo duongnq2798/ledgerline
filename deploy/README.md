@@ -1,12 +1,12 @@
 # Ledgerline VPS deploy runbook
 
-The ordered checklist for putting the validator, the public leaderboard and nine miners on
-the shared VPS. The VPS runs other people's workloads, so:
+The ordered checklist for putting the validator, the public leaderboard, nine miners, the
+public gateway and the self-check on the shared VPS. The VPS runs other people's workloads, so:
 
 - Everything lives under `/root/ledgerline`. Nothing is installed system-wide: no apt, no global
   pip, no systemd units. Do not touch other services, containers or SSH keys.
 - Every process runs with `HOME=/root/ledgerline/home`.
-- Ports 8091-8100 (outside 11000-22999). Re-check with `ss -tlnp` before starting.
+- Ports 8091-8101 (outside 11000-22999). Re-check with `ss -tlnp` before starting.
 - Steps marked **USER GATE** need the user's explicit yes in chat first, stating names and amounts.
 
 Layout on the VPS:
@@ -14,7 +14,7 @@ Layout on the VPS:
 ```
 /root/ledgerline/
   .venv/  app/  app.prev/  home/  run/  logs/  supervisord.conf
-  wallets/  secrets/  env/  data/  public/
+  wallets/  secrets/  env/  data/  public/  gateway/
 ```
 
 `public/` is a sibling of `data/`, `wallets/` and `env/` on purpose: `serve-public` refuses a
@@ -26,13 +26,13 @@ or that holds `secret.bin`, `anchor.json`, `anchor_commit.json`, `state.json`, `
 
 | File | Purpose |
 |---|---|
-| `supervisord.conf.template` | programs `validator`, `public` (8100), `miner-<name>` x9 (8091-8099) |
-| `env/validator.env.example`, `env/miner.env.example` | env templates (placeholders only) |
+| `supervisord.conf.template` | programs `validator`, `public` (8100), `miner-<name>` x9 (8091-8099), `selfcheck`, `gateway` (8101) |
+| `env/validator.env.example`, `env/miner.env.example`, `env/gateway.env.example` | env templates (placeholders only) |
 | `requirements.lock.txt` | hashed lock, installed with `pip --require-hashes` |
 | `../scripts/deploy_push.sh` | ships a committed tree to the VPS (host argument + confirm variable required) |
 
 Ports: `miner-vlm` 8091, `vlm-b` 8092, `baseline` 8093, `random` 8094, `prior` 8095,
-`oversize` 8096, `copy-1` 8097, `copy-2` 8098, `perturb` 8099, `public` 8100.
+`oversize` 8096, `copy-1` 8097, `copy-2` 8098, `perturb` 8099, `public` 8100, `gateway` 8101.
 
 ### The lock
 
@@ -449,3 +449,85 @@ logged as another `formula_change`. Before rolling back the code as well, switch
 first and let one round complete (section 12): an older SHA cannot load a formula it does not
 know. With `LEDGERLINE_FORMULA` empty, a stored formula that has no weight mechanism
 (`v2-syn-photo`) is refused at start (exit 3) instead of falling back every round.
+
+## 14. Public gateway (Plan 4)
+
+The `gateway` program serves the upload page and `POST /v1/extract` on port 8101 (spec 10). It
+sends an upload only to the miners in `LEDGERLINE_GATEWAY_TRUSTED` (the trusted lane: `ll-vlm`
+and `ll-vlmb`), best published skill first, and falls back to the next one on any failure. A
+miner off that list is never contacted. Every answer must carry a valid signature from the
+listed hotkey, pass the response caps and validate against the schema.
+
+**Identity (USER GATE).** The gateway signs its requests with its own hotkey `gateway` under
+the `ledgerline` coldkey. It is never registered, holds nothing, and is the only key the
+internet-facing process loads: the validator's `owner` hotkey stays out of it. Create it once
+as in section 4 (`btcli wallet new-hotkey`, hotkey name `gateway`,
+`--wallet-path /root/ledgerline/wallets`, mnemonic to a `chmod 600` file in
+`/root/ledgerline/secrets/`). Read its ss58 (public) with:
+
+    ssh ledgerline-vps 'HOME=/root/ledgerline/home /root/ledgerline/.venv/bin/python -c "import bittensor as bt; print(bt.Wallet(\"ledgerline\", \"gateway\", path=\"/root/ledgerline/wallets\").hotkey.ss58_address)"'
+
+`ledgerline gateway` refuses to start (exit 2, the program stays EXITED) if its hotkey is the
+validator's or any registered hotkey in the latest published round, or one of the trusted miners.
+
+**The miners accept it (USER GATE).** Append the gateway ss58 to `LEDGERLINE_ALLOWLIST` in
+`env/miner-vlm.env` and `env/miner-vlm-b.env` only (comma list; the existing entries stay), and
+set `LEDGERLINE_MAX_CONCURRENCY='10'` in `env/miner-vlm.env` (validator 2 + copies 6 + gateway
+2). Then restart `miner-vlm` and `miner-vlm-b`. Never add the gateway to the copy, perturb or
+floor miners. No miner code changes: an allowlisted hotkey needs no registration or stake.
+
+**Env file.** `cp /root/ledgerline/app/deploy/env/gateway.env.example /root/ledgerline/env/gateway.env`
+and `chmod 600` it. Check that the two hotkeys in `LEDGERLINE_GATEWAY_TRUSTED` are the
+`ll-vlm/default` and `ll-vlmb/default` ss58s and the ports are their supervisord ports. The
+gateway never reads `validator.env`.
+
+**Program.** Append the template's `[program:gateway]` block to
+`/root/ledgerline/supervisord.conf`, then `supervisorctl ... reread` and `supervisorctl ...
+update gateway`: this adds and starts the new program and leaves the running ones alone. The
+template binds `127.0.0.1:8101`. To go public (USER GATE, like D4 in section 11): change
+`--host 127.0.0.1` to `--host 0.0.0.0` in that block, then `reread` and `update gateway`. The
+firewall stays as it is: the `LEDGERLINE-MINERS` chain covers 8091-8099 only.
+
+**API keys.** One per judge or tester; the key is printed once and only its sha256 is kept in
+`/root/ledgerline/gateway/keys.json` (`chmod 600`). New, list and revoke take effect without a
+restart:
+
+    ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/gateway.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline gateway-key new --label judges'
+    ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/gateway.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline gateway-key list'
+
+**Limits** (env, default): `LEDGERLINE_GATEWAY_IP_PER_HOUR` 10 extractions per address per
+hour (memory only); `LEDGERLINE_GATEWAY_DAILY_CALLS` 200 miner calls per UTC day, a fallback
+counting as a second call, so at the measured $0.00093 (`ll-vlm`) to $0.00104 (`ll-vlmb`, at
+peak) per call at most about $0.21 a day; `LEDGERLINE_GATEWAY_KEY_DAILY` 20 extractions per key
+per day; `LEDGERLINE_GATEWAY_MAX_INFLIGHT` 2 at a time (503 beyond); uploads at most 10 MiB,
+50 megapixels and one PDF page, all checked before any miner call. Today's counts are in
+`/root/ledgerline/gateway/usage.json`.
+
+**What is kept.** Uploads stay in memory. Each request logs one line (`supervisorctl ... tail
+gateway`): route, status, schema, upload size and sha256, the size sent to the miner, the
+miners tried and their outcomes, the latency and the key id. Never the bytes, the client
+address or the key.
+
+**Roll back.** `supervisorctl ... stop gateway`, delete its block from `supervisord.conf`,
+`reread` and `update`. Remove the gateway ss58 from the two allowlists, set
+`LEDGERLINE_MAX_CONCURRENCY` back (or delete the line: default 8) and restart `miner-vlm` and
+`miner-vlm-b`. The unregistered hotkey can stay.
+
+## 15. Self-check and round pages (Plan 4)
+
+The `selfcheck` program runs `ledgerline recompute --chain --network test --netuid 697
+--public /root/ledgerline/public --round <i>` on each newly published round, newest first (the
+latest 48 published rounds), and writes next to the logs: `public/rounds/round-NNNNNN.html`
+(summary, badge, the commands a judge runs), `round-NNNNNN.check.json` (the result) and
+`rounds/index.html`. Port 8100 serves them; the gateway's `/rounds` links point there. It sources
+`validator.env` for `LEDGERLINE_PUBLIC_DIR`, `LEDGERLINE_NETWORK`, `LEDGERLINE_NETUID` (must be
+set: 697) and `LEDGERLINE_PUBLIC_URL`, loads no wallet and opens no port.
+
+The badge says `MATCH` or `MISMATCH` only when a run exited 0 with `MATCH` or 1 with
+`MISMATCH` as its last line, on the current bytes of that round's log. Anything else (input
+error, inconclusive, a 600 s timeout) is "no verdict yet", retried 15 minutes later, at most 4
+times. A round without a result says "not checked yet". `skip` checks are listed as skipped.
+
+Add it like the gateway: append the template's `[program:selfcheck]` block, `reread`, `update
+selfcheck`. Roll back: `stop selfcheck` and delete the block. Its files can stay (port 8100
+keeps serving the last pages). A re-anchor (section 10) moves them aside with `public/rounds`.
