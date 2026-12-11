@@ -478,7 +478,7 @@ set `LEDGERLINE_MAX_CONCURRENCY='10'` in `env/miner-vlm.env` (validator 2 + copi
 floor miners. No miner code changes: an allowlisted hotkey needs no registration or stake.
 
 **Env file.** `cp /root/ledgerline/app/deploy/env/gateway.env.example /root/ledgerline/env/gateway.env`
-and `chmod 600` it. Check it without printing the file: `ssh ledgerline-vps 'cd /root/ledgerline && grep -c "^LEDGERLINE_GATEWAY_TRUSTED=" env/gateway.env'` (expect `1`). Then read the parsed settings with the command from Step 5 of the brief, `ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/gateway.env && set +a && HOME=/root/ledgerline/home .venv/bin/python -c "import os; from ledgerline.config import gateway_settings; s = gateway_settings(os.environ); print(s.wallet.hotkey, s.trusted)"'`, and confirm the two (ss58, port) pairs are the `ll-vlm/default` and `ll-vlmb/default` ss58s on their supervisord ports. The gateway never reads `validator.env`.
+and `chmod 600` it. Check it without printing the file: `ssh ledgerline-vps 'cd /root/ledgerline && grep -c "^LEDGERLINE_GATEWAY_TRUSTED=" env/gateway.env'` (expect `1`). Then read the parsed settings with `ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/gateway.env && set +a && HOME=/root/ledgerline/home .venv/bin/python -c "import os; from ledgerline.config import gateway_settings; s = gateway_settings(os.environ); print(s.wallet.hotkey, s.trusted)"'`, and confirm the two (ss58, port) pairs are the `ll-vlm/default` and `ll-vlmb/default` ss58s on their supervisord ports. The gateway never reads `validator.env`.
 
 **Program.** Append the template's `[program:gateway]` block to
 `/root/ledgerline/supervisord.conf`, then `supervisorctl ... reread` and `supervisorctl ...
