@@ -1,0 +1,36 @@
+round 86 formula v4-syn-llr
+  ok   hash_chain
+  ok   chain_validator: log: uid 0 = 5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV; chain: uid 0 = 5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV
+  ok   chain_anchor: latest commitment: round 93, block 8638926
+  ok   chain_round: latest commitment: round 93, block 8638926
+  ok   chain_link: H^i(s_i) = the committed s_0
+  skip chain_log_hash: the latest commitment is round 93; it speaks about round 86 only while it is round 86, or round 87 with that round published
+  ok   drand_round
+  ok   drand_randomness: sha256(signature) (self-consistency only; the pulse itself: chain_drand)
+  ok   chain_drand: drand round 34731708: signature and randomness = the chain's pulse
+  ok   seed
+  ok   prev_log_hash
+  ok   missed
+  ok   ground_truth: 8 documents
+  skip images: not re-rendered (needs the logged Chromium build)
+  ok   completeness: 9 miners x 8 documents, each once; queried = the registered hotkeys but uid 0, the validator and the excluded
+  ok   signatures: verified, 72 responses
+  ok   rescore: 72 responses
+  ok   baseline
+  ok   pre_state_hash
+  ok   formula
+  ok   aggregate_error
+  ok   skills
+  ok   mechanism_params
+  ok   window: 49 earlier round(s) 37..85
+  ok   mechanism_error
+  ok   clusters
+  ok   payout
+  ok   post_state
+  ok   state_hash
+  skip u16: no vector planned this round (not_due)
+  cluster ['5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W', '5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq', '5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef', '5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ']
+  cluster ['5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau', '5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD', '5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np', '5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo']  <- winner pool
+  cluster ['5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C']
+MATCH
+exit 0

@@ -1,0 +1,26 @@
+page receipt 200 5.066979s
+api receipt 02_receipt_clean_v0.png 200 1.363220s
+api commercial_invoice 03_commercial_invoice_scan_v1.jpg 200 10.285135s
+api vn_einvoice 00_vn_einvoice_clean_v1.png 200 5.577284s
+no key 401
+bad schema 422
+11 MB 413
+heic page 1 415
+heic page 2 415
+heic page 3 415
+heic page 4 415
+heic page 5 429
+heic page 6 429
+heic page 7 429
+heic page 8 429
+heic page 9 429
+heic page 10 429
+heic page 11 429
+receipt 5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau 11 0.011 ['ok'] doc_acc 1.0 skill 0.974
+commercial_invoice 5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau 11 8.597 ['ok'] doc_acc 1.0 skill 0.974
+vn_einvoice 5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau 11 3.98 ['ok'] doc_acc 1.0 skill 0.974
+0
+{"calls":4,"day":"2026-12-11","keys":{"ec0b0c6bb797":3}}
+5
+positive control: sha256 of marked-receipt.png (8ee879c8...) lines in gateway log: 2
+     58 class="MATCH">MATCH

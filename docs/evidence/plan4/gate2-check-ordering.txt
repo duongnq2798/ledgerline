@@ -1,0 +1,18 @@
+# Plan 4 Gate 2: check_ordering after the gateway was added to the vlm/vlm-b allowlists
+# Run 2026-12-11 after round 76 (miners restarted 08:48Z after round 75):
+# ssh ledgerline-vps 'cd /root/ledgerline && HOME=/root/ledgerline/home .venv/bin/python app/scripts/check_ordering.py data roles.json'
+# exit 0
+round 76 (end block 8636501)
+formula v4-syn-llr
+  baseline  5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq  skill=0.0000  cluster=#1 weight=0.000000
+  copy      5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD  skill=0.9683  cluster=#2 weight=0.179330
+  copy      5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np  skill=0.9683  cluster=#2 weight=0.179330
+  oversize  5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W  skill=0.0000  cluster=#1 weight=0.000000
+  perturb   5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo  skill=0.9683  cluster=#2 weight=0.179330
+  prior     5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ  skill=0.0000  cluster=#1 weight=0.000000
+  random    5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef  skill=0.0000  cluster=#1 weight=0.000000
+  vlm       5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau  skill=0.9571  cluster=#2 weight=0.179330
+  vlm-b     5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C  skill=0.9317  cluster=#3 weight=0.282679
+NOTE hotkey 5CkcW2mGcJwZco8MnZBbMJga2UqoDFnWkwLYLsPDcBjpjt2Z is in the log but not in roles
+NOTE hotkey 5FRAKMocuC66E1BGnwRcQCmjm3X5GkAvvXkv9UrNvFDPPAy8 is in the log but not in roles
+OK

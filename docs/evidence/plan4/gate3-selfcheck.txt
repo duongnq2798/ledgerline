@@ -1,0 +1,33 @@
+Plan 4 Gate 3: VPS measurements, 2026-12-11 (UTC), deployed commit 93d75123927f0e35c9370c07f18e1f6eed162dca
+
+$ ledgerline selfcheck --once        (by hand, before the daemon started)
+round 74: MATCH (exit 0)             wall 11 s
+check.json: round 74, verdict MATCH, exit_code 0, duration_s 8.5,
+  counts {'fail': 0, 'ok': 27, 'skip': 3}, skipped ['chain_log_hash', 'images', 'u16'], error None, attempts 1
+  command: ledgerline recompute --chain --network test --netuid 697 --public public --round 74
+  last output line: MATCH
+
+selfcheck daemon (supervisord program, poll 60 s), first results:
+2026-12-11 12:05:45 selfcheck round 73: MATCH (exit 0, 6.3 s)
+2026-12-11 12:06:52 selfcheck round 72: MATCH (exit 0, 6.7 s)
+
+From this machine over the internet:
+rounds/round-000074.check.json  200  2496 B  application/json
+rounds/round-000074.html        200  5301 B  text/html
+rounds/index.html               200  8843 B  text/html
+
+Gateway on 127.0.0.1:8101 (loopback only at Gate 3):
+GET /health -> 200 {"ok":true,"trusted_miners":2,"published_round":74,"budget_left_today":200}
+GET /       -> 200, CSP "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+start line: gateway 5HYaSZ98fvjgsKFPK1MwrU8kzSjWbzoKqfHNBX1GhWRFQiKx on 127.0.0.1:8101: 2 trusted miners,
+  200 miner calls a day (50 of them kept for API keys), 10 uploads an hour per address
+pypdfium2 4.30.0
+
+Decode child on the VPS (8 CPU, load average about 2.9):
+child rlimits: RLIMIT_AS 1073741824 bytes, RLIMIT_CPU 10 s
+a 1.5 GiB allocation after apply_limits(): refused with MemoryError
+prepare_upload (spawn + decode + encode in the child), 5 runs each:
+  png  1240x1754,  95772 B -> png  1240x1754: median 223 ms, max 243 ms
+  jpeg 1240x1754, 152550 B -> jpeg 1240x1754: median 150 ms, max 184 ms
+  jpeg 4000x3000, 397351 B -> jpeg 2048x1536: median 587 ms, max 747 ms
+  pdf  1 page,    117818 B -> png  1448x2048: median 612 ms, max 779 ms
