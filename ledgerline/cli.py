@@ -395,6 +395,7 @@ def cmd_gateway(args: argparse.Namespace) -> int:
 
     from .gateway.accuracy import BookCache
     from .gateway.app import Gateway, create_gateway_app, identity_problem
+    from .gateway.conn import GuardedH11Protocol
     from .gateway.limits import IpLimiter, KeyStore, UsageLedger
     from .gateway.route import TrustedMiner
     from .protocol.auth import BtRequestSigner
@@ -418,11 +419,16 @@ def cmd_gateway(args: argparse.Namespace) -> int:
              "per address", me, args.host, args.port, len(trusted), s.daily_calls,
              s.ip_per_hour)
     # No access log (it would hold client addresses); no proxy headers (X-Forwarded-For must
-    # not choose the rate-limited address); connections beyond 256 get a 503. One worker: the
-    # limiters and the ledger live in this process.
+    # not choose the rate-limited address). limit_concurrency counts open connections, idle
+    # ones included: while 256 are open, every new request gets a 503, and uvicorn alone never
+    # times out a connection that sends no complete request head. GuardedH11Protocol closes
+    # such a connection after 10 s and allows 16 open connections per address (final review
+    # I1, gateway/conn.py). No websockets: the gateway serves none. One worker: the limiters
+    # and the ledger live in this process.
     uvicorn.run(create_gateway_app(gw), host=args.host, port=args.port, log_level="info",
                 access_log=False, proxy_headers=False, server_header=False,
-                limit_concurrency=256, timeout_keep_alive=5, workers=1)
+                limit_concurrency=256, timeout_keep_alive=5, workers=1,
+                http=GuardedH11Protocol, ws="none")
     return 0
 
 

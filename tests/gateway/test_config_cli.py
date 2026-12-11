@@ -1,11 +1,13 @@
 import types
 
 import pytest
+from uvicorn.protocols.http.h11_impl import H11Protocol
 
 from ledgerline import cli
 from ledgerline.config import ConfigError, gateway_dir, gateway_settings
 from ledgerline.gateway.accuracy import Book
 from ledgerline.gateway.app import identity_problem
+from ledgerline.gateway.conn import GuardedH11Protocol
 from ledgerline.gateway.limits import KEY_RE, KeyStore
 from ledgerline.validator.logs import publish_due, write_log
 
@@ -102,6 +104,8 @@ def test_cmd_gateway_wires_settings_and_refuses_the_validator_hotkey(tmp_path, m
         "127.0.0.1", 8101, False, False)
     assert (ran["server_header"], ran["limit_concurrency"], ran["timeout_keep_alive"],
             ran["workers"]) == (False, 256, 5, 1)
+    assert (ran["http"], ran["ws"]) == (GuardedH11Protocol, "none")
+    assert issubclass(ran["http"], H11Protocol)
     assert (tmp_path / "gateway").is_dir()
     # A published round names this hotkey as the validator: the gateway must not start.
     log = {"version": "ll-round/3", "round": 1, "end_block": 100, "formula": "v4-syn-llr",
