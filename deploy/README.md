@@ -46,7 +46,8 @@ uv export --frozen --no-dev --extra chain --extra ocr --extra deploy --extra cla
 
 It includes `bittensor==11.3.8` (with `btcli`), `supervisor`, `playwright` (a core dependency),
 the `claude` extra (`anthropic`, the SDK behind `LEDGERLINE_VLM_PROVIDER='anthropic'`; it brings
-`httpx2`, which sits beside the project's `httpx` without replacing it)
+`httpx2`, which sits beside the project's `httpx` without replacing it),
+the `pdf` extra (`pypdfium2==4.30.0`, PDFium wheels, for the gateway's one-page PDF uploads)
 and the `ocr` extra (`rapidocr==3.10.1`, `onnxruntime==1.32.0`), which the baseline miner needs.
 So the baseline miner gets its OCR stack from this lock; no extra install step. The project
 itself is installed afterwards with `pip install --no-deps`.
@@ -477,9 +478,7 @@ set `LEDGERLINE_MAX_CONCURRENCY='10'` in `env/miner-vlm.env` (validator 2 + copi
 floor miners. No miner code changes: an allowlisted hotkey needs no registration or stake.
 
 **Env file.** `cp /root/ledgerline/app/deploy/env/gateway.env.example /root/ledgerline/env/gateway.env`
-and `chmod 600` it. Check that the two hotkeys in `LEDGERLINE_GATEWAY_TRUSTED` are the
-`ll-vlm/default` and `ll-vlmb/default` ss58s and the ports are their supervisord ports. The
-gateway never reads `validator.env`.
+and `chmod 600` it. Check it without printing the file: `ssh ledgerline-vps 'cd /root/ledgerline && grep -c "^LEDGERLINE_GATEWAY_TRUSTED=" env/gateway.env'` (expect `1`). Then read the parsed settings with the command from Step 5 of the brief, `ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/gateway.env && set +a && HOME=/root/ledgerline/home .venv/bin/python -c "import os; from ledgerline.config import gateway_settings; s = gateway_settings(os.environ); print(s.wallet.hotkey, s.trusted)"'`, and confirm the two (ss58, port) pairs are the `ll-vlm/default` and `ll-vlmb/default` ss58s on their supervisord ports. The gateway never reads `validator.env`.
 
 **Program.** Append the template's `[program:gateway]` block to
 `/root/ledgerline/supervisord.conf`, then `supervisorctl ... reread` and `supervisorctl ...
@@ -511,7 +510,11 @@ address or the key.
 **Roll back.** `supervisorctl ... stop gateway`, delete its block from `supervisord.conf`,
 `reread` and `update`. Remove the gateway ss58 from the two allowlists, set
 `LEDGERLINE_MAX_CONCURRENCY` back (or delete the line: default 8) and restart `miner-vlm` and
-`miner-vlm-b`. The unregistered hotkey can stay.
+`miner-vlm-b`. The unregistered hotkey can stay. Revoke the API keys (`ledgerline gateway-key
+revoke <id>` for each id that `gateway-key list` prints, run as in the API keys step). Then
+archive rather than delete: `mv env/gateway.env env/gateway.env.off-plan4` and
+`mv gateway gateway.off-plan4` (the latter holds `keys.json` and `usage.json`). The
+`.bak-plan4` env backups stay.
 
 ## 15. Self-check and round pages (Plan 4)
 
@@ -525,9 +528,17 @@ set: 697) and `LEDGERLINE_PUBLIC_URL`, loads no wallet and opens no port.
 
 The badge says `MATCH` or `MISMATCH` only when a run exited 0 with `MATCH` or 1 with
 `MISMATCH` as its last line, on the current bytes of that round's log. Anything else (input
-error, inconclusive, a 600 s timeout) is "no verdict yet", retried 15 minutes later, at most 4
-times. A round without a result says "not checked yet". `skip` checks are listed as skipped.
+error, inconclusive, a 600 s timeout) is "no verdict yet", and the check runs again 15 minutes
+later: up to 4 attempts in all, 15 minutes apart. A round without a result says "not checked
+yet". `skip` checks are listed as skipped.
 
-Add it like the gateway: append the template's `[program:selfcheck]` block, `reread`, `update
-selfcheck`. Roll back: `stop selfcheck` and delete the block. Its files can stay (port 8100
+Add it like the gateway. First back up and append the public URL the pages link to:
+`cp -p env/validator.env env/validator.env.bak-plan4`, then append
+`LEDGERLINE_PUBLIC_URL='http://77.216.230.5:8100'` to `env/validator.env` (the validator itself
+does not need a restart). Then append the template's `[program:selfcheck]` block to
+`supervisord.conf`, `reread`, `update selfcheck`.
+
+Roll back: `supervisorctl ... stop selfcheck`, delete the `[program:selfcheck]` block from
+`supervisord.conf`, then `reread` and `update`. The `LEDGERLINE_PUBLIC_URL` line in
+`validator.env` may stay, because only the self-check reads it. Its files can stay (port 8100
 keeps serving the last pages). A re-anchor (section 10) moves them aside with `public/rounds`.

@@ -10,8 +10,8 @@ Port 8100 serves both, next to the logs; they move with public/rounds on a re-an
 
 A badge comes only from a check that actually ran on the current bytes of the round's log:
 MATCH (exit 0, last line MATCH) or MISMATCH (exit 1, last line MISMATCH). Anything else (an
-input error, inconclusive, a timeout, a crash) is "no verdict", retried RETRY_S later at most
-MAX_ATTEMPTS times. A result for other log bytes is stale and shows as "not checked yet".
+input error, inconclusive, a timeout, a crash) is "no verdict", and the check runs again RETRY_S
+later: up to MAX_ATTEMPTS attempts in all. A result for other log bytes is stale and shows as "not checked yet".
 Checks that recompute marks skip are listed as skipped, never as passed.
 """
 
