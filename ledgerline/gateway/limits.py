@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime as dt
 import hmac
 import json
+import logging
 import re
 import secrets
 import threading
@@ -27,6 +28,8 @@ from pathlib import Path
 
 from ..canon import canonical_json, sha256_hex
 from ..validator.state import atomic_write
+
+log = logging.getLogger(__name__)
 
 KEY_PREFIX = "llk_"
 KEY_RE = re.compile(r"llk_[A-Za-z0-9_-]{32}")
@@ -69,6 +72,16 @@ class IpLimiter:
         return True
 
 
+def _count(v: object) -> int:
+    if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+        raise ValueError("not a count")
+    return v
+
+
+class KeyStoreError(Exception):
+    """keys.json is unreadable or malformed. The message names the file, never a key."""
+
+
 class UsageLedger:
     """Daily counters (UTC): miner calls against `daily_cap`, extraction requests per key."""
 
@@ -79,10 +92,22 @@ class UsageLedger:
         self.day, self.calls, self.keys = today(), 0, {}
         try:
             d = json.loads(self.path.read_bytes())
+            if not isinstance(d, dict):
+                raise TypeError("not an object")
+            calls, keys = _count(d["calls"]), d["keys"]
+            if not isinstance(keys, dict):
+                raise TypeError("keys is not an object")
+            keys = {str(k): _count(v) for k, v in keys.items()}
         except FileNotFoundError:
             return
+        except (OSError, ValueError, KeyError, TypeError):
+            # Fail closed: start today at the cap; the next UTC day rolls over normally.
+            log.error("%s is unreadable or malformed; starting today at the daily cap",
+                      self.path.name)
+            self.calls = daily_cap
+            return
         if d.get("day") == self.day:  # another day's counts are simply not loaded
-            self.calls, self.keys = int(d["calls"]), {str(k): int(v) for k, v in d["keys"].items()}
+            self.calls, self.keys = calls, keys
 
     def _roll(self) -> None:
         today = self._today()
@@ -90,8 +115,12 @@ class UsageLedger:
             self.day, self.calls, self.keys = today, 0, {}
 
     def _save(self) -> None:
-        atomic_write(self.path, canonical_json(
-            {"day": self.day, "calls": self.calls, "keys": self.keys}), 0o600)
+        try:
+            atomic_write(self.path, canonical_json(
+                {"day": self.day, "calls": self.calls, "keys": self.keys}), 0o600)
+        except OSError:
+            # The in-memory count still binds this process; a restart may forget it.
+            log.error("could not persist %s; counting in memory only", self.path.name)
 
     def remaining(self) -> int:
         with self._lock:
@@ -154,10 +183,22 @@ class KeyStore:
             except FileNotFoundError:
                 self._sig, self._keys = None, {}
                 return self._keys
+            except OSError as e:
+                raise KeyStoreError(f"{self.path.name} is unreadable or malformed") from e
             sig = (st.st_mtime_ns, st.st_size)
             if sig != self._sig:
-                self._keys = dict(json.loads(self.path.read_bytes())["keys"])
-                self._sig = sig
+                try:
+                    keys = json.loads(self.path.read_bytes())["keys"]
+                    if not isinstance(keys, dict):
+                        raise TypeError("keys is not an object")
+                    for kid, v in keys.items():
+                        if not (isinstance(kid, str) and isinstance(v["sha256"], str)
+                                and isinstance(v["label"], str) and isinstance(v["created"], str)
+                                and isinstance(v["daily"], int) and not isinstance(v["daily"], bool)):
+                            raise TypeError("bad entry")
+                except (OSError, ValueError, KeyError, TypeError) as e:
+                    raise KeyStoreError(f"{self.path.name} is unreadable or malformed") from e
+                self._keys, self._sig = dict(keys), sig
             return self._keys
 
     def _write(self, keys: dict[str, dict]) -> None:

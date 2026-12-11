@@ -1,9 +1,19 @@
 import json
+import logging
 import os
 
 import pytest
 
-from ledgerline.gateway.limits import KEY_RE, IpLimiter, KeyStore, UsageLedger, key_id, new_key
+from ledgerline.gateway import limits
+from ledgerline.gateway.limits import (
+    KEY_RE,
+    IpLimiter,
+    KeyStore,
+    KeyStoreError,
+    UsageLedger,
+    key_id,
+    new_key,
+)
 
 
 class Clock:
@@ -85,3 +95,44 @@ def test_a_revoked_key_stops_working_without_a_restart(tmp_path):
 def test_key_labels_and_quotas_are_validated(tmp_path, label, daily):
     with pytest.raises(ValueError):
         KeyStore(tmp_path / "keys.json").add(label, daily)
+
+
+@pytest.mark.parametrize("text", ["{{", "[]", '{"keys": []}', '{"keys": {"a": 1}}',
+                                  '{"keys": {"a": {"sha256": "x"}}}'])
+def test_a_malformed_keys_file_raises_one_typed_error(tmp_path, text):
+    p = tmp_path / "keys.json"
+    p.write_text(text)
+    store = KeyStore(p)
+    for call in (lambda: store.lookup(new_key()), store.entries, lambda: store.add("x", 1),
+                 lambda: store.revoke("abc")):
+        with pytest.raises(KeyStoreError) as ei:
+            call()
+        assert "keys.json" in str(ei.value)
+    p.unlink()  # a missing file still means no keys
+    assert store.entries() == [] and store.lookup(new_key()) is None
+
+
+@pytest.mark.parametrize("text", ["{{", "[]", '{"day": "2026-12-12", "calls": "x", "keys": {}}',
+                                  '{"day": "2026-12-12", "calls": 1, "keys": []}'])
+def test_a_malformed_usage_file_fails_closed_until_the_next_day(tmp_path, caplog, text):
+    p = tmp_path / "usage.json"
+    p.write_text(text)
+    day = ["2026-12-12"]
+    with caplog.at_level(logging.ERROR):
+        led = UsageLedger(p, 3, today=lambda: day[0])
+    assert "usage.json" in caplog.text
+    assert led.remaining() == 0 and led.try_call(first=True) == "daily_cap"
+    day[0] = "2026-12-13"
+    assert led.remaining() == 3 and led.try_call(first=True) == ""
+
+
+def test_a_failed_save_is_logged_and_the_call_still_counts(tmp_path, monkeypatch, caplog):
+    def boom(*a, **k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(limits, "atomic_write", boom)
+    led = UsageLedger(tmp_path / "usage.json", 1, today=lambda: "2026-12-12")
+    with caplog.at_level(logging.ERROR):
+        assert led.try_call(first=True) == ""
+    assert "usage.json" in caplog.text
+    assert led.try_call(first=True) == "daily_cap"  # the in-process cap still binds
