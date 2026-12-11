@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 from ledgerline.config import gateway_key_daily, gateway_settings
-from ledgerline.gateway import decode, inputs, pages
+from ledgerline.gateway import app, decode, inputs, pages, pdfrender
 from ledgerline.gen.round import build_truth, plan_round, truth_sha256
 from ledgerline.protocol.models import MAX_IMAGE_BYTES
 from ledgerline.schemas.registry import SCHEMA_IDS
@@ -19,6 +19,13 @@ FACTS = ROOT / "site" / "content" / "gateway.json"
 VLM = "5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau"
 
 
+def _defaults(tmp_path):
+    return gateway_settings({"LEDGERLINE_WALLET_HOTKEY": "gateway",
+                             "LEDGERLINE_GATEWAY_TRUSTED": f"{VLM}@http://127.0.0.1:8091",
+                             "LEDGERLINE_PUBLIC_DIR": str(tmp_path / "public"),
+                             "LEDGERLINE_GATEWAY_DIR": str(tmp_path / "gateway")})
+
+
 def test_gateway_facts_match_the_gateway(tmp_path):
     f = json.loads(FACTS.read_text(encoding="utf-8"))
     assert f["banner"] == pages.BANNER and f["privacy"] == pages.PRIVACY
@@ -26,10 +33,7 @@ def test_gateway_facts_match_the_gateway(tmp_path):
     assert (f["maxUploadBytes"], f["maxPixels"], f["maxSide"], f["maxAspect"]) == (
         inputs.MAX_UPLOAD_BYTES, inputs.MAX_PIXELS, inputs.MAX_SIDE, inputs.MAX_ASPECT)
     assert f["maxImageBytes"] == MAX_IMAGE_BYTES
-    s = gateway_settings({"LEDGERLINE_WALLET_HOTKEY": "gateway",
-                          "LEDGERLINE_GATEWAY_TRUSTED": f"{VLM}@http://127.0.0.1:8091",
-                          "LEDGERLINE_PUBLIC_DIR": str(tmp_path / "public"),
-                          "LEDGERLINE_GATEWAY_DIR": str(tmp_path / "gateway")})
+    s = _defaults(tmp_path)
     assert f["defaults"] == {"ipPerHour": s.ip_per_hour, "keyDaily": gateway_key_daily({}),
                              "dailyCalls": s.daily_calls, "keyedReserve": s.keyed_reserve,
                              "maxInflight": s.max_inflight}
@@ -48,6 +52,28 @@ def test_error_codes_match_the_gateway():
     # bad_form is the upload page's own form error; the site documents the JSON API
     assert site == (raised | responded | refused) - {(400, "bad_form")}
     assert len(f["errors"]) == len(site)
+
+
+def test_numbers_in_the_error_prose_match_the_gateway(tmp_path):
+    when = {code: text for _, code, text in json.loads(FACTS.read_text(encoding="utf-8"))["errors"]}
+    words = {1: "one", 2: "two", 3: "three", 4: "four"}
+    assert MAX_IMAGE_BYTES % 2**20 == 0 and pdfrender.MAX_PDF_POINTS % 72 == 0
+    pinned = {
+        "busy": f"{words[_defaults(tmp_path).max_inflight]} extractions are already running",
+        "slow_upload": f"within {app.READ_DEADLINE_S:g} s",
+        "jpeg_structure": (f"more than {inputs.MAX_JPEG_SCANS} scans or "
+                           f"{inputs.MAX_JPEG_SEGMENTS} marker segments"),
+        "bad_aspect": f"more than {inputs.MAX_ASPECT} times longer",
+        "too_detailed": f"{MAX_IMAGE_BYTES // 2**20} MiB limit",
+        "pdf_page_size": f"larger than {pdfrender.MAX_PDF_POINTS / 72:g} inches",
+    }
+    for code, phrase in pinned.items():
+        assert phrase in when[code], (code, phrase, when[code])
+    # no other row states a number ("one" is also a pronoun there), except the 00:00 UTC reset
+    for code, text in when.items():
+        if code not in pinned:
+            assert not re.search(r"\d|\b(two|three|four|five|six|seven|eight|nine|ten)\b",
+                                 text.replace("00:00 UTC", "")), (code, text)
 
 
 def test_the_example_result_is_generator_truth():
