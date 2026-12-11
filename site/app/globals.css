@@ -165,6 +165,14 @@ kbd {
   display: block;
 }
 
+.banner {
+  font-weight: 500;
+}
+
+.limits {
+  max-width: 70ch;
+}
+
 .muted {
   color: var(--paper-2);
 }

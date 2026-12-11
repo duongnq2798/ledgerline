@@ -16,8 +16,7 @@
 
 .scroll {
   --edge: color-mix(in srgb, var(--paper) 22%, transparent);
-  max-height: min(75vh, 48rem);
-  overflow: auto;
+  overflow-x: auto; /* sideways only: a table is never cut off at the bottom */
   border-top: 1px solid var(--rule-strong);
   border-bottom: 1px solid var(--rule);
   background:

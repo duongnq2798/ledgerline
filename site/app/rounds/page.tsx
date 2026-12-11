@@ -40,6 +40,7 @@ export default async function RoundsPage() {
               {unconfirmed > 0 && ` ${unconfirmed} of the rounds below could not be confirmed.`}
             </p>
             <LedgerTable
+              name="Newest published rounds"
               caption={
                 <>
                   <span className="line">

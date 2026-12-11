@@ -17,3 +17,13 @@
 .sizer {
   visibility: hidden;
 }
+
+/* The space before the age lives inside the box, so with no age there is none. */
+.sizer,
+.spaced {
+  padding-left: 0.3em;
+}
+
+.nowrap {
+  white-space: nowrap;
+}

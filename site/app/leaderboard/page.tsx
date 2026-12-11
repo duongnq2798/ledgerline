@@ -33,6 +33,7 @@ export default async function LeaderboardPage() {
               commit-reveal, so this page is two tempos behind the chain on purpose.
             </p>
             <LedgerTable
+              name="Miners in the latest published round"
               caption={
                 <>
                   Published round {board.data.round}

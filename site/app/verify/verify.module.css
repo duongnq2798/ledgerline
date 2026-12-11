@@ -32,3 +32,7 @@
   margin: 0 0 1rem;
   color: var(--paper-2);
 }
+
+.flag {
+  white-space: nowrap;
+}

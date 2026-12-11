@@ -70,8 +70,8 @@ export default async function Home() {
     figures.push({ label: "Gateway", value: "Open", note: `${gateway.health.budgetLeftToday} miner calls left today` });
     sources.push(<>Gateway: {gateway.url}/health, <AsOf at={gateway.fetchedAt} /></>);
   } else {
-    figures.push({ label: "Gateway", value: gateway.state === "not-open" ? "Not open yet" : "Check failed" });
-    if (gateway.state === "unreachable") sources.push(<>Gateway: {gateway.url}/health could not be read ({gateway.reason}).</>);
+    figures.push({ label: "Gateway", value: gateway.state === "not-open" ? "Not open yet" : "Unreachable" });
+    if (gateway.state === "unreachable") sources.push(<>Gateway: {gateway.url}/health could not be read: {gateway.reason}.</>);
   }
   const missing = [board, index].filter((x) => !x.ok);
   for (const x of missing) if (!x.ok) sources.push(<>Not shown: {x.url} could not be read ({x.reason}).</>);
@@ -95,7 +95,7 @@ export default async function Home() {
           <div className={s.proof}>
             {hero && heroEntry ? (
               <>
-                <Stamp round={hero.round} word={hero.stamp.word} sha={heroEntry.sha256} large />
+                <Stamp round={hero.round} word={hero.stamp.word} label={hero.basis === "unconfirmed" ? "NOT CONFIRMED" : undefined} sha={heroEntry.sha256} large />
                 <p className={s.proofText}>
                   {hero.basis === "verdict"
                     ? `The validator re-ran ledgerline recompute on round ${hero.round}'s published log: ${hero.stamp.detail}.`
@@ -221,6 +221,7 @@ export default async function Home() {
           {board.ok ? (
             <>
               <LedgerTable
+                name="Top five miners by skill"
                 caption={`The 5 highest skills in published round ${board.data.round}.`}
                 head={
                   <tr>

@@ -34,15 +34,18 @@
   color: var(--pending);
 }
 
-/* In a table row: a popover under the button, so a message never changes a row's height. */
+/* In a table row: a popover over the cell, centred on its row (inside the scroll box, so it is never clipped), so a message never changes a row's height. */
 .floating {
   position: absolute;
-  top: 100%;
+  top: 50%;
   right: 0;
+  transform: translateY(-50%);
   z-index: 3;
   width: max-content;
-  max-width: min(18rem, 80vw);
-  padding: 0.375rem 0.625rem;
+  max-width: min(14rem, 80vw);
+  white-space: normal; /* a table cell is nowrap */
+  line-height: 1.25;
+  padding: 0.25rem 0.5rem;
   border: 1px solid var(--rule-strong);
   border-radius: 6px;
   background: var(--ink-raised);

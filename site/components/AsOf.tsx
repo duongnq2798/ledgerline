@@ -25,13 +25,13 @@ export function AsOf({ at, end = "." }: { at: string; end?: string }) {
   const age = now === null ? null : ageOf(at, now);
   return (
     <span className={age?.stale ? s.stale : undefined}>
-      fetched {formatUtc(at)}{" "}
+      <span className={s.nowrap}>fetched {formatUtc(at)}</span>
       <span className={s.age}>
         <span className={s.sizer} aria-hidden="true">
           {WIDEST}
           {end}
         </span>
-        <span className={s.real}>
+        <span className={age ? `${s.real} ${s.spaced}` : s.real}>
           {age && (age.stale ? `(stale: ${age.text})` : `(${age.text})`)}
           {end}
         </span>

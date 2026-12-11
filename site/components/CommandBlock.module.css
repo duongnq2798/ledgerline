@@ -6,6 +6,7 @@
 }
 
 .caption {
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
   color: var(--paper-2);
 }
@@ -26,8 +27,7 @@
 .pre {
   --edge: color-mix(in srgb, var(--paper) 22%, transparent);
   margin: 0;
-  max-height: 30rem;
-  overflow: auto;
+  overflow-x: auto; /* sideways only: the whole text is always shown */
   font-size: var(--text-sm);
   line-height: 1.6;
   white-space: pre;

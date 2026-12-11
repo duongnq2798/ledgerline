@@ -18,7 +18,7 @@ const MiB = 1024 * 1024;
 
 /** What is true of content/recorded-call.json, which is the gateway's answer byte for byte. */
 const RECORDED_CAPTION =
-  "A recorded call, the gateway's answer as it was sent. Recorded 2026-12-11 17:42 UTC from the public gateway: POST /v1/extract?schema_id=receipt.v1 with an API key. The upload was a generated receipt, not a real person's document. It was served by uid 11. Its latency, 0.011 s, was answered from the miner's 30-minute memory because an identical image had just been sent; that miner's median latency in the published logs is 4.8 s (accuracy.miner.median_latency_s).";
+  `A recorded call: the gateway's answer, pretty-printed. Recorded 2026-12-11 17:42 UTC from the public gateway: POST /v1/extract?schema_id=receipt.v1 with an API key. The upload was a generated receipt, not a real person's document (sha256 ${recorded.upload.sha256}). Request ${recorded.served_by.request_id}, served by uid 11. Its latency, 0.011 s, was answered from the miner's 30-minute memory because an identical image had just been sent; that miner's median latency in the published logs is 4.8 s (accuracy.miner.median_latency_s).`;
 
 export default async function TryPage() {
   const gw = await getGateway();
@@ -68,12 +68,12 @@ export default async function TryPage() {
             <div className={notice.notice} role="status">
               <p className={notice.title}>The gateway&apos;s health check failed</p>
               <p className="small">
-                <code>{gw.url}/health</code> could not be read ({gw.reason}). Try again later.
+                <code>{gw.url}/health</code> could not be read: {gw.reason}. Try again later.
               </p>
             </div>
           )}
           <p className="small">
-            <strong>{facts.banner}</strong>
+            <strong className="banner">{facts.banner}</strong>
           </p>
         </section>
 
@@ -116,7 +116,7 @@ export default async function TryPage() {
 
         <section className="section" aria-labelledby="limits">
           <h2 id="limits">Limits</h2>
-          <ul className="muted">
+          <ul className="muted limits">
             <li>
               Files up to {facts.maxUploadBytes / MiB} MiB: PNG, JPEG, or a PDF with one page. HEIC photos
               are refused: send a JPEG.
@@ -143,6 +143,7 @@ export default async function TryPage() {
             </li>
           </ul>
           <LedgerTable
+            name="Errors"
             caption="Errors: the HTTP status and the error code in the JSON answer"
             head={
               <tr>

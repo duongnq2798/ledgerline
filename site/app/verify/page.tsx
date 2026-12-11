@@ -47,13 +47,13 @@ export default async function VerifyPage() {
             </p>
           )}
           <p className="small">
-            {newest ? "Run them" : "Once the files are reachable this page shows the commands for the newest round. They run"}{" "}
+            {newest ? "Run them" : index.ok ? "This page shows the commands for the newest round once a round is published. They run" : "Once the files are reachable this page shows the commands for the newest round. They run"}{" "}
             on Linux or macOS with Python 3.12, in a checkout of the Ledgerline repository after{" "}
             <code>uv sync --extra chain</code>.
             {newest && (
               <>
-                {" "}Without chain access, drop <code>--chain</code> <code>--network test</code>{" "}
-                <code>--netuid 697</code> and add <code>--skip-signatures</code>.
+                {" "}Without chain access, drop <code className={s.flag}>--chain</code> <code className={s.flag}>--network test</code>{" "}
+                <code className={s.flag}>--netuid 697</code> and add <code>--skip-signatures</code>.
               </>
             )}{" "}
             {repoPublic() ? (
@@ -61,7 +61,7 @@ export default async function VerifyPage() {
                 The code is at <a href={REPO_URL}>{REPO_URL.replace("https://", "")}</a>.
               </>
             ) : (
-              <>The repository is not public yet; until it is, the validator&apos;s self-check runs this command on every round.</>
+              <>The repository is not public yet; until it is, the validator&apos;s self-check runs these commands on every round.</>
             )}
           </p>
         </section>
