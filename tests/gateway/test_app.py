@@ -1,0 +1,249 @@
+import asyncio
+import base64
+import copy
+import io
+import json
+import logging
+import tempfile
+
+import httpx
+import pytest
+from PIL import Image, PngImagePlugin
+
+from ledgerline.gateway.accuracy import BookCache
+from ledgerline.gateway.app import Gateway, create_gateway_app
+from ledgerline.gateway.inputs import MAX_UPLOAD_BYTES
+from ledgerline.gateway.limits import IpLimiter, KeyStore, UsageLedger
+
+MARKER = b"LL-PRIVATE-MARKER-7f3a9c"
+
+
+def png_with_marker(w=600, h=400):
+    info = PngImagePlugin.PngInfo()
+    info.add_text("Comment", MARKER.decode())
+    buf = io.BytesIO()
+    Image.new("RGB", (w, h), "white").save(buf, "PNG", pnginfo=info)
+    return buf.getvalue() + MARKER  # and once more after IEND
+
+
+def multipart(schema_id, data, filename="doc.png", boundary="b0undary"):
+    b = boundary.encode()
+    body = (b"--" + b + b'\r\nContent-Disposition: form-data; name="schema_id"\r\n\r\n'
+            + schema_id.encode() + b"\r\n--" + b
+            + b'\r\nContent-Disposition: form-data; name="file"; filename="' + filename.encode()
+            + b'"\r\nContent-Type: application/octet-stream\r\n\r\n' + data + b"\r\n--" + b
+            + b"--\r\n")
+    return body, {"content-type": f"multipart/form-data; boundary={boundary}"}
+
+
+class Env:
+    def __init__(self, tmp_path, fleet, *, backends=None, ip_per_hour=100, daily_cap=100,
+                 public_url="http://203.0.113.7:8100"):
+        self.fleet, self.dir = fleet, tmp_path / "gateway"
+        self.backends = backends or [fleet.Fixed(fleet.truth)]
+        trusted = tuple(fleet.add(f"hk{k}", 9101 + k, b) for k, b in enumerate(self.backends))
+        self.keys = KeyStore(self.dir / "keys.json")
+        self.gw = Gateway(trusted=trusted,
+                          book=BookCache(tmp_path / "public", [m.hotkey for m in trusted]),
+                          keys=self.keys, usage=UsageLedger(self.dir / "usage.json", daily_cap),
+                          ips=IpLimiter(ip_per_hour), signer=fleet.signer, verify=fleet.verify,
+                          public_url=public_url, transport=fleet.router, timeout_s=5.0)
+        self.app = create_gateway_app(self.gw)
+
+    def call(self, method, url, ip="198.51.100.1", **kw):
+        async def go():
+            t = httpx.ASGITransport(app=self.app, client=(ip, 5555))
+            async with httpx.AsyncClient(transport=t, base_url="http://gw") as c:
+                return await c.request(method, url, **kw)
+        return asyncio.run(go())
+
+    def page(self, data, schema_id="receipt.v1", **kw):
+        body, headers = multipart(schema_id, data)
+        return self.call("POST", "/extract", content=body, headers=headers, **kw)
+
+    def api(self, data, key, schema_id="receipt.v1", **kw):
+        return self.call("POST", f"/v1/extract?schema_id={schema_id}", content=data,
+                         headers={"authorization": f"Bearer {key}"}, **kw)
+
+
+@pytest.fixture
+def env(tmp_path, fleet):
+    return Env(tmp_path, fleet)
+
+
+def test_upload_page_has_the_banner_privacy_note_and_no_scripts(env):
+    r = env.call("GET", "/")
+    assert r.status_code == 200 and "do not upload sensitive documents" in r.text
+    assert "never written to disk" in r.text and 'name="file"' in r.text
+    assert 'value="receipt.v1"' in r.text and "<script" not in r.text
+    assert r.headers["content-security-policy"].startswith("default-src 'none'")
+
+
+def test_page_upload_returns_the_answer_and_its_accuracy_basis(env):
+    r = env.page(png_with_marker())
+    assert r.status_code == 200, r.text
+    assert env.fleet.truth["invoice_number"] in r.text
+    assert "There is no ground truth for your upload" in r.text
+    assert "No published round scores this miner yet" in r.text
+    assert "do not upload sensitive documents" in r.text
+
+
+def test_api_needs_a_key_and_returns_json(env):
+    data = png_with_marker()
+    assert env.api(data, "llk_" + "x" * 32).status_code == 401
+    assert env.call("POST", "/v1/extract?schema_id=receipt.v1", content=data).status_code == 401
+    key, kid = env.keys.add("judge", 5)
+    r = env.api(data, key)
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["result"] == env.fleet.truth and j["confidence"] == {}
+    assert j["served_by"]["hotkey"] == "hk0" and j["served_by"]["attempts"][0]["outcome"] == "ok"
+    assert j["accuracy"]["basis"].startswith("There is no ground truth")
+    assert j["upload"]["bytes"] == len(data) and len(j["upload"]["sha256"]) == 64
+    assert "do not upload sensitive documents" in j["notice"]
+    assert env.gw.usage.key_used(kid) == 1
+
+
+@pytest.mark.parametrize("data,status,code", [
+    (b"\x00\x00\x00\x18ftypheic" + b"\x00" * 64, 415, "heic"),
+    (b"GIF89a" + b"\x00" * 64, 415, "unsupported_type"),
+    (b"\x89PNG\r\n\x1a\n" + b"\x00" * 64, 422, "undecodable"),
+])
+def test_bad_uploads_never_reach_a_miner(env, data, status, code):
+    key, _ = env.keys.add("judge", 50)
+    r = env.api(data, key)
+    assert (r.status_code, r.json()["error"]) == (status, code)
+    assert env.fleet.router.calls == [] and env.gw.usage.remaining() == 100
+
+
+def test_oversize_uploads_are_refused_before_reading(env):
+    key, _ = env.keys.add("judge", 50)
+    r = env.api(b"\x89PNG\r\n\x1a\n" + b"\x00" * MAX_UPLOAD_BYTES, key)
+    assert (r.status_code, r.json()["error"]) == (413, "too_large")
+    r = env.page(b"\xff\xd8\xff" + b"\x00" * MAX_UPLOAD_BYTES)
+    assert r.status_code == 413 and env.fleet.router.calls == []
+
+
+def test_unknown_schema_is_422_and_escaped(env):
+    r = env.page(png_with_marker(), schema_id="<script>alert(1)</script>")
+    assert r.status_code == 422 and "<script>alert" not in r.text
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in r.text and env.fleet.router.calls == []
+
+
+def test_miner_strings_are_escaped_on_the_result_page(tmp_path, fleet):
+    evil = copy.deepcopy(fleet.truth)
+    evil["seller"]["name"] = '<img src=x onerror="alert(1)"><script>alert(2)</script>'
+    e = Env(tmp_path, fleet, backends=[fleet.Fixed(evil)])
+    r = e.page(png_with_marker())
+    assert r.status_code == 200, r.text
+    assert "<script>alert" not in r.text and "<img src=x" not in r.text
+    assert "&lt;script&gt;alert(2)&lt;/script&gt;" in r.text
+
+
+def test_per_ip_rate_limit(tmp_path, fleet):
+    e = Env(tmp_path, fleet, ip_per_hour=2)
+    assert [e.page(png_with_marker()).status_code for _ in range(3)] == [200, 200, 429]
+    assert e.page(png_with_marker(), ip="198.51.100.2").status_code == 200
+    assert len(fleet.router.calls) == 3
+
+
+def test_key_quota_and_daily_cap(tmp_path, fleet):
+    e = Env(tmp_path, fleet, daily_cap=3)
+    k1, _ = e.keys.add("one", 1)
+    k2, _ = e.keys.add("two", 10)
+    assert e.api(png_with_marker(), k1).status_code == 200
+    r = e.api(png_with_marker(), k1)
+    assert (r.status_code, r.json()["error"]) == (429, "key_quota")
+    assert e.api(png_with_marker(), k2).status_code == 200
+    assert e.page(png_with_marker()).status_code == 200
+    r = e.api(png_with_marker(), k2)
+    assert (r.status_code, r.json()["error"]) == (503, "daily_cap")
+    assert len(fleet.router.calls) == 3
+
+
+def test_busy_gateway_is_503(env):
+    env.gw.inflight = env.gw.max_inflight
+    r = env.page(png_with_marker())
+    assert r.status_code == 503 and "busy" in r.text and env.fleet.router.calls == []
+
+
+def test_fallback_and_no_answer(tmp_path, fleet):
+    e = Env(tmp_path, fleet, backends=[fleet.Fails(), fleet.Fixed(fleet.truth)])
+    key, _ = e.keys.add("judge", 10)
+    j = e.api(png_with_marker(), key).json()
+    assert j["served_by"]["hotkey"] == "hk1"
+    assert [a["outcome"] for a in j["served_by"]["attempts"]] == ["http_500", "ok"]
+    assert e.gw.usage.remaining() == 98  # a fallback is a second paid call
+    e2 = Env(tmp_path / "2", fleet, backends=[fleet.Fails()])
+    r = e2.page(png_with_marker())
+    assert r.status_code == 502 and "no trusted miner" in r.text
+
+
+def test_upload_bytes_never_touch_disk_or_logs(tmp_path, fleet, monkeypatch, caplog):
+    spool = tmp_path / "tmpdir"
+    spool.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(spool))
+    caplog.set_level(logging.DEBUG)
+    backend = fleet.Fixed(fleet.truth)
+    e = Env(tmp_path, fleet, backends=[backend])
+    key, _ = e.keys.add("judge", 10)
+    data = png_with_marker()
+    big = data + b"\x00" * (2 * 1024 * 1024)  # over Starlette's 1 MiB spool threshold
+    assert e.page(big).status_code == 200 and e.api(data, key).status_code == 200
+    forms = [MARKER, MARKER.hex().encode(), base64.b64encode(MARKER)]
+    for p in tmp_path.rglob("*"):
+        if p.is_file():
+            content = p.read_bytes()
+            assert not any(f in content for f in forms), p
+    assert list(spool.iterdir()) == []
+    assert not any(f.decode() in caplog.text for f in forms)
+    assert key not in caplog.text and "198.51.100.1" not in caplog.text
+    assert all(MARKER not in job.image for job in backend.jobs)  # metadata stripped
+    lines = [json.loads(r.getMessage()[len("gateway "):]) for r in caplog.records
+             if r.name == "ledgerline.gateway" and r.getMessage().startswith("gateway {")]
+    assert [ln["status"] for ln in lines] == [200, 200]
+    assert lines[1]["miner"] == "hk0" and lines[1]["bytes"] == len(data)
+
+
+def test_links_go_to_the_public_log_server(env, tmp_path, fleet):
+    r = env.call("GET", "/rounds/7")
+    assert r.status_code == 307
+    assert r.headers["location"] == "http://203.0.113.7:8100/rounds/round-000007.html"
+    assert env.call("GET", "/leaderboard").headers["location"] == "http://203.0.113.7:8100/"
+    assert env.call("GET", "/health").json()["budget_left_today"] == 100
+    bare = Env(tmp_path / "bare", fleet, public_url="")
+    assert bare.call("GET", "/leaderboard").status_code == 404
+    assert env.call("GET", "/docs").status_code == 404
+
+
+def test_unreadable_key_store_is_503_without_echoing_the_key(env):
+    env.dir.mkdir(parents=True, exist_ok=True)
+    (env.dir / "keys.json").write_text("{garbage", encoding="utf-8")
+    key = "llk_" + "y" * 32
+    r = env.api(png_with_marker(), key)
+    assert (r.status_code, r.json()["error"]) == (503, "keys_unavailable")
+    assert key not in r.text and env.fleet.router.calls == []
+    assert env.call("GET", "/").status_code == 200  # the page takes no key
+
+
+def wide_png():
+    buf = io.BytesIO()
+    Image.new("RGB", (900, 100), "white").save(buf, "PNG")
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("data,status,code", [
+    (wide_png(), 422, "bad_aspect"),
+    (b"%PDF-1.4\n" + b"\x00" * 64, None, None),  # pdf_unavailable (415) or pdf_unreadable (422)
+])
+def test_every_intake_code_reaches_the_api_and_the_page(env, data, status, code):
+    key, _ = env.keys.add("judge", 50)
+    r = env.api(data, key)
+    p = env.page(data)
+    assert r.status_code == p.status_code and r.json()["error"] in p.text
+    if code:
+        assert (r.status_code, r.json()["error"]) == (status, code)
+    else:
+        assert (r.status_code, r.json()["error"]) in {(415, "pdf_unavailable"),
+                                                      (422, "pdf_unreadable")}
+    assert env.fleet.router.calls == []
