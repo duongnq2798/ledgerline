@@ -122,6 +122,7 @@ def fleet():
 
 
 @pytest.fixture(autouse=True)
-def roomy_pdf_timeout(monkeypatch):
-    """Suite load must not fail real PDF renders; the timeout behaviour itself is covered by the dedicated hang test."""
-    monkeypatch.setattr(inputs, "PDF_TIMEOUT", 60.0)
+def roomy_decode_timeout(monkeypatch):
+    """Suite load must not fail real decodes and PDF renders in the decode child; the timeout
+    behaviour itself is covered by the dedicated hang tests."""
+    monkeypatch.setattr(inputs, "DECODE_TIMEOUT", 60.0)

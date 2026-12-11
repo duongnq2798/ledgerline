@@ -3,42 +3,62 @@
 Everything here works on bytes in memory. Nothing is written to disk or to a log: the caller
 logs only the size, the type and the sha256 that `Prepared` carries.
 
+The gateway process never decodes an upload (final review C1): a decoder has no time limit of
+its own, and a thread that runs one cannot be cancelled. Every PNG, JPEG and PDF is decoded,
+normalised and re-encoded in a child process (`ledgerline.gateway.decode`). On POSIX the child
+caps its own address space and CPU time, and the parent kills it after DECODE_TIMEOUT seconds of
+wall time.
+
 Caps, all applied before any miner call:
 - the upload itself: at most MAX_UPLOAD_BYTES, and a PNG, a JPEG or a PDF by its magic bytes
   (the declared content type is ignored);
-- decoded pixels: at most MAX_PIXELS, checked from the image header before anything is
-  decoded, so a small file that would decode to a huge bitmap (a decompression bomb) is refused
-  first; Pillow's own bomb check (2 x Image.MAX_IMAGE_PIXELS) is mapped to the same error;
-- an image's long side is at most MAX_ASPECT times its short side (header check, before
-  decoding), and it is scaled down to MAX_SIDE before anything else touches its pixels;
-- a PDF has exactly one page of at most pdfrender.MAX_PDF_POINTS per side, rendered at most
-  MAX_SIDE pixels on its long side, in a child process with a wall timeout (PDF_TIMEOUT) and,
-  on POSIX, address-space and CPU limits;
+- a JPEG's structure, read here from its markers without decoding: at most MAX_JPEG_SCANS
+  scans (a progressive JPEG with thousands of tiny scans decodes for minutes) and at most
+  MAX_JPEG_SEGMENTS marker segments before the first scan;
+- in the child, decoded pixels: at most MAX_PIXELS, checked from the image header before
+  anything is decoded, so a small file that would decode to a huge bitmap (a decompression
+  bomb) is refused first; Pillow's own bomb check (2 x Image.MAX_IMAGE_PIXELS) is mapped to the
+  same error;
+- in the child, an image's long side is at most MAX_ASPECT times its short side (header check,
+  before decoding), and it is scaled down to MAX_SIDE before anything else touches its pixels;
+- in the child, a PDF has exactly one page of at most pdfrender.MAX_PDF_POINTS per side,
+  rendered at most MAX_SIDE pixels on its long side;
 - what the miner gets: the long side scaled down to MAX_SIDE, EXIF (GPS, camera) dropped,
   re-encoded to at most protocol.models.MAX_IMAGE_BYTES, the validator's own image cap.
+
+Codes (`UploadRejected.code`): empty, too_large, heic, unsupported_type, jpeg_structure and
+pdf_unavailable from here; too_many_pixels, bad_aspect, undecodable, too_detailed,
+pdf_unavailable, pdf_unreadable, pdf_pages and pdf_page_size from the child (decode.REFUSALS).
+A child that crashes, times out or replies with anything else is a 422: pdf_unreadable for a
+PDF, undecodable for an image.
 """
 
 from __future__ import annotations
 
 import hashlib
 import importlib.util
-import io
+import json
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
 from typing import Any
 
 from ..protocol.models import MAX_IMAGE_BYTES
-from . import pdfrender
+from . import decode
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # a 12 MP phone JPEG is 2-6 MB
 MAX_PIXELS = 50_000_000  # decoded; 12 MP phones are far below, 50 MP sensors just fit
-MAX_SIDE = pdfrender.MAX_SIDE  # long side sent to the miner (2048)
+MAX_SIDE = 2048  # long side sent to the miner; the validator's pages are ~1240 px wide
 JPEG_QUALITIES = (90, 80, 70)
 HEIF_BRANDS = (b"heic", b"heix", b"hevc", b"heim", b"heis", b"mif1", b"msf1", b"avif")
 MAX_ASPECT = 8  # long side / short side of an image upload
-PDF_TIMEOUT = 10.0  # seconds of wall time for the PDF child process
-PDF_CMD = [sys.executable, "-m", "ledgerline.gateway.pdfrender"]
+MAX_JPEG_SCANS = 64  # libjpeg's progressive default is 10 scans (6 for greyscale)
+MAX_JPEG_SEGMENTS = 500  # marker segments before the first scan; a photo has about 10-20
+DECODE_TIMEOUT = 10.0  # seconds of wall time for the decode child
+DECODE_CMD = [sys.executable, "-I", "-m", "ledgerline.gateway.decode"]
+_MARKER = re.compile(rb"\xff+(.)", re.DOTALL)  # fill bytes, then the marker's own byte
+_MAGIC = {"image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff"}
 
 
 class UploadRejected(ValueError):
@@ -74,132 +94,77 @@ def sniff(data: bytes) -> str:
     return "unknown"
 
 
-def _too_many(w: int, h: int) -> UploadRejected:
-    return UploadRejected(413, "too_many_pixels",
-                          f"the image is {w}x{h} pixels; the limit is {MAX_PIXELS:,} pixels")
+def jpeg_structure(data: bytes) -> str:
+    """Why a JPEG's structure is refused, or "". Markers only, never pixels, and at most
+    MAX_JPEG_SEGMENTS steps, so this is fast whatever the input.
+
+    Scans: each starts with an SOS marker (FF DA). Byte stuffing puts 0x00 or a restart marker
+    after every 0xFF inside entropy-coded data, so FF DA never occurs there: a count over the
+    whole file can only over-count (an EXIF thumbnail's scan counts too).
+    Segments: the walk from SOI to the first SOS. Fill bytes (runs of 0xFF) are skipped as one
+    step; where a marker belongs but none is, the walk resyncs at the next 0xFF as Pillow does,
+    and that junk run counts as a step too."""
+    scans = data.count(b"\xff\xda")
+    if scans > MAX_JPEG_SCANS:
+        return f"the JPEG has {scans} scans; at most {MAX_JPEG_SCANS} are accepted"
+    i = 2
+    for _ in range(MAX_JPEG_SEGMENTS + 1):  # each segment, then the first SOS
+        m = _MARKER.match(data, i)
+        if m is None:  # junk where a marker belongs
+            i = data.find(b"\xff", i + 1)
+            if i < 0:
+                return ""
+            continue
+        marker, i = m.group(1)[0], m.end()
+        if marker in (0xDA, 0xD9):  # the first scan, or the end of the image
+            return ""
+        if marker in (0x00, 0x01) or 0xD0 <= marker <= 0xD8:  # no length field
+            continue
+        if i + 2 > len(data):
+            return ""
+        i += int.from_bytes(data[i:i + 2], "big")  # the length counts its own two bytes
+    return (f"the JPEG has more than {MAX_JPEG_SEGMENTS} marker segments before its image "
+            "data")
 
 
-def _reduce(im: Any, factor: int) -> Any:
-    """Box-reduce by an integer factor. Pillow premultiplies alpha on a full-size copy first, so
-    an image with alpha is reduced in strips to keep that copy small."""
-    from PIL import Image
-
-    if im.mode not in ("RGBA", "LA", "PA"):
-        return im.reduce(factor)
-    w, h = im.size
-    out = Image.new(im.mode, (-(-w // factor), -(-h // factor)))
-    step = factor * 128
-    for y in range(0, h, step):
-        out.paste(im.crop((0, y, w, min(y + step, h))).reduce(factor), (0, y // factor))
-    return out
+def _caps(kind: str) -> dict[str, Any]:
+    """The request line for the decode child: what to decode and every cap it applies."""
+    return {"kind": kind, "max_pixels": MAX_PIXELS, "max_side": MAX_SIDE,
+            "max_aspect": MAX_ASPECT, "max_bytes": MAX_IMAGE_BYTES,
+            "jpeg_qualities": list(JPEG_QUALITIES)}
 
 
-def _shrink(im: Any, kind: str) -> Any:
-    """Load `im` at no more than MAX_SIDE on the long side, as cheaply as the format allows.
-
-    Scaling down happens here, before EXIF transposing, flattening and colour conversion, so
-    those run on the small image. The box is square, so EXIF orientations 5-8 (which swap the
-    width and height) need no special case. A JPEG is decoded at 1/2, 1/4 or 1/8 scale by
-    draft(), asking for the proportional target size so a thin image shrinks too."""
-    from PIL import Image
-
-    w, h = im.size
-    if im.mode == "P":  # palette images resize by nearest neighbour: go to RGB(A) first
-        im = im.convert("RGBA" if "transparency" in im.info else "RGB")
-    elif im.mode == "1":
-        im = im.convert("L")
-    if max(w, h) > MAX_SIDE:
-        k = MAX_SIDE / max(w, h)
-        if kind == "jpeg":
-            im.draft("RGB", (max(1, int(w * k)), max(1, int(h * k))))
-        if kind != "jpeg" and max(im.size) >= 2 * MAX_SIDE:
-            small = _reduce(im, max(im.size) // MAX_SIDE)
-            small.info = im.info
-            im = small
-        im.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)  # in place
-    im.load()
-    return im
-
-
-def _open_image(data: bytes, kind: str) -> Any:
-    from PIL import Image
-
+def _decode_in_child(data: bytes, kind: str) -> tuple[bytes, str, int, int]:
+    """(image, mime, width, height) from the decode child (protocol in `decode`), or
+    UploadRejected: the child's own refusal, or a generic 422 for anything else."""
+    generic, what = ("pdf_unreadable", "PDF") if kind == "pdf" else ("undecodable", "image")
     try:
-        im = Image.open(io.BytesIO(data), formats=["PNG" if kind == "png" else "JPEG"])
-    except Image.DecompressionBombError as e:
-        raise UploadRejected(413, "too_many_pixels",
-                             f"the image is over {MAX_PIXELS:,} pixels") from e
-    w, h = im.size
-    if w * h > MAX_PIXELS:  # from the header: nothing has been decoded yet
-        raise _too_many(w, h)
-    if max(w, h) > MAX_ASPECT * min(w, h):  # also from the header
-        raise UploadRejected(422, "bad_aspect", f"the image is {w}x{h}; its long side may be "
-                             f"at most {MAX_ASPECT} times its short side")
-    return _shrink(im, kind)
-
-
-def _render_pdf(data: bytes) -> Any:
-    """Render the PDF's one page in a child process (PDFium is not thread-safe, can be slow and
-    can crash): bytes in on stdin, PNG bytes out on stdout, killed after PDF_TIMEOUT seconds."""
-    from PIL import Image
-
-    if importlib.util.find_spec("pypdfium2") is None:
-        raise UploadRejected(415, "pdf_unavailable", "PDF uploads are not enabled on this "
-                             "gateway (the 'pdf' extra is not installed)")
-    try:
-        r = subprocess.run(PDF_CMD, input=data, capture_output=True, check=False,
-                           timeout=PDF_TIMEOUT)
+        r = subprocess.run(DECODE_CMD, input=json.dumps(_caps(kind)).encode() + b"\n" + data,
+                           capture_output=True, check=False, timeout=DECODE_TIMEOUT)
     except subprocess.TimeoutExpired as e:
-        raise UploadRejected(422, "pdf_unreadable", f"the PDF took longer than {PDF_TIMEOUT:g} "
-                             "seconds to render") from e
+        raise UploadRejected(422, generic, f"the {what} took longer than {DECODE_TIMEOUT:g} "
+                             "seconds to decode") from e
     except OSError as e:
-        raise UploadRejected(422, "pdf_unreadable", "the PDF renderer could not be started "
+        raise UploadRejected(422, generic, "the decoder could not be started "
                              f"({type(e).__name__})") from e
-    if r.returncode != 0:
-        code, _, detail = r.stderr.decode("utf-8", "replace").strip().partition("	")
-        if r.returncode == pdfrender.EXIT_REFUSED and code in pdfrender.REFUSALS:
-            raise UploadRejected(*pdfrender.REFUSALS[code], detail[:200])
-        raise UploadRejected(422, "pdf_unreadable", "the PDF could not be rendered (renderer "
-                             f"exit code {r.returncode})")
+    head, _, body = r.stdout.partition(b"\n")
     try:
-        im = Image.open(io.BytesIO(r.stdout), formats=["PNG"])
-        im.load()
-    except Exception as e:
-        raise UploadRejected(422, "pdf_unreadable", "the PDF renderer returned no usable "
-                             f"image ({type(e).__name__})") from e
-    return im
-
-
-def _normalise(im: Any) -> Any:
-    """Upright (EXIF orientation applied), RGB on white, and no metadata carried over (im.info
-    is dropped, so no EXIF, GPS or comments reach the miner). `im` is already at most MAX_SIDE
-    on its long side; the work here is on that small image."""
-    from PIL import Image, ImageOps
-
-    im = ImageOps.exif_transpose(im)
-    if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
-        rgba = im.convert("RGBA")
-        im = Image.new("RGB", rgba.size, "white")
-        im.paste(rgba, mask=rgba.getchannel("A"))
-    elif im.mode != "RGB":
-        im = im.convert("RGB")
-    im.info = {}
-    return im
-
-
-def _encode(im: Any, prefer_png: bool) -> tuple[bytes, str]:
-    if prefer_png:  # text stays crisp; a photo-like page may be too big and goes to JPEG
-        buf = io.BytesIO()
-        im.save(buf, "PNG")
-        if buf.tell() <= MAX_IMAGE_BYTES:
-            return buf.getvalue(), "image/png"
-    for q in JPEG_QUALITIES:
-        buf = io.BytesIO()
-        im.save(buf, "JPEG", quality=q)
-        if buf.tell() <= MAX_IMAGE_BYTES:
-            return buf.getvalue(), "image/jpeg"
-    raise UploadRejected(413, "too_detailed", "the image does not fit the miners' 3 MiB limit "
-                         "even as a JPEG at quality 70")
+        reply = json.loads(head)
+    except (ValueError, RecursionError):
+        reply = None
+    if not isinstance(reply, dict):
+        reply = {}
+    code, detail = reply.get("error"), reply.get("detail")
+    if r.returncode == decode.EXIT_REFUSED and code in decode.REFUSALS:
+        raise UploadRejected(decode.REFUSALS[code], code,
+                             detail[:200] if isinstance(detail, str) else code)
+    mime, w, h = reply.get("mime"), reply.get("width"), reply.get("height")
+    if (r.returncode == 0 and mime in _MAGIC and body.startswith(_MAGIC[mime])
+            and reply.get("bytes") == len(body) <= MAX_IMAGE_BYTES
+            and all(type(x) is int and x > 0 for x in (w, h))):
+        return body, mime, w, h
+    raise UploadRejected(422, generic, f"the {what} could not be decoded (decoder exit code "
+                         f"{r.returncode})")
 
 
 def prepare_upload(data: bytes) -> Prepared:
@@ -215,13 +180,10 @@ def prepare_upload(data: bytes) -> Prepared:
     if kind == "unknown":
         raise UploadRejected(415, "unsupported_type", "upload a PNG or JPEG photo, or a "
                              "one-page PDF")
-    try:
-        im = _render_pdf(data) if kind == "pdf" else _open_image(data, kind)
-        im = _normalise(im)
-        out, mime = _encode(im, prefer_png=kind != "jpeg")
-    except UploadRejected:
-        raise
-    except Exception as e:  # hostile input: any decoder failure is a 422
-        raise UploadRejected(422, "undecodable", "the file could not be decoded as an image "
-                             f"({type(e).__name__})") from e
-    return Prepared(out, mime, kind, len(data), hashlib.sha256(data).hexdigest(), *im.size)
+    if kind == "jpeg" and (why := jpeg_structure(data)):
+        raise UploadRejected(422, "jpeg_structure", why)
+    if kind == "pdf" and importlib.util.find_spec("pypdfium2") is None:
+        raise UploadRejected(415, "pdf_unavailable", "PDF uploads are not enabled on this "
+                             "gateway (the 'pdf' extra is not installed)")
+    image, mime, w, h = _decode_in_child(data, kind)
+    return Prepared(image, mime, kind, len(data), hashlib.sha256(data).hexdigest(), w, h)

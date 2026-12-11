@@ -3,6 +3,7 @@ import os
 import struct
 import subprocess
 import sys
+import time
 import zlib
 
 import pytest
@@ -186,20 +187,116 @@ def test_a_thin_jpeg_is_shrunk_before_transposing():
     assert (p.width, p.height) == (256, 2048)
 
 
-@pytest.mark.parametrize("script", ["import time; time.sleep(4)", "import sys; sys.exit(1)",
-                                    "print('not a png')"])
+BAD_CHILDREN = ["import time; time.sleep(2)", "import sys; sys.exit(1)", "print('not a png')",
+                # a header that lies about the bytes that follow, and an unknown refusal code
+                'print(\'{"mime": "image/png", "width": 1, "height": 1, "bytes": 99}\')',
+                'import sys; print(\'{"error": "made_up", "status": 200}\'); sys.exit(2)']
+
+
+@pytest.mark.parametrize("script", BAD_CHILDREN)
 def test_a_pdf_child_that_hangs_crashes_or_garbles_is_a_422(monkeypatch, script):
     pytest.importorskip("pypdfium2")
-    monkeypatch.setattr(inputs, "PDF_CMD", [sys.executable, "-c", script])
-    monkeypatch.setattr(inputs, "PDF_TIMEOUT", 1.0)
+    monkeypatch.setattr(inputs, "DECODE_CMD", [sys.executable, "-c", script])
+    monkeypatch.setattr(inputs, "DECODE_TIMEOUT", 0.5)
     e = rejected(_pdf(1))
     assert (e.status, e.code) == (422, "pdf_unreadable")
 
 
-def test_the_pdf_child_sets_its_limits_on_posix():
+@pytest.mark.parametrize("script", BAD_CHILDREN)
+def test_an_image_child_that_hangs_crashes_or_garbles_is_a_422(monkeypatch, script):
+    monkeypatch.setattr(inputs, "DECODE_CMD", [sys.executable, "-c", script])
+    monkeypatch.setattr(inputs, "DECODE_TIMEOUT", 0.5)
+    for data in (png(), jpeg()):
+        e = rejected(data)
+        assert (e.status, e.code) == (422, "undecodable")
+
+
+def test_the_decode_child_sets_its_limits_on_posix():
     pytest.importorskip("resource")
-    code = ("import resource as r; from ledgerline.gateway import pdfrender as p; "
-            "p.apply_limits(); print(r.getrlimit(r.RLIMIT_AS)[0], r.getrlimit(r.RLIMIT_CPU)[0])")
-    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+    code = ("import resource as r; from ledgerline.gateway import decode as d; "
+            "d.apply_limits(); print(r.getrlimit(r.RLIMIT_AS)[0], r.getrlimit(r.RLIMIT_CPU)[0])")
+    out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True,
                          check=True).stdout.split()
     assert out == [str(1024**3), "10"]  # 1 GiB address space, 10 s CPU
+
+
+def test_images_are_decoded_only_in_the_child(monkeypatch):
+    """Pillow in the gateway process is never asked to open an upload (final review C1)."""
+    def boom(*a, **k):
+        raise AssertionError("an upload was decoded in the gateway process")
+
+    monkeypatch.setattr(Image, "open", boom)
+    p = prepare_upload(jpeg(400, 300))
+    assert (p.kind, p.width, p.height) == ("jpeg", 400, 300)
+    assert prepare_upload(png(40, 30)).width == 40
+
+
+def progressive(w=64, h=64):
+    buf = io.BytesIO()
+    noise(w, h).save(buf, "JPEG", progressive=True, quality=90)
+    return buf.getvalue()
+
+
+def with_extra_scans(data, n):
+    """The last scan of a progressive JPEG (its SOS segment and its entropy-coded data) repeated
+    n more times before EOI: the shape of the many-scans decode bomb."""
+    k, eoi = data.rindex(b"\xff\xda"), data.rindex(b"\xff\xd9")
+    return data[:eoi] + data[k:eoi] * n + data[eoi:]
+
+
+def test_a_normal_progressive_jpeg_is_accepted():
+    data = progressive()
+    assert 6 <= data.count(b"\xff\xda") <= inputs.MAX_JPEG_SCANS  # libjpeg's default: 10
+    p = prepare_upload(data)
+    assert (p.kind, p.width, p.height) == ("jpeg", 64, 64)
+
+
+def test_a_jpeg_with_a_thousand_scans_is_refused_before_decoding():
+    data = with_extra_scans(progressive(), 1000)
+    t = time.perf_counter()
+    e = rejected(data)
+    assert time.perf_counter() - t < 1.0
+    assert (e.status, e.code) == (422, "jpeg_structure") and "1010 scans" in e.detail
+
+
+@pytest.mark.parametrize("marker", [b"\xff\xe1", b"\xff\xfe"])  # empty APP1, empty COM
+def test_a_jpeg_marker_flood_is_refused_before_decoding(marker):
+    d = jpeg(80, 60)
+    n = (MAX_UPLOAD_BYTES - len(d) - 16) // 4
+    data = d[:2] + (marker + b"\x00\x02") * n + d[2:]
+    assert len(data) <= MAX_UPLOAD_BYTES
+    t = time.perf_counter()
+    e = rejected(data)
+    assert time.perf_counter() - t < 1.0
+    assert (e.status, e.code) == (422, "jpeg_structure")
+
+
+def test_jpeg_fill_bytes_and_few_segments_pass_the_structure_check():
+    d = jpeg(80, 60)
+    padded = d[:2] + b"\xff" * 100_000 + d[2:]  # fill bytes before a marker are legal
+    assert prepare_upload(padded).width == 80
+    few = d[:2] + b"\xff\xfe\x00\x02" * 400 + d[2:]  # 400 empty COM segments: under the cap
+    assert prepare_upload(few).width == 80
+
+
+def big_png(w, h, mode="RGBA"):
+    """A real w x h PNG of zeros, compressed row by row (the test never holds the bitmap)."""
+    channels = {"RGB": 3, "RGBA": 4}[mode]
+    z = zlib.compressobj()
+    row = b"\x00" * (1 + w * channels)
+    idat = b"".join(z.compress(row) for _ in range(h)) + z.flush()
+
+    def chunk(kind, data):
+        return (struct.pack(">I", len(data)) + kind + data
+                + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
+
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, {"RGB": 2, "RGBA": 6}[mode], 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat)
+            + chunk(b"IEND", b""))
+
+
+def test_a_49_megapixel_rgba_png_fits_the_childs_limits():
+    """Task 1's memory ruling inside the child: a 49 MP RGBA PNG (the worst legal decode) is
+    accepted under the child's 1 GiB address-space cap on POSIX."""
+    p = prepare_upload(big_png(7000, 7000))
+    assert (p.kind, p.width, p.height) == ("png", MAX_SIDE, MAX_SIDE)
