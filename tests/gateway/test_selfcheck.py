@@ -122,3 +122,58 @@ def test_round_pages_escape_log_strings(tmp_path):
     page = (pub / "rounds" / f"{sc.stem(1)}.html").read_text()
     assert "<script>" not in page and "&lt;script&gt;alert(1)&lt;/script&gt;" in page
     assert "not checked yet" in page and "U=http://HOST:8100" in page
+
+
+def test_a_failed_write_gives_one_recompute_not_a_loop(tmp_path, monkeypatch):
+    pub = one_round(tmp_path)
+    calls, sleeps = [], []
+    real = sc.atomic_write
+
+    def run(argv, **kw):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 0, "round 1\nMATCH\n", "")
+
+    def no_check_write(path, data, *a):
+        if str(path).endswith(".check.json"):
+            raise OSError("disk full")
+        return real(path, data, *a)
+
+    monkeypatch.setattr(sc, "atomic_write", no_check_write)
+    sc.run_forever(pub, public_url="", network="test", netuid=697, code_sha="abc", poll_s=60.0,
+                   runner=run, sleep=sleeps.append, clock=lambda: NOW, max_passes=6)
+    assert len(calls) == 1 and sleeps == [60.0] * 6
+
+
+def test_a_second_page_pass_with_nothing_changed_opens_no_log(published, monkeypatch):
+    pub = published
+    assert sc.write_pages(pub, "", "test", 697) > 0
+    opened, written = [], []
+    real_decompress, real_write = gzip.decompress, sc.atomic_write
+    monkeypatch.setattr(gzip, "decompress", lambda b: opened.append(1) or real_decompress(b))
+    monkeypatch.setattr(gzip, "open", lambda *a, **k: opened.append(1))
+    monkeypatch.setattr(sc, "atomic_write", lambda *a: written.append(a[0]) or real_write(*a))
+    assert sc.write_pages(pub, "", "test", 697) == 0
+    assert opened == [] and written == []
+
+
+def test_the_shown_command_is_the_judges_with_a_relative_public(tmp_path):
+    want = "ledgerline recompute --chain --network test --netuid 697 --public public --round 7"
+    assert " ".join(sc.display_command(sc.recompute_argv(tmp_path, 7, "test", 697))) == want
+    assert want in sc._download("", 7, [7], "test", 697)
+    pub = one_round(tmp_path / "x")
+    c = sc.run_check(pub, 1, sc.recompute_argv(pub, 1, "test", 697), code_sha="abc",
+                     runner=fake(0, "MATCH\n"), now=lambda: NOW)
+    assert " ".join(c["command"]).endswith("--public public --round 1")
+    sc.write_pages(pub, "", "test", 697)
+    assert str(pub) not in (pub / "rounds" / f"{sc.stem(1)}.html").read_text()
+
+
+def test_a_malformed_check_file_is_treated_as_absent(tmp_path):
+    pub = one_round(tmp_path)
+    c = sc.run_check(pub, 1, ["py"], code_sha="abc", runner=fake(0, "MATCH\n"), now=lambda: NOW)
+    del c["counts"]
+    sc.check_path(pub, 1).write_text(json.dumps(c))
+    assert sc.read_check(pub, 1) is None and sc.current_check(pub, 1) is None
+    assert sc.due(pub, NOW) == [1]
+    assert sc.write_pages(pub, "", "test", 697) > 0  # does not raise
+    assert "not checked yet" in (pub / "rounds" / f"{sc.stem(1)}.html").read_text()
