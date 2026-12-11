@@ -53,8 +53,8 @@ never computes a verdict itself.
 
 ## Deploy
 
-Vercel project `ledgerline`, root directory `site/`, the three variables above, Production
-only. Roll back with `vercel rollback` (or `vercel remove ledgerline` to take it down).
+Vercel project `ledgerline-subnet`, root directory `site/`, the three variables above, Production
+only. Roll back with `vercel rollback` (or `vercel remove ledgerline-subnet` to take it down).
 
 ## Fonts
 
@@ -62,5 +62,5 @@ Instrument Serif, Inter and JetBrains Mono: self-hosted by `next/font` at build 
 Graph image uses the woff files in `assets/fonts/` (SIL Open Font License 1.1, licence texts
 beside them), from the @fontsource packages.
 
-Production: https://ledgerline-subnet.vercel.app (deployed with `vercel deploy --prod` from `site/`; evidence in
-`docs/evidence/site/production.md`).
+Production: https://ledgerline-subnet.vercel.app (deployed with `vercel deploy --prod` from
+`site/`; evidence in `docs/evidence/site/production.md`).

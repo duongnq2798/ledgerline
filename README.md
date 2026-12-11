@@ -46,8 +46,8 @@ uv run ledgerline recompute --public <dir> --chain --netuid 697     # and agains
 
 ## Public site
 
-https://ledgerline-subnet.vercel.app is the public face of the subnet: the live leaderboard, every published round with the
-validator's self-check stamp, how to recompute a round yourself, and the extraction API. It
-reads only the files the validator already publishes on port 8100, about once a minute, and
+https://ledgerline-subnet.vercel.app is the public face of the subnet: the live leaderboard,
+every published round with the validator's self-check stamp, how to recompute a round yourself,
+and the extraction API. It reads only the files the validator already publishes on port 8100, about once a minute, and
 sends nothing to third parties. Code: `site/` (see `site/README.md`); evidence:
 `docs/evidence/site/`.

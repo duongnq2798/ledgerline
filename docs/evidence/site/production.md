@@ -19,7 +19,7 @@ x-content-type-options: nosniff
 x-vercel-cache: HIT
 ```
 
-No `x-powered-by`. (The controller's first read at deploy time showed `x-vercel-cache: PRERENDER`.)
+No `x-powered-by`. (The controller's first read at deploy time, about 2026-12-11 20:25 UTC, showed `x-vercel-cache: PRERENDER`; the HIT above is from the re-run.)
 
 `404 /rounds/999999`
 
@@ -44,13 +44,13 @@ Mobile (default preset), three runs:
 | CLS | 0 | 0 | 0 | 0 | < 0.02 (0) |
 | TBT (ms) | 118 | 97 | 95 | 97 | <= 150 |
 | LCP (ms) | 1206 | 943 | 939 | 943 | (desktop gate) |
-| FCP (ms) | 1206 | 943 | 939 | 943 | |
+| FCP (ms) | 1206 | 943 | 939 | 943 | equals LCP: the LCP element is text (its breakdown has only TTFB and render delay, no resource load), so it paints with the first paint |
 | Speed Index (ms) | 1945 | 1032 | 1585 | 1585 | |
 | benchmarkIndex | 2520.5 | 2578.5 | 2541.5 | | |
 
 Desktop preset (one run): Performance 100, Accessibility 100, Best Practices 100, SEO 100, LCP 279.6 ms (gate < 1.5 s), CLS 0.001, TBT 0, benchmarkIndex 2546.
 
-All gates met. The only sub-1 performance audits are the insights `render-blocking-insight` (est. savings 140 ms) and `network-dependency-tree-insight` (informational). Raw JSON: `lighthouse-mobile-{1,2,3}.json`, `lighthouse-desktop.json` (public page only, no secrets).
+All gates met. Performance audits scoring below 1, from the JSONs. Mobile, all runs: `render-blocking-insight` 0 (est. savings 140 ms), `network-dependency-tree-insight` 0, `legacy-javascript-insight` 0.5, `total-blocking-time` 0.97-0.98, `max-potential-fid` 0.84-0.85, `interactive` 0.98-0.99; also `unused-javascript` 0.5 in runs 1 and 3 and `first-contentful-paint` 0.99 in run 1. Desktop: `render-blocking-insight` 0.5, `network-dependency-tree-insight` 0, `legacy-javascript-insight` 0.5. Raw JSON: `lighthouse-mobile-{1,2,3}.json`, `lighthouse-desktop.json` (public page only, no secrets).
 
 ## JS budget on /
 
