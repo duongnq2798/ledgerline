@@ -516,6 +516,49 @@ def cmd_sim(args: argparse.Namespace) -> int:
     return 0
 
 
+def _repo_safe_dir(path: str) -> Path:
+    """A private operator directory: outside this source checkout, or under its gitignored ops/
+    (a pool's seeds and ground truth must never be committed)."""
+    root = Path(__file__).resolve().parents[1]
+    out = Path(path).expanduser().resolve()
+    ops = root / "ops"
+    if (out == root or root in out.parents) and not (out == ops or ops in out.parents):
+        raise ConfigError(f"{out} is inside the source checkout but not under ops/ (gitignored); "
+                          "a photo-anchor pool must never be committed")
+    return out
+
+
+def cmd_anchors_build(args: argparse.Namespace) -> int:
+    """Generate a private photo-anchor pool: rendered pages, ground truth, print.pdf and the
+    photo guide (Plan 5 Task 1). Nothing is published or committed; the seed is never printed."""
+    import secrets
+    from importlib.metadata import version
+
+    from . import __version__
+    from .anchors.pool import PRINT_SCALE, build_pool
+    from .gen.render import Renderer, RenderThread, font_pack_hash
+
+    root = _repo_safe_dir(args.out)
+    with RenderThread(factory=lambda: Renderer(scale=PRINT_SCALE)) as r:
+        generator = {"code_sha": code_sha(None), "ledgerline": __version__,
+                     "font_pack": font_pack_hash(), "chromium": r.browser_version,
+                     "playwright": version("playwright")}
+        out, manifest = build_pool(root, secrets.token_bytes(32), r, generator, n=args.docs)
+    print(f"pool {manifest['pool_id']}: {len(manifest['docs'])} documents in {out}")
+    print(f"print {out / 'print.pdf'}, then follow {out / 'PHOTO_GUIDE.md'}")
+    print("This directory is private: never commit, upload or share it.")
+    if generator["code_sha"] == "unknown" or generator["code_sha"].endswith("-dirty"):
+        print(f"warning: generator {generator['code_sha']}: commit the code before building the "
+              "pool you print, so the manifest pins a commit", file=sys.stderr)
+    return 0
+
+
+def _docs_arg(v: str) -> int:
+    if not v.isascii() or not v.isdigit() or not 1 <= int(v) <= 1000:
+        raise argparse.ArgumentTypeError("--docs must be an integer in 1..1000")
+    return int(v)
+
+
 def _formula_arg(v: str) -> str:
     from .score.mechanism import MECHANISMS
 
@@ -587,6 +630,14 @@ def build_parser() -> argparse.ArgumentParser:
     ex.add_argument("--out", default="docs/sim")
     ex.add_argument("--quick", action="store_true", help="fewer seeds and k values (tests)")
     sim.set_defaults(fn=cmd_sim)
+    an = sub.add_parser("anchors", help="photo anchors: operator tools (spec section 8)")
+    ans = an.add_subparsers(dest="anchors_cmd", required=True)
+    ab = ans.add_parser("build", help="generate a private pool: pages, print.pdf, photo guide")
+    ab.add_argument("--out", default="ops/anchors",
+                    help="parent directory (default ops/anchors, gitignored); the pool goes "
+                         "into <out>/<pool id>/")
+    ab.add_argument("--docs", type=_docs_arg, default=40, help="documents (default 40)")
+    ab.set_defaults(fn=cmd_anchors_build)
     return p
 
 
