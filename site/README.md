@@ -61,3 +61,6 @@ only. Roll back with `vercel rollback` (or `vercel remove ledgerline` to take it
 Instrument Serif, Inter and JetBrains Mono: self-hosted by `next/font` at build time. The Open
 Graph image uses the woff files in `assets/fonts/` (SIL Open Font License 1.1, licence texts
 beside them), from the @fontsource packages.
+
+Production: https://ledgerline-subnet.vercel.app (deployed with `vercel deploy --prod` from `site/`; evidence in
+`docs/evidence/site/production.md`).
