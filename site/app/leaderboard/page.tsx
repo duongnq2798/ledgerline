@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { VpsDown } from "@/components/VpsDown";
 import { fixed4 } from "@/lib/format";
 import { getLeaderboard } from "@/lib/vps";
-import { clusterText, reasonsText, weightsMeaning } from "@/lib/words";
+import { clusterText, reasonsText, weightsLine } from "@/lib/words";
 
 export const revalidate = 60;
 export const metadata: Metadata = { title: "Leaderboard" };
@@ -26,10 +26,7 @@ export default async function LeaderboardPage() {
         </PageHead>
         {board.ok ? (
           <section className="section" aria-label="Miners">
-            <p>
-              Weights in round {board.data.round}: <code>{board.data.weightsStatus}</code> (
-              {weightsMeaning(board.data.weightsStatus, board.data.rows.some((r) => r.weightU16 !== null))}).
-            </p>
+            <p>{weightsLine(board.data.round, board.data.weightsStatus, board.data.rows.some((r) => r.weightU16 !== null))}</p>
             <p className="muted small">
               A cluster is a set of hotkeys linked by a shared coldkey or by their answers; it is paid as
               one miner and its members split that weight equally. Weights are on chain only after
@@ -38,8 +35,9 @@ export default async function LeaderboardPage() {
             <LedgerTable
               caption={
                 <>
-                  Published round {board.data.round}, from {board.url}, <AsOf at={board.fetchedAt} />
-                  {board.data.dropped > 0 && `; ${board.data.dropped} malformed rows not shown`}.
+                  Published round {board.data.round}
+                  {board.data.dropped > 0 && ` (${board.data.dropped} malformed rows not shown)`}, from {board.url},{" "}
+                  <AsOf at={board.fetchedAt} />
                 </>
               }
               head={
@@ -53,7 +51,7 @@ export default async function LeaderboardPage() {
                   <th scope="col" className="n">Median latency (s)</th>
                   <th scope="col" className="n">Submitted weight (u16)</th>
                   <th scope="col" className="n">Valid docs</th>
-                  <th scope="col">Reasons</th>
+                  <th scope="col" className="text">Reasons</th>
                 </tr>
               }
             >
@@ -72,7 +70,7 @@ export default async function LeaderboardPage() {
                   <td className="n">
                     {r.validDocs}/{r.docs}
                   </td>
-                  <td>{reasonsText(r) || "none"}</td>
+                  <td className="text">{reasonsText(r) || "none"}</td>
                 </tr>
               ))}
             </LedgerTable>

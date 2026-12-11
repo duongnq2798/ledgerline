@@ -44,13 +44,13 @@ export default async function Home() {
   const sources: ReactNode[] = [];
   if (newest && index.ok) {
     figures.push({ label: "Latest published round", value: newest.round, note: `end block ${newest.endBlock}` });
-    sources.push(<>Latest round: {index.url}, <AsOf at={index.fetchedAt} />.</>);
+    sources.push(<>Latest round: {index.url}, <AsOf at={index.fetchedAt} /></>);
   }
   if (board.ok) {
     const top = board.data.rows[0];
     figures.push({ label: "Miners scored", value: board.data.rows.length, note: `in round ${board.data.round}` });
     if (top) figures.push({ label: "Top skill", value: fixed4(top.skill), note: `uid ${top.uid}` });
-    sources.push(<>Miners and skill: {board.url} (round {board.data.round}), <AsOf at={board.fetchedAt} />.</>);
+    sources.push(<>Miners and skill: {board.url} (round {board.data.round}), <AsOf at={board.fetchedAt} /></>);
   }
   if (index.ok && stamps.length > 0) {
     figures.push({
@@ -60,7 +60,7 @@ export default async function Home() {
     });
     sources.push(
       checkedAt ? (
-        <>Self-check: the check files under {base}/rounds/, <AsOf at={checkedAt} />.</>
+        <>Self-check: the check files under {base}/rounds/, <AsOf at={checkedAt} /></>
       ) : (
         <>Self-check: the check files under {base}/rounds/ could not be read.</>
       ),
@@ -68,10 +68,10 @@ export default async function Home() {
   }
   if (gateway.state === "open") {
     figures.push({ label: "Gateway", value: "Open", note: `${gateway.health.budgetLeftToday} miner calls left today` });
-    sources.push(<>Gateway: {gateway.url}/health, <AsOf at={gateway.fetchedAt} />.</>);
+    sources.push(<>Gateway: {gateway.url}/health, <AsOf at={gateway.fetchedAt} /></>);
   } else {
-    figures.push({ label: "Gateway", value: gateway.state === "not-open" ? "Not open yet" : "Unreachable" });
-    if (gateway.state === "unreachable") sources.push(<>Gateway: {gateway.url}/health did not answer: {gateway.reason}.</>);
+    figures.push({ label: "Gateway", value: gateway.state === "not-open" ? "Not open yet" : "Check failed" });
+    if (gateway.state === "unreachable") sources.push(<>Gateway: {gateway.url}/health could not be read ({gateway.reason}).</>);
   }
   const missing = [board, index].filter((x) => !x.ok);
   for (const x of missing) if (!x.ok) sources.push(<>Not shown: {x.url} could not be read ({x.reason}).</>);
@@ -86,9 +86,10 @@ export default async function Home() {
               Every extraction has a receipt.
             </h1>
             <p className="lead">
-              Ledgerline is a Bittensor subnet on testnet, netuid 697. Miners turn photos of invoices
-              and receipts into JSON. A validator scores every answer against a known truth, publishes
-              the full log, and checks each round by recomputing it from that log.
+              Ledgerline is a Bittensor subnet on testnet, netuid 697. Miners read invoices and
+              receipts and return their fields as JSON. Each round a validator scores every answer
+              against a known truth, publishes the full log, and checks the round by recomputing it
+              from that log.
             </p>
           </div>
           <div className={s.proof}>
@@ -99,17 +100,23 @@ export default async function Home() {
                   {hero.basis === "verdict"
                     ? `The validator re-ran ledgerline recompute on round ${hero.round}'s published log: ${hero.stamp.detail}.`
                     : hero.basis === "unconfirmed"
-                      ? `Round ${hero.round} is the newest published round. Its self-check result could not be confirmed, so nothing is claimed about it: ${hero.stamp.detail}. The command below checks any round.`
-                      : `Round ${hero.round} is the newest published round. It has no self-check result yet (${hero.stamp.detail}); the command below checks any round.`}
+                      ? `Round ${hero.round} is the newest published round. Its self-check result could not be confirmed, so nothing is claimed about it. ${hero.stamp.detail}. The commands below check any round.`
+                      : `Round ${hero.round} is the newest published round. ${hero.stamp.detail}. The commands below check any round.`}
                   {unconfirmed > (hero.basis === "unconfirmed" ? 1 : 0) &&
                     ` ${unconfirmed - (hero.basis === "unconfirmed" ? 1 : 0)} other recent round${unconfirmed - (hero.basis === "unconfirmed" ? 1 : 0) === 1 ? "" : "s"} could not be confirmed (see the figures below).`}{" "}
                   <Link href={`/rounds/${hero.round}`}>Round {hero.round} in full</Link>
                 </p>
                 <p className={s.proofText}>
                   {hero.fetchedAt ? (
-                    <>
-                      From {base}/rounds/{stem(hero.round)}.check.json, <AsOf at={hero.fetchedAt} />.
-                    </>
+                    hero.checked ? (
+                      <>
+                        Self-check from {base}/rounds/{stem(hero.round)}.check.json, <AsOf at={hero.fetchedAt} />
+                      </>
+                    ) : (
+                      <>
+                        No self-check file at {base}/rounds/{stem(hero.round)}.check.json, <AsOf at={hero.fetchedAt} />
+                      </>
+                    )
                   ) : (
                     <>
                       From {base}/rounds/{stem(hero.round)}.check.json: not read.
@@ -217,7 +224,7 @@ export default async function Home() {
                 caption={`The 5 highest skills in published round ${board.data.round}.`}
                 head={
                   <tr>
-                    <th scope="col">UID</th>
+                    <th scope="col" className="n">UID</th>
                     <th scope="col">Hotkey</th>
                     <th scope="col">Cluster</th>
                     <th scope="col" className="n">Skill</th>
@@ -238,7 +245,7 @@ export default async function Home() {
                 ))}
               </LedgerTable>
               <p className="small muted">
-                From {board.url}; <AsOf at={board.fetchedAt} />.
+                From {board.url}, <AsOf at={board.fetchedAt} />
               </p>
               <p>
                 <Link href="/leaderboard">All {board.data.rows.length} miners</Link>

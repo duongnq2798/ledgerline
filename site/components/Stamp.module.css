@@ -18,6 +18,20 @@
   color: var(--pending);
 }
 
+/* The inline form for table cells: the same word and colour, no rotation. It sits before the
+   tone classes on purpose: they have the same specificity, so the later one wins. */
+.inline {
+  display: inline-block;
+  padding: 0 0.375rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--pending);
+}
+
 .MATCH {
   color: var(--verified);
 }
@@ -60,17 +74,4 @@
   to {
     transform: rotate(-6deg) scale(1);
   }
-}
-
-/* The inline form for table cells: the same word and colour, no rotation. */
-.inline {
-  display: inline-block;
-  padding: 0 0.375rem;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  color: var(--pending);
 }

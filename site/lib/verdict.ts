@@ -2,6 +2,7 @@
  * only when that result is for the current bytes of the round's log, exactly as
  * ledgerline.selfcheck.badge(current_check(...)) does on the VPS's own round pages. */
 
+import { formatUtc } from "./format";
 import type { Check, RoundIndex } from "./parse";
 
 export const MAX_ATTEMPTS = 4; // ledgerline.selfcheck.MAX_ATTEMPTS
@@ -39,12 +40,12 @@ export function currentCheck(
 ): CurrentCheck {
   const not = (kind: "none" | "unconfirmed", detail: string): CurrentCheck => ({ current: false, kind, detail });
   const entry = index.entries.find((e) => e.round === i);
-  if (entry === undefined) return not("none", `round ${i} is not in the published index`);
-  if (check === null) return not("none", "not checked yet: the validator's self-check has no result for this round");
-  if (digest === null) return not("unconfirmed", "not confirmed: the round's log could not be read to compare its hash");
+  if (entry === undefined) return not("none", `Round ${i} is not in the published index`);
+  if (check === null) return not("none", "The validator's self-check has no result for this round yet");
+  if (digest === null) return not("unconfirmed", "The round's log could not be read to compare its hash");
   if (digest.rawSha256 !== entry.sha256)
-    return not("unconfirmed", "not confirmed: the published log does not match its index entry");
-  if (check.logSha256 !== digest.gzSha256) return not("none", "not checked yet: the stored result is for other log bytes");
+    return not("unconfirmed", "The published log does not match its index entry");
+  if (check.logSha256 !== digest.gzSha256) return not("none", "The stored self-check result is for other log bytes");
   return { current: true, check };
 }
 
@@ -55,8 +56,8 @@ export function verdictFor(index: RoundIndex, i: number, check: Check | null, di
   if (c.verdict === null)
     return {
       word: "NOT CHECKED",
-      detail: `no verdict yet (attempt ${c.attempts} of ${MAX_ATTEMPTS}: ${c.error ?? "no error recorded"})`,
+      detail: `No verdict yet (attempt ${c.attempts} of ${MAX_ATTEMPTS}: ${c.error ?? "no error recorded"})`,
     };
   const n = c.counts;
-  return { word: c.verdict, detail: `${n.ok} ${n.ok === 1 ? "check" : "checks"} ok, ${n.skip} skipped, ${n.fail} failed; checked ${c.checkedAt}` };
+  return { word: c.verdict, detail: `${n.ok} ${n.ok === 1 ? "check" : "checks"} ok, ${n.skip} skipped, ${n.fail} failed; checked ${formatUtc(c.checkedAt)}` };
 }

@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { StampWordTag } from "@/components/Stamp";
 import { VpsDown } from "@/components/VpsDown";
 import { REPO_URL, repoPublic, vpsUrl } from "@/lib/config";
-import { downloadRecipe, WINDOW } from "@/lib/judge";
+import { downloadRecipe, WINDOW, windowFrom } from "@/lib/judge";
 import { getRoundIndex } from "@/lib/vps";
 import s from "./verify.module.css";
 
@@ -23,8 +23,9 @@ export default async function VerifyPage() {
       <SiteHeader current="verify" />
       <main id="main" className="wrap">
         <PageHead title="Verify a round">
-          Every score on this site can be recomputed from the published logs with one command. The
-          validator runs the same command on its own rounds and stamps the result.
+          Every score on this site can be recomputed from the published logs. The validator runs the
+          same commands on its own rounds and stamps the result. They need a checkout of the
+          Ledgerline repository{repoPublic() ? "" : ", which is not public yet"}.
         </PageHead>
         <section className="section" aria-labelledby="newest">
           <h2 id="newest" className="visually-hidden">
@@ -41,14 +42,20 @@ export default async function VerifyPage() {
           )}
           {index.ok && (
             <p className="small muted">
-              Index <AsOf at={index.fetchedAt} />. For another round, open it from{" "}
-              <Link href="/rounds">Rounds</Link>.
+              For another round, open it from <Link href="/rounds">Rounds</Link>. Index{" "}
+              <AsOf at={index.fetchedAt} />
             </p>
           )}
           <p className="small">
-            Run it on Linux or macOS with Python 3.12, in a checkout of the Ledgerline repository after{" "}
-            <code>uv sync --extra chain</code>. Without chain access, drop{" "}
-            <code>--chain --network test --netuid 697</code> and add <code>--skip-signatures</code>.{" "}
+            {newest ? "Run them" : "Once the files are reachable this page shows the commands for the newest round. They run"}{" "}
+            on Linux or macOS with Python 3.12, in a checkout of the Ledgerline repository after{" "}
+            <code>uv sync --extra chain</code>.
+            {newest && (
+              <>
+                {" "}Without chain access, drop <code>--chain</code> <code>--network test</code>{" "}
+                <code>--netuid 697</code> and add <code>--skip-signatures</code>.
+              </>
+            )}{" "}
             {repoPublic() ? (
               <>
                 The code is at <a href={REPO_URL}>{REPO_URL.replace("https://", "")}</a>.
@@ -65,9 +72,10 @@ export default async function VerifyPage() {
             <li>
               <h3>Download</h3>
               <p className="muted">
-                The round&apos;s log, the published rounds in the {WINDOW} before it (recompute reads them
-                for the moving averages and the clusters), the next round once it is published, and{" "}
-                <code>rounds/index.json</code>, from the validator&apos;s public files.
+                The round&apos;s log, the published rounds before it back to round i − {WINDOW - 1} (recompute
+                reads them for the moving averages and the clusters), round i + 1 once it is
+                published, and <code>rounds/index.json</code>, from the validator&apos;s public files.
+                {newest && ` For round ${newest.round} that is rounds ${windowFrom(newest.round)} to ${newest.round} (those in the index), then ${newest.round + 1} once it is published.`}
               </p>
             </li>
             <li>

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { commandFor, downloadRecipe, logName, stem } from "@/lib/judge";
+import { commandFor, downloadRecipe, logName, stem, windowFrom } from "@/lib/judge";
 
 // The same file is read by tests/test_site_contract.py against ledgerline.selfcheck.
 interface Case {
@@ -31,4 +31,13 @@ it("fetches round i + 1 once it is published, and not i + 2 or the round before 
 it("names round files as validator.logs.log_name", () => {
   expect(logName(72)).toBe("round-000072.json.gz");
   expect(stem(72)).toBe("round-000072");
+});
+
+it("names the first round of the window exactly as the download loop starts it (i - 49 .. i, then i + 1)", () => {
+  const all = Array.from({ length: 100 }, (_, k) => k + 1);
+  const recipe = downloadRecipe(89, all, "");
+  expect(recipe).toContain("for n in 40 41 ");
+  expect(recipe).toContain(" 89 90; do\n");
+  expect(windowFrom(89)).toBe(40);
+  expect(windowFrom(10)).toBe(1); // there is no round 0
 });

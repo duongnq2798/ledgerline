@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Stamp } from "@/components/Stamp";
 import { VpsDown } from "@/components/VpsDown";
 import { vpsUrl } from "@/lib/config";
+import { formatUtc } from "@/lib/format";
 import { downloadRecipe, logName, stem } from "@/lib/judge";
 import { getRoundIndex, getStamp } from "@/lib/vps";
 import s from "./round.module.css";
@@ -52,7 +53,7 @@ export default async function RoundPage({ params }: Props) {
   const entry = index.data.entries.find((e) => e.round === i);
   if (!entry) notFound(); // not published: no per-round file is fetched
   const prev = index.data.entries.find((e) => e.round === i - 1);
-  const { stamp, basis, check, fetchedAt } = await getStamp(index.data, i);
+  const { stamp, basis, check, checked, fetchedAt } = await getStamp(index.data, i);
   const rounds = index.data.entries.map((e) => e.round);
   const base = vpsUrl();
 
@@ -78,14 +79,24 @@ export default async function RoundPage({ params }: Props) {
               <HashChain entry={entry} prev={prev} />
               <p className="muted small">
                 Each log records the sha256 of the one before it, and recompute checks that link.
-                From {index.url}, <AsOf at={index.fetchedAt} />.{" "}
-                {fetchedAt ? (
-                  <>
-                    Self-check from {base}/rounds/{stem(i)}.check.json, <AsOf at={fetchedAt} />.
-                  </>
-                ) : (
-                  <>Self-check from {base}/rounds/{stem(i)}.check.json: not read.</>
-                )}
+                <span className="line">
+                  From {index.url}, <AsOf at={index.fetchedAt} />
+                </span>
+                <span className="line">
+                  {fetchedAt ? (
+                    checked ? (
+                      <>
+                        Self-check from {base}/rounds/{stem(i)}.check.json, <AsOf at={fetchedAt} />
+                      </>
+                    ) : (
+                      <>
+                        No self-check file at {base}/rounds/{stem(i)}.check.json, <AsOf at={fetchedAt} />
+                      </>
+                    )
+                  ) : (
+                    <>Self-check from {base}/rounds/{stem(i)}.check.json: not read.</>
+                  )}
+                </span>
               </p>
             </div>
           </div>
@@ -104,7 +115,7 @@ export default async function RoundPage({ params }: Props) {
               <dt>Failed</dt>
               <dd>{check.failed.join(", ") || "none"}</dd>
               <dt>Checked at</dt>
-              <dd>{check.checkedAt}</dd>
+              <dd>{formatUtc(check.checkedAt)}</dd>
               <dt>Duration</dt>
               <dd>{check.durationS} s, attempt {check.attempts}</dd>
               <dt>Tool</dt>

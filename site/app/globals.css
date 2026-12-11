@@ -121,6 +121,10 @@ kbd {
   font-variant-ligatures: none;
 }
 
+:not(pre) > code {
+  overflow-wrap: anywhere;
+}
+
 .num {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
@@ -154,6 +158,11 @@ kbd {
   font-size: var(--text-lg);
   line-height: 1.5;
   color: var(--paper-2);
+}
+
+/* One line of a source note, whatever the width. */
+.line {
+  display: block;
 }
 
 .muted {

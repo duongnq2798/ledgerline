@@ -42,9 +42,13 @@ export default async function RoundsPage() {
             <LedgerTable
               caption={
                 <>
-                  From {index.url}, <AsOf at={index.fetchedAt} />; self-check results from the check files
-                  under {base}/rounds/,{" "}
-                  {checkedAt ? <AsOf at={checkedAt} /> : "which could not be read"}.
+                  <span className="line">
+                    From {index.url}, <AsOf at={index.fetchedAt} />
+                  </span>
+                  <span className="line">
+                    Self-check results from the check files under {base}/rounds/,{" "}
+                    {checkedAt ? <AsOf at={checkedAt} /> : "which could not be read."}
+                  </span>
                 </>
               }
               head={

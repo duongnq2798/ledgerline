@@ -173,7 +173,7 @@ async function stampFor(index: RoundIndex, i: number, read: CheckRead): Promise<
   const entry = index.entries.find((e) => e.round === i);
   if (!entry) return { round: i, stamp: verdictFor(index, i, null, null), basis: "none", check: null, checked: false, fetchedAt: null };
   if ("failed" in read) {
-    const detail = `not confirmed: the round's check file could not be read (${read.failed})`;
+    const detail = `The round's check file could not be read (${read.failed})`;
     return { round: i, stamp: { word: "NOT CHECKED", detail }, basis: "unconfirmed", check: null, checked: false, fetchedAt: null };
   }
   const { check, fetchedAt } = read;
@@ -182,7 +182,7 @@ async function stampFor(index: RoundIndex, i: number, read: CheckRead): Promise<
     try {
       digest = await logDigest(vpsUrl(), i, entry.sha256);
     } catch {
-      // verdictFor says "not confirmed: the round's log could not be read"
+      // verdictFor says "The round's log could not be read to compare its hash"
     }
   }
   const cur = currentCheck(index, i, check, digest);

@@ -7,6 +7,11 @@ import { NETUID, NETWORK } from "./config";
  * it is published (selfcheck.needed). */
 export const WINDOW = 50;
 
+/** The first round recompute reads for round i: the window is (i - WINDOW, i], and there is no round 0. */
+export function windowFrom(i: number): number {
+  return Math.max(1, i - WINDOW + 1);
+}
+
 export function logName(i: number): string {
   return `round-${String(i).padStart(6, "0")}.json.gz`;
 }

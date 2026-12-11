@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import facts from "@/content/gateway.json";
 import example from "@/content/receipt-example.json";
+import recorded from "@/content/recorded-call.json";
 import notice from "@/components/Notice.module.css";
 import { getGateway } from "@/lib/vps";
 
@@ -14,6 +15,10 @@ export const revalidate = 60;
 export const metadata: Metadata = { title: "Try an extraction" };
 
 const MiB = 1024 * 1024;
+
+/** What is true of content/recorded-call.json, which is the gateway's answer byte for byte. */
+const RECORDED_CAPTION =
+  "A recorded call, the gateway's answer as it was sent. Recorded 2026-12-11 17:42 UTC from the public gateway: POST /v1/extract?schema_id=receipt.v1 with an API key. The upload was a generated receipt, not a real person's document. It was served by uid 11. Its latency, 0.011 s, was answered from the miner's 30-minute memory because an identical image had just been sent; that miner's median latency in the published logs is 4.8 s (accuracy.miner.median_latency_s).";
 
 export default async function TryPage() {
   const gw = await getGateway();
@@ -40,9 +45,11 @@ export default async function TryPage() {
           {gw.state === "open" ? (
             <div className={notice.notice}>
               <p>
-                The gateway is open: {gw.health.budgetLeftToday} miner calls left today (from{" "}
-                <code>{gw.url}/health</code>, <AsOf at={gw.fetchedAt} />). A retry on a second miner
-                is a second call.
+                The gateway is open: {gw.health.budgetLeftToday} miner calls left today. A retry on a
+                second miner is a second call.
+              </p>
+              <p className="small muted">
+                From <code>{gw.url}/health</code>, <AsOf at={gw.fetchedAt} />
               </p>
               <p>
                 <a href={`${gw.url}/`}>Open the upload page</a>. It is plain HTTP on the validator&apos;s
@@ -59,9 +66,9 @@ export default async function TryPage() {
             </div>
           ) : (
             <div className={notice.notice} role="status">
-              <p className={notice.title}>The gateway did not answer</p>
+              <p className={notice.title}>The gateway&apos;s health check failed</p>
               <p className="small">
-                <code>{gw.url}/health</code>: {gw.reason}. Try again later.
+                <code>{gw.url}/health</code> could not be read ({gw.reason}). Try again later.
               </p>
             </div>
           )}
@@ -94,9 +101,16 @@ export default async function TryPage() {
             <code>notice</code>.
           </p>
           <CommandBlock
+            caption={RECORDED_CAPTION}
+            text={JSON.stringify(recorded, null, 2)}
+            copyLabel="the recorded call"
+            wrap
+          />
+          <CommandBlock
             caption="Example of the result format, not a recorded call: the true fields of a document the generator makes from seed 00…00 (document 4, receipt.v1; its sha256 4b1ccb9b… is in tests/golden/truth_v1.json)"
             text={JSON.stringify(example, null, 2)}
             copyLabel="the example"
+            wrap
           />
         </section>
 
