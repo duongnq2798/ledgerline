@@ -60,10 +60,10 @@ describe("currentCheck", () => {
 
   it("says why not otherwise", () => {
     const m = check("match");
-    expect(currentCheck(index, 1, null, digest).current).toBe(false);
-    expect(currentCheck(index, 1, m, null).current).toBe(false);
+    expect(currentCheck(index, 1, null, digest)).toMatchObject({ current: false, kind: "none" });
+    expect(currentCheck(index, 1, m, null)).toMatchObject({ current: false, kind: "unconfirmed" });
     expect(currentCheck(index, 2, m, digest).current).toBe(false);
-    expect(currentCheck(index, 1, { ...m, logSha256: "0".repeat(64) }, digest).current).toBe(false);
-    expect(currentCheck(index, 1, m, { ...digest, rawSha256: "f".repeat(64) }).current).toBe(false);
+    expect(currentCheck(index, 1, { ...m, logSha256: "0".repeat(64) }, digest)).toMatchObject({ current: false, kind: "none" });
+    expect(currentCheck(index, 1, m, { ...digest, rawSha256: "f".repeat(64) })).toMatchObject({ current: false, kind: "unconfirmed" });
   });
 });

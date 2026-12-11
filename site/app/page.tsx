@@ -98,9 +98,11 @@ export default async function Home() {
                 <p className={s.proofText}>
                   {hero.basis === "verdict"
                     ? `The validator re-ran ledgerline recompute on round ${hero.round}'s published log: ${hero.stamp.detail}.`
-                    : unconfirmed > 0
-                      ? `Round ${hero.round} is the newest published round. Its self-check result could not be read, so nothing is claimed about it: ${hero.stamp.detail}. The command below checks any round.`
-                      : `Round ${hero.round} is the newest published round. No round has a self-check result yet (${hero.stamp.detail}); the command below checks any round.`}{" "}
+                    : hero.basis === "unconfirmed"
+                      ? `Round ${hero.round} is the newest published round. Its self-check result could not be confirmed, so nothing is claimed about it: ${hero.stamp.detail}. The command below checks any round.`
+                      : `Round ${hero.round} is the newest published round. It has no self-check result yet (${hero.stamp.detail}); the command below checks any round.`}
+                  {unconfirmed > (hero.basis === "unconfirmed" ? 1 : 0) &&
+                    ` ${unconfirmed - (hero.basis === "unconfirmed" ? 1 : 0)} other recent round${unconfirmed - (hero.basis === "unconfirmed" ? 1 : 0) === 1 ? "" : "s"} could not be confirmed (see the figures below).`}{" "}
                   <Link href={`/rounds/${hero.round}`}>Round {hero.round} in full</Link>
                 </p>
                 <p className={s.proofText}>

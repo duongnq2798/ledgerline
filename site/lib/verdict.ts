@@ -20,7 +20,12 @@ export interface Stamp {
   detail: string;
 }
 
-export type CurrentCheck = { current: true; check: Check } | { current: false; detail: string };
+/** When not current: "none" = nothing usable exists for this log (no check yet, or one for other
+ * log bytes); "unconfirmed" = something needed to decide could not be read or does not agree
+ * (the log, or its index entry), so no claim is made either way. */
+export type CurrentCheck =
+  | { current: true; check: Check }
+  | { current: false; kind: "none" | "unconfirmed"; detail: string };
 
 /** Is `check` (already parsed, so well-formed) the result for the CURRENT bytes of round i's
  * log? Requires the round in the index, the log's gunzipped sha256 equal to the index entry's
@@ -32,13 +37,14 @@ export function currentCheck(
   check: Check | null,
   digest: LogDigest | null,
 ): CurrentCheck {
-  const not = (detail: string): CurrentCheck => ({ current: false, detail });
+  const not = (kind: "none" | "unconfirmed", detail: string): CurrentCheck => ({ current: false, kind, detail });
   const entry = index.entries.find((e) => e.round === i);
-  if (entry === undefined) return not(`round ${i} is not in the published index`);
-  if (check === null) return not("not checked yet: the validator's self-check has no result for this round");
-  if (digest === null) return not("not confirmed: the round's log could not be read to compare its hash");
-  if (digest.rawSha256 !== entry.sha256) return not("not confirmed: the published log does not match its index entry");
-  if (check.logSha256 !== digest.gzSha256) return not("not checked yet: the stored result is for other log bytes");
+  if (entry === undefined) return not("none", `round ${i} is not in the published index`);
+  if (check === null) return not("none", "not checked yet: the validator's self-check has no result for this round");
+  if (digest === null) return not("unconfirmed", "not confirmed: the round's log could not be read to compare its hash");
+  if (digest.rawSha256 !== entry.sha256)
+    return not("unconfirmed", "not confirmed: the published log does not match its index entry");
+  if (check.logSha256 !== digest.gzSha256) return not("none", "not checked yet: the stored result is for other log bytes");
   return { current: true, check };
 }
 

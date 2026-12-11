@@ -187,8 +187,7 @@ async function stampFor(index: RoundIndex, i: number, read: CheckRead): Promise<
   }
   const cur = currentCheck(index, i, check, digest);
   const stamp = verdictFor(index, i, check, digest);
-  const unconfirmed = check !== null && (digest === null || digest.rawSha256 !== entry.sha256);
-  const basis: StampBasis = unconfirmed ? "unconfirmed" : stamp.word === "NOT CHECKED" ? "none" : "verdict";
+  const basis: StampBasis = !cur.current ? cur.kind : stamp.word === "NOT CHECKED" ? "none" : "verdict";
   return { round: i, stamp, basis, check: cur.current ? cur.check : null, checked: check !== null, fetchedAt };
 }
 
