@@ -1,0 +1,168 @@
+import io
+import os
+import struct
+import sys
+import zlib
+
+import pytest
+from PIL import Image
+
+from ledgerline.gateway import inputs
+from ledgerline.gateway.inputs import (
+    MAX_PIXELS,
+    MAX_SIDE,
+    MAX_UPLOAD_BYTES,
+    UploadRejected,
+    prepare_upload,
+    sniff,
+)
+from ledgerline.protocol.models import MAX_IMAGE_BYTES
+
+MARKER = b"LL-PRIVATE-MARKER-7f3a9c"
+
+
+def png(w=400, h=300, mode="RGB", color="white", **save):
+    buf = io.BytesIO()
+    Image.new(mode, (w, h), color).save(buf, "PNG", **save)
+    return buf.getvalue()
+
+
+def jpeg(w=400, h=300, exif=None):
+    buf = io.BytesIO()
+    Image.new("RGB", (w, h), (200, 120, 40)).save(buf, "JPEG", quality=90,
+                                                   **({"exif": exif} if exif else {}))
+    return buf.getvalue()
+
+
+def noise(w, h):
+    return Image.frombytes("RGB", (w, h), os.urandom(w * h * 3))
+
+
+def png_header_only(w, h):
+    """A PNG whose IHDR claims w x h: what a decompression bomb looks like before decoding."""
+    def chunk(kind, data):
+        return (struct.pack(">I", len(data)) + kind + data
+                + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
+
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(b""))
+            + chunk(b"IEND", b""))
+
+
+def rejected(data):
+    with pytest.raises(UploadRejected) as e:
+        prepare_upload(data)
+    return e.value
+
+
+def test_sniff_reads_magic_bytes_not_names():
+    assert sniff(png()) == "png" and sniff(jpeg()) == "jpeg" and sniff(b"%PDF-1.7\n") == "pdf"
+    assert sniff(b"\x00\x00\x00\x18ftypheic" + b"\x00" * 8) == "heif"
+    assert sniff(b"GIF89a....") == "unknown"
+
+
+def test_a_png_is_normalised_and_capped():
+    p = prepare_upload(png(400, 300))
+    assert (p.kind, p.mime, p.width, p.height) == ("png", "image/png", 400, 300)
+    assert p.upload_bytes == len(png(400, 300)) and len(p.upload_sha256) == 64
+    assert Image.open(io.BytesIO(p.image)).size == (400, 300)
+
+
+def test_a_big_photo_is_scaled_to_max_side():
+    buf = io.BytesIO()
+    noise(3000, 1500).save(buf, "JPEG", quality=85)
+    p = prepare_upload(buf.getvalue())
+    assert p.mime == "image/jpeg" and max(p.width, p.height) == MAX_SIDE
+    assert len(p.image) <= MAX_IMAGE_BYTES
+
+
+def test_exif_never_reaches_the_miner_and_orientation_is_applied():
+    exif = Image.Exif()
+    exif[0x010E] = MARKER.decode()  # ImageDescription
+    exif[0x0112] = 6  # Orientation: rotate 90 degrees clockwise to display
+    data = jpeg(400, 300, exif=exif.tobytes())
+    assert MARKER in data
+    p = prepare_upload(data)
+    assert MARKER not in p.image
+    out = Image.open(io.BytesIO(p.image))
+    assert out.size == (300, 400)  # upright
+    assert not out.getexif()
+
+
+def test_transparent_png_is_flattened_on_white():
+    p = prepare_upload(png(10, 10, mode="RGBA", color=(0, 0, 0, 0)))
+    assert Image.open(io.BytesIO(p.image)).getpixel((5, 5)) == (255, 255, 255)
+
+
+@pytest.mark.parametrize("data,status,code", [
+    (b"", 400, "empty"),
+    (b"GIF89a" + b"\x00" * 64, 415, "unsupported_type"),
+    (b"\x00\x00\x00\x18ftypheic" + b"\x00" * 64, 415, "heic"),
+    (b"\x89PNG\r\n\x1a\n" + b"\x00" * MAX_UPLOAD_BYTES, 413, "too_large"),
+])
+def test_type_and_size_caps(data, status, code):
+    e = rejected(data)
+    assert (e.status, e.code) == (status, code)
+
+
+def test_pixel_cap_is_checked_from_the_header_before_decoding():
+    side = int(MAX_PIXELS ** 0.5) + 100  # just over the cap: Pillow itself would decode it
+    e = rejected(png_header_only(side, side))
+    assert (e.status, e.code) == (413, "too_many_pixels") and f"{side}x{side}" in e.detail
+
+
+def test_a_decompression_bomb_is_refused_before_decoding():
+    e = rejected(png_header_only(30_000, 30_000))  # 900 MP: Pillow's own bomb error
+    assert (e.status, e.code) == (413, "too_many_pixels")
+
+
+def test_a_truncated_image_is_undecodable():
+    data = png(400, 300, color=(1, 2, 3))
+    e = rejected(data[: len(data) // 2])
+    assert (e.status, e.code) == (422, "undecodable")
+
+
+def test_a_page_too_big_for_png_goes_to_jpeg(monkeypatch):
+    buf = io.BytesIO()
+    noise(300, 300).save(buf, "PNG")
+    data = buf.getvalue()
+    j = io.BytesIO()
+    Image.open(io.BytesIO(data)).convert("RGB").save(j, "JPEG", quality=90)
+    monkeypatch.setattr(inputs, "MAX_IMAGE_BYTES", (len(data) + j.tell()) // 2)
+    assert prepare_upload(data).mime == "image/jpeg"
+
+
+def test_an_image_that_never_fits_is_refused(monkeypatch):
+    monkeypatch.setattr(inputs, "MAX_IMAGE_BYTES", 1000)
+    buf = io.BytesIO()
+    noise(300, 300).save(buf, "PNG")
+    e = rejected(buf.getvalue())
+    assert (e.status, e.code) == (413, "too_detailed")
+
+
+def _pdf(pages):
+    buf = io.BytesIO()
+    ims = [Image.new("RGB", (595, 842), "white") for _ in range(pages)]
+    ims[0].save(buf, "PDF", save_all=True, append_images=ims[1:], resolution=72)
+    return buf.getvalue()
+
+
+def test_a_one_page_pdf_is_rendered():
+    pytest.importorskip("pypdfium2")
+    p = prepare_upload(_pdf(1))
+    assert (p.kind, p.mime) == ("pdf", "image/png")
+    assert max(p.width, p.height) <= MAX_SIDE and p.height > p.width
+
+
+@pytest.mark.parametrize("data,code", [(_pdf(2), "pdf_pages"),
+                                       (b"%PDF-1.7\nnot a pdf at all", "pdf_unreadable")])
+def test_bad_pdfs_are_refused(data, code):
+    pytest.importorskip("pypdfium2")
+    e = rejected(data)
+    assert (e.status, e.code) == (422, code)
+
+
+def test_pdf_without_the_extra_is_a_clean_415(monkeypatch):
+    monkeypatch.setitem(sys.modules, "pypdfium2", None)  # import fails as if not installed
+    e = rejected(_pdf(1))
+    assert (e.status, e.code) == (415, "pdf_unavailable")

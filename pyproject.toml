@@ -29,6 +29,8 @@ deploy = [
 claude = [
     "anthropic>=2.18.0",
 ]
+# Gateway PDF uploads (Plan 4): PDFium wheels, Apache-2.0 OR BSD-3-Clause; no system packages.
+pdf = ["pypdfium2==4.30.0"]
 
 [project.scripts]
 ledgerline = "ledgerline.cli:main"

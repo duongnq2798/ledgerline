@@ -146,6 +146,7 @@ def test_lockfile_has_hashes_and_pins():
     assert re.search(r"^supervisor==", text, re.MULTILINE)
     assert re.search(r"^playwright==", text, re.MULTILINE)
     assert re.search(r"^anthropic==", text, re.MULTILINE)  # the claude extra (vlm provider)
+    assert re.search(r"^pypdfium2==4\.30\.0", text, re.MULTILINE)  # the pdf extra (gateway)
 
 
 def test_public_binds_loopback_and_no_inet_http_server():
