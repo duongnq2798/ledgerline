@@ -1,0 +1,200 @@
+/* Ledgerline "audit ledger" tokens (spec 2026-12-11 §4). ledgerline/brand.py holds the same
+   values for the VPS pages; tests/test_brand.py compares the two, and scripts/contrast.mjs
+   checks every text/background pair below in both themes. One declaration per line. */
+:root {
+  color-scheme: dark;
+  --ink: #0E100F;
+  --ink-raised: #151816;
+  --paper: #ECE8DF;
+  --paper-2: rgba(236, 232, 223, 0.68);
+  --paper-3: rgba(236, 232, 223, 0.50);
+  --rule: rgba(236, 232, 223, 0.09);
+  --rule-strong: rgba(236, 232, 223, 0.42);
+  --verified: #7FD6A8;
+  --mismatch: #FF6B6B;
+  --pending: #E8B55B;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --ink: #F6F3EC;
+    --ink-raised: #FFFFFF;
+    --paper: #151816;
+    --paper-2: rgba(21, 24, 22, 0.70);
+    --paper-3: rgba(21, 24, 22, 0.64);
+    --rule: rgba(21, 24, 22, 0.10);
+    --rule-strong: rgba(21, 24, 22, 0.50);
+    --verified: #1E7A4C;
+    --mismatch: #B42318;
+    --pending: #8A5A00;
+  }
+}
+
+:root {
+  --serif: var(--font-display), ui-serif, Georgia, serif;
+  --sans: var(--font-ui), system-ui, sans-serif;
+  --mono: var(--font-mono), ui-monospace, Menlo, Consolas, monospace;
+  --text-xs: 0.8125rem; /* 13 */
+  --text-sm: 0.9375rem; /* 15 */
+  --text-md: 1.0625rem; /* 17 */
+  --text-lg: 1.375rem; /* 22 */
+  --text-xl: 2rem; /* 32 */
+  --text-2xl: clamp(2.25rem, 1.6rem + 2.6vw, 3rem); /* 36 -> 48 */
+  --text-3xl: clamp(2.75rem, 1.9rem + 3.6vw, 4rem); /* 44 -> 64 */
+  --quick: 150ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--sans);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 1rem;
+}
+
+body {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.6;
+  font-feature-settings: "cv11", "ss01";
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 500;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--text-2xl);
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: var(--text-lg);
+}
+
+p {
+  margin: 0;
+  max-width: 66ch;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--quick);
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
+}
+
+.num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.wrap {
+  width: min(72rem, 100% - 2rem);
+  margin-inline: auto;
+}
+
+@media (min-width: 40rem) {
+  .wrap {
+    width: min(72rem, 100% - 3rem);
+  }
+}
+
+.section {
+  border-top: 1px solid var(--rule);
+  padding-block: 3rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .section {
+    padding-block: 4rem;
+  }
+}
+
+.lead {
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  color: var(--paper-2);
+}
+
+.muted {
+  color: var(--paper-2);
+}
+
+.small {
+  font-size: var(--text-sm);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  z-index: 10;
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
