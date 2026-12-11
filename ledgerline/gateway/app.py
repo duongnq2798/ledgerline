@@ -50,6 +50,9 @@ HTML_HEADERS = {"content-security-policy": "default-src 'none'; style-src 'unsaf
                 "x-content-type-options": "nosniff", "referrer-policy": "no-referrer",
                 "cache-control": "no-store"}
 NOTICE = BANNER + " " + PRIVACY
+DAILY_CAP = "today's extraction budget is used up; it resets at 00:00 UTC"
+ANON_SHARE = ("today's budget for uploads without an API key is used up; requests with an API "
+              "key still work; it resets at 00:00 UTC")
 ROUND_RE = re.compile(r"[0-9]{1,9}")  # ASCII digits only: \d would take other scripts' digits
 
 
@@ -142,8 +145,9 @@ def create_gateway_app(gw: Gateway) -> FastAPI:
             raise GatewayError(429, "ip_rate", f"at most {gw.ips.per_hour} extractions per "
                                "hour from one address; try again later")
         if gw.usage.remaining() <= 0:
-            raise GatewayError(503, "daily_cap", "today's extraction budget is used up; it "
-                               "resets at 00:00 UTC")
+            raise GatewayError(503, "daily_cap", DAILY_CAP)
+        if key is None and gw.usage.remaining(keyed=False) <= 0:
+            raise GatewayError(503, "daily_cap", ANON_SHARE)
         if key is not None and gw.usage.key_used(key.id) >= key.daily:
             raise GatewayError(429, "key_quota", f"this key's quota of {key.daily} extractions "
                                "per day is used up; it resets at 00:00 UTC")
@@ -176,9 +180,9 @@ def create_gateway_app(gw: Gateway) -> FastAPI:
                 gw.timeout_s * len(order) + 10)
         except NoAnswer as e:
             rec["attempts"] = [[a.hotkey, a.outcome, a.latency_s] for a in e.attempts]
-            if e.reason == "daily_cap":
-                raise GatewayError(503, "daily_cap", "today's extraction budget is used up; "
-                                   "it resets at 00:00 UTC") from None
+            if e.reason in ("daily_cap", "anon_share"):
+                raise GatewayError(503, "daily_cap", DAILY_CAP if e.reason == "daily_cap"
+                                   else ANON_SHARE) from None
             if e.reason == "key_quota":
                 raise GatewayError(429, "key_quota", "this key's daily quota is used up") \
                     from None

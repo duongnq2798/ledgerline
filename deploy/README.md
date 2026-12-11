@@ -497,10 +497,14 @@ restart:
 **Limits** (env, default): `LEDGERLINE_GATEWAY_IP_PER_HOUR` 10 extractions per address per
 hour (memory only); `LEDGERLINE_GATEWAY_DAILY_CALLS` 200 miner calls per UTC day, a fallback
 counting as a second call, so at the measured $0.00093 (`ll-vlm`) to $0.00104 (`ll-vlmb`, at
-peak) per call at most about $0.21 a day; `LEDGERLINE_GATEWAY_KEY_DAILY` 20 extractions per key
-per day; `LEDGERLINE_GATEWAY_MAX_INFLIGHT` 2 at a time (503 beyond); uploads at most 10 MiB,
-50 megapixels and one PDF page, all checked before any miner call. Today's counts are in
-`/root/ledgerline/gateway/usage.json`.
+peak) per call at most about $0.21 a day; `LEDGERLINE_GATEWAY_KEYED_RESERVE` 50 of those
+calls kept for requests with an API key (0 up to the daily calls: page uploads stop at 150 a
+day and get a 503 that says API keys still work); `LEDGERLINE_GATEWAY_KEY_DAILY` 20 extractions
+per key per day; `LEDGERLINE_GATEWAY_MAX_INFLIGHT` 2 at a time (503 beyond); uploads at most
+10 MiB, 50 megapixels, 64 JPEG scans and one PDF page, decoded only in a child process with a
+10 s wall timeout and CPU and memory limits, all checked before any miner call. Connections:
+at most 16 open per address, and one that sends no complete request head within 10 s is
+closed. Today's counts are in `/root/ledgerline/gateway/usage.json`.
 
 **What is kept.** Uploads stay in memory. Each request logs one line (`supervisorctl ... tail
 gateway`): route, status, schema, upload size and sha256, the size sent to the miner, the

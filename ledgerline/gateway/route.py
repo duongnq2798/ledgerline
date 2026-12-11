@@ -49,8 +49,9 @@ class Served:
 
 
 class NoAnswer(Exception):
-    """No trusted miner's answer can be returned. `reason`: "daily_cap" or "key_quota" (a limit
-    stopped the call; nothing was sent), or "all_failed" (every trusted miner was tried)."""
+    """No trusted miner's answer can be returned. `reason`: "daily_cap", "anon_share" or
+    "key_quota" (a limit stopped the call; nothing was sent), or "all_failed" (every trusted
+    miner was tried)."""
 
     def __init__(self, reason: str, attempts: Sequence[Attempt] = ()) -> None:
         super().__init__(reason)

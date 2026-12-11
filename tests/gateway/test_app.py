@@ -38,14 +38,15 @@ def multipart(schema_id, data, filename="doc.png", boundary="b0undary"):
 
 class Env:
     def __init__(self, tmp_path, fleet, *, backends=None, ip_per_hour=100, daily_cap=100,
-                 public_url="http://203.0.113.7:8100"):
+                 keyed_reserve=0, public_url="http://203.0.113.7:8100"):
         self.fleet, self.dir = fleet, tmp_path / "gateway"
         self.backends = backends or [fleet.Fixed(fleet.truth)]
         trusted = tuple(fleet.add(f"hk{k}", 9101 + k, b) for k, b in enumerate(self.backends))
         self.keys = KeyStore(self.dir / "keys.json")
+        usage = UsageLedger(self.dir / "usage.json", daily_cap, keyed_reserve=keyed_reserve)
         self.gw = Gateway(trusted=trusted,
                           book=BookCache(tmp_path / "public", [m.hotkey for m in trusted]),
-                          keys=self.keys, usage=UsageLedger(self.dir / "usage.json", daily_cap),
+                          keys=self.keys, usage=usage,
                           ips=IpLimiter(ip_per_hour), signer=fleet.signer, verify=fleet.verify,
                           public_url=public_url, transport=fleet.router, timeout_s=5.0)
         self.app = create_gateway_app(self.gw)
@@ -172,6 +173,29 @@ def test_key_quota_and_daily_cap(tmp_path, fleet):
     r = e.api(png_with_marker(), k2)
     assert (r.status_code, r.json()["error"]) == (503, "daily_cap")
     assert len(fleet.router.calls) == 3 and e.gw.inflight == 0
+
+
+def test_page_uploads_stop_at_their_share_and_api_keys_keep_working(tmp_path, fleet):
+    e = Env(tmp_path, fleet, daily_cap=4, keyed_reserve=2,
+            backends=[fleet.Fails(), fleet.Fixed(fleet.truth)])  # every answer costs 2 calls
+    key, _ = e.keys.add("judge", 10)
+    assert e.page(png_with_marker()).status_code == 200  # calls 1-2: the anonymous share
+    r = e.page(png_with_marker())
+    assert r.status_code == 503 and "daily_cap" in r.text and "API key still work" in r.text
+    assert e.call("GET", "/health").json()["budget_left_today"] == 2  # the total left
+    assert e.api(png_with_marker(), key).status_code == 200  # calls 3-4: the reserve
+    r = e.api(png_with_marker(), key)
+    assert (r.status_code, r.json()["error"]) == (503, "daily_cap")
+    assert "used up; it resets" in r.json()["detail"]
+    assert len(fleet.router.calls) == 4 == e.gw.usage.calls and e.gw.inflight == 0
+
+
+def test_an_anonymous_fallback_never_spends_the_reserve(tmp_path, fleet):
+    e = Env(tmp_path, fleet, daily_cap=3, keyed_reserve=2,
+            backends=[fleet.Fails(), fleet.Fixed(fleet.truth)])
+    r = e.page(png_with_marker())  # call 1 fails; the fallback would be call 2: reserved
+    assert r.status_code == 503 and "API key still work" in r.text
+    assert len(fleet.router.calls) == 1 and e.gw.usage.remaining() == 2
 
 
 def test_busy_gateway_is_503(env):

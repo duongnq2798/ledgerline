@@ -382,6 +382,7 @@ class GatewaySettings:
     public_url: str
     ip_per_hour: int
     daily_calls: int
+    keyed_reserve: int
     timeout_s: float
     max_inflight: int
 
@@ -437,12 +438,15 @@ def gateway_settings(env: Mapping[str, str]) -> GatewaySettings:
     public_url = env.get("LEDGERLINE_PUBLIC_URL", "").strip()
     if public_url:
         _url(env, "LEDGERLINE_PUBLIC_URL")
+    daily_calls = _int_range(env, "LEDGERLINE_GATEWAY_DAILY_CALLS", "200", 1, 100_000)
     return GatewaySettings(
         wallet=wallet_settings(env), trusted=_trusted(env),
         public_dir=Path(env.get("LEDGERLINE_PUBLIC_DIR", "~/ledgerline/public")).expanduser(),
         gateway_dir=gateway_dir(env), public_url=public_url.rstrip("/"),
         ip_per_hour=_int_range(env, "LEDGERLINE_GATEWAY_IP_PER_HOUR", "10", 1, 10_000),
-        daily_calls=_int_range(env, "LEDGERLINE_GATEWAY_DAILY_CALLS", "200", 1, 100_000),
+        daily_calls=daily_calls,
+        # miner calls a day that only requests with an API key may spend
+        keyed_reserve=_int_range(env, "LEDGERLINE_GATEWAY_KEYED_RESERVE", "50", 0, daily_calls),
         timeout_s=float(_int_range(env, "LEDGERLINE_GATEWAY_TIMEOUT_S", "20", 5, 60)),
         max_inflight=_int_range(env, "LEDGERLINE_GATEWAY_MAX_INFLIGHT", "2", 1, 8))
 

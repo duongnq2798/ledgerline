@@ -5,8 +5,9 @@ call on ll-vlm, $0.00104 at peak on ll-vlmb), so the limits are counted where th
 - IpLimiter: extraction requests per client IP per hour, page and API alike. In memory only:
   IP addresses are never written to disk or logs (G7).
 - UsageLedger: per UTC day, miner calls (the global cap; a fallback is a second call) and
-  extraction requests per API key (the key's free quota). Persisted in usage.json, so a
-  restart does not reset the day.
+  extraction requests per API key (the key's free quota). Anonymous requests (the upload
+  page) may spend at most the cap less `keyed_reserve`, so the API keys of judges and testers
+  always have that much left. Persisted in usage.json, so a restart does not reset the day.
 - KeyStore: API keys, stored only as sha256 in keys.json (chmod 600). `new_key` makes a key that
   is shown once; the gateway logs only its id (the first 12 hex digits of its sha256).
 """
@@ -86,11 +87,15 @@ class KeyStoreError(Exception):
 
 
 class UsageLedger:
-    """Daily counters (UTC): miner calls against `daily_cap`, extraction requests per key."""
+    """Daily counters (UTC): miner calls against `daily_cap`, extraction requests per key.
+    Calls for requests without a key stop at daily_cap - keyed_reserve."""
 
-    def __init__(self, path: Path, daily_cap: int, *,
+    def __init__(self, path: Path, daily_cap: int, *, keyed_reserve: int = 0,
                  today: Callable[[], str] = utc_day) -> None:
+        if not 0 <= keyed_reserve <= daily_cap:
+            raise ValueError("keyed_reserve must be in 0..daily_cap")
         self.path, self.daily_cap, self._today = Path(path), daily_cap, today
+        self.keyed_reserve = keyed_reserve
         self._lock = threading.Lock()
         self.day, self.calls, self.keys = today(), 0, {}
         try:
@@ -125,10 +130,13 @@ class UsageLedger:
             # The in-memory count still binds this process; a restart may forget it.
             log.error("could not persist %s; counting in memory only", self.path.name)
 
-    def remaining(self) -> int:
+    def remaining(self, *, keyed: bool = True) -> int:
+        """Miner calls left today: all of them for a request with a key, the anonymous share
+        (the cap less the keyed reserve) for one without."""
         with self._lock:
             self._roll()
-            return max(0, self.daily_cap - self.calls)
+            cap = self.daily_cap if keyed else self.daily_cap - self.keyed_reserve
+            return max(0, cap - self.calls)
 
     def key_used(self, key_id: str) -> int:
         with self._lock:
@@ -138,12 +146,15 @@ class UsageLedger:
     def try_call(self, *, first: bool, key_id: str | None = None,
                  key_quota: int | None = None) -> str:
         """Count one miner call. `first` marks a request's first call, which also counts one
-        request against the key's quota. Returns "" when the call may go ahead, else why not:
-        "daily_cap" or "key_quota" (then nothing is counted)."""
+        request against the key's quota; `key_id` None is an anonymous request. Returns "" when
+        the call may go ahead, else why not: "daily_cap", "anon_share" (the anonymous share is
+        spent; keyed calls may go on) or "key_quota". Then nothing is counted."""
         with self._lock:
             self._roll()
             if self.calls >= self.daily_cap:
                 return "daily_cap"
+            if key_id is None and self.calls >= self.daily_cap - self.keyed_reserve:
+                return "anon_share"
             if first and key_id is not None:
                 if key_quota is not None and self.keys.get(key_id, 0) >= key_quota:
                     return "key_quota"

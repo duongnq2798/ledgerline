@@ -1,3 +1,4 @@
+import logging
 import types
 
 import pytest
@@ -29,7 +30,22 @@ def test_settings_and_defaults(tmp_path):
     s = gateway_settings(env(tmp_path))
     assert s.trusted == ((VLM, "http://127.0.0.1:8091"), (VLMB, "http://127.0.0.1:8092"))
     assert (s.ip_per_hour, s.daily_calls, s.timeout_s, s.max_inflight) == (10, 200, 20.0, 2)
-    assert s.public_url == ""
+    assert s.keyed_reserve == 50 and s.public_url == ""
+    assert gateway_settings(env(tmp_path, LEDGERLINE_GATEWAY_KEYED_RESERVE="200")).keyed_reserve \
+        == 200
+    assert gateway_settings(env(tmp_path, LEDGERLINE_GATEWAY_KEYED_RESERVE="0")).keyed_reserve == 0
+
+
+@pytest.mark.parametrize("extra", [
+    {"LEDGERLINE_GATEWAY_KEYED_RESERVE": "98765"},  # over the daily calls (200)
+    {"LEDGERLINE_GATEWAY_KEYED_RESERVE": "-98765"},
+    {"LEDGERLINE_GATEWAY_KEYED_RESERVE": "98.765"},
+    {"LEDGERLINE_GATEWAY_DAILY_CALLS": "40"},  # the default reserve, 50, is then too big
+])
+def test_a_bad_keyed_reserve_names_the_variable_not_the_value(tmp_path, extra):
+    with pytest.raises(ConfigError) as e:
+        gateway_settings(env(tmp_path, **extra))
+    assert "LEDGERLINE_GATEWAY_KEYED_RESERVE" in str(e.value) and "98765" not in str(e.value)
 
 
 @pytest.mark.parametrize("trusted", [
@@ -116,3 +132,29 @@ def test_cmd_gateway_wires_settings_and_refuses_the_validator_hotkey(tmp_path, m
     publish_due(tmp_path / "rounds", tmp_path / "public", current_block=10**9, tempo=10)
     ran.clear()
     assert cli.main(["gateway"]) == 2 and ran == {}
+
+
+def test_cmd_gateway_warns_when_no_published_round_backs_the_identity_guard(tmp_path,
+                                                                           monkeypatch, caplog):
+    for k, v in env(tmp_path).items():
+        monkeypatch.setenv(k, v)
+    hotkey = types.SimpleNamespace(ss58_address="5" + "G" * 47)
+    monkeypatch.setattr(cli, "_wallet", lambda ws: types.SimpleNamespace(hotkey=hotkey))
+    import uvicorn
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kw: None)
+    caplog.set_level(logging.INFO)
+
+    def guard_warnings():
+        return [r for r in caplog.records
+                if r.levelno == logging.WARNING and "identity guard" in r.getMessage()]
+
+    assert cli.main(["gateway"]) == 0  # nothing published: it starts, and says so
+    assert len(guard_warnings()) == 1
+    log = {"version": "ll-round/3", "round": 1, "end_block": 100, "formula": "v4-syn-llr",
+           "validator": {"hotkey": VALI, "uid": 0}, "registered": [VALI, VLM], "docs": [],
+           "miners": [], "skills": {}, "post_state": {"miners": {}}}
+    write_log(tmp_path / "rounds", log)
+    publish_due(tmp_path / "rounds", tmp_path / "public", current_block=10**9, tempo=10)
+    caplog.clear()
+    assert cli.main(["gateway"]) == 0  # a round to check against: no warning
+    assert guard_warnings() == []

@@ -68,6 +68,25 @@ def test_key_quota_counts_requests_not_fallbacks(tmp_path):
     assert led.try_call(first=True, key_id="k2", key_quota=2) == ""
 
 
+def test_anonymous_calls_stop_at_the_share_and_keyed_ones_use_the_reserve(tmp_path):
+    led = UsageLedger(tmp_path / "usage.json", 200, keyed_reserve=50,
+                      today=lambda: "2026-12-12")
+    assert [led.try_call(first=True) for _ in range(151)] == [""] * 150 + ["anon_share"]
+    assert led.remaining() == 50 and led.remaining(keyed=False) == 0
+    assert led.try_call(first=False) == "anon_share"  # an anonymous fallback too
+    assert led.try_call(first=True, key_id="judge", key_quota=100) == ""  # keys still work
+    out = [led.try_call(first=True, key_id=f"k{n}", key_quota=100) for n in range(60)]
+    assert out == [""] * 49 + ["daily_cap"] * 11
+    assert led.calls == 200 and led.remaining() == 0  # spend never passes daily_calls
+    assert led.try_call(first=True) == "daily_cap"
+
+
+@pytest.mark.parametrize("reserve", [-1, 201])
+def test_the_keyed_reserve_is_within_the_daily_cap(tmp_path, reserve):
+    with pytest.raises(ValueError, match="keyed_reserve"):
+        UsageLedger(tmp_path / "usage.json", 200, keyed_reserve=reserve)
+
+
 def test_keys_are_stored_hashed_and_shown_once(tmp_path):
     store = KeyStore(tmp_path / "gw" / "keys.json")
     key, kid = store.add("judge 1", 20)

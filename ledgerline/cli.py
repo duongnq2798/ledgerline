@@ -406,18 +406,23 @@ def cmd_gateway(args: argparse.Namespace) -> int:
     me = wallet.hotkey.ss58_address
     trusted = tuple(TrustedMiner(hk, url) for hk, url in s.trusted)
     book = BookCache(s.public_dir, [m.hotkey for m in trusted])
-    problem = identity_problem(me, [m.hotkey for m in trusted], book.get())
+    latest = book.get()
+    problem = identity_problem(me, [m.hotkey for m in trusted], latest)
     if problem:
         raise ConfigError(problem)
+    if latest.validator is None and not latest.registered:
+        log.warning("gateway: no readable published round names the validator or the "
+                    "registered hotkeys, so the identity guard checked the trusted list only")
     s.gateway_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     gw = Gateway(trusted=trusted, book=book, keys=KeyStore(s.gateway_dir / "keys.json"),
-                 usage=UsageLedger(s.gateway_dir / "usage.json", s.daily_calls),
+                 usage=UsageLedger(s.gateway_dir / "usage.json", s.daily_calls,
+                                   keyed_reserve=s.keyed_reserve),
                  ips=IpLimiter(s.ip_per_hour), signer=BtRequestSigner(wallet),
                  verify=verify_response, public_url=s.public_url, timeout_s=s.timeout_s,
                  max_inflight=s.max_inflight)
-    log.info("gateway %s on %s:%d: %d trusted miners, %d miner calls a day, %d uploads an hour "
-             "per address", me, args.host, args.port, len(trusted), s.daily_calls,
-             s.ip_per_hour)
+    log.info("gateway %s on %s:%d: %d trusted miners, %d miner calls a day (%d of them kept "
+             "for API keys), %d uploads an hour per address", me, args.host, args.port,
+             len(trusted), s.daily_calls, s.keyed_reserve, s.ip_per_hour)
     # No access log (it would hold client addresses); no proxy headers (X-Forwarded-For must
     # not choose the rate-limited address). limit_concurrency counts open connections, idle
     # ones included: while 256 are open, every new request gets a 503, and uvicorn alone never
