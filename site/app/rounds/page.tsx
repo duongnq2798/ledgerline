@@ -1,0 +1,89 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AsOf } from "@/components/AsOf";
+import { LedgerTable } from "@/components/LedgerTable";
+import { PageHead } from "@/components/PageHead";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { StampWordTag } from "@/components/Stamp";
+import { VpsDown } from "@/components/VpsDown";
+import { vpsUrl } from "@/lib/config";
+import { shortSha } from "@/lib/format";
+import { logName } from "@/lib/judge";
+import { getRecentStamps, getRoundIndex, RECENT } from "@/lib/vps";
+
+export const revalidate = 60;
+export const metadata: Metadata = { title: "Rounds" };
+
+export default async function RoundsPage() {
+  const index = await getRoundIndex();
+  const stamps = index.ok ? await getRecentStamps(index.data) : [];
+  const byRound = new Map(index.ok ? index.data.entries.map((e) => [e.round, e]) : []);
+  const base = vpsUrl();
+  const unconfirmed = stamps.filter((x) => x.basis === "unconfirmed").length;
+  const checkedAt = stamps.find((x) => x.fetchedAt !== null)?.fetchedAt ?? null;
+  return (
+    <>
+      <SiteHeader current="rounds" />
+      <main id="main" className="wrap">
+        <PageHead title="Rounds">
+          The newest {RECENT} published rounds. Each round&apos;s log is published two tempos after it
+          ends, and the validator&apos;s self-check recomputes it from that log.
+        </PageHead>
+        {index.ok ? (
+          <section className="section" aria-label="Published rounds">
+            <p className="muted small">
+              MATCH or MISMATCH is the self-check&apos;s own result for the log&apos;s current bytes. NOT
+              CHECKED means there is no such result yet: the self-check has not run, has not reached a
+              verdict, or ran on other bytes. NOT CONFIRMED means this site could not read the check or
+              the log to tell, so nothing is claimed either way.
+              {unconfirmed > 0 && ` ${unconfirmed} of the rounds below could not be confirmed.`}
+            </p>
+            <LedgerTable
+              caption={
+                <>
+                  From {index.url}, <AsOf at={index.fetchedAt} />; self-check results from the check files
+                  under {base}/rounds/,{" "}
+                  {checkedAt ? <AsOf at={checkedAt} /> : "which could not be read"}.
+                </>
+              }
+              head={
+                <tr>
+                  <th scope="col" className="n">Round</th>
+                  <th scope="col" className="n">End block</th>
+                  <th scope="col">Log sha256</th>
+                  <th scope="col">Self-check</th>
+                  <th scope="col">Raw log</th>
+                </tr>
+              }
+            >
+              {stamps.map(({ round, stamp, basis }) => {
+                const e = byRound.get(round);
+                return (
+                  <tr key={round}>
+                    <td className="n">
+                      <Link href={`/rounds/${round}`}>{round}</Link>
+                    </td>
+                    <td className="n">{e?.endBlock}</td>
+                    <td>
+                      <code title={e?.sha256}>{e ? shortSha(e.sha256) : ""}</code>
+                    </td>
+                    <td>
+                      <StampWordTag word={stamp.word} label={basis === "unconfirmed" ? "NOT CONFIRMED" : undefined} />
+                    </td>
+                    <td>
+                      <a href={`${base}/rounds/${logName(round)}`}>{logName(round)}</a>
+                    </td>
+                  </tr>
+                );
+              })}
+            </LedgerTable>
+          </section>
+        ) : (
+          <VpsDown url={index.url} reason={index.reason} />
+        )}
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
