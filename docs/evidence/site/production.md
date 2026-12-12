@@ -63,3 +63,5 @@ All gates met. Performance audits scoring below 1, from the JSONs. Mobile, all r
 ## Rollback
 
 `vercel rollback <previous deployment URL> --yes`, or to take the site down `vercel remove ledgerline-subnet --yes`.
+
+The three VPS pages (leaderboard, gateway, round pages) went live in the same brand on 2026-12-12: [vps-pages-deploy.md](vps-pages-deploy.md).
