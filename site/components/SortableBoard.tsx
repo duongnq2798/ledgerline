@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { pct, sortRows, type BoardGroup, type BoardRow, type SortKey } from "@/lib/board";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { ariaSort, pct, sortRows, type BoardGroup, type BoardRow, type SortKey } from "@/lib/board";
 import { fixed4 } from "@/lib/format";
 import { Hotkey } from "./Hotkey";
 import { LedgerTable } from "./LedgerTable";
@@ -23,7 +23,12 @@ function Row({ m }: { m: BoardRow }) {
       <td className="n">{r.uid}</td>
       <td className={s.role}>{m.role !== null && <span className={s.chip}>{m.role}</span>}</td>
       <td className="n">
-        <span title={r.weightU16 === null ? "No weight set" : `Submitted weight ${r.weightU16} of 65535 (u16)`}>{pct(m.share)}</span>
+        {/* The raw value is in the title (hover) and in text for screen readers; keyboard and touch
+            readers get it from the hidden text. */}
+        <span title={r.weightU16 === null ? "No weight set" : `Submitted weight ${r.weightU16} of 65535 (u16)`}>
+          {pct(m.share)}
+          <span className="visually-hidden">{r.weightU16 === null ? ", no weight set" : `, submitted weight ${r.weightU16} of 65535`}</span>
+        </span>
       </td>
       <td className="n">{fixed4(r.skill)}</td>
       <td>
@@ -54,6 +59,12 @@ export function SortableBoard({
 }) {
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const [sort, setSort] = useState<SortKey | null>(null);
+  const first = useRef<HTMLButtonElement>(null);
+  // The regroup button unmounts when pressed, so focus moves to the first sort header.
+  const regroup = () => {
+    setSort(null);
+    first.current?.focus();
+  };
 
   const flat = (() => {
     if (sort === null) return [];
@@ -63,9 +74,9 @@ export function SortableBoard({
   })();
 
   const th = (key: SortKey, label: string, numeric: boolean) => (
-    <th scope="col" className={numeric ? "n" : undefined} aria-sort={sort === key ? (key === "uid" ? "ascending" : "descending") : "none"}>
+    <th scope="col" className={numeric ? "n" : undefined} aria-sort={ariaSort(sort, key)}>
       {hydrated ? (
-        <button type="button" className={s.sort} onClick={() => setSort(key)}>
+        <button type="button" className={s.sort} onClick={() => setSort(key)} ref={key === "uid" ? first : undefined}>
           {label}
           <span aria-hidden="true" className={s.arrow}>
             {sort === key ? (key === "uid" ? "↑" : "↓") : ""}
@@ -79,18 +90,18 @@ export function SortableBoard({
 
   return (
     <div className={s.board}>
-      <p className={s.status} role="status">
-        {sort === null ? (
-          <>Grouped by cluster, highest share first. {hydrated && "Choose UID, Share or Skill to sort every row on its own."}</>
-        ) : (
-          <>
-            Sorted by {SORT_WORD[sort]}, clusters not grouped.{" "}
-            <button type="button" className={s.regroup} onClick={() => setSort(null)}>
-              Group by cluster
-            </button>
-          </>
+      <div className={s.bar}>
+        <p className={s.status} role="status">
+          {sort === null
+            ? `Grouped by cluster, highest share first.${hydrated ? " Choose UID, Share or Skill to sort every row on its own." : ""}`
+            : `Sorted by ${SORT_WORD[sort]}, clusters not grouped.`}
+        </p>
+        {sort !== null && (
+          <button type="button" className={s.regroup} onClick={regroup}>
+            Group by cluster
+          </button>
         )}
-      </p>
+      </div>
       <LedgerTable
         name={name}
         caption={caption}
@@ -111,7 +122,7 @@ export function SortableBoard({
           groups.map((g) => (
             <tbody key={g.key} className={s.group}>
               <tr className={s.subtotal}>
-                <th scope="colgroup" colSpan={7}>
+                <th scope="rowgroup" colSpan={7}>
                   <span className={s.label}>{g.label}</span>
                 </th>
               </tr>

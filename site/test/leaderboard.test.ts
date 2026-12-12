@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { boardView, pct } from "@/lib/board";
+import { ariaSort, boardView, pct } from "@/lib/board";
 import { parseLeaderboard, type Leaderboard } from "@/lib/parse";
 import { weightsCaption } from "@/lib/words";
 
@@ -72,5 +72,14 @@ describe("boardView on the fixture", () => {
   it("labels a row without a cluster", () => {
     const one = boardView({ ...b, rows: [{ ...b.rows[0]!, cluster: null, clusterSize: null }] }, {});
     expect(one.groups[0]!.label).toMatch(/^No cluster · 1 member/);
+  });
+});
+
+describe("ariaSort", () => {
+  it("marks only the active header, and none after regrouping", () => {
+    expect(ariaSort("share", "share")).toBe("descending");
+    expect(ariaSort("uid", "uid")).toBe("ascending");
+    expect(ariaSort("share", "skill")).toBe("none");
+    expect(["uid", "share", "skill"].map((k) => ariaSort(null, k as "uid"))).toEqual(["none", "none", "none"]);
   });
 });

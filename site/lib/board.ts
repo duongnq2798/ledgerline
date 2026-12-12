@@ -123,3 +123,8 @@ export function boardView(board: Leaderboard, roles: Readonly<Record<string, str
   }));
   return { groups, rows: board.rows.map((r) => byUid.get(r.uid)!) };
 }
+
+/** A sort header's aria-sort: the active key is ascending for uid and descending for share and skill. */
+export function ariaSort(active: SortKey | null, key: SortKey): "ascending" | "descending" | "none" {
+  return active !== key ? "none" : key === "uid" ? "ascending" : "descending";
+}

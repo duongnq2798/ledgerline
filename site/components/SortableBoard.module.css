@@ -4,6 +4,13 @@
   min-width: 0;
 }
 
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
 .status {
   max-width: none;
   margin: 0;
