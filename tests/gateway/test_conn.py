@@ -163,3 +163,57 @@ def test_health_answers_while_idle_connections_are_open_and_after_they_go(serve,
     while conn.open_per_ip and time.monotonic() < deadline:
         time.sleep(0.01)
     assert conn.open_per_ip == {} and status(port, VISITOR) == 200
+
+
+GET_PAGE = b"GET / HTTP/1.1\r\nHost: gw\r\n\r\n"
+GET_LAST = b"GET / HTTP/1.1\r\nHost: gw\r\nConnection: close\r\n\r\n"
+
+
+def test_a_client_that_never_reads_is_aborted_after_the_write_stall(serve, monkeypatch):
+    port = serve()
+    monkeypatch.setattr(conn, "WRITE_STALL_S", 0.5)
+    s = connect(port, ATTACKER)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)  # a small window fills sooner
+    s.settimeout(0.2)
+    t, gone = time.monotonic(), False
+    while time.monotonic() - t < 20.0 and not gone:  # pipeline requests, never read a byte
+        try:
+            s.sendall(GET_PAGE * 200)
+        except TimeoutError:
+            continue  # buffers are full, the server is not reading: keep waiting for the abort
+        except OSError:  # reset or aborted by the server
+            gone = True
+    assert gone, "the server never gave up on a client that does not read"
+    s.close()
+    assert status(port, VISITOR) == 200
+    deadline = time.monotonic() + 2
+    while conn.open_per_ip and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert conn.open_per_ip == {}
+
+
+def test_a_slow_client_that_does_read_gets_every_response(serve, monkeypatch):
+    port = serve()
+    monkeypatch.setattr(conn, "WRITE_STALL_S", 1.5)
+    paused = []
+    real_pause = conn.GuardedH11Protocol.pause_writing
+    monkeypatch.setattr(conn.GuardedH11Protocol, "pause_writing",
+                        lambda self: (paused.append(1), real_pause(self))[1])
+    n = 1500
+    s = connect(port, ATTACKER)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+    payload = GET_PAGE * (n - 1) + GET_LAST
+    sender = threading.Thread(target=s.sendall, args=(payload,), daemon=True)
+    sender.start()
+    deadline = time.monotonic() + 20
+    while not paused and time.monotonic() < deadline:  # wait until the server's writes stall
+        time.sleep(0.01)
+    assert paused, "the server never paused writing: the test does not exercise the timer"
+    time.sleep(0.5)  # still not reading, but for less than the limit
+    s.settimeout(10)
+    got = b""
+    while chunk := s.recv(1 << 16):  # reads to EOF (the last request closes the connection)
+        got += chunk
+    sender.join(10)
+    assert got.count(b"HTTP/1.1 200") == n
+    s.close()
