@@ -207,8 +207,37 @@ Round 129 (validator log `round 129 done: 10 miners`) is its first round: 8 of 8
 mean score 0.983 against 0.994 for `vlm`; 2 of its 8 answers differ from `vlm`'s, each by one
 blanked header field (`seller`, `buyer`), the other 6 are identical. It is a singleton cluster in
 round 129, as expected with 8 shared documents (an identity link needs at least 20, an `llr`
-link at least 10 informative values). The link check runs after 15-20 rounds of `noisy`
-(see Reading); its result will be added here.
+link at least 10 informative values).
+
+Link check (2026-12-12, 16:16 UTC, on the validator's round logs; the per-round script prints the
+`noisy` row of each round's logged `clusters`, as the section 16 check does):
+
+| Round | in `vlm`'s cluster | `llr` link to `vlm` (LLR, informative, shared docs) | identity links |
+|---|---|---|---|
+| 129-132 | no | none | 0 |
+| 133 | yes | 11.87, 11, 40 | 0 |
+| 134 | yes | 14.62, 14, 48 | 0 |
+| 135 | yes | 15.94, 16, 56 | 0 |
+| 136 | yes | 17.77, 18, 64 | 0 |
+| 137 | yes | 18.18, 19, 72 | 0 |
+
+From round 133 (its 5th round, as the replay predicted) `noisy` has an `llr` link to each of the
+4 members of `vlm`'s cluster (`vlm` and its 3 copiers answer identically, so the 4 links carry
+the same value) and no identity link. The live LLR includes the shared-IP bonus ln 10 (about
+2.30); the link still needs at least 10 informative values. Over rounds 129-131 its raw answers
+were identical to `vlm`'s on 19 of 24 shared documents.
+
+Recompute of round 133 from the public site (`https://ledgerline-subnet.vercel.app/data`, rounds
+84..133 downloaded after round 133 was published, 2026-12-12 ~16:17 UTC):
+
+- Windows checkout: `ledgerline recompute --public public --round 133 --skip-signatures` -> MATCH
+  (`clusters` ok, the `noisy` cluster recomputed).
+- A fresh directory on the VPS, `env -i`, no wallet:
+  `ledgerline recompute --chain --network test --netuid 697 --public public --round 133` ->
+  MATCH; `signatures: verified, 80 responses`, `chain_link`, `chain_anchor`, `chain_drand` ok;
+  `chain_log_hash` and `images` skipped (as for every published round; see the README).
+
+Both runs were made by us.
 
 ## Earlier run at rate 0.15 (superseded)
 
