@@ -23,6 +23,7 @@ export interface LeaderboardRow {
 export interface Leaderboard {
   round: number;
   weightsStatus: string;
+  weightsRound: number | null; // the round whose vector the weights column shows; null when unknown
   rows: LeaderboardRow[];
   dropped: number;
 }
@@ -64,7 +65,7 @@ export interface Health {
 export const CHECK_VERSION = "ll-selfcheck/1";
 export const MAX_ROWS = 1024;
 export const MAX_ROUNDS = 100_000;
-const SS58 = /^[1-9A-HJ-NP-Za-km-z]{47,48}$/;
+export const SS58 = /^[1-9A-HJ-NP-Za-km-z]{47,48}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const ROUND_KEY = /^(0|[1-9]\d{0,8})$/; // canonical decimal: "073" would name another file than 73
 
@@ -102,13 +103,16 @@ function row(r: unknown): LeaderboardRow | null {
 export function parseLeaderboard(x: unknown): Parsed<Leaderboard> {
   if (!isObj(x)) return { ok: false, reason: "leaderboard.json is not an object" };
   const { round, weights_status, rows } = x;
+  const weights_round = x.weights_round ?? null; // old files lack the key
   if (!intIn(round, 0, 1e9)) return { ok: false, reason: "leaderboard.json has no valid round" };
   if (!isStr(weights_status, 64)) return { ok: false, reason: "leaderboard.json has no weights_status" };
+  if (!(weights_round === null || intIn(weights_round, 0, 1e9)))
+    return { ok: false, reason: "leaderboard.json weights_round is not a round" };
   if (!Array.isArray(rows) || rows.length > MAX_ROWS)
     return { ok: false, reason: "leaderboard.json rows are missing or too many" };
   const good = rows.map(row).filter((r): r is LeaderboardRow => r !== null);
   good.sort((a, b) => b.skill - a.skill || a.uid - b.uid); // as validator.logs.leaderboard_rows
-  return { ok: true, data: { round, weightsStatus: weights_status, rows: good, dropped: rows.length - good.length } };
+  return { ok: true, data: { round, weightsStatus: weights_status, weightsRound: weights_round, rows: good, dropped: rows.length - good.length } };
 }
 
 export function parseRoundIndex(x: unknown): Parsed<RoundIndex> {
