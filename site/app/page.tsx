@@ -100,7 +100,7 @@ export default async function Home() {
           <div className={s.proof}>
             {hero && heroEntry ? (
               <>
-                <Stamp round={hero.round} word={hero.stamp.word} label={hero.basis === "unconfirmed" ? "NOT CONFIRMED" : undefined} sha={heroEntry.sha256} large />
+                <Stamp round={hero.round} word={hero.stamp.word} label={hero.basis === "unconfirmed" ? "NOT CONFIRMED" : undefined} sha={heroEntry.sha256} large href={`/rounds/${hero.round}`} />
                 <p className={s.proofText}>
                   {hero.basis === "verdict"
                     ? `The validator re-ran ledgerline recompute on round ${hero.round}'s published log: ${hero.stamp.detail}.`

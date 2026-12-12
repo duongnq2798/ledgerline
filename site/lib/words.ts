@@ -1,6 +1,7 @@
 /** Wording shared by pages, mirroring the validator's own leaderboard page
  * (ledgerline/validator/logs.py write_leaderboard). */
 
+import { NETUID } from "./config";
 import type { LeaderboardRow } from "./parse";
 import type { GatewayState } from "./vps";
 
@@ -59,4 +60,11 @@ export function selfCheckFigure(c: { matches: number; mismatches: number; none: 
   return c.mismatches > 0
     ? { value: `${c.mismatches} MISMATCH`, note: [`${c.matches} MATCH`, ...rest].join(", ") }
     : { value: `${c.matches} MATCH`, note: ["0 MISMATCH", ...rest].join(", ") };
+}
+
+/** The live status chip (spec §3.1): "Live on testnet · netuid 697 · round 135 · MATCH". No
+ * current verdict (null, or the stamp's NOT CHECKED) reads "not checked". */
+export function statusText(round: number, word: string | null): string {
+  const verdict = word === null || word === "NOT CHECKED" ? "not checked" : word;
+  return `Live on testnet · netuid ${NETUID} · round ${round} · ${verdict}`;
 }

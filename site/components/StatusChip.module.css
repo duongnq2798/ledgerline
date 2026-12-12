@@ -1,0 +1,70 @@
+/* A hairline-framed mono line, a link to the round it names. */
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--rule-strong);
+  max-width: 100%;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  color: var(--paper);
+  text-decoration: none;
+  transition: border-color var(--quick);
+}
+
+.chip:hover {
+  border-color: var(--paper);
+}
+
+.part {
+  white-space: nowrap;
+}
+
+.mark {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: currentColor;
+}
+
+.match {
+  color: var(--verified);
+}
+
+.mismatch {
+  color: var(--mismatch);
+}
+
+.none {
+  color: var(--pending);
+}
+
+/* The check's age, under the chip on hover and focus. Hidden only from sight: it stays in the
+   link's text. */
+.age {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  z-index: 1;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--ink-raised);
+  color: var(--paper-2);
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--quick);
+}
+
+.chip:hover .age,
+.chip:focus-visible .age {
+  opacity: 1;
+}

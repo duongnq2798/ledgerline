@@ -1,0 +1,145 @@
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { CommandBlock } from "@/components/CommandBlock";
+import { PageHead } from "@/components/PageHead";
+import { Provenance } from "@/components/Provenance";
+import { SectionHead } from "@/components/SectionHead";
+import { Stamp } from "@/components/Stamp";
+import { StatusChip } from "@/components/StatusChip";
+import { asOfParts, isStale, provenanceLine, STALE_MS, staleNote } from "@/lib/format";
+import { statusText } from "@/lib/words";
+
+describe("statusText", () => {
+  it("names the network, the subnet, the round and the verdict", () => {
+    expect(statusText(135, "MATCH")).toBe("Live on testnet · netuid 697 · round 135 · MATCH");
+    expect(statusText(9, "MISMATCH")).toBe("Live on testnet · netuid 697 · round 9 · MISMATCH");
+  });
+
+  it("says not checked when there is no current verdict", () => {
+    expect(statusText(135, null)).toBe("Live on testnet · netuid 697 · round 135 · not checked");
+    expect(statusText(135, "NOT CHECKED")).toBe("Live on testnet · netuid 697 · round 135 · not checked");
+  });
+});
+
+describe("isStale", () => {
+  const at = "2026-12-13T16:39:00Z";
+  const t = Date.parse(at);
+
+  it("is stale only past the limit", () => {
+    expect(isStale(at, new Date(t + STALE_MS), STALE_MS)).toBe(false);
+    expect(isStale(at, new Date(t + STALE_MS + 1), STALE_MS)).toBe(true);
+    expect(isStale(at, new Date(t + 5_000), 1_000)).toBe(true);
+  });
+
+  it("treats an unreadable time as stale", () => {
+    expect(isStale("garbage", new Date(t), STALE_MS)).toBe(true);
+  });
+});
+
+describe("provenanceLine", () => {
+  it("is one short line while the data is fresh", () => {
+    expect(provenanceLine("2026-12-13T16:39:12Z", 4, new Date("2026-12-13T16:41:00Z"))).toBe(
+      "Live · fetched 16:39 UTC · 4 sources",
+    );
+    expect(provenanceLine("2026-12-13T16:39:12Z", 1, new Date("2026-12-13T16:39:30Z"))).toBe(
+      "Live · fetched 16:39 UTC · 1 source",
+    );
+  });
+
+  it("gives the full date and the age once the data is stale", () => {
+    expect(provenanceLine("2026-12-13T14:00:00Z", 4, new Date("2026-12-13T16:05:00Z"))).toBe(
+      "Stale · fetched 2026-12-13 14:00 UTC (2 h ago) · 4 sources",
+    );
+  });
+});
+
+describe("staleNote", () => {
+  it("names the source, its fetch time and its age", () => {
+    expect(staleNote("Self-check", "2026-12-13T16:00:00Z", new Date("2026-12-13T16:39:00Z"))).toBe(
+      "Self-check is stale: fetched 2026-12-13 16:00 UTC (39 min ago)",
+    );
+  });
+});
+
+describe("asOfParts (F19: no leading space or indent when the age wraps)", () => {
+  const at = "2026-12-11T10:04:59Z";
+
+  it("puts the closing punctuation on the time before the browser knows the age", () => {
+    expect(asOfParts("fetched", at, null, ".")).toEqual({ head: "fetched 2026-12-11 10:04 UTC.", tail: "" });
+  });
+
+  it("starts the age with its bracket, never a space", () => {
+    const fresh = asOfParts("fetched", at, { text: "3 min ago", stale: false }, ".");
+    expect(fresh).toEqual({ head: "fetched 2026-12-11 10:04 UTC", tail: "(3 min ago)." });
+    const stale = asOfParts("checked", at, { text: "2 h ago", stale: true }, "");
+    expect(stale).toEqual({ head: "checked 2026-12-11 10:04 UTC", tail: "(stale: 2 h ago)" });
+    for (const p of [fresh, stale]) {
+      expect(p.tail).toBe(p.tail.trimStart());
+      expect(p.head).toBe(p.head.trimEnd());
+    }
+  });
+});
+
+describe("shell components", () => {
+  const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el);
+  const text = (markup: string) => markup.replace(/<[^>]+>/g, "");
+
+  it("SectionHead prints the ledger entry and the heading with its anchor id", () => {
+    const out = html(h(SectionHead, { index: "01", label: "RECEIPT", title: "Every score has a receipt.", id: "receipt" }));
+    expect(out).toContain(">01 / RECEIPT</p>");
+    expect(out).toMatch(/<h2 id="receipt"[^>]*>Every score has a receipt\.<\/h2>/);
+    expect(html(h(SectionHead, { index: "02", label: "X", title: "T", as: "h1" }))).toMatch(/<h1[^>]*>T<\/h1>/);
+  });
+
+  it("PageHead with only a title and a lead renders no entry line or status", () => {
+    const out = html(h(PageHead, { title: "Rounds" }, "Every published round."));
+    expect(out).toMatch(/<h1[^>]*>Rounds<\/h1>/);
+    expect(out).toContain('<p class="lead">Every published round.</p>');
+    expect(out).not.toContain(" / ");
+  });
+
+  it("PageHead adds the entry line and the status", () => {
+    const status = h(StatusChip, { round: 135, word: "MATCH", href: "/rounds/135", fetchedAt: null });
+    const out = html(h(PageHead, { index: "02", label: "LEADERBOARD", title: "Leaderboard", status }));
+    expect(out).toContain(">02 / LEADERBOARD</p>");
+    expect(text(out)).toContain("round 135 · MATCH");
+  });
+
+  it("StatusChip links to its round and carries the check time in its text", () => {
+    const out = html(h(StatusChip, { round: 135, word: null, href: "/rounds/135", fetchedAt: "2026-12-13T16:39:00Z" }));
+    expect(out).toMatch(/^<a [^>]*href="\/rounds\/135"/);
+    expect(text(out)).toContain("Live on testnet · netuid 697 · round 135 · not checked, checked 2026-12-13 16:39 UTC");
+    expect(out).not.toContain("aria-live");
+  });
+
+  it("Provenance is one line plus a list of every source with its URL", () => {
+    const at = new Date(Date.now() - 60_000).toISOString();
+    const out = html(
+      h(Provenance, {
+        fetchedAt: at,
+        sources: [
+          { label: "Latest round", url: "http://vps/rounds/index.json", fetchedAt: at },
+          { label: "Self-check", url: "http://vps/rounds/", fetchedAt: "2026-01-01T00:00:00Z" },
+        ],
+      }),
+    );
+    expect(out).toMatch(/Live · fetched \d\d:\d\d UTC · 2 sources/);
+    expect(out).toContain("Self-check is stale: fetched 2026-01-01 00:00 UTC");
+    expect(out).toContain("<details");
+    expect(out).toContain('<a href="http://vps/rounds/index.json">http://vps/rounds/index.json</a>');
+  });
+
+  it("Stamp is a link only when given its round's page", () => {
+    const args = { round: 135, word: "MATCH" as const, sha: "abcdef0123456789" };
+    expect(html(h(Stamp, { ...args, href: "/rounds/135" }))).toMatch(/^<a [^>]*href="\/rounds\/135"[^>]*><p /);
+    expect(html(h(Stamp, args))).toMatch(/^<p /);
+  });
+
+  it("CommandBlock names its text on the tab and keeps the copy label", () => {
+    const out = html(h(CommandBlock, { caption: "c", text: "ls", copyLabel: "the command" }));
+    expect(out).toContain(">SHELL</span>");
+    expect(out).toContain('aria-label="Text of the command"');
+    expect(html(h(CommandBlock, { caption: "c", text: "{}", copyLabel: "x", wrap: true }))).toContain(">JSON</span>");
+  });
+});

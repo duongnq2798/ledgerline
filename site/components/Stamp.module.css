@@ -60,6 +60,26 @@
   font-size: var(--text-xl);
 }
 
+/* The stamp as a link to its round. The ring sits well outside the stamp's own double rule, so
+   it reads as focus and not as part of the stamp, and clears the rotated corners. */
+.link {
+  display: inline-block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 1rem;
+  border-radius: 8px;
+}
+
+.link:hover .word {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
 /* The one-time press (spec §4 motion): plays once when the page paints. */
 @media (prefers-reduced-motion: no-preference) {
   .stamp {

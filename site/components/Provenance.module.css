@@ -1,0 +1,45 @@
+.provenance {
+  display: grid;
+  gap: 0.375rem;
+  font-size: var(--text-xs);
+  color: var(--paper-2);
+}
+
+.line {
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+}
+
+.details summary {
+  width: fit-content;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 0.2em;
+}
+
+.details summary:hover {
+  text-decoration-color: currentColor;
+}
+
+.list {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  display: block;
+  color: var(--paper);
+}
+
+.time {
+  white-space: nowrap;
+}
