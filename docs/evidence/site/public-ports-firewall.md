@@ -34,3 +34,14 @@ After (`iptables -S INPUT`, `iptables -S LEDGERLINE-PUBLIC`):
 
 Counters after the probe: REJECT 53 packets, DROP 145 packets (SYN retransmits included),
 RETURN 1409.
+
+## Rate raised later the same day
+
+After a transient failure of the site's `/data/rounds` route while the operator's address was being
+throttled (see `data-route.md`), rule 4 was replaced, keeping the connection limit:
+
+```
+iptables -R LEDGERLINE-PUBLIC 4 -p tcp --syn -m hashlimit --hashlimit-name ll-public --hashlimit-mode srcip --hashlimit-above 5/second --hashlimit-burst 300 --hashlimit-htable-expire 120000 -j DROP
+-A LEDGERLINE-PUBLIC -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m hashlimit --hashlimit-above 5/sec --hashlimit-burst 300 --hashlimit-mode srcip --hashlimit-name ll-public --hashlimit-htable-expire 120000 -j DROP
+```
+
