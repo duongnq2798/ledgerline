@@ -49,7 +49,7 @@ export function verifyCommand(i: number | null): string {
 
 export interface TranscriptExcerpt { meta: string[]; lines: string[]; elided: number; }
 
-/** The committed run (content/verify-transcript.txt): `# ` lines at the top and the bottom are its
+/** The committed run (content/verify-transcript.json): `# ` lines at the top and the bottom are its
  * meta (command, capture time, round, exit); the rest is verbatim output. Keeps the first `head` and
  * last `tail` output lines and counts the lines between. */
 export const EXCERPT_HEAD = 3;
@@ -76,11 +76,11 @@ export function transcriptView(text: string): TranscriptView {
   const field = (name: string): string | undefined =>
     excerpt.meta.find((m) => m.startsWith(`${name}: `))?.slice(name.length + 2);
   const round = Number(field("round"));
-  if (!Number.isInteger(round) || round < 1) throw new Error("verify-transcript.txt: no round line");
+  if (!Number.isInteger(round) || round < 1) throw new Error("verify-transcript.json: no round line");
   const captured = field("captured")?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}Z/);
-  if (!captured) throw new Error("verify-transcript.txt: no captured time");
+  if (!captured) throw new Error("verify-transcript.json: no captured time");
   const exit = Number(field("exit"));
-  if (!Number.isInteger(exit)) throw new Error("verify-transcript.txt: no exit line");
-  if (excerpt.lines.at(-1) !== "MATCH") throw new Error("verify-transcript.txt: does not end in MATCH");
+  if (!Number.isInteger(exit)) throw new Error("verify-transcript.json: no exit line");
+  if (excerpt.lines.at(-1) !== "MATCH") throw new Error("verify-transcript.json: does not end in MATCH");
   return { round, time: `${captured[1]} ${captured[2]}`, exit, command: field("command") ?? "", excerpt };
 }

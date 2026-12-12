@@ -1,12 +1,11 @@
 /** The committed real run of `ledgerline verify`, parsed at module load: a missing or malformed
- * file throws, so the build fails instead of printing an empty or unlabelled output. */
-import { readFileSync } from "node:fs";
-import path from "node:path";
+ * file throws, so the build fails instead of printing an empty or unlabelled output. A static
+ * import, like the other committed content, so it is bundled and never read from disk at runtime. */
+import raw from "@/content/verify-transcript.json";
 import { EXCERPT_HEAD, transcriptView, type TranscriptView } from "./judge";
 
-export const transcript: TranscriptView = transcriptView(
-  readFileSync(path.join(process.cwd(), "content", "verify-transcript.txt"), "utf8"),
-);
+export const transcriptSource: string = raw.text;
+export const transcript: TranscriptView = transcriptView(transcriptSource);
 
 /** The text a CommandBlock shows for the run: the excerpt with its elided count. */
 export function transcriptText(t: TranscriptView = transcript): string {

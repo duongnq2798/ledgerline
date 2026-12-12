@@ -1,5 +1,4 @@
 import { isValidElement, type ReactNode } from "react";
-import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -76,8 +75,9 @@ describe("transcriptExcerpt", () => {
   });
   it("reads the committed real transcript: round, time and a MATCH ending", async () => {
     const { transcriptView } = await import("@/lib/judge");
-    const text = readFileSync("content/verify-transcript.txt", "utf8");
-    const v = transcriptView(text);
+    const { transcriptSource } = await import("@/lib/transcript");
+    expect(transcriptSource.endsWith("MATCH\n# exit: 0\n")).toBe(true);
+    const v = transcriptView(transcriptSource);
     expect(v.round).toBe(135);
     expect(v.time).toBe("2026-12-12 17:55");
     expect(v.exit).toBe(0);
