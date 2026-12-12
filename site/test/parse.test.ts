@@ -127,11 +127,12 @@ describe("parseLeaderboard weights_round", () => {
     const b = parseLeaderboard(withKey(null));
     expect(b.ok && b.data.weightsRound).toBeNull();
   });
-  it("rejects anything else", () => {
-    for (const bad of ["x", -1, 1.5, 2e9]) {
-      expect(parseLeaderboard(withKey(bad))).toEqual({
-        ok: false, reason: "leaderboard.json weights_round is not a round",
-      });
+  it("maps anything else to null and keeps the leaderboard (the field is informational)", () => {
+    for (const bad of ["x", -1, 1.5, 2e9, {}, [132], true]) {
+      const p = parseLeaderboard(withKey(bad));
+      expect(p.ok).toBe(true);
+      expect(p.ok && p.data.weightsRound).toBeNull();
+      expect(p.ok && p.data.rows.length).toBeGreaterThan(0);
     }
   });
 });

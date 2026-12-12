@@ -3,7 +3,7 @@
 import rawRoles from "@/content/roles.json";
 import rawShareStory from "@/content/share-story.json";
 import rawSpecimen from "@/content/specimen.json";
-import { SS58, intIn, isNum, isObj, type Parsed } from "@/lib/parse";
+import { HEX64, SS58, intIn, isNum, isObj, isStr, type Parsed } from "@/lib/parse";
 
 export interface SpecimenField { name: string; miner: string | null; truth: string | null; score: number; }
 export interface Specimen {
@@ -21,9 +21,7 @@ export interface ShareSide {
 export interface ShareStory { before: ShareSide; after: ShareSide; command: string; }
 
 const unit = (x: unknown): x is number => isNum(x) && x >= 0 && x <= 1;
-const str = (x: unknown, max = 512): x is string => typeof x === "string" && x.length <= max;
-const strOrNull = (x: unknown): x is string | null => x === null || str(x, 2000);
-const HEX64 = /^[0-9a-f]{64}$/;
+const strOrNull = (x: unknown): x is string | null => x === null || isStr(x, 2000);
 const IMAGE = /^\/specimen\/[A-Za-z0-9._-]+\.(webp|png|jpg)$/;
 const MAX_FIELDS = 200;
 const MAX_SIDE_ROWS = 64;
@@ -34,25 +32,25 @@ export function parseSpecimen(x: unknown): Parsed<Specimen> {
   const { round, doc_index, doc_count, doc_id, schema_id, truth_sha256, image, image_width, image_height } = x;
   if (!intIn(round, 0, 1e9)) return bad("round");
   if (!intIn(doc_index, 0, 10_000) || !intIn(doc_count, 1, 10_000) || doc_index >= doc_count) return bad("doc index");
-  if (!str(doc_id, 64) || !str(schema_id, 128)) return bad("doc_id or schema_id");
-  if (!str(truth_sha256, 64) || !HEX64.test(truth_sha256)) return bad("truth_sha256");
-  if (!str(image, 200) || !IMAGE.test(image)) return bad("image is not under /specimen/");
+  if (!isStr(doc_id, 64) || !isStr(schema_id, 128)) return bad("doc_id or schema_id");
+  if (!isStr(truth_sha256, 64) || !HEX64.test(truth_sha256)) return bad("truth_sha256");
+  if (!isStr(image, 200) || !IMAGE.test(image)) return bad("image is not under /specimen/");
   if (!intIn(image_width, 1, 20_000) || !intIn(image_height, 1, 20_000)) return bad("image size");
   if (typeof x.image_matches_log !== "boolean") return bad("image_matches_log");
   const { miner, doc_score, fields, flow, generated_at, command } = x;
-  if (!isObj(miner) || !intIn(miner.uid, 0, 65535) || !str(miner.hotkey, 48) || !SS58.test(miner.hotkey) || !str(miner.role, 64))
+  if (!isObj(miner) || !intIn(miner.uid, 0, 65535) || !isStr(miner.hotkey, 48) || !SS58.test(miner.hotkey) || !isStr(miner.role, 64))
     return bad("miner");
   if (!unit(doc_score)) return bad("doc_score");
   if (!Array.isArray(fields) || fields.length === 0 || fields.length > MAX_FIELDS) return bad("fields");
   const outFields: SpecimenField[] = [];
   for (const f of fields) {
-    if (!isObj(f) || !str(f.name, 128) || !strOrNull(f.miner) || !strOrNull(f.truth) || !unit(f.score))
+    if (!isObj(f) || !isStr(f.name, 128) || !strOrNull(f.miner) || !strOrNull(f.truth) || !unit(f.score))
       return bad("a field is malformed or its score is outside 0..1");
     outFields.push({ name: f.name, miner: f.miner, truth: f.truth, score: f.score });
   }
-  if (!isObj(flow) || !str(flow.seed_prefix, 64) || !intIn(flow.drand_round, 0, 1e12) ||
-      !intIn(flow.miners, 0, 1000) || !str(flow.log_sha256_prefix, 64)) return bad("flow");
-  if (!str(generated_at, 64) || !str(command, 512)) return bad("generated_at or command");
+  if (!isObj(flow) || !isStr(flow.seed_prefix, 64) || !intIn(flow.drand_round, 0, 1e12) ||
+      !intIn(flow.miners, 0, 1000) || !isStr(flow.log_sha256_prefix, 64)) return bad("flow");
+  if (!isStr(generated_at, 64) || !isStr(command, 512)) return bad("generated_at or command");
   return {
     ok: true,
     data: {
@@ -71,7 +69,7 @@ function side(x: unknown): ShareSide | null {
   if (typeof x.noisy_linked !== "boolean" || !Array.isArray(x.rows) || x.rows.length === 0 || x.rows.length > MAX_SIDE_ROWS) return null;
   const rows: ShareSide["rows"] = [];
   for (const r of x.rows) {
-    if (!isObj(r) || !str(r.hotkey, 48) || !SS58.test(r.hotkey) || !str(r.role, 64) || !unit(r.share)) return null;
+    if (!isObj(r) || !isStr(r.hotkey, 48) || !SS58.test(r.hotkey) || !isStr(r.role, 64) || !unit(r.share)) return null;
     if (!(r.cluster === null || intIn(r.cluster, 0, 1024))) return null;
     rows.push({ hotkey: r.hotkey, role: r.role, share: r.share, cluster: r.cluster });
   }
@@ -85,7 +83,7 @@ export function parseShareStory(x: unknown): Parsed<ShareStory> {
   const before = side(x.before);
   const after = side(x.after);
   if (!before || !after) return { ok: false, reason: "share-story: a side is malformed or a share is outside 0..1" };
-  if (!str(x.command, 512)) return { ok: false, reason: "share-story: command" };
+  if (!isStr(x.command, 512)) return { ok: false, reason: "share-story: command" };
   return { ok: true, data: { before, after, command: x.command } };
 }
 
@@ -94,7 +92,7 @@ export function parseRoles(x: unknown): Parsed<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(x)) {
     if (!SS58.test(k)) return { ok: false, reason: "roles: a key is not a hotkey" };
-    if (!str(v, 64)) return { ok: false, reason: "roles: a role is not a string" };
+    if (!isStr(v, 64)) return { ok: false, reason: "roles: a role is not a string" };
     out[k] = v;
   }
   return { ok: true, data: out };
