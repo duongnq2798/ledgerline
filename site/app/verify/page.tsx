@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StampWordTag } from "@/components/Stamp";
 import { VpsDown } from "@/components/VpsDown";
-import { REPO_URL, repoPublic, vpsUrl } from "@/lib/config";
+import { dataUrl, REPO_URL, repoPublic, vpsUrl } from "@/lib/config";
 import { downloadRecipe, WINDOW, windowFrom } from "@/lib/judge";
 import { BACKLOG } from "@/lib/verdict";
 import { getRoundIndex } from "@/lib/vps";
@@ -35,12 +35,17 @@ export default async function VerifyPage() {
           {newest && index.ok ? (
             <CommandBlock
               caption={`The newest published round, ${newest.round} (from rounds/index.json, fetched with this page)`}
-              text={downloadRecipe(newest.round, index.data.entries.map((e) => e.round), vpsUrl())}
+              text={downloadRecipe(newest.round, index.data.entries.map((e) => e.round), dataUrl())}
               copyLabel={`the commands for round ${newest.round}`}
             />
           ) : (
             <VpsDown url={index.url} reason={index.ok ? "no published rounds yet" : index.reason} />
           )}
+          <p className="small muted">
+            The files come through this site&apos;s CDN from the validator&apos;s public files. If they
+            do not load, use <code>{vpsUrl()}</code> in place of <code>{dataUrl()}</code>; those are the
+            files themselves.
+          </p>
           {index.ok && (
             <p className="small muted">
               For another round, open it from <Link href="/rounds">Rounds</Link>. Index{" "}

@@ -34,3 +34,9 @@ export function siteOrigin(): URL {
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   return new URL(host ? `https://${host}` : `http://localhost:${process.env.PORT ?? 3000}`);
 }
+
+/** The site's own copy of the published round files (app/data/rounds): what /verify tells a
+ * judge to download from. The VPS URL stays the source of truth. */
+export function dataUrl(): string {
+  return `${siteOrigin().origin}/data`;
+}
