@@ -179,6 +179,27 @@ def chain_weights(log: dict[str, Any]) -> tuple[dict[str, int] | None, str]:
     return None, status
 
 
+def weights_round(public_dir: Path, log: dict[str, Any], vector: dict[str, int] | None, *,
+                  max_back: int = 64) -> int | None:
+    """The newest published round, at or before `log`'s round, whose set_weights call reached
+    the chain with a receipt and whose u16 vector equals `vector` (the one the leaderboard
+    shows). None when `vector` is None or no such round is within `max_back` published logs.
+    Reads published logs only; no round-log field is added."""
+    if vector is None:
+        return None
+    rounds_dir = Path(public_dir) / "rounds"
+    index = load_index(rounds_dir)
+    upto = int(log["round"])
+    candidates = sorted((int(k) for k in index if int(k) <= upto), reverse=True)[:max_back]
+    for r in candidates:
+        lg = log if r == upto else read_log(rounds_dir / log_name(r))
+        w = lg.get("weights") or {}
+        if (str(w.get("status")) in ON_CHAIN and w.get("receipt")
+                and dict(w.get("u16") or {}) == vector):
+            return r
+    return None
+
+
 def cluster_membership(log: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """hotkey -> {"cluster": 1-based index, "cluster_size", "winner_pool"} from an ll-round/3
     log; empty for logs whose formula has no clusters (spec §10 leaderboard column)."""
@@ -239,6 +260,7 @@ def write_leaderboard(public_dir: Path) -> None:
         return
     rows = leaderboard_rows(log)
     vector, weights_status = chain_weights(log)
+    wr = weights_round(public_dir, log, vector)
     if weights_status in ON_CHAIN:
         meaning = "submitted on chain"
     elif vector is not None:
@@ -249,7 +271,8 @@ def write_leaderboard(public_dir: Path) -> None:
         meaning = "not set: no weight vector reached the chain in this round"
     atomic_write(
         public_dir / "leaderboard.json",
-        canonical_json({"round": log["round"], "weights_status": weights_status, "rows": rows}),
+        canonical_json({"round": log["round"], "weights_status": weights_status,
+                        "weights_round": wr, "rows": rows}),
     )
 
     def cluster_cell(r: dict[str, Any]) -> str:
@@ -277,7 +300,9 @@ def write_leaderboard(public_dir: Path) -> None:
         f"<h1>Leaderboard</h1><p>As of published round {int(log['round'])} "
         f"(published {PUBLISH_TEMPOS} tempos after it ran, so scores cannot undo "
         "commit-reveal). Skill is relative to the validator's OCR baseline.</p>"
-        f"<p>Weights in this round: <b>{e(weights_status)}</b> ({meaning}).</p>"
+        f"<p>Weights in this round: <b>{e(weights_status)}</b> ({meaning})."
+        f"{f' Weights set at round {wr}.' if wr is not None and wr != int(log['round']) else ''}"
+        "</p>"
         f"<p>Formula <b>{e(str(log.get('formula', '?')))}</b>. A cluster is a set of hotkeys "
         "linked by a shared coldkey or by their answers; it is paid as one miner and its "
         "members split that weight equally.</p>"

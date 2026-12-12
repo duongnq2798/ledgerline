@@ -13,6 +13,7 @@ from ledgerline.validator.logs import (
     log_name,
     publish_due,
     read_log,
+    weights_round,
     write_leaderboard,
     write_log,
 )
@@ -246,3 +247,75 @@ def test_not_due_round_hides_an_unconfirmed_last_set_vector(tmp_path):
     write_leaderboard(pub)
     html = (pub / "index.html").read_text(encoding="utf-8")
     assert "<b>not_due:unconfirmed</b>" in html and "outcome is unknown" in html
+
+
+def _wlog(i, weights):
+    lg = mk(i, 100 + i)
+    lg["weights"] = weights
+    return lg
+
+
+def _set(u16):
+    return {"status": "set", "receipt": {"block_hash": "0xab"}, "u16": u16}
+
+
+def _not_due(u16):
+    return {"status": "not_due", "u16": {}, "last_set_u16": u16}
+
+
+def _publish_all(tmp_path, logs):
+    pub = tmp_path / "public"
+    for lg in logs:
+        write_log(pub / "rounds", lg)
+    return pub
+
+
+def test_weights_round_points_at_the_set_round_shown_by_a_not_due_round(tmp_path):
+    logs = [_wlog(10, _set({"1": 65535})), _wlog(11, _not_due({"1": 65535}))]
+    pub = _publish_all(tmp_path, logs)
+    vector, _ = chain_weights(logs[1])
+    assert weights_round(pub, logs[1], vector) == 10
+
+
+def test_weights_round_is_the_newest_round_when_it_is_itself_set(tmp_path):
+    logs = [_wlog(10, _set({"1": 65535})), _wlog(11, _set({"1": 65535}))]
+    pub = _publish_all(tmp_path, logs)
+    vector, _ = chain_weights(logs[1])
+    assert weights_round(pub, logs[1], vector) == 11
+
+
+def test_weights_round_is_none_for_an_unconfirmed_vector(tmp_path):
+    nd = _not_due({"1": 65535})
+    nd["last_set_unconfirmed"] = True
+    logs = [_wlog(10, _set({"1": 65535})), _wlog(11, nd)]
+    pub = _publish_all(tmp_path, logs)
+    vector, _ = chain_weights(logs[1])
+    assert vector is None and weights_round(pub, logs[1], vector) is None
+
+
+def test_weights_round_is_none_beyond_max_back(tmp_path):
+    logs = [_wlog(1, _set({"1": 65535}))] + [_wlog(i, _not_due({"1": 65535})) for i in range(2, 8)]
+    pub = _publish_all(tmp_path, logs)
+    vector, _ = chain_weights(logs[-1])
+    assert weights_round(pub, logs[-1], vector, max_back=3) is None
+    assert weights_round(pub, logs[-1], vector, max_back=64) == 1
+
+
+def test_weights_round_skips_an_older_set_with_a_different_vector(tmp_path):
+    logs = [_wlog(8, _set({"1": 65535})), _wlog(9, _set({"1": 1000, "2": 64535})),
+            _wlog(10, _not_due({"1": 1000, "2": 64535})), _wlog(11, _not_due({"1": 1000, "2": 64535}))]
+    pub = _publish_all(tmp_path, logs)
+    vector, _ = chain_weights(logs[-1])
+    assert weights_round(pub, logs[-1], vector) == 9
+
+
+def test_leaderboard_json_carries_weights_round(tmp_path):
+    priv, pub = tmp_path / "rounds", tmp_path / "public"
+    write_log(priv, _wlog(10, _set({"3": 65535})))
+    write_log(priv, _wlog(11, _not_due({"3": 65535})))
+    publish_due(priv, pub, current_block=10_000, tempo=360)
+    write_leaderboard(pub)
+    data = json.loads((pub / "leaderboard.json").read_text(encoding="utf-8"))
+    assert data["weights_round"] == 10
+    assert data["round"] == 11 and data["weights_status"] == "not_due" and data["rows"]
+    assert "Weights set at round 10." in (pub / "index.html").read_text(encoding="utf-8")
