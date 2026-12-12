@@ -9,9 +9,10 @@ Source: judge-eye review `.superpowers/sdd/2026-12-12-submission/mechanism-revie
 `docs/submission-pitch` (ceaa982).
 
 ## Plan-time decisions
-- The live adversary is a new demo miner `noisy`: it relays `vlm` like `copy`, and on about 15% of
-  documents (decided by the request id, so the validator and recompute see a stable behaviour)
-  blanks exactly one non-empty header field. Identical answers then cover about 85% of shared
+- The live adversary is a new demo miner `noisy`: it relays `vlm` like `copy`, and on about 20% of
+  documents (decided by the request id, so the validator and recompute see a stable behaviour;
+  raised from 15% by a controller ruling, see the ledger)
+  blanks exactly one non-empty header field. Identical answers then cover about 80% of shared
   documents, under the 90% identity threshold, while the copy still repeats every wrong value of
   `vlm` on the other fields, which is what the LLR scores. The review's offline replay of rounds
   100-119 linked such a copy by LLR 33.0 with 41 informative values.
@@ -50,12 +51,12 @@ tests under `tests/miner/` (follow existing test files for the adversarial backe
 `scripts/copy_replay.py` (+ a small test of its pure strategy functions),
 `deploy/supervisord.conf.template`, `deploy/README.md`, `docs/evidence/plan7/replay.md`.
 
-1. `noisy_result(schema_id, request_id, result, rate=0.15)`: with probability `rate` from a
+1. `noisy_result(schema_id, request_id, result, rate=0.20)`: with probability `rate` from a
    `Stream(sha256(request_id).digest(), 0, "miner/noisy")`, pick uniformly one header field (schema
    order) whose value is present and non-empty, and blank it (scorer's missing representation).
    Otherwise return the result unchanged (a deep copy is fine). Non-dict results pass through.
    Tests: determinism per request id; over 2,000 synthetic request ids the blank rate is within
-   0.15 ± 0.03; exactly one field changes when it fires; only header fields; empty results untouched.
+   0.20 ± 0.03; exactly one field changes when it fires; only header fields; empty results untouched.
 2. `ProxyBackend(mode=...)` replacing `perturb: bool`; `copy` returns the upstream result,
    `perturb` applies `perturb_result`, `noisy` applies `noisy_result(job.schema_id, job.request_id, …)`.
    `BACKENDS` gains `"noisy"`; `make_backend("noisy", …)` builds the proxy with the same upstream
