@@ -1,6 +1,6 @@
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET } from "@/app/data/rounds/[name]/route";
+import { GET, maxDuration } from "@/app/data/rounds/[name]/route";
 
 const fetchMock = vi.fn();
 beforeEach(() => {
@@ -77,6 +77,25 @@ describe("/data/rounds/<name>", () => {
     expect(res.status).toBe(502);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.text()).toContain("Content-Encoding");
+  });
+
+  it("gives up on a silent VPS at 8 s with a 502, inside the function's 15 s", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockImplementation((_u: string, init: RequestInit) =>
+        new Promise((_res, rej) => init.signal!.addEventListener("abort", () => rej(new Error("aborted")))));
+      const p = get("index.json");
+      await vi.advanceTimersByTimeAsync(7_999);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(2);
+      const res = await p;
+      expect(res.status).toBe(502);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(await res.text()).toContain("8 s");
+      expect(maxDuration).toBeGreaterThan(8);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("answers 502 for a file over 4 MiB", async () => {

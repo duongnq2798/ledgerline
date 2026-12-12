@@ -10,7 +10,9 @@ import { FetchError, fetchBytes } from "@/lib/fetch-json";
 
 const LOG = /^round-\d{6}\.json\.gz$/;
 const MAX_BYTES = 4 * 1024 * 1024; // Vercel's limit for a non-streamed function body is ~4.5 MB
-const TIMEOUT_MS = 10_000;
+// The fetch gives up at 8 s; the function may run 15 s, so a slow VPS ends in our own 502, never a cut-off.
+const TIMEOUT_MS = 8_000;
+export const maxDuration = 15;
 
 const text = (status: number, body: string) =>
   new Response(body + "\n", {
