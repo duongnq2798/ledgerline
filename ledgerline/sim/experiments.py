@@ -235,6 +235,9 @@ def markdown(res: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+# The live-log replay quoted at the end of the near-perfect section. Its numbers are fixed text;
+# tests/sim/test_experiments.py checks that every number in those lines appears in this file, so
+# a re-run of the replay that changes them fails the test until the text is updated.
 REPLAY = "docs/evidence/plan7/replay.md"
 
 
@@ -245,8 +248,8 @@ def _near_perfect_markdown(np_: dict[str, Any], fs: list[str]) -> list[str]:
               "of the source that the copy repeats is evidence of copying, and each one it does "
               "not repeat counts against it. A pair needs at least 10 such shared rare wrong "
               "values (informative values) and an LLR of at least tau. A near-perfect source "
-              "makes few wrong values, so its copies share few of them, often fewer than 10, and "
-              "then they are not linked whatever else the copies change. The identity link "
+              "makes few wrong values, so its copies share few of them; with fewer than 10 they are "
+              "not linked, whatever else the copies change. The identity link "
               "needs canonically identical answers on at least 90% of shared documents, so a "
               "copy that changes one field on more than 10% of documents escapes it. Copies on "
               "their own coldkeys that escape both links are paid as separate miners."),
@@ -255,8 +258,10 @@ def _near_perfect_markdown(np_: dict[str, Any], fs: list[str]) -> list[str]:
               f"operator (per-field error {', '.join(np_['errors'])}; the table above uses "
               f"{OPERATOR_ERROR:g}). `perturb` copies replace each field with a fresh wrong value "
               f"with probability {np_['noise']['perturb']:g}; `blank` copies set one answered "
-              f"field to empty on {np_['noise']['blank']:.0%} of documents (the live "
-              "`noisy` miner's rule). The k = 1 row is the operator alone. Under `v4-syn-llr`, "
+              f"field to empty on {np_['noise']['blank']:.0%} of documents (modelled on the live "
+              "`noisy` miner's rule; the simulator has no header/line-item split, so it blanks "
+              "any answered field). k counts the operator's hotkeys: the operator and k - 1 "
+              "copies, so the k = 1 row is the operator alone. Under `v4-syn-llr`, "
               "\"clusters\" is the mean number of clusters holding the operator's k hotkeys over "
               "the evaluated rounds (k: no two linked; 1: all in one cluster) and \"links\" the "
               "kinds of link found between two of them in any evaluated round."), "",

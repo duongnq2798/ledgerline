@@ -167,3 +167,25 @@ def test_markdown_states_the_near_perfect_limit():
     assert "## Limit: copies of a near-perfect miner" in md
     assert "| 0.005 | blank | 4 | 0.500 | 4.0 | none |" in md
     assert "on 20% of documents" in md and "docs/evidence/plan7/replay.md" in md
+
+
+def test_replay_numbers_in_the_limit_section_are_in_the_replay_evidence():
+    """The replay lines of the near-perfect section are fixed text: every number in them must
+    appear in docs/evidence/plan7/replay.md, so a re-run of the replay cannot leave them stale."""
+    import re
+    from pathlib import Path
+
+    import ledgerline.sim.experiments as ex
+
+    np_ = {"ks": [1], "errors": ["0.005"], "noise": {"perturb": 0.03, "blank": 0.2},
+           "operator_share": {f"0.005/{st}/1/v4-syn-llr": 0.5 for st in ("perturb", "blank")},
+           "operator_links_v4": {}}
+    lines = ex._near_perfect_markdown(np_, ["v4-syn-llr"])
+    start = next(n for n, line in enumerate(lines) if ex.REPLAY in line)
+    replay_text = "\n".join(lines[start:])
+    evidence = (Path(__file__).resolve().parents[2] / ex.REPLAY).read_text(encoding="utf-8")
+    numbers = set(re.findall(r"\d+(?:\.\d+)?", replay_text.replace(ex.REPLAY, "")))
+    assert {"321", "400", "0.802", "78.36", "95", "6.908", "0.52", "46"} <= numbers
+    missing = [x for x in sorted(numbers)
+               if not re.search(rf"(?<![\d.]){re.escape(x)}(?![\d]|\.\d)", evidence)]
+    assert missing == []
