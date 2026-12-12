@@ -14,6 +14,7 @@ export function Hotkey({ value, what }: { value: string; what: string }) {
         text={value}
         label={what}
         floating
+        icon
         advice="Could not copy. The key shown is shortened; the full key is in leaderboard.json, named above the table."
       />
     </span>

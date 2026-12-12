@@ -1,0 +1,20 @@
+.story {
+  display: grid;
+  gap: 1rem;
+}
+
+.storyLink {
+  margin: 0;
+}
+
+.line {
+  display: block;
+}
+
+.line + .line {
+  margin-top: 0.25rem;
+}
+
+.note {
+  margin: 0;
+}

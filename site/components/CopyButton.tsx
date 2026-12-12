@@ -5,6 +5,21 @@ import s from "./CopyButton.module.css";
 
 const noop = () => () => {};
 
+function Glyph({ done }: { done: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {done ? (
+        <path d="M3 8.5l3.2 3.2L13 4.8" />
+      ) : (
+        <>
+          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+          <path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6.5a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h.5" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 /** Copies `text`. Says "Copied" only after the clipboard accepted it (the phase follows the real
  * outcome). Before hydration the button is invisible but already takes its space, so showing it
  * moves nothing; without JavaScript it stays invisible, and the text it copies stays selectable
@@ -18,11 +33,13 @@ export function CopyButton({
   text,
   label,
   floating = false,
+  icon = false,
   advice = "Could not copy: select the text and copy it",
 }: {
   text: string;
   label: string;
   floating?: boolean;
+  icon?: boolean; // a square icon button (the label is the aria-label), for use in a table row
   advice?: string;
 }) {
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
@@ -64,12 +81,12 @@ export function CopyButton({
     <>
       <button
         type="button"
-        className={hydrated ? s.button : `${s.button} ${s.pending}`}
+        className={`${icon ? s.icon : s.button}${hydrated ? "" : ` ${s.pending}`}`}
         onClick={copy}
         onBlur={dismissable ? () => setState("idle") : undefined}
         aria-label={`Copy ${label}`}
       >
-        {state === "copied" ? "Copied" : "Copy"}
+        {icon ? <Glyph done={state === "copied"} /> : state === "copied" ? "Copied" : "Copy"}
       </button>
       <span role="status" className={shown}>
         {message}

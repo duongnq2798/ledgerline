@@ -1,5 +1,5 @@
 /** Leaderboard views: emission shares and copy-cluster groups. Pure; no row is ever dropped. */
-import type { LeaderboardRow } from "@/lib/parse";
+import type { Leaderboard, LeaderboardRow } from "@/lib/parse";
 
 export interface ClusterGroup {
   key: string; // `c${cluster}`, or `uid-${uid}` for a row without a cluster
@@ -67,4 +67,59 @@ export function sortRows(
     }
     return bySkill(a, b);
   });
+}
+
+/** One table row: the parsed row plus what the page shows beside it. Serializable (it crosses into
+ * the sort island). */
+export interface BoardRow {
+  row: LeaderboardRow;
+  share: number | null;
+  role: string | null; // from the committed hotkey -> role mapping; null for an unknown hotkey
+  muted: boolean; // skill 0 and no weight: kept in place, drawn quietly
+}
+
+export interface BoardGroup {
+  key: string;
+  cluster: number | null;
+  label: string; // "Cluster #2 · 4 members · 33.2% of emission · winner pool"
+  members: BoardRow[];
+  share: number | null;
+  winnerPool: boolean;
+}
+
+export interface BoardView {
+  groups: BoardGroup[]; // highest share first
+  rows: BoardRow[]; // every row once, in the board's own order
+}
+
+function groupLabel(g: { cluster: number | null; rows: unknown[]; share: number | null; winnerPool: boolean }): string {
+  const n = g.rows.length;
+  return [
+    g.cluster === null ? "No cluster" : `Cluster #${g.cluster}`,
+    `${n} member${n === 1 ? "" : "s"}`,
+    g.share === null ? "no weight set" : `${pct(g.share)} of emission`,
+    ...(g.winnerPool ? ["winner pool"] : []),
+  ].join(" · ");
+}
+
+/** What the leaderboard page renders: cluster groups with a subtotal and member rows, plus the flat
+ * row list the sort island reorders. Every row appears in `groups` exactly once. */
+export function boardView(board: Leaderboard, roles: Readonly<Record<string, string>>): BoardView {
+  const sh = shares(board.rows);
+  const make = (r: LeaderboardRow): BoardRow => ({
+    row: r,
+    share: sh.get(r.uid) ?? null,
+    role: Object.hasOwn(roles, r.hotkey) ? roles[r.hotkey]! : null,
+    muted: r.skill === 0 && (r.weightU16 ?? 0) === 0,
+  });
+  const byUid = new Map(board.rows.map((r) => [r.uid, make(r)]));
+  const groups = groupByCluster(board.rows).map((g): BoardGroup => ({
+    key: g.key,
+    cluster: g.cluster,
+    label: groupLabel(g),
+    members: g.rows.map((r) => byUid.get(r.uid)!),
+    share: g.share,
+    winnerPool: g.winnerPool,
+  }));
+  return { groups, rows: board.rows.map((r) => byUid.get(r.uid)!) };
 }

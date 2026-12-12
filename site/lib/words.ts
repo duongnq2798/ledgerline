@@ -4,7 +4,7 @@
 import { pct } from "./board";
 import { NETUID } from "./config";
 import type { ShareSide, ShareStory, Specimen, SpecimenField } from "./content";
-import type { LeaderboardRow } from "./parse";
+import type { Leaderboard, LeaderboardRow } from "./parse";
 import type { StampWord } from "./verdict";
 import type { GatewayState, RoundStamp } from "./vps";
 
@@ -20,6 +20,15 @@ export function weightsMeaning(status: string, anyWeight: boolean): string {
 /** The whole sentence, in words only: the raw status value is not printed beside its meaning. */
 export function weightsLine(round: number, status: string, anyWeight: boolean): string {
   return `Weights in round ${round}: ${weightsMeaning(status, anyWeight)}.`;
+}
+
+/** The leaderboard's caption line about its weights column: which round's vector it shows and
+ * which round's clusters group the rows (spec §4.2). Without `weights_round` (an older leaderboard
+ * file) it is the status wording. */
+export function weightsCaption(b: Leaderboard): string {
+  if (b.weightsRound === null) return weightsLine(b.round, b.weightsStatus, b.rows.some((r) => r.weightU16 !== null));
+  const base = `Weights set at round ${b.weightsRound}; clusters from round ${b.round}.`;
+  return b.weightsRound === b.round ? base : `${base} Clusters may have changed since the vector was set.`;
 }
 
 /** "#2 (4 members, winner pool)", as the validator's page prints a cluster. */
