@@ -18,8 +18,8 @@
   "fields": [
     {
       "name": "arithmetic_consistent",
-      "miner": "True",
-      "truth": "True",
+      "miner": "true",
+      "truth": "true",
       "score": 1.0
     },
     {
@@ -125,6 +125,6 @@
     "miners": 10,
     "log_sha256_prefix": "a2a1691f"
   },
-  "generated_at": "2026-12-12T17:45:27Z",
+  "generated_at": "2026-12-12T19:31:27Z",
   "command": "uv run --offline python scripts/site_specimen.py --round 135 --before 132 --after 135"
 }
