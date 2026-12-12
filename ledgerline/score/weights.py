@@ -110,7 +110,9 @@ def quantize_u16(uids: list[int], weights: list[float]) -> tuple[list[int], list
 
 
 def clip_to_max_weight(weights: list[float], limit: float) -> list[float]:
-    """Verbatim port of bittensor 11.3.8 intents/weights.py::clip_to_max_weight.
+    """Port of bittensor 11.3.8 intents/weights.py::clip_to_max_weight (Apache License 2.0,
+    https://www.apache.org/licenses/LICENSE-2.0). Changed: raises ValueError where the SDK
+    raises BittensorError.
 
     Normalizes to sum 1 with no element above `limit`. Float `sum` (not fsum) on purpose:
     the mirror must round exactly like the SDK. Raises ValueError where the SDK raises
