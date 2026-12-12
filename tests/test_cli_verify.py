@@ -124,7 +124,11 @@ def test_cmd_verify_falls_back_to_skip_signatures_without_bittensor(monkeypatch,
     monkeypatch.setattr(cli, "cmd_recompute", lambda a: seen.update(vars(a)) or 0)
     assert cli.main(["verify", "--public-url", URL]) == 0
     assert seen["skip_signatures"] is True
-    assert "signatures taken from the log" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "signatures taken from the log" in out
+    # The note says how to get the signature checks: the `chain` extra, in the uvx form.
+    assert ('uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" '
+            "ledgerline verify") in out
 
 
 def test_cmd_verify_fetch_error_exits_2(monkeypatch, capsys):

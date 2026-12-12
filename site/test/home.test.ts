@@ -52,11 +52,15 @@ describe("selfCheckTitle", () => {
 
 describe("verifyCommand", () => {
   it("is the one-line uvx command, with the round", () => {
-    expect(verifyCommand(135)).toBe("uvx --from git+https://github.com/duongnq2798/ledgerline ledgerline verify --round 135");
+    expect(verifyCommand(135)).toBe(
+      'uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify --round 135',
+    );
   });
 
   it("leaves --round out when the round is unknown (verify then takes the newest)", () => {
-    expect(verifyCommand(null)).toBe("uvx --from git+https://github.com/duongnq2798/ledgerline ledgerline verify");
+    expect(verifyCommand(null)).toBe(
+      'uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify',
+    );
   });
 });
 
@@ -272,7 +276,7 @@ describe("the home page with the VPS down", () => {
     expect(html).toContain(shareSentence(shareStory).replaceAll("'", "&#x27;"));
     expect(html).toContain("The validator&#x27;s public files are not reachable");
     expect(html).toContain(`Round ${specimen.round}&#x27;s self-check is not shown`);
-    expect(html).toContain(verifyCommand(null));
+    expect(html).toContain(verifyCommand(null).replaceAll('"', "&quot;"));
     expect(html).toContain(wrongFieldsText(specimen.fields));
     expect(html).toContain(`The ${floorsInOneCluster(shareStory.after)} floor miners share one coldkey</a> and form`);
     expect(html).not.toContain("Not triggered live");
@@ -319,7 +323,9 @@ describe("the home page with the VPS up", () => {
     expect(html).toContain(`aria-label="Round ${specimen.round}: MATCH"`);
     expect(html).toContain(`aria-label="Round ${specimen.round + 1}: NOT CHECKED"`);
     expect(html).toContain("1 round, recomputed by the validator itself");
-    expect(html).toContain(verifyCommand(specimen.round + 1));
+    expect(html).toContain(verifyCommand(specimen.round + 1).replaceAll('"', "&quot;"));
+    expect(html).toContain("the seed&#x27;s hash-chain commitment and the drand pulse the chain stores");
+    expect(html).not.toContain("and the weights against the chain");
     expect(html).toContain(`Recompute round ${specimen.round + 1} yourself`);
     expect(html).toContain("Output, round 135, 2026-12-12 17:55 UTC");
   });

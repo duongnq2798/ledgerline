@@ -40,10 +40,13 @@ export function downloadRecipe(i: number, rounds: readonly number[], publicUrl: 
   ].join("\n");
 }
 
-/** The one-line judge command (spec §5): `ledgerline verify` straight from the public repository,
- * for round i; with no round, verify takes the newest round in the index. */
+/** The one-line judge command (spec §5, ruling R15): `ledgerline verify` straight from the public
+ * repository with the `chain` extra, for round i; with no round, verify takes the newest round in
+ * the index. `--python 3.12` makes uv fetch the one Python the package supports. The extra's
+ * `sys_platform != 'win32'` marker installs bittensor on Linux/macOS only, so on Windows verify
+ * falls back to --skip-signatures itself. */
 export function verifyCommand(i: number | null): string {
-  const base = `uvx --from git+${REPO_URL} ledgerline verify`;
+  const base = `uvx --python 3.12 --from "ledgerline[chain] @ git+${REPO_URL}" ledgerline verify`;
   return i === null ? base : `${base} --round ${i}`;
 }
 

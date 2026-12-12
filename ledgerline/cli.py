@@ -680,8 +680,11 @@ def cmd_verify(args: argparse.Namespace) -> int:
     skip = args.skip_signatures
     if not skip and not v.signatures_available():
         skip = True
-        print("note: sr25519 verification needs bittensor on Linux/macOS; signatures taken "
-              "from the log (--skip-signatures)", flush=True)
+        print("note: sr25519 verification needs bittensor, which comes with the 'chain' extra "
+              "on Linux/macOS; signatures taken from the log (--skip-signatures). For signature "
+              "checks, install with the extra on Linux/macOS:\n"
+              '  uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/'
+              'ledgerline" ledgerline verify', flush=True)
     tmp = None
     dest = Path(args.keep) if args.keep else Path(tmp := tempfile.mkdtemp(prefix="ledgerline-"))
     try:

@@ -245,7 +245,8 @@ export default async function Home() {
             copyLabel={`the output of round ${transcript.round}`}
           />
           <p className="small muted measure">
-            Add <code>--chain</code> to also check the seed commitment, the drand pulse and the weights against the chain.{" "}
+            On Linux/macOS, add <code>--chain</code> to also check the validator&apos;s identity, the seed&apos;s
+            hash-chain commitment and the drand pulse the chain stores.{" "}
             <Link href="/verify">What each check means</Link>
           </p>
         </section>

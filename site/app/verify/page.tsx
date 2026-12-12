@@ -39,13 +39,16 @@ export default async function VerifyPage() {
           <SectionHead id="requirements" title="Requirements" />
           <ul className={s.list}>
             <li className="measure">
-              <strong>Python 3.12 and uv.</strong> The command runs through uvx, and uv needs Python
-              3.12 available to it. <a href={UV_INSTALL}>Install uv</a>, then <code>uv python install 3.12</code>.
+              <strong>uv.</strong> <a href={UV_INSTALL}>Install uv</a>; the command runs through uvx,
+              and <code className={s.flag}>--python 3.12</code> makes uv fetch Python 3.12 if you do not have it.
             </li>
             <li className="measure">
-              <strong>Linux or macOS</strong> for the signature checks that come with{" "}
-              <code className={s.flag}>--chain</code>. On Windows the command sets{" "}
-              <code className={s.flag}>--skip-signatures</code> itself and prints a line saying the
+              <strong>Linux or macOS</strong> for the signature checks and{" "}
+              <code className={s.flag}>--chain</code>: the <code>chain</code> extra installs bittensor there.
+            </li>
+            <li className="measure">
+              <strong>On Windows</strong> the extra installs nothing, so verify sets{" "}
+              <code className={s.flag}>--skip-signatures</code> itself and prints a note saying the
               signatures were taken from the log.
             </li>
           </ul>
@@ -73,7 +76,7 @@ export default async function VerifyPage() {
                 label: "With chain (Linux/macOS)",
                 panel: (
                   <CommandBlock
-                    caption="Also checks the seed commitment, the drand pulse and the weights against the chain (testnet, netuid 697)."
+                    caption="Also checks the validator's identity, the seed's hash-chain commitment and the drand pulse the chain stores (testnet, netuid 697)."
                     text={`${command} --chain`}
                     copyLabel="the verify command with chain"
                   />
@@ -109,9 +112,10 @@ export default async function VerifyPage() {
             copyLabel={`the output of round ${transcript.round}`}
           />
           <p className="small muted measure">
-            A real run of <code>{transcript.command}</code> on Linux in a fresh directory, exit code{" "}
-            {transcript.exit}. The first lines and the last few are shown; the lines between them are
-            more checks of the same form. Your round may print different numbers; it should end the same way.
+            A real run of <code>{transcript.command}</code> on Linux, exit code {transcript.exit}. The
+            first lines and the last few are shown; the lines between them are more checks of the same
+            form. Your round may print different numbers; it should end the same way. On Windows a note
+            comes first and the signatures line is a skip.
           </p>
         </section>
 
@@ -138,9 +142,9 @@ export default async function VerifyPage() {
               <h3>Recompute</h3>
               <p className="muted measure">
                 <code>ledgerline recompute</code> regenerates the round&apos;s documents from its seed,
-                checks every miner&apos;s signature, rescores every answer and replays the clusters and
-                weights. With <code className={s.flag}>--chain</code> it also checks the log against the validator&apos;s
-                commitment on chain and the drand pulse the chain stores.
+                checks every miner&apos;s signature (Linux/macOS), rescores every answer and replays the
+                clusters and weights. With <code className={s.flag}>--chain</code> it also checks the
+                validator&apos;s identity, the seed&apos;s hash-chain commitment and the drand pulse the chain stores.
               </p>
             </li>
             <li>

@@ -103,12 +103,18 @@ describe("verify page order", () => {
     const { default: VerifyPage } = await import("@/app/verify/page");
     const { verifyCommand } = await import("@/lib/judge");
     const html = renderToStaticMarkup(await VerifyPage());
-    expect(html).toContain(verifyCommand(8));
-    expect(html).toContain(`${verifyCommand(8)} --chain`);
+    expect(html).toContain(verifyCommand(8).replaceAll('"', "&quot;"));
+    expect(html).toContain(`${verifyCommand(8)} --chain`.replaceAll('"', "&quot;"));
     expect(html).toContain('type="radio"');
     expect(html).toContain("Output, round 135, 2026-12-12 17:55 UTC");
     expect(html).toMatch(/more check lines/);
     expect(html).toContain("https://docs.astral.sh/uv/getting-started/installation/");
+    // --chain claims only what runs for a concrete round (I1): no weights, no log commitment.
+    expect(html).toContain("the seed&#x27;s hash-chain commitment and the drand pulse the chain stores");
+    expect(html).not.toMatch(/weights against the chain|validator&#x27;s\s+commitment/);
+    // Requirements (R15): uv fetches Python 3.12; Windows falls back to --skip-signatures.
+    expect(html).toContain("makes uv fetch Python 3.12");
+    expect(html).toMatch(/On Windows<\/strong> the extra installs nothing/);
     expect(html).toContain("<details");
     expect(html).not.toContain("—");
   });
