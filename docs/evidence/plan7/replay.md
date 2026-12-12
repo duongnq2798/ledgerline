@@ -195,6 +195,21 @@ The 20-round row gives the same LLR and informative count as the review's protot
   So the live check, and any demo capture, should wait for at least 15 to 20 rounds of `noisy`
   (about 8 to 10 hours at 30 minutes a round).
 
+## Live deploy (2026-12-12)
+
+`miner-noisy` went live on netuid 697 on 2026-12-12 (user-approved): VPS at commit f3c2f75,
+wallet `ll-noisy` (coldkey `5Ct6R1kvUtZe7j5oPJgYjWpd9E4bmXyHRL5J3dc8L9SXEiax`, hotkey
+`5Cg6JVvyt7PgjHfjqZKSJzGaLaFSwDEWmpbvTN73kVKbNmiu`, uid 13), axon `77.216.230.5:8102`
+(serve-axon extrinsic 8644284-0007), the 8102 firewall rule added before the axon was published,
+`miner-vlm` allowlist + `LEDGERLINE_MAX_CONCURRENCY='12'`.
+
+Round 129 (validator log `round 129 done: 10 miners`) is its first round: 8 of 8 answers,
+mean score 0.983 against 0.994 for `vlm`; 2 of its 8 answers differ from `vlm`'s, each by one
+blanked header field (`seller`, `buyer`), the other 6 are identical. It is a singleton cluster in
+round 129, as expected with 8 shared documents (an identity link needs at least 20, an `llr`
+link at least 10 informative values). The link check runs after 15-20 rounds of `noisy`
+(see Reading); its result will be added here.
+
 ## Earlier run at rate 0.15 (superseded)
 
 On rounds 71..120 (downloaded 2026-12-12T10:17:41Z, run at 10:19:54Z, same commands with the

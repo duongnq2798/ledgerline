@@ -276,7 +276,7 @@ ssh ledgerline-vps 'iptables -N LEDGERLINE-MINERS && iptables -A LEDGERLINE-MINE
 These touch only our own chain and one INPUT rule for our ports; leave every other rule on the
 host alone.
 
-**Port 8102 (`miner-noisy`, Plan 7; not applied yet, USER GATE).** The `8091:8099` range rule
+**Port 8102 (`miner-noisy`, Plan 7; applied on netuid 697 on 2026-12-12, user-approved).** The `8091:8099` range rule
 stays as it is; 8102 gets its own INPUT rule into the same chain, so the two can be added and
 removed independently:
 
