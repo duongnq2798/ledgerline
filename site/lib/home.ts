@@ -1,0 +1,95 @@
+/** The home page's live parts, built from what the VPS reads returned. Pure, so the VPS-down and
+ * partial states are tested without a server: a failed read is listed in `missing`, never shown
+ * as a figure. The committed specimen and share story do not pass through here; they render
+ * whatever the VPS does. */
+
+import type { Source } from "@/components/Provenance";
+import { fixed4 } from "./format";
+import type { Leaderboard, RoundIndex } from "./parse";
+import type { StampWord } from "./verdict";
+import type { GatewayState, Live, RoundStamp } from "./vps";
+import { gatewayWord, type MatchCell, matchCells } from "./words";
+
+export interface HomeFigure {
+  label: string;
+  value: string;
+  note?: string;
+}
+
+export interface HomeLive {
+  /** The status chip: the newest round with a verdict, else the newest round as "not checked". */
+  chip: { round: number; word: StampWord | null; fetchedAt: string | null } | null;
+  newestRound: number | null;
+  /** Rounds whose check carries a verdict for the log's current bytes. */
+  verdicts: number;
+  cells: MatchCell[];
+  figures: HomeFigure[];
+  sources: Source[];
+  missing: { label: string; url: string; reason: string }[];
+  /** The newest fetch time among the sources: the provenance line's time. */
+  fetchedAt: string | null;
+}
+
+export function homeLive({
+  base,
+  board,
+  index,
+  gateway,
+  stamps,
+}: {
+  base: string;
+  board: Live<Leaderboard>;
+  index: Live<RoundIndex>;
+  gateway: GatewayState;
+  stamps: RoundStamp[];
+}): HomeLive {
+  const figures: HomeFigure[] = [];
+  const sources: Source[] = [];
+  const missing: HomeLive["missing"] = [];
+  const newest = index.ok ? index.data.entries.at(-1) : undefined;
+
+  if (index.ok) {
+    if (newest) figures.push({ label: "Latest published round", value: String(newest.round), note: `end block ${newest.endBlock}` });
+    sources.push({ label: "Latest round", url: index.url, fetchedAt: index.fetchedAt });
+  } else missing.push({ label: "Latest round", url: index.url, reason: index.reason });
+
+  if (board.ok) {
+    const top = board.data.rows[0];
+    figures.push({ label: "Miners scored", value: String(board.data.rows.length), note: `in round ${board.data.round}` });
+    if (top) figures.push({ label: "Top skill", value: fixed4(top.skill), note: `uid ${top.uid}` });
+    sources.push({ label: "Miners and skill", url: board.url, fetchedAt: board.fetchedAt });
+  } else missing.push({ label: "Miners and skill", url: board.url, reason: board.reason });
+
+  if (index.ok && stamps.length > 0) {
+    const checkedAt = stamps.find((x) => x.fetchedAt !== null)?.fetchedAt ?? null;
+    if (checkedAt) sources.push({ label: "Self-check", url: `${base}/rounds/`, fetchedAt: checkedAt });
+    else missing.push({ label: "Self-check", url: `${base}/rounds/`, reason: "the check files could not be read" });
+  }
+
+  if (gateway.state === "open") {
+    figures.push({ label: "Gateway", value: gatewayWord(gateway), note: `${gateway.health.budgetLeftToday} miner calls left today` });
+    sources.push({ label: "Gateway", url: `${gateway.url}/health`, fetchedAt: gateway.fetchedAt });
+  } else {
+    figures.push({ label: "Gateway", value: gatewayWord(gateway) });
+    if (gateway.state !== "not-open") missing.push({ label: "Gateway", url: `${gateway.url}/health`, reason: gateway.reason });
+  }
+
+  const verdict = stamps.find((x) => x.basis === "verdict");
+  const chip = verdict
+    ? { round: verdict.round, word: verdict.stamp.word, fetchedAt: verdict.fetchedAt }
+    : newest
+      ? { round: newest.round, word: null, fetchedAt: stamps[0]?.fetchedAt ?? null }
+      : null;
+
+  const times = sources.map((x) => x.fetchedAt).sort();
+  return {
+    chip,
+    newestRound: newest?.round ?? null,
+    verdicts: stamps.filter((x) => x.basis === "verdict").length,
+    cells: matchCells(stamps),
+    figures,
+    sources,
+    missing,
+    fetchedAt: times.at(-1) ?? null,
+  };
+}

@@ -1,22 +1,31 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { AsOf } from "@/components/AsOf";
 import { CommandBlock } from "@/components/CommandBlock";
-import { type Figure, Figures } from "@/components/Figures";
-import { LedgerTable } from "@/components/LedgerTable";
+import n from "@/components/Notice.module.css";
+import { MatchStrip } from "@/components/MatchStrip";
+import { Provenance } from "@/components/Provenance";
+import { Receipt, type ReceiptVerdict } from "@/components/Receipt";
+import { RoundFlow } from "@/components/RoundFlow";
+import { SectionHead } from "@/components/SectionHead";
+import { ShareBar } from "@/components/ShareBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { Stamp } from "@/components/Stamp";
-import n from "@/components/Notice.module.css";
+import { StatusChip } from "@/components/StatusChip";
 import { VpsDown } from "@/components/VpsDown";
-import { dataUrl, vpsUrl } from "@/lib/config";
-import { fixed4, shortKey } from "@/lib/format";
-import { downloadRecipe, stem } from "@/lib/judge";
-import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex } from "@/lib/vps";
-import { clusterText, gatewayWord, selfCheckFigure } from "@/lib/words";
+import { REPO_URL, repoPublic, VIDEO_URL, vpsUrl } from "@/lib/config";
+import { shareStory, specimen } from "@/lib/content";
+import { homeLive } from "@/lib/home";
+import { verifyCommand } from "@/lib/judge";
+import type { RoundIndex } from "@/lib/parse";
+import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex, getStamp, type Live, type RoundStamp } from "@/lib/vps";
+import { copiesInCluster, floorsAtZero, selfCheckTitle } from "@/lib/words";
 import s from "./home.module.css";
 
 export const revalidate = 60;
+
+/** docs/evidence/plan7/replay.md: from round 133 the noisy miner is in vlm's cluster by an llr
+ * link only (also README.md, "How it works"). */
+const NOISY_LINKED_FROM = 133;
+const doc = (path: string) => `${REPO_URL}/blob/main/${path}`;
 
 function NoRounds() {
   return (
@@ -27,264 +36,243 @@ function NoRounds() {
   );
 }
 
+/** The receipt's round stamp: the live verdict for the specimen's round, or why there is none.
+ * The specimen itself is committed data and renders either way. */
+async function receiptVerdict(index: Live<RoundIndex>, stamps: RoundStamp[]): Promise<ReceiptVerdict> {
+  const round = specimen.round;
+  if (!index.ok) return { kind: "none", note: `Round ${round}'s self-check is not shown: the validator's files could not be read.` };
+  const entry = index.data.entries.find((e) => e.round === round);
+  if (!entry) return { kind: "none", note: `Round ${round} is not in the published index, so no stamp is shown.` };
+  const st = stamps.find((x) => x.round === round) ?? (await getStamp(index.data, round));
+  return {
+    kind: "stamp",
+    word: st.stamp.word,
+    label: st.basis === "unconfirmed" ? "NOT CONFIRMED" : undefined,
+    sha: entry.sha256,
+  };
+}
+
 export default async function Home() {
   const [board, index, gateway] = await Promise.all([getLeaderboard(), getRoundIndex(), getGateway()]);
   const stamps = index.ok ? await getRecentStamps(index.data) : [];
-  const newest = index.ok ? index.data.entries.at(-1) : undefined;
-  const hero = stamps.find((x) => x.basis === "verdict") ?? stamps[0];
-  const heroEntry = hero && index.ok ? index.data.entries.find((e) => e.round === hero.round) : undefined;
-  const count = (b: string) => stamps.filter((x) => x.basis === b).length;
-  const matches = stamps.filter((x) => x.stamp.word === "MATCH").length;
-  const mismatches = stamps.filter((x) => x.stamp.word === "MISMATCH").length;
-  const unconfirmed = count("unconfirmed");
-  const checkedAt = stamps.find((x) => x.fetchedAt !== null)?.fetchedAt ?? null;
-  const base = vpsUrl();
-
-  const figures: Figure[] = [];
-  const sources: ReactNode[] = [];
-  if (newest && index.ok) {
-    figures.push({ label: "Latest published round", value: newest.round, note: `end block ${newest.endBlock}` });
-    sources.push(<>Latest round: {index.url}, <AsOf at={index.fetchedAt} /></>);
-  }
-  if (board.ok) {
-    const top = board.data.rows[0];
-    figures.push({ label: "Miners scored", value: board.data.rows.length, note: `in round ${board.data.round}` });
-    if (top) figures.push({ label: "Top skill", value: fixed4(top.skill), note: `uid ${top.uid}` });
-    sources.push(<>Miners and skill: {board.url} (round {board.data.round}), <AsOf at={board.fetchedAt} /></>);
-  }
-  if (index.ok && stamps.length > 0) {
-    figures.push({
-      label: `Self-check, newest ${stamps.length} round${stamps.length === 1 ? "" : "s"}`,
-      ...selfCheckFigure({ matches, mismatches, none: count("none"), unconfirmed }),
-    });
-    sources.push(
-      checkedAt ? (
-        <>Self-check: the check files under {base}/rounds/, <AsOf at={checkedAt} /></>
-      ) : (
-        <>Self-check: the check files under {base}/rounds/ could not be read.</>
-      ),
-    );
-  }
-  if (gateway.state === "open") {
-    figures.push({ label: "Gateway", value: gatewayWord(gateway), note: `${gateway.health.budgetLeftToday} miner calls left today` });
-    sources.push(<>Gateway: {gateway.url}/health, <AsOf at={gateway.fetchedAt} /></>);
-  } else {
-    figures.push({ label: "Gateway", value: gatewayWord(gateway) });
-    if (gateway.state !== "not-open")
-      sources.push(
-        <>
-          Gateway: {gateway.url}/health: {gateway.reason},{" "}
-          <AsOf at={gateway.fetchedAt} verb={gateway.state === "unreachable" && gateway.stale ? "last read" : "checked"} />
-        </>,
-      );
-  }
-  const missing = [board, index].filter((x) => !x.ok);
-  for (const x of missing) if (!x.ok) sources.push(<>Not shown: {x.url} could not be read ({x.reason}).</>);
+  const live = homeLive({ base: vpsUrl(), board, index, gateway, stamps });
+  const verdict = await receiptVerdict(index, stamps);
+  const pub = repoPublic();
+  const copies = copiesInCluster(shareStory.before);
+  const floors = floorsAtZero(shareStory.after);
+  const verdictWord = verdict.kind === "stamp" ? (verdict.label ?? verdict.word) : null;
 
   return (
     <>
       <SiteHeader current="home" />
       <main id="main" className="wrap">
-        <section className={s.hero} aria-labelledby="tagline">
+        <section className={s.hero} aria-labelledby="receipt">
+          <div className={s.head}>
+            <SectionHead as="h1" id="receipt" title="Every score has a receipt." />
+          </div>
           <div className={s.copy}>
-            <h1 id="tagline" className={s.tagline}>
-              Every extraction has a receipt.
-            </h1>
-            <p className="lead">
-              Ledgerline is a Bittensor subnet on testnet, netuid 697. Miners read invoices and
-              receipts and return their fields as JSON. Each round a validator scores every answer
-              against a known truth, publishes the full log, and checks the round by recomputing it
-              from that log.
+            <p className={`lead ${s.lede}`}>Invoice and receipt extraction, scored against known answers that anyone can recompute.</p>
+            <div className={s.actions}>
+              <Link className={s.primary} href="/verify">
+                Recompute a round
+              </Link>
+              {pub && (
+                <a className={s.secondary} href={REPO_URL}>
+                  GitHub
+                </a>
+              )}
+            </div>
+            {live.chip && (
+              <div className={s.chip}>
+                <StatusChip round={live.chip.round} word={live.chip.word} href={`/rounds/${live.chip.round}`} fetchedAt={live.chip.fetchedAt} />
+              </div>
+            )}
+            <p className={s.explain}>
+              The receipt: a document from round {specimen.round}, what miner uid {specimen.miner.uid} read from it, and the truth the
+              validator generated it from. One field is partly wrong.
             </p>
           </div>
-          <div className={s.proof}>
-            {hero && heroEntry ? (
-              <>
-                <Stamp round={hero.round} word={hero.stamp.word} label={hero.basis === "unconfirmed" ? "NOT CONFIRMED" : undefined} sha={heroEntry.sha256} large href={`/rounds/${hero.round}`} />
-                <p className={s.proofText}>
-                  {hero.basis === "verdict"
-                    ? `The validator re-ran ledgerline recompute on round ${hero.round}'s published log: ${hero.stamp.detail}.`
-                    : hero.basis === "unconfirmed"
-                      ? `Round ${hero.round} is the newest published round. Its self-check result could not be confirmed, so nothing is claimed about it. ${hero.stamp.detail}. The commands below check any round.`
-                      : `Round ${hero.round} is the newest published round. ${hero.stamp.detail}. The commands below check any round.`}
-                  {unconfirmed > (hero.basis === "unconfirmed" ? 1 : 0) &&
-                    ` ${unconfirmed - (hero.basis === "unconfirmed" ? 1 : 0)} other recent round${unconfirmed - (hero.basis === "unconfirmed" ? 1 : 0) === 1 ? "" : "s"} could not be confirmed (see the figures below).`}{" "}
-                  <Link href={`/rounds/${hero.round}`}>Round {hero.round} in full</Link>
-                </p>
-                <p className={s.proofText}>
-                  {hero.fetchedAt ? (
-                    hero.checked ? (
-                      <>
-                        Self-check from {base}/rounds/{stem(hero.round)}.check.json, <AsOf at={hero.fetchedAt} />
-                      </>
-                    ) : (
-                      <>
-                        No self-check file at {base}/rounds/{stem(hero.round)}.check.json, <AsOf at={hero.fetchedAt} />
-                      </>
-                    )
-                  ) : (
-                    <>
-                      From {base}/rounds/{stem(hero.round)}.check.json: not read.
-                    </>
-                  )}
-                </p>
-              </>
-            ) : index.ok ? (
-              <NoRounds />
-            ) : (
-              <VpsDown url={index.url} reason={index.reason} />
-            )}
-          </div>
-          <div className={s.actions}>
-            <Link className={s.primary} href="/try">
-              Try an extraction
-            </Link>
-            <Link className={s.secondary} href="/verify">
-              Verify a round
-            </Link>
+          <div className={s.specimen}>
+            <Receipt specimen={specimen} verdict={verdict} />
           </div>
         </section>
 
-        <section className="section" aria-labelledby="live">
-          <h2 id="live" className="visually-hidden">
-            Live figures
-          </h2>
-          <Figures
-            items={figures}
-            source={sources.map((x, k) => (
-              <span className={s.src} key={k}>
-                {x}
-              </span>
-            ))}
-          />
-        </section>
-
-        <section className="section" aria-labelledby="how">
-          <h2 id="how">How a round works</h2>
-          <ol className={s.steps}>
-            <li>
-              <h3>The validator makes the test</h3>
-              <p className="muted">
-                Each round it generates 8 invoices and receipts from a seed nobody can choose: a hash
-                chain committed on chain, mixed with a public drand pulse. It knows the right value
-                of every field.
-              </p>
-            </li>
-            <li>
-              <h3>Miners extract</h3>
-              <p className="muted">
-                Every miner gets the same 8 images and returns JSON for each, signed with its hotkey.
-                Amounts must match exactly; text is scored by character error rate.
-              </p>
-            </li>
-            <li>
-              <h3>Scores, weights, then the log</h3>
-              <p className="muted">
-                The validator scores every field, sets weights on chain through commit-reveal, and
-                publishes the round&apos;s full log two tempos later, so anyone can recompute it.
-              </p>
-            </li>
-          </ol>
-        </section>
-
-        <section className="section" aria-labelledby="defenses">
-          <h2 id="defenses">What stops gaming</h2>
-          <ul className={s.defenses}>
-            <li>
-              <h3>Scores stay hidden until weights are revealed</h3>
-              <p className="muted">
-                Weights go on chain through commit-reveal (2 tempos of 360 blocks), and each log is
-                published only after that, so no one can copy the scores in time.
-              </p>
-            </li>
-            <li>
-              <h3>Copies are paid as one miner</h3>
-              <p className="muted">
-                Hotkeys that share a coldkey, return identical answers, or share too many rare mistakes
-                form one cluster, and its members split one miner&apos;s weight. Live since round 46
-                (formula v4-syn-llr); see the cluster column on the <Link href="/leaderboard">leaderboard</Link>.
-              </p>
-            </li>
-            <li>
-              <h3>New documents with known answers</h3>
-              <p className="muted">
-                Every round&apos;s documents are generated fresh, so there is nothing to memorise, and
-                the validator knows every right value. Their seed is fixed in advance by the committed
-                hash chain and the drand pulse, so nobody picks them, and recompute checks it.
-              </p>
-            </li>
-          </ul>
-          <p className={s.limit}>
-            What this does not stop: one person running several genuinely different extraction
-            pipelines. No rule based on answers can; the aim is that this costs as much as running
-            honest miners.
+        <section className="section" aria-labelledby="self-check">
+          <SectionHead id="self-check" title={selfCheckTitle(live.verdicts)} />
+          <p className="measure">
+            After a round&apos;s log is published, the validator replays it with <code>ledgerline recompute</code> and records
+            the verdict. One cell per round, oldest first; each opens its round. This is the validator checking itself: the
+            command at the end of this page lets you check it.
           </p>
-        </section>
-
-        <section className="section" aria-labelledby="top">
-          <h2 id="top">Top of the leaderboard</h2>
-          {board.ok ? (
-            <>
-              <LedgerTable
-                name="Top five miners by skill"
-                caption={`The 5 highest skills in published round ${board.data.round}.`}
-                head={
-                  <tr>
-                    <th scope="col" className="n">UID</th>
-                    <th scope="col">Hotkey</th>
-                    <th scope="col">Cluster</th>
-                    <th scope="col" className="n">Skill</th>
-                    <th scope="col" className="n">Weight (u16)</th>
-                  </tr>
-                }
-              >
-                {board.data.rows.slice(0, 5).map((r) => (
-                  <tr key={r.hotkey}>
-                    <td className="n">{r.uid}</td>
-                    <td>
-                      <code title={r.hotkey}>{shortKey(r.hotkey)}</code>
-                    </td>
-                    <td>{clusterText(r)}</td>
-                    <td className="n">{fixed4(r.skill)}</td>
-                    <td className="n">{r.weightU16 ?? "not set"}</td>
-                  </tr>
-                ))}
-              </LedgerTable>
-              <p className="small muted">
-                From {board.url}, <AsOf at={board.fetchedAt} />
-              </p>
-              <p>
-                <Link href="/leaderboard">All {board.data.rows.length} miners</Link>
-              </p>
-            </>
+          {index.ok ? (
+            live.cells.length > 0 ? (
+              <MatchStrip cells={live.cells} />
+            ) : (
+              <NoRounds />
+            )
           ) : (
-            <VpsDown url={board.url} reason={board.reason} />
+            <VpsDown url={index.url} reason={index.reason} />
+          )}
+          {live.figures.length > 0 && (
+            <dl className={s.figures}>
+              {live.figures.map((f) => (
+                <div className={s.figure} key={f.label}>
+                  <dt>{f.label}</dt>
+                  <dd className={s.value}>{f.value}</dd>
+                  {f.note && <dd className={s.note}>{f.note}</dd>}
+                </div>
+              ))}
+            </dl>
+          )}
+          {live.fetchedAt && live.sources.length > 0 && <Provenance fetchedAt={live.fetchedAt} sources={live.sources} />}
+          {live.missing.length > 0 && (
+            <ul className={s.missing}>
+              {live.missing.map((m) => (
+                <li key={m.label}>
+                  Not shown: {m.label}. <span className={s.url}>{m.url}</span> could not be read ({m.reason}).
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 
-        <section className="section" aria-labelledby="check">
-          <h2 id="check">Check a round yourself</h2>
-          {newest && index.ok ? (
-            <>
-              <p className="muted">
-                These commands download round {newest.round}&apos;s log, the earlier rounds recompute
-                reads and the index, then replay the round against the chain. MATCH means every
-                score and weight came out the same. <Link href="/verify">What each step does</Link>
-              </p>
-              <CommandBlock
-                caption={`Round ${newest.round}: download and recompute (Linux or macOS, in a checkout of the Ledgerline repository after uv sync --extra chain)`}
-                text={downloadRecipe(newest.round, index.data.entries.map((e) => e.round), dataUrl())}
-                copyLabel={`the commands for round ${newest.round}`}
-              />
-              <p className="small muted">
-                The files come through this site&apos;s CDN; the validator serves the same files at{" "}
-                <code>{vpsUrl()}</code>.
-              </p>
-            </>
-          ) : index.ok ? (
-            <NoRounds />
-          ) : (
-            <VpsDown url={index.url} reason={index.reason} />
+        <section className="section" aria-labelledby="round">
+          <SectionHead id="round" title="How a round works" />
+          <p className="measure">
+            Round {specimen.round}, the receipt&apos;s round, with its real values. A round runs about every 30 minutes.
+          </p>
+          <RoundFlow specimen={specimen} verdict={verdictWord} />
+        </section>
+
+        <section className="section" aria-labelledby="gaming">
+          <SectionHead id="gaming" title="What stops gaming" />
+          <p className="measure">
+            Hotkeys linked by a rule form one cluster, and a cluster is paid as one miner: its members split one share. Every
+            published round&apos;s clusters are recomputed with the rest of the round.
+          </p>
+          <table className={s.mechanism} role="table">
+            <caption className="visually-hidden">Attacks, the rule that answers each, and the live evidence</caption>
+            <thead className={s.mechHead}>
+              <tr role="row">
+                <th scope="col" role="columnheader">Attack</th>
+                <th scope="col" role="columnheader">Defence</th>
+                <th scope="col" role="columnheader">Live evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr role="row">
+                <th scope="row" role="rowheader">Exact copy</th>
+                <td role="cell" data-label="Defence">Identity rule: answers at least 90% identical on at least 20 shared documents.</td>
+                <td role="cell" data-label="Evidence">
+                  {copies === null ? "Not in the committed rounds." : `vlm and ${copies} copies form one cluster (round ${shareStory.before.round}).`}
+                </td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader">Noisy copy</th>
+                <td role="cell" data-label="Defence">LLR link on shared rare mistakes, at τ = ln 1000.</td>
+                <td role="cell" data-label="Evidence">
+                  <a href={doc("docs/evidence/plan7/replay.md")}>noisy linked from round {NOISY_LINKED_FROM}</a>, by that link alone.
+                </td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader">Shared coldkey</th>
+                <td role="cell" data-label="Defence">Hard link: hotkeys on one coldkey are one cluster.</td>
+                <td role="cell" data-label="Evidence">Not triggered live: each copier has its own coldkey.</td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader">Floor or spam answers</th>
+                <td role="cell" data-label="Defence">Skill is measured above the validator&apos;s own OCR baseline; at or below it, skill is 0.</td>
+                <td role="cell" data-label="Evidence">
+                  {floors} floor miners get a 0% share (round {shareStory.after.round}).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <ShareBar story={shareStory} />
+          <p className={`measure small ${s.limit}`}>
+            The limit: copies of a near-perfect miner with small changes are often linked by neither rule.{" "}
+            <a href={doc("docs/sim/results.md")}>Simulator results</a>
+          </p>
+        </section>
+
+        <section className="section" aria-labelledby="market">
+          <SectionHead id="market" title="Why it matters" />
+          <dl className={s.market}>
+            <div className={s.entry}>
+              <dt>Who keys documents by hand</dt>
+              <dd>
+                Vietnam&apos;s domestic e-invoices already come as XML. Documents without it are still keyed by hand: foreign
+                suppliers&apos; commercial invoices and packing lists, typed into customs declarations, and retail receipts and
+                foreign SaaS invoices, typed into MISA or Fast by accounting-service firms. Vietnam has more than 45,000
+                logistics firms, more than 5,000 international forwarders and 912 qualified tax-agent firms.
+              </dd>
+            </div>
+            <div className={s.entry}>
+              <dt>First customers</dt>
+              <dd>
+                Our assumption: accounting-service firms and tax agents in Vietnam, who pay per page against staff time, and SME
+                forwarders and customs brokers, who pay per shipment. A pilot with 1–2 accounting firms and 1 forwarder (planned);
+                no firm has agreed yet.
+              </dd>
+            </div>
+            <div className={s.entry}>
+              <dt>Why a buyer wants a recomputable figure</dt>
+              <dd>
+                The only Vietnamese vendor accuracy figure we found is a marketing &ldquo;up to 98%&rdquo;. Here every
+                miner&apos;s accuracy is re-measured every 30 minutes on documents with known answers, and anyone can recompute it.
+              </dd>
+            </div>
+          </dl>
+          <p className={s.path}>
+            Path to revenue: gateway (live) <span aria-hidden="true">→</span>
+            <span className="visually-hidden">, then</span> API keys (live, by hand) <span aria-hidden="true">→</span>
+            <span className="visually-hidden">, then</span> self-serve keys and mainnet (planned)
+          </p>
+          <p className="small muted measure">
+            From the <a href={doc("docs/pitch.md")}>go-to-market pitch</a>, which cites a source for each figure.
+          </p>
+        </section>
+
+        <section className="section" aria-labelledby="verify">
+          <SectionHead id="verify" title="Check a round on your machine" />
+          <CommandBlock
+            caption={
+              live.newestRound === null
+                ? "Downloads the newest round's log and the rounds recompute reads from this site, checks each file's sha256, then recomputes it. Needs uv."
+                : `Round ${live.newestRound}: downloads its log and the rounds recompute reads from this site, checks each file's sha256, then recomputes it. Needs uv.`
+            }
+            text={verifyCommand(live.newestRound)}
+            copyLabel={live.newestRound === null ? "the verify command" : `the verify command for round ${live.newestRound}`}
+          />
+          <p className="small muted measure">
+            Add <code>--chain</code> to also check the seed commitment, the drand pulse and the weights against the chain.{" "}
+            <Link href="/verify">What each check means</Link>
+          </p>
+        </section>
+
+        <section className={s.closing} aria-label="Recompute it yourself">
+          <Link className={s.closingLink} href="/verify">
+            {live.newestRound === null ? "Recompute a round yourself" : `Recompute round ${live.newestRound} yourself`}{" "}
+            <span aria-hidden="true">→</span>
+          </Link>
+          {(pub || VIDEO_URL !== "") && (
+          <div className={s.actions}>
+            {pub && (
+              <>
+                <a className={s.secondary} href={REPO_URL}>
+                  GitHub
+                </a>
+                <a className={s.secondary} href={`${REPO_URL}#readme`}>
+                  README
+                </a>
+              </>
+            )}
+            {VIDEO_URL !== "" && (
+              <a className={s.secondary} href={VIDEO_URL}>
+                Demo video
+              </a>
+            )}
+          </div>
           )}
         </section>
       </main>

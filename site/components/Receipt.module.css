@@ -1,0 +1,356 @@
+/* The specimen sheet: a raised page with a soft, offset shadow, so it reads as pinned over the
+   ledger rule it overlaps. */
+.receipt {
+  --shadow: 0 1.25rem 2.5rem -1.25rem rgba(0, 0, 0, 0.7), 0 0.125rem 0.375rem rgba(0, 0, 0, 0.35);
+  margin: 0;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  background: var(--ink-raised);
+  box-shadow: var(--shadow);
+}
+
+@media (prefers-color-scheme: light) {
+  .receipt {
+    --shadow: 0 1.25rem 2.5rem -1.25rem rgba(21, 24, 22, 0.28), 0 0.125rem 0.375rem rgba(21, 24, 22, 0.12);
+  }
+}
+
+@media (min-width: 40rem) {
+  .receipt {
+    padding: 1rem;
+  }
+}
+
+.top {
+  position: relative;
+}
+
+.photo {
+  display: block;
+  line-height: 0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.photo:focus-visible {
+  outline-offset: 2px;
+}
+
+.img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Over the document's signature corner. The stamp gets the sheet's own fill, so its words keep
+   their contrast on the pale paper of the photo. */
+.press {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+}
+
+.press p {
+  background: var(--ink-raised);
+}
+
+@media (max-width: 30rem) {
+  .press {
+    right: 0.375rem;
+    bottom: 0.375rem;
+    zoom: 0.8;
+  }
+
+  .press p {
+    padding: 0.375rem 0.625rem 0.5rem;
+  }
+}
+
+/* The recompute's check lines, under the photo. */
+.lines {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0.875rem 0.25rem;
+  list-style: none;
+  border-bottom: 1px solid var(--rule-strong);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-2);
+}
+
+.lines li {
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+
+.okTag,
+.dotTag {
+  display: inline-block;
+  width: 2.5ch;
+  margin-right: 1ch;
+}
+
+.okTag {
+  color: var(--verified);
+}
+
+.dotTag {
+  color: var(--paper-3);
+}
+
+.note {
+  padding: 0.625rem 0.25rem;
+  border-bottom: 1px solid var(--rule-strong);
+  font-size: var(--text-xs);
+  color: var(--pending);
+}
+
+/* The signature motion (spec §3): the check lines tick in, then the stamp presses. The resting
+   state is the final state, so reduced motion (and globals.css) shows it at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .lines li {
+    animation: tick 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(120ms + var(--k, 0) * 160ms);
+  }
+
+  .press {
+    animation: stamp 360ms cubic-bezier(0.16, 1, 0.3, 1) 840ms both;
+  }
+}
+
+@keyframes tick {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.45);
+    filter: blur(2px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+/* The field table. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.table th,
+.table td {
+  padding: 0.5rem 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.thead th {
+  font-weight: 500;
+  color: var(--paper-2);
+  border-bottom-color: var(--rule-strong);
+}
+
+.markHead {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.field {
+  font-family: var(--mono);
+  font-weight: 400;
+  color: var(--paper-2);
+  overflow-wrap: anywhere;
+}
+
+/* Field paths stay whole beside the values; the values wrap. */
+@media (min-width: 40.0625rem) {
+  .field {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}
+
+.value {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.null {
+  color: var(--paper-3);
+}
+
+.ok,
+.bad {
+  font-family: var(--mono);
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.ok {
+  color: var(--verified);
+}
+
+.bad {
+  color: var(--mismatch);
+  font-weight: 500;
+}
+
+/* The field the miner got partly wrong: a tinted row, and the letters that differ marked in both
+   cells. */
+.wrong {
+  background: color-mix(in srgb, var(--mismatch) 13%, transparent);
+}
+
+.wrong .field {
+  color: var(--paper);
+}
+
+.diff {
+  padding: 0 0.0625rem;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--mismatch) 34%, transparent);
+  color: var(--paper);
+  text-decoration: underline;
+  text-decoration-color: var(--mismatch);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+/* "All n fields": only on a phone, where the main table shows the first rows. */
+.more {
+  display: none;
+}
+
+.more summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  width: fit-content;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 0.2em;
+}
+
+.more summary:hover {
+  text-decoration-color: currentColor;
+}
+
+.foot {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.875rem 0.25rem 0.125rem;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--paper-2);
+}
+
+.footLine {
+  display: block;
+  max-width: 68ch;
+}
+
+.figure {
+  font-family: var(--serif);
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A phone: the first rows, each stacked (field and mark, then the miner's answer, then the truth),
+   and the rest behind "All n fields". The explicit table roles keep the semantics. */
+@media (max-width: 40rem) {
+  .extra {
+    display: none !important;
+  }
+
+  .more {
+    display: block;
+  }
+
+  .thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "field mark"
+      "miner miner"
+      "truth truth";
+    column-gap: 0.75rem;
+    padding: 0.5rem 0.25rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .table tbody th,
+  .table tbody td {
+    padding: 0;
+    border: 0;
+  }
+
+  .table tbody th {
+    grid-area: field;
+  }
+
+  .table tbody td:nth-of-type(1) {
+    grid-area: miner;
+  }
+
+  .table tbody td:nth-of-type(2) {
+    grid-area: truth;
+  }
+
+  .table tbody td:nth-of-type(3) {
+    grid-area: mark;
+  }
+
+  .value::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: inline-block;
+    width: 3.75rem;
+    text-indent: 0; /* text-indent is inherited: the label must not take the hanging indent */
+    font-family: var(--sans);
+    color: var(--paper-3);
+  }
+
+  .value {
+    padding-left: 3.75rem !important;
+    text-indent: -3.75rem;
+  }
+}

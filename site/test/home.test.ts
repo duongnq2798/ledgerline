@@ -1,0 +1,317 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { pct } from "@/lib/board";
+import { parseShareStory, parseSpecimen, shareStory, specimen, type ShareStory } from "@/lib/content";
+import { homeLive } from "@/lib/home";
+import { verifyCommand } from "@/lib/judge";
+import type { Leaderboard, RoundIndex } from "@/lib/parse";
+import type { Live, RoundStamp } from "@/lib/vps";
+import {
+  copiesInCluster, diffParts, fieldMark, floorsAtZero, glyphFor, matchCells, receiptRows,
+  selfCheckTitle, shareSentence,
+} from "@/lib/words";
+
+const file = (n: string): any => JSON.parse(readFileSync(`content/${n}`, "utf8"));
+
+const stamp = (round: number, word: RoundStamp["stamp"]["word"], basis: RoundStamp["basis"] = "verdict"): RoundStamp => ({
+  round,
+  stamp: { word, detail: "d" },
+  basis,
+  check: null,
+  checked: basis === "verdict",
+  fetchedAt: basis === "unconfirmed" ? null : "2026-12-13T10:00:00Z",
+});
+
+describe("matchCells", () => {
+  it("maps stamps (newest first, as getRecentStamps gives them) to words and round links, newest last", () => {
+    const cells = matchCells([stamp(137, "MATCH"), stamp(136, "MISMATCH"), stamp(135, "NOT CHECKED", "none"), stamp(134, "NOT CHECKED", "unconfirmed")]);
+    expect(cells).toEqual([
+      { round: 134, word: "NOT CONFIRMED", href: "/rounds/134" },
+      { round: 135, word: "NOT CHECKED", href: "/rounds/135" },
+      { round: 136, word: "MISMATCH", href: "/rounds/136" },
+      { round: 137, word: "MATCH", href: "/rounds/137" },
+    ]);
+  });
+
+  it("is empty for no stamps", () => {
+    expect(matchCells([])).toEqual([]);
+  });
+
+  it("gives every word its own glyph, so colour never carries the verdict alone", () => {
+    expect((["MATCH", "MISMATCH", "NOT CHECKED", "NOT CONFIRMED"] as const).map(glyphFor)).toEqual(["✓", "✗", "·", "?"]);
+  });
+});
+
+describe("selfCheckTitle", () => {
+  it("counts the rounds the validator recomputed", () => {
+    expect(selfCheckTitle(48)).toBe("48 rounds, recomputed by the validator itself");
+    expect(selfCheckTitle(1)).toBe("1 round, recomputed by the validator itself");
+    expect(selfCheckTitle(0)).toBe("The validator's self-check");
+  });
+});
+
+describe("verifyCommand", () => {
+  it("is the one-line uvx command, with the round", () => {
+    expect(verifyCommand(135)).toBe("uvx --from git+https://github.com/duongnq2798/ledgerline ledgerline verify --round 135");
+  });
+
+  it("leaves --round out when the round is unknown (verify then takes the newest)", () => {
+    expect(verifyCommand(null)).toBe("uvx --from git+https://github.com/duongnq2798/ledgerline ledgerline verify");
+  });
+});
+
+describe("shareSentence", () => {
+  it("is built from the committed JSON's values", () => {
+    const raw = file("share-story.json");
+    const story = parseShareStory(raw);
+    expect(story.ok).toBe(true);
+    if (!story.ok) return;
+    const b = raw.before, a = raw.after;
+    expect(shareSentence(story.data)).toBe(
+      `When noisy was linked, the operator's total share fell from ${pct(b.operator_share)} to ${pct(a.operator_share)}, ` +
+        `and vlm-b's rose from ${pct(b.vlm_b_share)} to ${pct(a.vlm_b_share)}.`,
+    );
+    // The module's parsed copy is the same file.
+    expect(shareSentence(shareStory)).toBe(shareSentence(story.data));
+  });
+
+  it("follows the data: directions and the lead clause are not fixed", () => {
+    const s = structuredClone(shareStory) as ShareStory;
+    s.before = { ...s.before, operatorShare: 0.5, vlmBShare: 0.5, noisyLinked: true };
+    s.after = { ...s.after, operatorShare: 0.6, vlmBShare: 0.4 };
+    expect(shareSentence(s)).toBe(
+      `From round ${s.before.round} to round ${s.after.round}, the operator's total share rose from 50.0% to 60.0%, and vlm-b's fell from 50.0% to 40.0%.`,
+    );
+    s.after = { ...s.after, operatorShare: 0.5, vlmBShare: 0.5 };
+    expect(shareSentence(s)).toMatch(/operator's total share stayed at 50\.0%, and vlm-b's stayed at 50\.0%\.$/);
+  });
+});
+
+describe("evidence from the share story", () => {
+  it("counts vlm's copies in its cluster before noisy was linked", () => {
+    const n = copiesInCluster(shareStory.before);
+    const vlm = shareStory.before.rows.find((r) => r.role === "honest VLM")!;
+    const expected = shareStory.before.rows.filter((r) => r.cluster === vlm.cluster && r !== vlm && r.role.endsWith("copy")).length;
+    expect(n).toBe(expected);
+    expect(n).toBeGreaterThan(0);
+  });
+
+  it("counts the noisy copy too once it is linked", () => {
+    expect(copiesInCluster(shareStory.after)).toBe((copiesInCluster(shareStory.before) ?? 0) + 1);
+  });
+
+  it("is null when there is no honest VLM row", () => {
+    expect(copiesInCluster({ ...shareStory.before, rows: shareStory.before.rows.filter((r) => r.role !== "honest VLM") })).toBeNull();
+  });
+
+  it("counts floor miners paid nothing", () => {
+    expect(floorsAtZero(shareStory.after)).toBe(shareStory.after.rows.filter((r) => r.role.startsWith("floor") && r.share === 0).length);
+  });
+});
+
+describe("receiptRows", () => {
+  it("returns the first `max` fields in the document's reading order and the rest, losing none", () => {
+    const { shown, rest, remainder } = receiptRows(specimen, 6);
+    expect(shown).toHaveLength(6);
+    expect(remainder).toBe(specimen.fields.length - 6);
+    expect(rest).toHaveLength(remainder);
+    const all = [...shown, ...rest].map((f) => f.name);
+    expect([...all].sort()).toEqual(specimen.fields.map((f) => f.name).sort());
+    expect(new Set(all).size).toBe(all.length);
+    expect(shown[0]!.name).toBe("seller.name");
+  });
+
+  it("puts the one wrong field of the committed specimen in the first six", () => {
+    const wrong = specimen.fields.filter((f) => f.score < 1);
+    expect(wrong.length).toBeGreaterThan(0);
+    const { shown } = receiptRows(specimen, 6);
+    for (const w of wrong) expect(shown.map((f) => f.name)).toContain(w.name);
+  });
+
+  it("keeps fields it has no place for, after the known ones, in file order", () => {
+    const s = structuredClone(specimen);
+    s.fields = [{ name: "zz.custom", miner: "1", truth: "1", score: 1 }, { name: "total", miner: "2", truth: "2", score: 1 }, { name: "aa.custom", miner: "3", truth: "3", score: 1 }];
+    expect(receiptRows(s, 2)).toEqual({ shown: [s.fields[1], s.fields[0]], rest: [s.fields[2]], remainder: 1 });
+  });
+
+  it("shows everything when max covers it", () => {
+    const { shown, remainder } = receiptRows(specimen, 100);
+    expect(shown).toHaveLength(specimen.fields.length);
+    expect(remainder).toBe(0);
+  });
+});
+
+describe("fieldMark", () => {
+  it("is a tick only at score 1.0", () => {
+    expect(fieldMark(1)).toEqual({ ok: true, glyph: "✓", score: null, label: "correct" });
+  });
+
+  it("is a cross with the score to 2 decimals otherwise", () => {
+    expect(fieldMark(0.8974358974358974)).toEqual({ ok: false, glyph: "✗", score: "0.90", label: "partly wrong, score 0.90" });
+    expect(fieldMark(0)).toEqual({ ok: false, glyph: "✗", score: "0.00", label: "wrong, score 0.00" });
+  });
+
+  it("never prints 1.00 beside a cross", () => {
+    expect(fieldMark(0.996).score).toBe("0.99");
+  });
+});
+
+describe("diffParts", () => {
+  it("isolates the letters that differ (the committed specimen's misread)", () => {
+    expect(diffParts("9 Hoeun-daero, Busan 48939, South Korea", "9 Haeun-daero, Busan 48939, South Korea")).toEqual({
+      pre: "9 H", a: "o", b: "a", post: "eun-daero, Busan 48939, South Korea",
+    });
+  });
+
+  it("handles an insertion, a deletion and equal strings", () => {
+    expect(diffParts("abc", "abxc")).toEqual({ pre: "ab", a: "", b: "x", post: "c" });
+    expect(diffParts("aaa", "aa")).toEqual({ pre: "aa", a: "a", b: "", post: "" });
+    expect(diffParts("same", "same")).toEqual({ pre: "same", a: "", b: "", post: "" });
+  });
+});
+
+describe("homeLive (VPS down or partial)", () => {
+  const down = <T>(url: string): Live<T> => ({ ok: false, url, reason: "fetch failed" });
+  const base = "http://vps.test:8100";
+
+  it("keeps nothing live when every read fails, and lists what is missing", () => {
+    const live = homeLive({ base, board: down("b"), index: down("i"), gateway: { state: "not-open" }, stamps: [] });
+    expect(live.chip).toBeNull();
+    expect(live.newestRound).toBeNull();
+    expect(live.cells).toEqual([]);
+    expect(live.verdicts).toBe(0);
+    expect(live.sources).toEqual([]);
+    expect(live.fetchedAt).toBeNull();
+    expect(live.figures.map((f) => f.label)).toEqual(["Gateway"]);
+    expect(live.missing.map((m) => m.url)).toEqual(["i", "b"]);
+  });
+
+  const index: Live<RoundIndex> = {
+    ok: true, url: `${base}/rounds/index.json`, fetchedAt: "2026-12-13T10:00:00Z",
+    data: { entries: [135, 136, 137].map((round) => ({ round, endBlock: round * 10, sha256: "a".repeat(64) })), dropped: 0 },
+  };
+  const board: Live<Leaderboard> = {
+    ok: true, url: `${base}/leaderboard.json`, fetchedAt: "2026-12-13T10:01:00Z",
+    data: {
+      round: 135, weightsStatus: "set", weightsRound: 135, dropped: 0,
+      rows: [{
+        uid: 11, hotkey: "h", coldkey: "c", cluster: 0, clusterSize: 5, winnerPool: true, skill: 0.98765, emaSyn: 0.99,
+        rounds: 50, medianLatencyS: 3, weightU16: 100, docs: 8, validDocs: 8, reasons: [],
+      }],
+    },
+  };
+
+  it("takes the chip from the newest stamp with a verdict, and counts verdicts", () => {
+    const stamps = [stamp(137, "NOT CHECKED", "none"), stamp(136, "MATCH"), stamp(135, "MATCH")];
+    const live = homeLive({ base, board, index, gateway: { state: "not-open" }, stamps });
+    expect(live.chip).toEqual({ round: 136, word: "MATCH", fetchedAt: "2026-12-13T10:00:00Z" });
+    expect(live.newestRound).toBe(137);
+    expect(live.verdicts).toBe(2);
+    expect(live.cells.map((c) => c.round)).toEqual([135, 136, 137]);
+    expect(live.figures.map((f) => [f.label, f.value])).toEqual([
+      ["Latest published round", "137"],
+      ["Miners scored", "1"],
+      ["Top skill", "0.9877"],
+      ["Gateway", "Not open yet"],
+    ]);
+    expect(live.sources.map((s) => s.label)).toEqual(["Latest round", "Miners and skill", "Self-check"]);
+    expect(live.fetchedAt).toBe("2026-12-13T10:01:00Z");
+    expect(live.missing).toEqual([]);
+  });
+
+  it("says not checked (word null) on the newest round when no stamp has a verdict", () => {
+    const live = homeLive({ base, board, index, gateway: { state: "not-open" }, stamps: [stamp(137, "NOT CHECKED", "unconfirmed")] });
+    expect(live.chip).toEqual({ round: 137, word: null, fetchedAt: null });
+    expect(live.missing.map((m) => m.label)).toEqual(["Self-check"]);
+  });
+
+  it("lists a failing gateway as missing, with its reason", () => {
+    const live = homeLive({
+      base, board, index, stamps: [],
+      gateway: { state: "unreachable", reason: "timeout", fetchedAt: "2026-12-13T10:00:00Z", stale: false, url: "http://gw.test" },
+    });
+    expect(live.missing).toEqual([{ label: "Gateway", url: "http://gw.test/health", reason: "timeout" }]);
+    expect(live.figures.at(-1)).toEqual({ label: "Gateway", value: "Not answering" });
+  });
+});
+
+describe("the committed data the home page renders without the VPS", () => {
+  it("parses, so the build fails rather than render an empty receipt", () => {
+    expect(parseSpecimen(file("specimen.json")).ok).toBe(true);
+    expect(specimen.fields.length).toBeGreaterThan(0);
+    expect(shareStory.before.round).toBeLessThan(shareStory.after.round);
+  });
+});
+
+describe("the home page with the VPS down", () => {
+  it("still renders the specimen and the share story, labelled with their rounds, and the down notice", async () => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    const down = (url: string) => async () => ({ ok: false, url, reason: "fetch failed" });
+    vi.doMock("@/lib/vps", () => ({
+      getLeaderboard: down("http://vps.test/leaderboard.json"),
+      getRoundIndex: down("http://vps.test/rounds/index.json"),
+      getGateway: async () => ({ state: "not-open" }),
+      getRecentStamps: async () => [],
+      getStamp: async () => {
+        throw new Error("not called when the index is down");
+      },
+    }));
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { default: Home } = await import("@/app/page");
+    const html = renderToStaticMarkup(await Home());
+    vi.doUnmock("@/lib/vps");
+
+    expect(html).toContain(`alt="Commercial invoice, document ${specimen.docIndex + 1} of ${specimen.docCount} in round ${specimen.round}"`);
+    expect(html).toContain(`Document score <span`);
+    expect(html).toContain(`round ${specimen.round}, document ${specimen.docIndex + 1} of ${specimen.docCount}`);
+    expect(html).toContain("seller.address");
+    expect(html).toContain("partly wrong, score 0.90");
+    expect(html).toContain(`Round ${shareStory.before.round}, noisy not linked`);
+    expect(html).toContain(`Round ${shareStory.after.round}, noisy linked`);
+    expect(html).toContain(shareSentence(shareStory).replaceAll("'", "&#x27;"));
+    expect(html).toContain("The validator&#x27;s public files are not reachable");
+    expect(html).toContain(`Round ${specimen.round}&#x27;s self-check is not shown`);
+    expect(html).toContain(verifyCommand(null));
+    // No stamp without a verdict, and no live chip.
+    expect(html).not.toContain(`>Round ${specimen.round}</span>`);
+    expect(html).not.toMatch(/>sha256 [0-9a-f]{8}</);
+    expect(html).not.toContain("Live on testnet");
+  });
+});
+
+describe("the home page with the VPS up", () => {
+  it("stamps the receipt with its round's live verdict, linked to the round, and ticks the check lines", async () => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    const at = "2026-12-13T10:00:00Z";
+    const sha = "a2a1691f".padEnd(64, "0");
+    vi.doMock("@/lib/vps", () => ({
+      getLeaderboard: async () => ({ ok: false, url: "http://vps.test/leaderboard.json", reason: "fetch failed" }),
+      getRoundIndex: async () => ({
+        ok: true, url: "http://vps.test/rounds/index.json", fetchedAt: at,
+        data: { entries: [{ round: specimen.round, endBlock: 1, sha256: sha }, { round: specimen.round + 1, endBlock: 2, sha256: "b".repeat(64) }], dropped: 0 },
+      }),
+      getGateway: async () => ({ state: "not-open" }),
+      getRecentStamps: async () => [stamp(specimen.round + 1, "NOT CHECKED", "none"), stamp(specimen.round, "MATCH")],
+      getStamp: async () => {
+        throw new Error("the recent stamps already hold the specimen's round");
+      },
+    }));
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { default: Home } = await import("@/app/page");
+    const html = renderToStaticMarkup(await Home());
+    vi.doUnmock("@/lib/vps");
+
+    const stampLink = new RegExp(`<a [^>]*href="/rounds/${specimen.round}"><p [^>]*><span [^>]*>Round ${specimen.round}</span><span [^>]*>MATCH</span><span [^>]*>sha256 a2a1691f</span>`);
+    expect(html).toMatch(stampLink);
+    expect(html.match(/aria-hidden="true">ok<\/span>/g)).toHaveLength(4);
+    // The status chip: the newest round with a verdict.
+    expect(html).toMatch(new RegExp(`>round ${specimen.round}</span> · <span [^>]*>MATCH</span>`));
+    expect(html).toContain(`aria-label="Round ${specimen.round}: MATCH"`);
+    expect(html).toContain(`aria-label="Round ${specimen.round + 1}: NOT CHECKED"`);
+    expect(html).toContain("1 round, recomputed by the validator itself");
+    expect(html).toContain(verifyCommand(specimen.round + 1));
+    expect(html).toContain(`Recompute round ${specimen.round + 1} yourself`);
+  });
+});

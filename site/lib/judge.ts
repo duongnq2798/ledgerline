@@ -1,7 +1,7 @@
 /** The judge's commands, byte-identical to ledgerline.selfcheck (pinned in both languages by
  * test/fixtures/judge-golden.json). */
 
-import { NETUID, NETWORK } from "./config";
+import { NETUID, NETWORK, REPO_URL } from "./config";
 
 /** ledgerline.selfcheck.WINDOW: recompute reads the rounds in (i - 50, i], and round i + 1 once
  * it is published (selfcheck.needed). */
@@ -38,4 +38,11 @@ export function downloadRecipe(i: number, rounds: readonly number[], publicUrl: 
     "done",
     commandFor(i),
   ].join("\n");
+}
+
+/** The one-line judge command (spec §5): `ledgerline verify` straight from the public repository,
+ * for round i; with no round, verify takes the newest round in the index. */
+export function verifyCommand(i: number | null): string {
+  const base = `uvx --from git+${REPO_URL} ledgerline verify`;
+  return i === null ? base : `${base} --round ${i}`;
 }
