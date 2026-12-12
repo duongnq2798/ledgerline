@@ -142,4 +142,15 @@ describe("shell components", () => {
     expect(out).toContain('aria-label="Text of the command"');
     expect(html(h(CommandBlock, { caption: "c", text: "{}", copyLabel: "x", wrap: true }))).toContain(">JSON</span>");
   });
+
+  it("CommandBlock labels a transcript OUTPUT, and only there the button says Copy the output", () => {
+    const out = html(h(CommandBlock, { caption: "c", text: "MATCH", copyLabel: "the output of round 9", kind: "output" }));
+    expect(out).toContain(">OUTPUT</span>");
+    expect(out).not.toContain(">SHELL</span>");
+    expect(out).toContain('aria-label="Copy the output of round 9"');
+    expect(out).toContain(">Copy the output</button>");
+    const cmd = html(h(CommandBlock, { caption: "c", text: "ls", copyLabel: "the command" }));
+    expect(cmd).toContain(">Copy</button>");
+    expect(cmd).not.toContain("Copy the output");
+  });
 });

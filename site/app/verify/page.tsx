@@ -110,6 +110,7 @@ export default async function VerifyPage() {
             caption={`Output, round ${transcript.round}, ${transcript.time} UTC`}
             text={transcriptText()}
             copyLabel={`the output of round ${transcript.round}`}
+            kind="output"
           />
           <p className="small muted measure">
             A real run of <code>{transcript.command}</code> on Linux, exit code {transcript.exit}. The

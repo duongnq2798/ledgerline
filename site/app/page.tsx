@@ -243,6 +243,7 @@ export default async function Home() {
             caption={`Output, round ${transcript.round}, ${transcript.time} UTC`}
             text={transcriptText()}
             copyLabel={`the output of round ${transcript.round}`}
+            kind="output"
           />
           <p className="small muted measure">
             On Linux/macOS, add <code>--chain</code> to also check the validator&apos;s identity, the seed&apos;s

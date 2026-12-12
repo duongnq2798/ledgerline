@@ -35,9 +35,11 @@ export function CopyButton({
   floating = false,
   icon = false,
   advice = "Could not copy: select the text and copy it",
+  cta = "Copy",
 }: {
   text: string;
   label: string;
+  cta?: string; // the button's visible words ("Copy …" reads "Copied …" after a copy); the aria-label still names `label`
   floating?: boolean;
   icon?: boolean; // a square icon button (the label is the aria-label), for use in a table row
   advice?: string;
@@ -86,7 +88,7 @@ export function CopyButton({
         onBlur={dismissable ? () => setState("idle") : undefined}
         aria-label={`Copy ${label}`}
       >
-        {icon ? <Glyph done={state === "copied"} /> : state === "copied" ? "Copied" : "Copy"}
+        {icon ? <Glyph done={state === "copied"} /> : state === "copied" ? cta.replace(/^Copy\b/, "Copied") : cta}
       </button>
       <span role="status" className={shown}>
         {message}
