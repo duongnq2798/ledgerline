@@ -170,7 +170,7 @@ export default async function Home() {
                     `The floor miners are not in one cluster in round ${shareStory.after.round}.`
                   ) : (
                     <>
-                      <a href={doc("docs/evidence/plan3/task15-step1-preview.txt")}>The {floorCluster} floor miners share one coldkey</a> and form
+                      <a href={doc("docs/evidence/plan3/task15-step2.txt")}>The {floorCluster} floor miners share one coldkey</a> and form
                       one cluster (round {shareStory.after.round}).
                     </>
                   )}

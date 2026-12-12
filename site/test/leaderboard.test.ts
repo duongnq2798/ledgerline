@@ -96,3 +96,21 @@ describe("boardState", () => {
     expect(boardState(null, false).statusText).toBe("Grouped by cluster, highest share first.");
   });
 });
+
+describe("the leaderboard page's story link", () => {
+  it("names what the replay document records (round 133), and links the after round's page", async () => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    vi.doMock("@/lib/vps", () => ({
+      getLeaderboard: async () => ({ ok: false, url: "http://vps.test/leaderboard.json", reason: "fetch failed" }),
+    }));
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { shareStory } = await import("@/lib/content");
+    const { default: LeaderboardPage } = await import("@/app/leaderboard/page");
+    const html = renderToStaticMarkup(await LeaderboardPage());
+    vi.doUnmock("@/lib/vps");
+    expect(html).toContain("Link check and the recompute of round 133");
+    expect(html).not.toContain(`Replay of round ${shareStory.after.round}`);
+    expect(html).toContain(`href="/rounds/${shareStory.after.round}"`);
+  });
+});

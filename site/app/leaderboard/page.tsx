@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AsOf } from "@/components/AsOf";
 import { Glossary, Term } from "@/components/Glossary";
 import { PageHead } from "@/components/PageHead";
@@ -40,8 +41,8 @@ export default async function LeaderboardPage() {
           <div className={s.story}>
             <ShareBar story={shareStory} />
             <p className={`small measure ${s.storyLink}`}>
-              {repoPublic() ? <a href={`${REPO_URL}/blob/main/${REPLAY}`}>Replay of round {shareStory.after.round}</a> : <>Replay of round {shareStory.after.round}: <code>{REPLAY}</code> in the repository (not public yet)</>}
-              , which recomputes to MATCH.
+              {repoPublic() ? <a href={`${REPO_URL}/blob/main/${REPLAY}`}>Link check and the recompute of round 133</a> : <>Link check and the recompute of round 133: <code>{REPLAY}</code> in the repository (not public yet)</>}
+              . Round {shareStory.after.round} has <Link href={`/rounds/${shareStory.after.round}`}>its own page</Link>, with its self-check.
             </p>
           </div>
         </section>

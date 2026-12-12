@@ -279,6 +279,9 @@ describe("the home page with the VPS down", () => {
     expect(html).toContain(verifyCommand(null).replaceAll('"', "&quot;"));
     expect(html).toContain(wrongFieldsText(specimen.fields));
     expect(html).toContain(`The ${floorsInOneCluster(shareStory.after)} floor miners share one coldkey</a> and form`);
+    // The evidence that shows uids 3-6 on one coldkey (I4), not the round-36 preview with links off.
+    expect(html).toContain('docs/evidence/plan3/task15-step2.txt">The ');
+    expect(html).not.toContain("task15-step1-preview");
     expect(html).not.toContain("Not triggered live");
     expect(html).toContain("Path to revenue: gateway (not open yet) → API keys (issued by hand)");
     expect(html).not.toContain("gateway (live)");
