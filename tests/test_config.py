@@ -81,6 +81,7 @@ def test_allowlist_must_be_nonempty_ss58():
 def test_upstream_validated():
     s = miner_settings({**BASE, **UP}, "copy")
     assert s.upstream_url == UP["LEDGERLINE_UPSTREAM_URL"] and s.upstream_hotkey == COPY
+    assert miner_settings({**BASE, **UP}, "noisy").upstream_hotkey == COPY
     for url in ("ftp://x:1", "1.2.3.4:8091", "http://", "notaurl"):
         with pytest.raises(ConfigError, match="LEDGERLINE_UPSTREAM_URL"):
             miner_settings({**BASE, **UP, "LEDGERLINE_UPSTREAM_URL": url}, "perturb")

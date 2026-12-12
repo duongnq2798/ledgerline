@@ -51,3 +51,23 @@ def test_run_world_uses_the_production_mechanism():
     last = run.results[-1]
     assert last.clustering.cluster_of("a") == ("a", "b")  # 4 rounds x 8 docs >= 20 shared
     assert last.weights["a"] == last.weights["b"] and last.top == ("a", "b")
+
+
+def test_blank_copies_empty_one_answered_field_on_some_documents():
+    ms = [Miner("a", 0.1), Miner("b", kind="blank", source="a", noise=0.5)]
+    docs, _ = simulate_round(random.Random(3), 1, ms, k=40)
+    changed = [o for o in docs if o.values["a"] != o.values["b"]]
+    assert 0 < len(changed) < len(docs)
+    for o in changed:
+        diff = [(x, y) for x, y in zip(o.values["a"], o.values["b"], strict=True) if x != y]
+        assert len(diff) == 1 and diff[0][0] != NULL and diff[0][1] == NULL
+    assert simulate_round(random.Random(3), 1, ms, k=40)[0] == docs
+
+
+def test_blank_copies_leave_the_honest_world_unchanged():
+    """Blanking draws from the noise stream only, so the source's answers are the same with
+    and without a blanking copy (common random numbers)."""
+    one = run_world([Miner("a", 0.1)], "v4-syn-llr", "crn", rounds=2)
+    two = run_world([Miner("a", 0.1), Miner("b", kind="blank", source="a", noise=0.5)],
+                    "v4-syn-llr", "crn", rounds=2)
+    assert one.skills[-1]["a"] == two.skills[-1]["a"]

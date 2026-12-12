@@ -54,7 +54,7 @@ def test_network_round_trip(tmp_path):
             "perturb",
             9004,
             ProxyBackend(
-                "perturb", up, "vlm", KeyedSigner("perturb"), perturb=True, transport=router
+                "perturb", up, "vlm", KeyedSigner("perturb"), mode="perturb", transport=router
             ),
             ["vali"],
         ),
@@ -182,7 +182,7 @@ def test_result_cache_in_front_of_the_relayed_upstream(tmp_path):
         3: ("copy", 9003,
             ProxyBackend("copy", up, "vlm", KeyedSigner("copy"), transport=router), ["vali"]),
         4: ("perturb", 9004,
-            ProxyBackend("perturb", up, "vlm", KeyedSigner("perturb"), perturb=True,
+            ProxyBackend("perturb", up, "vlm", KeyedSigner("perturb"), mode="perturb",
                          transport=router), ["vali"]),
     }
     neurons = [Neuron(0, "owner", "ck", "127.0.0.1:9000", True, 1e3),

@@ -26,13 +26,14 @@ or that holds `secret.bin`, `anchor.json`, `anchor_commit.json`, `state.json`, `
 
 | File | Purpose |
 |---|---|
-| `supervisord.conf.template` | programs `validator`, `public` (8100), `miner-<name>` x9 (8091-8099), `selfcheck`, `gateway` (8101) |
+| `supervisord.conf.template` | programs `validator`, `public` (8100), `miner-<name>` x10 (8091-8099, 8102), `selfcheck`, `gateway` (8101) |
 | `env/validator.env.example`, `env/miner.env.example`, `env/gateway.env.example` | env templates (placeholders only) |
 | `requirements.lock.txt` | hashed lock, installed with `pip --require-hashes` |
 | `../scripts/deploy_push.sh` | ships a committed tree to the VPS (host argument + confirm variable required) |
 
 Ports: `miner-vlm` 8091, `vlm-b` 8092, `baseline` 8093, `random` 8094, `prior` 8095,
-`oversize` 8096, `copy-1` 8097, `copy-2` 8098, `perturb` 8099, `public` 8100, `gateway` 8101.
+`oversize` 8096, `copy-1` 8097, `copy-2` 8098, `perturb` 8099, `public` 8100, `gateway` 8101,
+`noisy` 8102 (Plan 7, section 16).
 
 ### The lock
 
@@ -56,7 +57,9 @@ itself is installed afterwards with `pip install --no-deps`.
 
 Copy the examples from `/root/ledgerline/app/deploy/env/*.example` (after step 2) to
 `/root/ledgerline/env/` (`mkdir -p /root/ledgerline/env` first) and `chmod 600` them:
-`validator.env` and one `miner-<program>.env` per miner (`miner-vlm.env`, `miner-copy-1.env`, ...).
+`validator.env` and one `miner-<program>.env` per miner: `miner-vlm.env`, `miner-vlm-b.env`,
+`miner-baseline.env`, `miner-random.env`, `miner-prior.env`, `miner-oversize.env`,
+`miner-copy-1.env`, `miner-copy-2.env`, `miner-perturb.env` and (Plan 7) `miner-noisy.env`.
 The comments in `miner.env.example` give the wallet name and hotkey per program. The examples
 set `LEDGERLINE_WALLET_PATH`, `LEDGERLINE_DATA_DIR` and `LEDGERLINE_PUBLIC_DIR` explicitly,
 because `HOME` is not `~` and the `~/ledgerline/...` defaults would land under `home/`.
@@ -66,7 +69,7 @@ Values are single-quoted (`KEY='value'`) because the files are sourced by bash. 
 every value, especially `LEDGERLINE_VLM_API_KEY`, and never put a single quote inside a value.
 A missing env file aborts its program (`|| exit 1`). `miner.env.example` ships
 `LEDGERLINE_WALLET_HOTKEY='<set-me>'` on purpose: an unedited copy fails at wallet load
-instead of running under the wrong hotkey. `UPSTREAM_*` is only read for copy/perturb.
+instead of running under the wrong hotkey. `UPSTREAM_*` is only read for copy/perturb/noisy.
 
 The placeholders pass config validation but are not usable. These must be real for the config
 to load and to work: `LEDGERLINE_ALLOWLIST`, `LEDGERLINE_UPSTREAM_HOTKEY` and
@@ -126,10 +129,13 @@ Chromium downloads into our `home/.cache`. Any missing library is a **USER GATE*
 - Spec 9/12: the copies and `perturb` run under their own coldkeys, so Plan 3 can show clustering
   comes from behaviour, not shared ownership. `btcli wallet new-coldkey` + `new-hotkey` for wallets
   `ll-copy1`, `ll-copy2` and `ll-perturb` (hotkey `default`).
+- Plan 7: `noisy` also runs under its own coldkey, wallet `ll-noisy` (hotkey `default`), created
+  the same way, so its link to `vlm` can only come from its answers (section 16).
 - All with `--wallet-path /root/ledgerline/wallets`. Mnemonics go to a `chmod 600` file in
   `/root/ledgerline/secrets/`, never to the terminal log.
-- Funding the 3 extra coldkeys is a separate **USER GATE**: one small `btcli wallet transfer`
-  each, amount = that key's registration burn + 0.05 tTAO for fees, stated before sending.
+- Funding the 3 extra coldkeys (4 with `ll-noisy`) is a separate **USER GATE**: one small
+  `btcli wallet transfer` each, amount = that key's registration burn + 0.05 tTAO for fees,
+  stated before sending.
 
 ## 5. Subnet (D1 USER GATE, 1 tTAO lock)
 
@@ -138,7 +144,7 @@ then `hparams set --name commit_reveal_period --value 2`. Check with `hparams ge
 that `immunity_period` is 5000 (spec 12: keep it, since 5000 > 2 x 360); report it if not.
 Record N.
 
-## 6. Registration (USER GATE: 9 miner registrations, +1 if you run the validator on a separate hotkey)
+## 6. Registration (USER GATE: 9 miner registrations, 10 with `noisy` (Plan 7), +1 if you run the validator on a separate hotkey)
 
 Registrations start at the subnet's current burn, not 0.1 tTAO: 0.98 tTAO was observed on a
 fresh subnet. The burn grows x1.26 per registration and halves about every 360 blocks (spec 12),
@@ -210,7 +216,11 @@ Each call carries one document image (≤ 230 KB observed, ~1240 px wide) and as
 `anthropic`, where thinking tokens count toward the limit). Peak concurrency at the provider: 8 from `miner-vlm`
 (`LEDGERLINE_MAX_CONCURRENCY`, default 8, sized for that fan-in: 2 in flight from the validator
 plus 2 from each relay; with the cache on, relays mostly join instead of calling) plus 2 from
-`miner-vlm-b`, so at most 10, all on one key if vlm and vlm-b share it. A queued request's wait
+`miner-vlm-b`, so at most 10, all on one key if vlm and vlm-b share it. With `miner-noisy`
+(Plan 7, section 16) the fan-in at `miner-vlm` is 10 (one more relay), so its concurrency is
+set to 10 and the peak at the provider is at most 12. With the live gateway (section 14) as
+well, `miner-vlm` runs at 12, so the peak is at most 14 (12 + 2 from `miner-vlm-b`). A queued
+request's wait
 counts against its 20 s deadline, so if one call takes more than about 9 s at that concurrency,
 documents start timing out: after start, time one smoke call and raise the concurrency only if
 the provider's rate limit allows it.
@@ -238,11 +248,13 @@ the provider's rate limit allows it.
 `btcli -n test ... tx serve-axon --netuid N --ip <VPS public IP> --port <port>` for each miner,
 using that miner's own wallet (`-w ll-copy1 -H default` etc. for the separate-coldkey miners).
 
-Serving an axon publishes `IP:port` on chain, so anyone can reach ports 8091-8099.
+Serving an axon publishes `IP:port` on chain, so anyone can reach ports 8091-8099 (and 8102
+once `miner-noisy` serves its axon).
 
-**Recommended, and a USER GATE (ask first): restrict 8091-8099 to the validator's IP.** Scoring
-needs no inbound access from outside (the validator reaches the miners on this host), so
-dropping non-local traffic to 8091-8099 closes the problem completely. The code limits below
+**Recommended, and a USER GATE (ask first): restrict 8091-8099 (and 8102 with `miner-noisy`) to
+the validator's IP.** Scoring needs no inbound access from outside (the validator reaches the
+miners on this host), so dropping non-local traffic to the miner ports closes the problem
+completely. The code limits below
 only raise the attacker's cost.
 
 **Applied on netuid 697 on 2026-12-10** (user-approved), exactly these rules (`iptables -S`):
@@ -263,6 +275,21 @@ ssh ledgerline-vps 'iptables -N LEDGERLINE-MINERS && iptables -A LEDGERLINE-MINE
 
 These touch only our own chain and one INPUT rule for our ports; leave every other rule on the
 host alone.
+
+**Port 8102 (`miner-noisy`, Plan 7; applied on netuid 697 on 2026-12-12, user-approved).** The `8091:8099` range rule
+stays as it is; 8102 gets its own INPUT rule into the same chain, so the two can be added and
+removed independently:
+
+```
+-A INPUT -p tcp -m tcp --dport 8102 -j LEDGERLINE-MINERS
+```
+
+Add it (after the chain exists; adds nothing if the rule is already there):
+`ssh ledgerline-vps 'iptables -C INPUT -p tcp -m tcp --dport 8102 -j LEDGERLINE-MINERS 2>/dev/null || iptables -A INPUT -p tcp -m tcp --dport 8102 -j LEDGERLINE-MINERS'`.
+Remove it: `ssh ledgerline-vps 'iptables -D INPUT -p tcp -m tcp --dport 8102 -j LEDGERLINE-MINERS'`.
+Once it is applied, the after-reboot re-apply command above needs
+` && (iptables -C INPUT -p tcp -m tcp --dport 8102 -j LEDGERLINE-MINERS 2>/dev/null || iptables -A INPUT -p tcp -m tcp --dport 8102 -j LEDGERLINE-MINERS)`
+appended inside the quotes.
 
 **Public ports 8100 and 8101 (applied 2026-12-12, user-approved).** These two must stay open to
 everyone, so their chain only rate-limits. Each source address may hold at most 32 connections
@@ -401,7 +428,7 @@ To expose it (D4), change `--host 127.0.0.1` to `--host 0.0.0.0` in
 `/root/ledgerline/supervisord.conf`, `supervisorctl ... restart public`, and (a separate user
 gate) open port 8100 in the firewall if one is in the way. The validator reaches miners at the
 VPS's own public IP, which stays on the host, so no inbound firewall change is needed for scoring.
-`serve-public` defaults to port 8100 too (8091-8099 are the miners).
+`serve-public` defaults to port 8100 too (8091-8099 and 8102 are the miners).
 
 Limits of `serve-public` (a public port on a host that runs other workloads; every connection
 is a thread):
@@ -469,6 +496,7 @@ The old `ledgerline/m-vlm` and `ledgerline/m-vlm-b` hotkeys are in `LEDGERLINE_E
 Check a live round: `app/scripts/check_ordering.py data roles.json` (latest round) or
 `... public roles.json` (latest published). E4 = every copy and perturb miner is in `vlm`'s
 cluster with an equal payout weight; E5 = `vlm` and `vlm-b` are never in one cluster.
+`check_ordering.py` does not know the `noisy` role; its check is in section 16.
 
 `v4-syn-llr` reads `ledgerline/score/calibration.json` at import; if the file is missing or
 edited, the import fails with one clear message: restore it with
@@ -514,7 +542,8 @@ and `chmod 600` it. Check it without printing the file: `ssh ledgerline-vps 'cd 
 update gateway`: this adds and starts the new program and leaves the running ones alone. The
 template binds `127.0.0.1:8101`. To go public (USER GATE, like D4 in section 11): change
 `--host 127.0.0.1` to `--host 0.0.0.0` in that block, then `reread` and `update gateway`. The
-firewall stays as it is: the `LEDGERLINE-MINERS` chain covers 8091-8099 only.
+firewall stays as it is: the `LEDGERLINE-MINERS` chain covers 8091-8099 (and 8102, section 16)
+only.
 
 **API keys.** One per judge or tester; the key is printed once and only its sha256 is kept in
 `/root/ledgerline/gateway/keys.json` (`chmod 600`). New, list and revoke take effect without a
@@ -542,7 +571,8 @@ address or the key.
 
 **Roll back.** `supervisorctl ... stop gateway`, delete its block from `supervisord.conf`,
 `reread` and `update`. Remove the gateway ss58 from the two allowlists, set
-`LEDGERLINE_MAX_CONCURRENCY` back (or delete the line: default 8) and restart `miner-vlm` and
+`LEDGERLINE_MAX_CONCURRENCY` back on `miner-vlm` (10 while `miner-noisy` runs; otherwise delete
+the line: default 8) and restart `miner-vlm` and
 `miner-vlm-b`. The unregistered hotkey can stay. Revoke the API keys (`ledgerline gateway-key
 revoke <id>` for each id that `gateway-key list` prints, run as in the API keys step). Then
 archive rather than delete: `mv env/gateway.env env/gateway.env.off-plan4` and
@@ -575,3 +605,69 @@ Roll back: `supervisorctl ... stop selfcheck`, delete the `[program:selfcheck]` 
 `supervisord.conf`, then `reread` and `update`. The `LEDGERLINE_PUBLIC_URL` line in
 `validator.env` may stay, because only the self-check reads it. Its files can stay (port 8100
 keeps serving the last pages). A re-anchor (section 10) moves them aside with `public/rounds`.
+
+## 16. Noisy demo miner (Plan 7)
+
+`miner-noisy` (backend `noisy`, port 8102, env `miner-noisy.env`, wallet `ll-noisy/default`)
+relays `miner-vlm` exactly like `copy`, and on about 20% of documents (decided by the request
+id) sets one present header field to null, the scorer's missing value. Its answers are then
+canonically identical to `vlm`'s on about 80% of shared documents, under the 90% identity
+threshold, while it still repeats every rare wrong value of `vlm` on the other fields. So it is
+meant to join `vlm`'s cluster by an `llr` link and by no `identity` link. The offline replay of
+published rounds is in `docs/evidence/plan7/replay.md` (`scripts/copy_replay.py`). Every step
+below that touches keys, tTAO, the chain, env files, supervisord or the firewall is a
+**USER GATE**:
+
+1. Wallet `ll-noisy` (section 4), funding (registration burn + 0.05 tTAO, stated first),
+   registration (section 6, `-w ll-noisy --hotkey default`; a 10th miner registration).
+2. Env file: `cp /root/ledgerline/app/deploy/env/miner.env.example /root/ledgerline/env/miner-noisy.env`,
+   `chmod 600`, wallet `ll-noisy` / `default`, `LEDGERLINE_ALLOWLIST` = the validator hotkey,
+   `LEDGERLINE_UPSTREAM_URL` / `LEDGERLINE_UPSTREAM_HOTKEY` = `miner-vlm` as for `miner-copy-1`.
+   Append the `ll-noisy` hotkey's ss58 to `LEDGERLINE_ALLOWLIST` in `env/miner-vlm.env` (it
+   forwards there). `miner-vlm` then serves 2 more relayed requests at once: with the gateway
+   on, `LEDGERLINE_MAX_CONCURRENCY='12'` there (validator 2 + copies and noisy 8 + gateway 2; 10
+   without the gateway). Restart `miner-vlm` just after a round's queries have finished (for
+   example right after `last_round` in `data/heartbeat.json` advances): a restart in the middle
+   of a round drops `vlm` and its 4 relays for that round and empties its result cache. With
+   `LEDGERLINE_RESULT_CACHE='1'` the extra relay joins the in-flight call, so the VLM bill does
+   not grow; without it `miner-vlm` gets each image 5 times a round.
+3. Firewall, before the miner starts (it binds `0.0.0.0`, the `LEDGERLINE_HOST` default): the
+   idempotent 8102 add from section 9. Then `ssh ledgerline-vps 'iptables -S INPUT'` must show
+   the `--dport 8102 -j LEDGERLINE-MINERS` line above any broad `-j ACCEPT` rule that would
+   also match TCP 8102 (an appended rule below such an ACCEPT never runs; if there is one, stop
+   and ask before inserting the rule above it with `iptables -I INPUT <line>`).
+4. Program: append the template's `[program:miner-noisy]` block to
+   `/root/ledgerline/supervisord.conf`, `supervisorctl ... reread`, `supervisorctl ... update
+   miner-noisy` (adds and starts it, leaves the running programs alone).
+5. Axon (section 9, `-w ll-noisy -H default --port 8102`), after the firewall rule, so the
+   port is never published unfiltered.
+
+Check (E4-style), on a local copy of the published `rounds/` directory: `noisy` must be in
+`vlm`'s cluster, with at least one `llr` link and no `identity` link of its own. Run it, and
+take any demo capture, only after at least 15 to 20 rounds of `noisy` (about 8 to 10 hours at
+30 minutes a round). Earlier windows are short: in the replay the LLR did not link with 3
+rounds and did with 5, and with few shared documents the identity link (20 documents at 90%
+identical) can fire by chance. Chance of an identity link after r rounds (exact binomial, 8
+documents a round, each identical with probability 0.8; `docs/evidence/plan7/replay.md`):
+3 rounds 11.5%, 4: 9.31%, 5: 7.59%, 6: 2.48%, 8: 1.82%, 10: 1.31%, 15: 0.252%, 20: 0.051%,
+50: 5.0e-8.
+
+```
+uv run --offline python -c "import sys; from pathlib import Path; from ledgerline.validator.logs import load_index, log_name, read_log; d, n, v = Path(sys.argv[1]), sys.argv[2], sys.argv[3]; i = max(map(int, load_index(d))); c = read_log(d / log_name(i))['clusters']; ls = [l for l in c['links'] if n in (l['a'], l['b'])]; print('round', i, 'same cluster:', any(n in k and v in k for k in c['clusters'])); print('llr links:', [(l['llr'], l['informative']) for l in ls if l['kind'] == 'llr']); print('identity links:', sum(l['kind'] == 'identity' for l in ls))" <dir>/rounds <noisy ss58> <vlm ss58>
+```
+
+Expected: `same cluster: True`, a non-empty `llr links` list (LLR at least ln 1000 = 6.908 with
+at least 10 informative values) and `identity links: 0`. The last one can still fail by chance
+(table above); `noisy` then still lands in `vlm`'s cluster, by identity. The live LLR against
+`vlm` includes the IP bonus ln 10 (about 2.30): `noisy` and `vlm` share the VPS IP, while the
+offline replay gives its synthetic copier no IP. IP cannot link on its own: a link still needs
+at least 10 informative shared wrong values, and `vlm-b` shares the same IP and is not linked.
+
+Roll back: `supervisorctl ... stop miner-noisy`, delete the block, `reread`, `update`; archive
+the env file rather than delete it (`mv env/miner-noisy.env env/miner-noisy.env.off-plan7`). In
+`env/miner-vlm.env`, remove the `ll-noisy` ss58 from `LEDGERLINE_ALLOWLIST` and lower
+`LEDGERLINE_MAX_CONCURRENCY` again (10 with the gateway; without it delete the line: default 8),
+then restart `miner-vlm` (between rounds, as in step 2). The axon stays published at
+`IP:8102` on chain, so keep the 8102 firewall rule until the hotkey is served elsewhere or
+deregistered; then remove it (section 9). The hotkey can stay registered (it is then scored 0
+like any miner that does not answer).

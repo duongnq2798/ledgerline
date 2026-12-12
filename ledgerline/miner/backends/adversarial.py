@@ -1,5 +1,5 @@
 # ledgerline/miner/backends/adversarial.py
-"""Demo adversaries (spec §9): random, prior, oversize, copy and perturb proxies."""
+"""Demo adversaries (spec §9): random, prior, oversize, and the copy, perturb and noisy proxies."""
 
 from __future__ import annotations
 
@@ -7,14 +7,14 @@ import copy
 import hashlib
 import json
 import unicodedata
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
 from ...gen.prng import Stream
 from ...protocol.auth import RequestSigner
 from ...protocol.models import build_request, to_body
-from ...schemas import get_schema
+from ...schemas import get_path, get_schema
 from ...validator.query import Target, _fetch
 from . import Job, MinerOutput
 
@@ -138,17 +138,51 @@ def perturb_result(schema_id: str, result: Any) -> Any:
     return out
 
 
+NOISY_RATE = 0.20  # share of documents on which `noisy` blanks one header field
+
+
+def _present(v: Any) -> bool:
+    """A value the scorer and the fingerprint count as given: not null, not a blank string."""
+    return v is not None and not (isinstance(v, str) and not v.strip())
+
+
+def noisy_result(schema_id: str, request_id: str, result: Any, rate: float = NOISY_RATE) -> Any:
+    """On about `rate` of requests (decided by the request id), blank exactly one present header
+    field: set it to null, the scorer's missing value (`field_value` scores it 0) and the
+    fingerprint's abstention (`is_abstention`), so the blank is never counted as a wrong value.
+    Otherwise the result is returned unchanged. Non-dict results pass through."""
+    if not isinstance(result, dict):
+        return result
+    out = copy.deepcopy(result)
+    s = Stream(hashlib.sha256(request_id.encode()).digest(), 0, "miner/noisy")
+    if not s.chance(rate):
+        return out
+    present = [f.path for f in get_schema(schema_id).header if _present(get_path(out, f.path))]
+    if present:
+        *parents, leaf = s.choice(present).split(".")
+        node = out
+        for p in parents:  # every parent is a dict: get_path found a value under it
+            node = node[p]
+        node[leaf] = None
+    return out
+
+
+ProxyMode = Literal["copy", "perturb", "noisy"]
+
+
 class ProxyBackend:
     """Forward to an upstream miner like a validator would, with the validator's safety caps."""
 
     def __init__(self, name: str, upstream_url: str, upstream_hotkey: str,
-                 signer: RequestSigner, *, perturb: bool = False,
+                 signer: RequestSigner, *, mode: ProxyMode = "copy",
                  transport: httpx.AsyncBaseTransport | None = None) -> None:
+        if mode not in ("copy", "perturb", "noisy"):
+            raise ValueError(f"unknown proxy mode {mode!r}")
         self.name = name
         self.upstream_url = upstream_url.rstrip("/")
         self.upstream_hotkey = upstream_hotkey
         self.signer = signer
-        self.perturb = perturb
+        self.mode = mode
         self._transport = transport
 
     async def extract(self, job: Job) -> MinerOutput:
@@ -168,4 +202,8 @@ class ProxyBackend:
         if reply.body is None:
             raise RuntimeError(f"upstream failed: {reply.error}")
         result = json.loads(reply.body)["result"]
-        return perturb_result(job.schema_id, result) if self.perturb else result
+        if self.mode == "perturb":
+            return perturb_result(job.schema_id, result)
+        if self.mode == "noisy":
+            return noisy_result(job.schema_id, job.request_id, result)
+        return result

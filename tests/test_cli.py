@@ -32,12 +32,18 @@ def test_make_backend_proxy_and_unknown():
         def headers(self, **k):
             return {}
 
-    assert make_backend("perturb", env, S()).perturb is True
+    assert make_backend("perturb", env, S()).mode == "perturb"
+    assert make_backend("copy", env, S()).mode == "copy"
+    noisy = make_backend("noisy", env, S())
+    assert noisy.mode == "noisy" and noisy.name == "noisy"
+    assert noisy.upstream_url == "http://1.2.3.4:8091"
+    with pytest.raises(ConfigError, match="LEDGERLINE_UPSTREAM_URL"):
+        make_backend("noisy", {**env, "LEDGERLINE_UPSTREAM_URL": "javascript:x"}, S())
     with pytest.raises(ValueError, match="unknown backend"):
         make_backend("gpt", {})
     with pytest.raises(ConfigError, match="LEDGERLINE_UPSTREAM_URL"):
         make_backend("copy", {**env, "LEDGERLINE_UPSTREAM_URL": "javascript:x"}, S())
-    assert set(BACKENDS) >= {"vlm", "vlm-b", "baseline", "copy"}
+    assert set(BACKENDS) >= {"vlm", "vlm-b", "baseline", "copy", "noisy"}
 
 
 def test_make_backend_vlm_names_and_hides_key():

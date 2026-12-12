@@ -15,12 +15,14 @@ Copy strategies (red-team Evasion 1 and 2), each relaying a `source` miner's ans
 - perturb: each field independently replaced by a fresh wrong value with probability `noise`,
   so whole-document identity drops below 90% while the source's mistakes are still shared;
 - partition: certain fields (h < 1) are relayed; uncertain fields (h >= 1) are answered by one
-  of the k copies each, in turn, and the others abstain (NULL).
+  of the k copies each, in turn, and the others abstain (NULL);
+- blank: on a share `noise` of documents, exactly one field the source answered (not NULL) is
+  set to NULL, the abstention (the live `noisy` miner's rule); every other value is relayed.
 A miner whose kind starts with "hidden" answers but is not registered (a partition's source).
 
 Only `random.Random.random()` is used: its stream is stable across Python versions for a seed.
-Perturbing copies draw from a second stream, so every strategy and k sees the same honest world
-(common random numbers): rows of a table differ only by the strategy.
+Perturbing and blanking copies draw from a second stream, so every strategy and k sees the same
+honest world (common random numbers): rows of a table differ only by the strategy.
 """
 
 from __future__ import annotations
@@ -47,13 +49,13 @@ UNCERTAIN_H = 1.0
 class Miner:
     hotkey: str
     error: float = 0.0  # honest/hidden: own per-field error rate
-    kind: str = "honest"  # honest | hidden | exact | perturb | partition
+    kind: str = "honest"  # honest | hidden | exact | perturb | partition | blank
     source: str | None = None  # copies: the miner whose answers they relay
     coldkey: str = ""
     ip: str | None = None
     index: int = 0  # partition: this copy's turn
     k: int = 1  # partition: number of copies
-    noise: float = 0.03  # perturb: per-field replacement rate
+    noise: float = 0.03  # perturb: per-field replacement rate; blank: per-document blank rate
 
     @property
     def registered(self) -> bool:
@@ -79,6 +81,14 @@ def _answers(r: random.Random, noise: random.Random, m: Miner, hard: list[float]
         return src
     if m.kind == "perturb":  # its own stream: adding copies leaves the honest world unchanged
         return tuple(v if noise.random() >= m.noise else wrong_value(noise) for v in src)
+    if m.kind == "blank":  # its own stream too
+        if noise.random() >= m.noise:
+            return src
+        present = [j for j, v in enumerate(src) if v != NULL]
+        if not present:
+            return src
+        drop = present[min(len(present) - 1, int(noise.random() * len(present)))]
+        return tuple(NULL if j == drop else v for j, v in enumerate(src))
     if m.kind == "partition":
         return tuple(v if h < UNCERTAIN_H or (doc * len(hard) + j) % m.k == m.index else NULL
                      for j, (v, h) in enumerate(zip(src, hard, strict=True)))
@@ -89,7 +99,7 @@ def simulate_round(r: random.Random, i: int, miners: Sequence[Miner], k: int = K
                    f: int = F, noise: random.Random | None = None
                    ) -> tuple[list[DocObs], list[float]]:
     """(observations of the registered miners, the baseline's document scores). Perturbing
-    copies draw from `noise` (default: r)."""
+    and blanking copies draw from `noise` (default: r)."""
     noise = noise if noise is not None else r
     fields = tuple(f"f{j}" for j in range(f))
     docs, base = [], []

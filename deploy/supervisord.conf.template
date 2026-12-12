@@ -1,6 +1,6 @@
 ; deploy/supervisord.conf.template  ->  copy to /root/ledgerline/supervisord.conf
 ; Run:  /root/ledgerline/.venv/bin/supervisord -c /root/ledgerline/supervisord.conf
-; All state under /root/ledgerline. Ports 8091-8100: re-check with `ss -tlnp` first.
+; All state under /root/ledgerline. Ports 8091-8102: re-check with `ss -tlnp` first.
 ; `set -a; . env-file` exports every variable in the env file. LEDGERLINE_PORT below is set
 ; before the env file is sourced, so a LEDGERLINE_PORT line in an env file would override it;
 ; the examples leave it out. A missing env file aborts the program (`|| exit 1`).
@@ -220,6 +220,23 @@ killasgroup=true
 [program:miner-perturb]
 command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-perturb.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend perturb'
 environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8099"
+directory=/root/ledgerline
+; exit 2 (bad config) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+
+; Plan 7: relays miner-vlm like copy, and blanks one header field on about 20% of documents,
+; so it stays under the identity threshold and is linked by the statistical (llr) link only.
+[program:miner-noisy]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-noisy.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend noisy'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8102"
 directory=/root/ledgerline
 ; exit 2 (bad config) stays EXITED; any other exit restarts
 autorestart=unexpected
