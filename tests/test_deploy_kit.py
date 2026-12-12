@@ -10,9 +10,11 @@ import pytest
 from ledgerline.cli import check_public_dir
 from ledgerline.config import (
     ConfigError,
+    gateway_settings,
     miner_settings,
     result_cache_settings,
     round_delta,
+    selfcheck_settings,
     validator_settings,
     vlm_config,
 )
@@ -46,7 +48,8 @@ def parse_env(path: Path) -> dict[str, str]:
 def test_every_process_is_defined_and_confined():
     c = conf()
     names = {s.split(":", 1)[1] for s in c.sections() if s.startswith("program:")}
-    assert names == {"validator", "public"} | {f"miner-{m}" for m in MINERS}
+    assert names == {"validator", "public", "gateway", "selfcheck"} | {
+        f"miner-{m}" for m in MINERS}
     ports = []
     for s in c.sections():
         if not s.startswith("program:"):
@@ -56,7 +59,7 @@ def test_every_process_is_defined_and_confined():
         assert f'HOME="{ROOT_DIR}/home"' in env
         ports += [int(p) for p in re.findall(r"LEDGERLINE_PORT=\"(\d+)\"|--port (\d+)", cmd + env)
                   for p in p if p]
-    assert len(ports) == 10 and len(ports) == len(set(ports))
+    assert len(ports) == 11 and len(ports) == len(set(ports))
     assert all(not 11000 <= p <= 22999 for p in ports)
     assert c.get("unix_http_server", "file").startswith(f"{ROOT_DIR}/")
     for key in ("logfile", "pidfile", "childlogdir"):
@@ -73,11 +76,17 @@ def test_programs_use_known_backends_and_their_own_env_files():
         assert backend == ("copy" if m.startswith("copy") else m)
     assert f". {ROOT_DIR}/env/validator.env || exit 1;" in c.get("program:validator", "command")
     assert "--host 127.0.0.1 --port 8100" in c.get("program:public", "command")
+    gw = c.get("program:gateway", "command")
+    assert f". {ROOT_DIR}/env/gateway.env || exit 1;" in gw and "validator.env" not in gw
+    assert "ledgerline gateway --host 127.0.0.1 --port 8101'" in gw
+    sc = c.get("program:selfcheck", "command")
+    assert f". {ROOT_DIR}/env/validator.env || exit 1;" in sc and sc.endswith("selfcheck'")
 
 
 def test_env_examples_hold_no_secrets():
     files = list(ENV_DIR.glob("*.env.example"))
-    assert {f.name for f in files} == {"validator.env.example", "miner.env.example"}
+    assert {f.name for f in files} == {"validator.env.example", "miner.env.example",
+                                       "gateway.env.example"}
     for f in files:
         for line in f.read_text().splitlines():
             if line.lstrip().startswith("#"):
@@ -102,6 +111,17 @@ def test_validator_example_loads_through_config():
     assert s.netuid <= 65535 and not s.allow_local and s.poll_s >= 1
     assert env["LEDGERLINE_NETWORK"] == "test"
     assert round_delta(env) == 600  # the deployment opts in to 30-min rounds (spec default 200)
+    sc = selfcheck_settings({**env, "LEDGERLINE_NETUID": "697"})
+    assert (sc.network, sc.netuid, sc.public_url) == ("test", 697, "http://77.216.230.5:8100")
+
+
+def test_gateway_example_loads_through_config():
+    env = parse_env(ENV_DIR / "gateway.env.example")
+    s = gateway_settings(env)
+    assert s.wallet.hotkey == "gateway" and s.wallet.path == f"{ROOT_DIR}/wallets"
+    assert [url for _, url in s.trusted] == ["http://127.0.0.1:8091", "http://127.0.0.1:8092"]
+    assert str(s.gateway_dir).replace("\\", "/").endswith("/root/ledgerline/gateway")
+    assert (s.ip_per_hour, s.daily_calls, s.max_inflight) == (10, 200, 2)
 
 
 @pytest.mark.parametrize("backend", ["vlm", "vlm-b", "baseline", "copy", "perturb"])
@@ -146,6 +166,7 @@ def test_lockfile_has_hashes_and_pins():
     assert re.search(r"^supervisor==", text, re.MULTILINE)
     assert re.search(r"^playwright==", text, re.MULTILINE)
     assert re.search(r"^anthropic==", text, re.MULTILINE)  # the claude extra (vlm provider)
+    assert re.search(r"^pypdfium2==4\.30\.0", text, re.MULTILINE)  # the pdf extra (gateway)
 
 
 def test_public_binds_loopback_and_no_inet_http_server():
@@ -258,7 +279,7 @@ def test_expected_exit_codes_need_a_tiny_startsecs():
             if any(codes):
                 assert int(c.get(s, "startsecs", fallback="1")) <= 1, s
                 checked += 1
-    assert checked == 11
+    assert checked == 13
 
 
 def test_deploy_archive_has_no_carriage_returns():

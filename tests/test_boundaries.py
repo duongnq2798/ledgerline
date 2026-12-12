@@ -10,7 +10,7 @@ SCRIPT = textwrap.dedent("""
     for m in pkgutil.walk_packages(ledgerline.__path__, "ledgerline."):
         importlib.import_module(m.name)
     heavy = [n for n in ("bittensor", "rapidocr", "onnxruntime", "playwright",
-                                   "anthropic") if n in sys.modules]
+                                   "anthropic", "pypdfium2") if n in sys.modules]
     print(",".join(heavy))
 """)
 

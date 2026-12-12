@@ -1,0 +1,31 @@
+# Gates 1-4 of Plan 4, copied verbatim from the operator's gate log (task-9-gatelog.md), 2026-12-11.
+# These are the operator's notes written at the time, not raw terminal captures; the Gate 4 health line is the line recorded there.
+
+## Gate 1: gateway hotkey (user approved 2026-12-11)
+- Created with bt.Wallet("ledgerline", "gateway", path=/root/ledgerline/wallets).create_new_hotkey(n_words=12, on_mnemonic=...). All output went to /dev/null; exit=0.
+- Files, all mode 600: wallets/ledgerline/hotkeys/gateway, gatewaypub.txt, secrets/hotkey-ledgerline-gateway.json.
+- GATEWAY_SS58 = 5HYaSZ98fvjgsKFPK1MwrU8kzSjWbzoKqfHNBX1GhWRFQiKx (public).
+- Check: the secret file's ss58 matches, its 12-word mnemonic regenerates the same address, and the address is not in leaderboard round 69. The mnemonic was never printed.
+- Not registered, holds no tTAO.
+
+## Gate 2: miners accept the gateway (user approved 2026-12-11)
+- Backups (600): env/miner-vlm.env.bak-plan4, env/miner-vlm-b.env.bak-plan4.
+- Edit output: "miner-vlm.env allowlist entries: 5", "miner-vlm-b.env allowlist entries: 2". LEDGERLINE_MAX_CONCURRENCY line count in miner-vlm.env: 1 (value '10').
+- Heartbeat last_round advanced 74 -> 75 at 08:47:57Z. Restarted miner-vlm and miner-vlm-b at 08:48:23Z; both RUNNING (pids 2485226, 2485290). 11 programs RUNNING.
+- Pending: check_ordering after the next round -> docs/evidence/plan4/gate2-check-ordering.txt.
+- check_ordering after round 76: exit 0, "OK". vlm skill 0.9571, vlm-b 0.9317 (both positive). Copies 0.9683 share cluster #2 with vlm. Two NOTE lines are hotkeys in the log but not in roles. Saved to docs/evidence/plan4/gate2-check-ordering.txt (uncommitted; Task 10 commits it).
+
+## Gate 3: deploy, env files, selfcheck + gateway on loopback (user approved 2026-12-11, "Đồng ý Gate 3")
+- Before: 11 programs RUNNING, DEPLOYED_SHA f53fc05, nothing on 8101, about 12.8 GB of memory available.
+- deploy_push.sh ledgerline-vps 93d7512 -> "deployed 93d75123927f0e35c9370c07f18e1f6eed162dca".
+- env/gateway.env installed from the example (mode 600). Settings: hotkey gateway, trusted 5Fc21c…@8091 and 5HEKPc…@8092, dir /root/ledgerline/gateway, public URL http://77.216.230.5:8100, daily 200, keyed reserve 50.
+- env/validator.env: backup at validator.env.bak-plan4; LEDGERLINE_PUBLIC_URL appended (grep count 0 -> 1). The validator was not restarted.
+- supervisord.conf: backup at supervisord.conf.bak-plan4; appended selfcheck and gateway. reread + update selfcheck gateway; 13 programs RUNNING.
+- Measurements: docs/evidence/plan4/gate3-selfcheck.txt (round 74 MATCH, 8.5 s; rlimits enforced; decode timings).
+- Rollback: stop gateway selfcheck; restore supervisord.conf.bak-plan4 and env/validator.env.bak-plan4; reread/update; redeploy f53fc05 if needed.
+
+## Gate 4: public bind (user approved 2026-12-11, "Đồng ý Gate 4")
+- Backup supervisord.conf.bak-gate4; sed 127.0.0.1 -> 0.0.0.0 on the gateway command (count 1); reread; update gateway -> changed, stopped, updated process group; RUNNING.
+- ss: LISTEN 0.0.0.0:8101. From this machine: GET http://77.216.230.5:8101/health -> 200 {"ok":true,"trusted_miners":2,"published_round":74,"budget_left_today":200}.
+- Known risk accepted by the user: slow readers can hold connections (16 per address, 256 total). Follow-up: a write/idle timeout in conn.py in the next code batch.
+- Rollback: restore supervisord.conf.bak-gate4 (or sed back to 127.0.0.1), reread, update gateway.

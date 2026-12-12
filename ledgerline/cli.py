@@ -24,8 +24,12 @@ from .config import (
     ConfigError,
     chain_read_target,
     check_env_clean,
+    gateway_dir,
+    gateway_key_daily,
+    gateway_settings,
     miner_settings,
     round_delta,
+    selfcheck_settings,
     validator_settings,
 )
 from .miner.backends import BACKENDS, make_backend
@@ -386,6 +390,104 @@ def cmd_serve_public(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_gateway(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .gateway.accuracy import BookCache
+    from .gateway.app import Gateway, create_gateway_app, identity_problem
+    from .gateway.conn import GuardedH11Protocol
+    from .gateway.limits import IpLimiter, KeyStore, UsageLedger
+    from .gateway.route import TrustedMiner
+    from .protocol.auth import BtRequestSigner
+    from .protocol.signing import verify_response
+
+    s = gateway_settings(os.environ)
+    wallet = _wallet(s.wallet)
+    me = wallet.hotkey.ss58_address
+    trusted = tuple(TrustedMiner(hk, url) for hk, url in s.trusted)
+    book = BookCache(s.public_dir, [m.hotkey for m in trusted])
+    latest = book.get()
+    problem = identity_problem(me, [m.hotkey for m in trusted], latest)
+    if problem:
+        raise ConfigError(problem)
+    if latest.validator is None and not latest.registered:
+        log.warning("gateway: no readable published round names the validator or the "
+                    "registered hotkeys, so the identity guard checked the trusted list only")
+    s.gateway_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    gw = Gateway(trusted=trusted, book=book, keys=KeyStore(s.gateway_dir / "keys.json"),
+                 usage=UsageLedger(s.gateway_dir / "usage.json", s.daily_calls,
+                                   keyed_reserve=s.keyed_reserve),
+                 ips=IpLimiter(s.ip_per_hour), signer=BtRequestSigner(wallet),
+                 verify=verify_response, public_url=s.public_url, timeout_s=s.timeout_s,
+                 max_inflight=s.max_inflight)
+    log.info("gateway %s on %s:%d: %d trusted miners, %d miner calls a day (%d of them kept "
+             "for API keys), %d uploads an hour per address", me, args.host, args.port,
+             len(trusted), s.daily_calls, s.keyed_reserve, s.ip_per_hour)
+    # No access log (it would hold client addresses); no proxy headers (X-Forwarded-For must
+    # not choose the rate-limited address). limit_concurrency counts open connections, idle
+    # ones included: while 256 are open, every new request gets a 503, and uvicorn alone never
+    # times out a connection that sends no complete request head. GuardedH11Protocol closes
+    # such a connection after 10 s and allows 16 open connections per address (final review
+    # I1, gateway/conn.py). No websockets: the gateway serves none. One worker: the limiters
+    # and the ledger live in this process.
+    uvicorn.run(create_gateway_app(gw), host=args.host, port=args.port, log_level="info",
+                access_log=False, proxy_headers=False, server_header=False,
+                limit_concurrency=256, timeout_keep_alive=5, workers=1,
+                http=GuardedH11Protocol, ws="none")
+    return 0
+
+
+def cmd_gateway_key(args: argparse.Namespace) -> int:
+    """API keys for /v1/extract. A new key is printed once, on stdout; only its sha256 is kept."""
+    from .gateway.limits import KeyStore, UsageLedger
+
+    d = gateway_dir(os.environ)
+    store = KeyStore(d / "keys.json")
+    if args.key_cmd == "new":
+        daily = args.daily or gateway_key_daily(os.environ)
+        try:
+            key, kid = store.add(args.label, daily)
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+        print(f"created key {kid} ({args.label!r}, {daily} extractions a day); it is shown "
+              "only now:", file=sys.stderr)
+        print(key)
+        return 0
+    if args.key_cmd == "revoke":
+        if not store.revoke(args.id):
+            print(f"no key with id {args.id!r}", file=sys.stderr)
+            return 1
+        print(f"revoked {args.id}")
+        return 0
+    usage = UsageLedger(d / "usage.json", 1)  # read-only here: try_call is never called
+    for e in store.entries():
+        print(f"{e.id}  {e.label!r}  created {e.created}  {usage.key_used(e.id)}/{e.daily} today")
+    return 0
+
+
+def cmd_selfcheck(args: argparse.Namespace) -> int:
+    """The validator's own recompute of each published round, and the round pages (G8)."""
+    import datetime as dt
+
+    from . import selfcheck as sc
+
+    s = selfcheck_settings(os.environ)
+    sha = code_sha(s.code_sha_file)
+    if args.once:
+        todo = sc.due(s.public_dir, dt.datetime.now(dt.UTC))
+        if todo:
+            r = sc.run_check(s.public_dir, todo[0], sc.recompute_argv(
+                s.public_dir, todo[0], s.network, s.netuid), code_sha=sha)
+            print(f"round {todo[0]}: {r['verdict'] or 'no verdict'} (exit {r['exit_code']})")
+        sc.write_pages(s.public_dir, s.public_url, s.network, s.netuid)
+        return 0
+    log.info("selfcheck of %s (%s, netuid %d) every %g s", s.public_dir, s.network, s.netuid,
+             args.poll_s)
+    sc.run_forever(s.public_dir, public_url=s.public_url, network=s.network, netuid=s.netuid,
+                   code_sha=sha, poll_s=args.poll_s)
+    return 0
+
+
 def cmd_chain_info(args: argparse.Namespace) -> int:
     from .validator.chain import BittensorChain
 
@@ -516,6 +618,49 @@ def cmd_sim(args: argparse.Namespace) -> int:
     return 0
 
 
+def _repo_safe_dir(path: str) -> Path:
+    """A private operator directory: outside this source checkout, or under its gitignored ops/
+    (a pool's seeds and ground truth must never be committed)."""
+    root = Path(__file__).resolve().parents[1]
+    out = Path(path).expanduser().resolve()
+    ops = root / "ops"
+    if (out == root or root in out.parents) and not (out == ops or ops in out.parents):
+        raise ConfigError(f"{out} is inside the source checkout but not under ops/ (gitignored); "
+                          "a photo-anchor pool must never be committed")
+    return out
+
+
+def cmd_anchors_build(args: argparse.Namespace) -> int:
+    """Generate a private photo-anchor pool: rendered pages, ground truth, print.pdf and the
+    photo guide (Plan 5 Task 1). Nothing is published or committed; the seed is never printed."""
+    import secrets
+    from importlib.metadata import version
+
+    from . import __version__
+    from .anchors.pool import PRINT_SCALE, build_pool
+    from .gen.render import Renderer, RenderThread, font_pack_hash
+
+    root = _repo_safe_dir(args.out)
+    with RenderThread(factory=lambda: Renderer(scale=PRINT_SCALE)) as r:
+        generator = {"code_sha": code_sha(None), "ledgerline": __version__,
+                     "font_pack": font_pack_hash(), "chromium": r.browser_version,
+                     "playwright": version("playwright")}
+        out, manifest = build_pool(root, secrets.token_bytes(32), r, generator, n=args.docs)
+    print(f"pool {manifest['pool_id']}: {len(manifest['docs'])} documents in {out}")
+    print(f"print {out / 'print.pdf'}, then follow {out / 'PHOTO_GUIDE.md'}")
+    print("This directory is private: never commit, upload or share it.")
+    if generator["code_sha"] == "unknown" or generator["code_sha"].endswith("-dirty"):
+        print(f"warning: generator {generator['code_sha']}: commit the code before building the "
+              "pool you print, so the manifest pins a commit", file=sys.stderr)
+    return 0
+
+
+def _docs_arg(v: str) -> int:
+    if not v.isascii() or not v.isdigit() or not 1 <= int(v) <= 1000:
+        raise argparse.ArgumentTypeError("--docs must be an integer in 1..1000")
+    return int(v)
+
+
 def _formula_arg(v: str) -> str:
     from .score.mechanism import MECHANISMS
 
@@ -558,6 +703,24 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--host", default="0.0.0.0")
     sp.add_argument("--port", type=_port, default=8100)  # 8091-8099 are the miners
     sp.set_defaults(fn=cmd_serve_public)
+    gw = sub.add_parser("gateway", help="public gateway: upload page and /v1/extract")
+    gw.add_argument("--host", default="127.0.0.1")
+    gw.add_argument("--port", type=_port, default=8101)
+    gw.set_defaults(fn=cmd_gateway)
+    gk = sub.add_parser("gateway-key", help="API keys for the gateway's /v1/extract")
+    gks = gk.add_subparsers(dest="key_cmd", required=True)
+    new = gks.add_parser("new", help="create a key (printed once)")
+    new.add_argument("--label", required=True)
+    new.add_argument("--daily", type=int, help="extractions a day (default "
+                                               "$LEDGERLINE_GATEWAY_KEY_DAILY, else 20)")
+    gks.add_parser("list", help="key ids, labels and today's use")
+    rv = gks.add_parser("revoke", help="delete a key")
+    rv.add_argument("id")
+    gk.set_defaults(fn=cmd_gateway_key)
+    sc = sub.add_parser("selfcheck", help="recompute each published round; write round pages")
+    sc.add_argument("--once", action="store_true", help="check one due round, write the pages")
+    sc.add_argument("--poll-s", type=float, default=60.0)
+    sc.set_defaults(fn=cmd_selfcheck)
     sub.add_parser("chain-info", help="print hyperparameters and neurons").set_defaults(
         fn=cmd_chain_info)
     rc = sub.add_parser("recompute", help="replay published round logs into the same weights")
@@ -587,10 +750,19 @@ def build_parser() -> argparse.ArgumentParser:
     ex.add_argument("--out", default="docs/sim")
     ex.add_argument("--quick", action="store_true", help="fewer seeds and k values (tests)")
     sim.set_defaults(fn=cmd_sim)
+    an = sub.add_parser("anchors", help="photo anchors: operator tools (spec section 8)")
+    ans = an.add_subparsers(dest="anchors_cmd", required=True)
+    ab = ans.add_parser("build", help="generate a private pool: pages, print.pdf, photo guide")
+    ab.add_argument("--out", default="ops/anchors",
+                    help="parent directory (default ops/anchors, gitignored); the pool goes "
+                         "into <out>/<pool id>/")
+    ab.add_argument("--docs", type=_docs_arg, default=40, help="documents (default 40)")
+    ab.set_defaults(fn=cmd_anchors_build)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .gateway.limits import KeyStoreError
     from .validator.chain import ChainFailure
     from .validator.lock import DataDirLocked
     from .validator.loop import DataError, ValidatorStuck
@@ -605,6 +777,9 @@ def main(argv: list[str] | None = None) -> int:
         return args.fn(args)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
+        return 2
+    except KeyStoreError as e:  # the message names the file, never a key or a hash
+        print(f"error: {e}", file=sys.stderr)
         return 2
     except DataDirLocked as e:
         print(f"error: {e}", file=sys.stderr)

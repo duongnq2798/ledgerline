@@ -5,17 +5,15 @@ then `recompute` from the published logs alone, and the on-chain row matched to 
 import copy
 import hashlib
 import json
+from functools import partial
 
 import httpx
 import pytest
 
 from ledgerline.cli import main
-from ledgerline.gen.round import RenderedDoc, build_truth, doc_id, plan_round, truth_sha256
 from ledgerline.miner.auth import Authorizer
 from ledgerline.miner.backends.adversarial import ProxyBackend
 from ledgerline.miner.server import create_app
-from ledgerline.protocol.auth import AuthFailed
-from ledgerline.protocol.signing import response_message
 from ledgerline.recompute import (
     CHAIN_CHECKS,
     COMMITMENT_CHECKS,
@@ -33,20 +31,7 @@ from ledgerline.validator.fakechain import FakeChain
 from ledgerline.validator.logs import publish_due, read_log, write_log
 from ledgerline.validator.loop import Validator, ValidatorConfig, init_validator
 from ledgerline.validator.randomness import CHAIN_N, DELTA
-
-TRUTH: dict[bytes, dict] = {}
-
-
-def make_docs(seed):
-    out = []
-    for p in plan_round(seed, 8):
-        truth = build_truth(p).truth
-        did = doc_id(seed, p.doc_idx)
-        img = b"img/" + did.encode()
-        TRUTH[img] = truth
-        out.append(RenderedDoc(did, p, truth, img, "image/png", hashlib.sha256(img).hexdigest(),
-                               truth_sha256(truth)))
-    return out
+from tests.fakes import TRUTH, HeaderVerifier, KeyedSigner, Router, make_docs, verify
 
 
 class Oracle:
@@ -66,49 +51,6 @@ class Sloppy:
         if hashlib.sha256(job.image).digest()[0] % 2:
             t["total"] += 1
         return t
-
-
-class KeyedSigner:
-    def __init__(self, hk):
-        self.hotkey = hk
-
-    def sign(self, message):
-        return hashlib.sha512(self.hotkey.encode() + message).digest()
-
-    def headers(self, *, path, body, receiver):
-        mac = hashlib.sha512(self.hotkey.encode() + receiver.encode() + path.encode()
-                             + body).hexdigest()
-        return {"x-test-sender": self.hotkey, "x-test-receiver": receiver, "x-test-mac": mac}
-
-
-class HeaderVerifier:
-    def __init__(self, me):
-        self.me = me
-
-    def claimed_sender(self, headers):
-        if headers.get("x-test-receiver") != self.me or not headers.get("x-test-sender"):
-            raise AuthFailed("WrongReceiver")
-        return headers["x-test-sender"]
-
-    def verify(self, headers, body, *, path):
-        sender = self.claimed_sender(headers)
-        mac = hashlib.sha512(sender.encode() + self.me.encode() + path.encode()
-                             + body).hexdigest()
-        if headers.get("x-test-mac") != mac:
-            raise AuthFailed("BadSignature")
-        return sender
-
-
-def verify(hk, rid, body, sig):
-    return sig == "0x" + hashlib.sha512(hk.encode() + response_message(rid, body)).hexdigest()
-
-
-class Router(httpx.AsyncBaseTransport):
-    def __init__(self):
-        self.apps = {}
-
-    async def handle_async_request(self, request):
-        return await self.apps[request.url.port].handle_async_request(request)
 
 
 def fleet(tmp_path, formula="v3-syn-hard"):
@@ -133,7 +75,7 @@ def fleet(tmp_path, formula="v3-syn-hard"):
                           allow_local=True, timeout_s=10.0, formula=formula)
     init_validator(cfg, chain)
     chain.advance(DELTA)
-    v = Validator(cfg, chain, KeyedSigner("vali"), make_docs, lambda img, sid: {},
+    v = Validator(cfg, chain, KeyedSigner("vali"), partial(make_docs, n=8), lambda img, sid: {},
                   verify=verify, transport=router)
     return v, chain, cfg
 

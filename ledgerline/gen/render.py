@@ -57,7 +57,12 @@ def font_pack_hash() -> str:
 
 
 class Renderer:
-    """One headless Chromium page, reused for every document."""
+    """One headless Chromium page, reused for every document. `scale` is the device pixel
+    ratio: 1 for round documents, 2 for the printed photo-anchor pool (a 1240 px page becomes
+    2480 px, A4 at 300 dpi)."""
+
+    def __init__(self, scale: int = 1) -> None:
+        self.scale = scale
 
     def __enter__(self) -> Self:
         from playwright.sync_api import sync_playwright
@@ -69,7 +74,7 @@ class Renderer:
         try:
             self._browser = self._pw.chromium.launch()
             self.browser_version: str = str(self._browser.version)
-            self._page = self._browser.new_page(device_scale_factor=1)
+            self._page = self._browser.new_page(device_scale_factor=self.scale)
             # Playwright consults routes in reverse registration order: the catch-all
             # registered first only sees requests the origin route below does not take.
             self._page.route("**/*", self._block)

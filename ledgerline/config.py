@@ -368,3 +368,107 @@ def round_delta(env: Mapping[str, str]) -> int:
     `validator run` takes Δ from the committed anchor."""
     return _int_range(env, ROUND_DELTA_ENV, str(DEFAULT_ROUND_DELTA), MIN_ROUND_DELTA,
                       MAX_ROUND_DELTA)
+
+
+# --- Public gateway (Plan 4, spec §10) ---------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class GatewaySettings:
+    wallet: WalletSettings
+    trusted: tuple[tuple[str, str], ...]  # (miner hotkey, base URL), in fallback order
+    public_dir: Path
+    gateway_dir: Path
+    public_url: str
+    ip_per_hour: int
+    daily_calls: int
+    keyed_reserve: int
+    timeout_s: float
+    max_inflight: int
+
+
+def _overlap(a: Path, b: Path) -> bool:
+    a, b = a.expanduser().resolve(), b.expanduser().resolve()
+    return a == b or a in b.parents or b in a.parents
+
+
+@_clean_env
+def gateway_dir(env: Mapping[str, str]) -> Path:
+    """Where keys.json and usage.json live. Never inside the public dir, which port 8100 serves
+    (it serves any .json file there)."""
+    d = Path(env.get("LEDGERLINE_GATEWAY_DIR", "~/ledgerline/gateway")).expanduser()
+    pub = Path(env.get("LEDGERLINE_PUBLIC_DIR", "~/ledgerline/public")).expanduser()
+    if _overlap(d, pub):
+        raise ConfigError("LEDGERLINE_GATEWAY_DIR must not overlap LEDGERLINE_PUBLIC_DIR")
+    return d
+
+
+@_clean_env
+def gateway_key_daily(env: Mapping[str, str]) -> int:
+    return _int_range(env, "LEDGERLINE_GATEWAY_KEY_DAILY", "20", 1, 10_000)
+
+
+def _trusted(env: Mapping[str, str]) -> tuple[tuple[str, str], ...]:
+    """LEDGERLINE_GATEWAY_TRUSTED: comma-separated <ss58 hotkey>@<base URL>. A URL is http only
+    on a loopback host: an upload never crosses the internet in clear text."""
+    key = "LEDGERLINE_GATEWAY_TRUSTED"
+    out: list[tuple[str, str]] = []
+    for item in _csv(_req(env, key)):
+        hk, sep, url = item.partition("@")
+        bad = ConfigError(f"{key} entries must be <ss58 hotkey>@<http(s) URL>")
+        try:
+            u = urlsplit(url)
+            host, _ = u.hostname, u.port  # .port raises on a bad port
+        except ValueError:
+            raise bad from None
+        if not sep or not SS58.match(hk) or u.scheme not in ("http", "https") or not host:
+            raise bad
+        if u.scheme == "http" and not _is_loopback(host):
+            raise ConfigError(f"{key}: a URL must be https unless the host is loopback")
+        if u.path not in ("", "/") or u.query or u.fragment or u.username:
+            raise ConfigError(f"{key}: a URL is a base URL (scheme, host, port) only")
+        out.append((hk, url.rstrip("/")))
+    if len({hk for hk, _ in out}) != len(out):
+        raise ConfigError(f"{key} lists a hotkey twice")
+    return tuple(out)
+
+
+@_clean_env
+def gateway_settings(env: Mapping[str, str]) -> GatewaySettings:
+    public_url = env.get("LEDGERLINE_PUBLIC_URL", "").strip()
+    if public_url:
+        _url(env, "LEDGERLINE_PUBLIC_URL")
+    daily_calls = _int_range(env, "LEDGERLINE_GATEWAY_DAILY_CALLS", "200", 1, 100_000)
+    return GatewaySettings(
+        wallet=wallet_settings(env), trusted=_trusted(env),
+        public_dir=Path(env.get("LEDGERLINE_PUBLIC_DIR", "~/ledgerline/public")).expanduser(),
+        gateway_dir=gateway_dir(env), public_url=public_url.rstrip("/"),
+        ip_per_hour=_int_range(env, "LEDGERLINE_GATEWAY_IP_PER_HOUR", "10", 1, 10_000),
+        daily_calls=daily_calls,
+        # miner calls a day that only requests with an API key may spend
+        keyed_reserve=_int_range(env, "LEDGERLINE_GATEWAY_KEYED_RESERVE", "50", 0, daily_calls),
+        timeout_s=float(_int_range(env, "LEDGERLINE_GATEWAY_TIMEOUT_S", "20", 5, 60)),
+        max_inflight=_int_range(env, "LEDGERLINE_GATEWAY_MAX_INFLIGHT", "2", 1, 8))
+
+
+@dataclass(frozen=True)
+class SelfcheckSettings:
+    public_dir: Path
+    public_url: str
+    network: str
+    netuid: int
+    code_sha_file: Path | None
+
+
+@_clean_env
+def selfcheck_settings(env: Mapping[str, str]) -> SelfcheckSettings:
+    """`ledgerline selfcheck` reads validator.env: the same public dir, network and netuid."""
+    public_url = env.get("LEDGERLINE_PUBLIC_URL", "").strip()
+    if public_url:
+        _url(env, "LEDGERLINE_PUBLIC_URL")
+    network, netuid = chain_read_target(env, None, None)
+    sha = env.get("LEDGERLINE_CODE_SHA_FILE", "").strip()
+    return SelfcheckSettings(
+        public_dir=Path(env.get("LEDGERLINE_PUBLIC_DIR", "~/ledgerline/public")).expanduser(),
+        public_url=public_url.rstrip("/"), network=network, netuid=netuid,
+        code_sha_file=Path(sha).expanduser() if sha else None)

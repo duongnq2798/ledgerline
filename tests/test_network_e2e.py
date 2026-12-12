@@ -2,12 +2,10 @@
 """Validator + real miner apps + proxies over ASGI, on FakeChain."""
 
 import base64
-import hashlib
 import json
 
 import httpx
 
-from ledgerline.gen.round import RenderedDoc, build_truth, doc_id, plan_round, truth_sha256
 from ledgerline.miner.auth import Authorizer
 from ledgerline.miner.backends.adversarial import (
     OversizeBackend,
@@ -17,36 +15,12 @@ from ledgerline.miner.backends.adversarial import (
     perturb_result,
 )
 from ledgerline.miner.server import create_app
-from ledgerline.protocol.auth import AuthFailed
 from ledgerline.protocol.caps import MAX_BODY
-from ledgerline.protocol.signing import response_message
 from ledgerline.validator.chain import Neuron
 from ledgerline.validator.fakechain import FakeChain
 from ledgerline.validator.loop import Validator, ValidatorConfig, init_validator
 from ledgerline.validator.randomness import DELTA
-
-TRUTH: dict[bytes, dict] = {}
-
-
-def make_docs(seed):
-    out = []
-    for p in plan_round(seed, 4):
-        truth = build_truth(p).truth
-        did = doc_id(seed, p.doc_idx)
-        img = b"img/" + did.encode()
-        TRUTH[img] = truth
-        out.append(
-            RenderedDoc(
-                did,
-                p,
-                truth,
-                img,
-                "image/png",
-                hashlib.sha256(img).hexdigest(),
-                truth_sha256(truth),
-            )
-        )
-    return out
+from tests.fakes import TRUTH, HeaderVerifier, KeyedSigner, Router, make_docs, verify
 
 
 class Oracle:
@@ -63,56 +37,6 @@ class AlwaysBig:
 
     async def extract(self, job):
         return b'{"pad":"' + b"a" * (MAX_BODY * 2) + b'"}'
-
-
-class KeyedSigner:
-    """Fake sr25519. Response signatures bind hotkey + message (sha512).
-
-    Request headers carry a keyed sha512 over sender, receiver, path and body.
-    """
-
-    def __init__(self, hk):
-        self.hotkey = hk
-
-    def sign(self, message):
-        return hashlib.sha512(self.hotkey.encode() + message).digest()
-
-    def headers(self, *, path, body, receiver):
-        mac = hashlib.sha512(
-            self.hotkey.encode() + receiver.encode() + path.encode() + body
-        ).hexdigest()
-        return {"x-test-sender": self.hotkey, "x-test-receiver": receiver, "x-test-mac": mac}
-
-
-class HeaderVerifier:
-    def __init__(self, me):
-        self.me = me
-
-    def claimed_sender(self, headers):
-        if headers.get("x-test-receiver") != self.me or not headers.get("x-test-sender"):
-            raise AuthFailed("WrongReceiver")
-        return headers["x-test-sender"]
-
-    def verify(self, headers, body, *, path):
-        if headers.get("x-test-receiver") != self.me or not headers.get("x-test-sender"):
-            raise AuthFailed("WrongReceiver")
-        sender = headers["x-test-sender"]
-        mac = hashlib.sha512(sender.encode() + self.me.encode() + path.encode() + body).hexdigest()
-        if headers.get("x-test-mac") != mac:
-            raise AuthFailed("BadSignature")
-        return sender
-
-
-def verify(hk, rid, body, sig):
-    return sig == "0x" + hashlib.sha512(hk.encode() + response_message(rid, body)).hexdigest()
-
-
-class Router(httpx.AsyncBaseTransport):
-    def __init__(self):
-        self.apps = {}
-
-    async def handle_async_request(self, request):
-        return await self.apps[request.url.port].handle_async_request(request)
 
 
 def test_network_round_trip(tmp_path):
