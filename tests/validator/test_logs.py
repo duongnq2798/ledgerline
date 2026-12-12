@@ -334,7 +334,8 @@ def test_weights_round_skips_a_missing_older_log(tmp_path):
     assert weights_round(pub, logs[-1], vector) == 8
 
 
-@pytest.mark.parametrize("kind", ["not_gzip", "gzip_of_non_json", "truncated_gzip"])
+@pytest.mark.parametrize("kind", ["not_gzip", "gzip_of_non_json", "truncated_gzip",
+                                  "gzip_of_json_array", "gzip_of_json_string"])
 def test_weights_round_skips_a_corrupt_older_log(tmp_path, kind):
     logs = _vec_logs()
     pub = _publish_all(tmp_path, logs)
@@ -343,6 +344,10 @@ def test_weights_round_skips_a_corrupt_older_log(tmp_path, kind):
         path.write_bytes(b"not gzip")
     elif kind == "gzip_of_non_json":
         path.write_bytes(gzip.compress(b"not json"))
+    elif kind == "gzip_of_json_array":  # valid JSON, not an object
+        path.write_bytes(gzip.compress(b"[1, 2]"))
+    elif kind == "gzip_of_json_string":
+        path.write_bytes(gzip.compress(b'"round"'))
     else:
         whole = path.read_bytes()
         path.write_bytes(whole[: len(whole) // 2])

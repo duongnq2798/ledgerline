@@ -196,6 +196,8 @@ def weights_round(public_dir: Path, log: dict[str, Any], vector: dict[str, int] 
             lg = log if r == upto else read_log(rounds_dir / log_name(r))
         except (OSError, ValueError, EOFError):
             continue  # missing or corrupt older log: skip it, keep scanning
+        if not isinstance(lg, dict):
+            continue  # valid JSON that is not a round log (an array, a string): skip it too
         w = lg.get("weights") or {}
         if (str(w.get("status")) in ON_CHAIN and w.get("receipt")
                 and dict(w.get("u16") or {}) == vector):
