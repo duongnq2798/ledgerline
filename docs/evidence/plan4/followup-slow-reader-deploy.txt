@@ -1,0 +1,26 @@
+Follow-up deploy: write-stall guard (ledgerline/gateway/conn.py), recorded 2026-12-12T03:32Z
+
+Before: /root/ledgerline/app/DEPLOYED_SHA = 93d75123927f0e35c9370c07f18e1f6eed162dca
+Changed since 93d7512 (code): ledgerline/gateway/conn.py only; requirements.lock.txt unchanged.
+
+$ LEDGERLINE_DEPLOY_CONFIRM=ledgerline-vps scripts/deploy_push.sh ledgerline-vps da859c8
+deployed da859c8d512cfdbc9ae935f0912f0fecc5696048
+installed module: /root/ledgerline/.venv/lib/python3.12/site-packages/ledgerline/gateway/conn.py, WRITE_STALL_S 10.0
+
+$ supervisorctl -c supervisord.conf restart gateway      (only the gateway; the other 12 programs kept running)
+gateway: stopped
+gateway: started
+gateway    RUNNING   pid 1296052
+validator  RUNNING   pid 4189416, uptime 1 day, 9:44:13   (not restarted)
+selfcheck  RUNNING   pid 2873672, uptime 16:26:09         (not restarted)
+
+From outside (operator's machine):
+GET  http://77.216.230.5:8101/health -> {"ok":true,"trusted_miners":2,"published_round":107,"budget_left_today":200}
+GET  http://77.216.230.5:8101/       -> 200, 2880 B
+POST http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1 (no key) -> 401
+
+Never-reading client probe: SO_RCVBUF 4096 set before connect; 40 pipelined "GET /" requests,
+the last with "Connection: close"; the client never reads and sends 2 bytes every 0.5 s to
+observe the socket.
+-> reset after 10.5s: ConnectionResetError   (WRITE_STALL_S = 10 s)
+GET /health afterwards -> {"ok":true,"trusted_miners":2,"published_round":107,"budget_left_today":200}
