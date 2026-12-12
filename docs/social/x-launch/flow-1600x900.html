@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+h1{font-family:var(--serif);font-weight:400;font-size:88px;line-height:1.04;margin-top:28px;max-width:1300px}
+h1 em{color:var(--ok);font-style:normal}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:72px;border-top:1px solid var(--rule-strong)}
+.step{padding:26px 24px 0 0;position:relative}
+.step .k{font-family:var(--mono);font-size:20px;color:var(--ok);letter-spacing:.12em}
+.step .h{font-family:var(--serif);font-size:40px;margin-top:10px;line-height:1.05}
+.step .d{font-family:var(--mono);font-size:18px;line-height:1.5;color:var(--paper-2);margin-top:12px;max-width:230px}
+.step.last .h{color:var(--ok)}
+</style></head><body><div class="canvas">
+<div class="label">Ledgerline · Bittensor testnet · netuid 697</div>
+<h1>The validator knows every answer <em>before the miners do.</em></h1>
+<div class="flow">
+<div class="step"><div class="k">01</div><div class="h">Seed</div><div class="d">on-chain hash chain + drand pulse</div></div>
+<div class="step"><div class="k">02</div><div class="h">Generate</div><div class="d">8 invoices and receipts, exact JSON truth</div></div>
+<div class="step"><div class="k">03</div><div class="h">Extract</div><div class="d">miners return signed JSON</div></div>
+<div class="step"><div class="k">04</div><div class="h">Score</div><div class="d">amounts exact; identical copies split one share</div></div>
+<div class="step last"><div class="k">05</div><div class="h">Recompute</div><div class="d">anyone replays the public logs: MATCH</div></div>
+</div>
+<div class="foot"><span class="url">ledgerline-subnet.vercel.app/verify</span><span class="cta">Verify it yourself →</span></div>
+</div></body></html>
