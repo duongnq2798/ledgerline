@@ -669,6 +669,36 @@ def _formula_arg(v: str) -> str:
     return v
 
 
+def cmd_verify(args: argparse.Namespace) -> int:
+    """Download the window for one published round and run `cmd_recompute` on it."""
+    import shutil
+    import tempfile
+
+    from . import verify as v
+
+    url = args.public_url or v.DEFAULT_PUBLIC_URL
+    skip = args.skip_signatures
+    if not skip and not v.signatures_available():
+        skip = True
+        print("note: sr25519 verification needs bittensor on Linux/macOS; signatures taken "
+              "from the log (--skip-signatures)")
+    tmp = None
+    dest = Path(args.keep) if args.keep else Path(tmp := tempfile.mkdtemp(prefix="ledgerline-"))
+    try:
+        try:
+            i = v.fetch_window(url, dest, args.round, client=v._default_client())
+        except v.FetchError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        print(f"downloaded round {i} and its window from {url}")
+        ns = argparse.Namespace(public=str(dest), round=i, chain=args.chain, what_if=None,
+                                skip_signatures=skip, network=args.network, netuid=args.netuid)
+        return cmd_recompute(ns)
+    finally:
+        if tmp is not None:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _netuid_arg(v: str) -> int:
     if not v.isascii() or not v.isdigit() or int(v) > 65535:
         raise argparse.ArgumentTypeError("netuid must be an integer in 0..65535")
@@ -740,6 +770,20 @@ def build_parser() -> argparse.ArgumentParser:
     rc.add_argument("--netuid", type=_netuid_arg, help="--chain: the subnet to read (default "
                                                        "$LEDGERLINE_NETUID; 697 on testnet)")
     rc.set_defaults(fn=cmd_recompute)
+    vf = sub.add_parser("verify", help="download a published round from the public site and "
+                                       "recompute it (one command, no checkout needed)")
+    vf.add_argument("--round", type=int, help="round index (default: newest published)")
+    vf.add_argument("--public-url", default=None,
+                    help="where the published rounds are (default "
+                         "https://ledgerline-subnet.vercel.app/data)")
+    vf.add_argument("--chain", action="store_true", help="also check against the chain "
+                                                         "(read-only, no wallet)")
+    vf.add_argument("--network", help="--chain: network (default test)")
+    vf.add_argument("--netuid", type=_netuid_arg, help="--chain: subnet (default 697)")
+    vf.add_argument("--skip-signatures", action="store_true",
+                    help="take signature outcomes from the log (automatic on Windows)")
+    vf.add_argument("--keep", help="download into this directory and keep it")
+    vf.set_defaults(fn=cmd_verify)
     sim = sub.add_parser("sim", help="mechanism simulations (spec section 13)")
     ss = sim.add_subparsers(dest="sim_cmd", required=True)
     cal = ss.add_parser("calibrate", help="honest-pair LLR null -> tau for v4-syn-llr")
