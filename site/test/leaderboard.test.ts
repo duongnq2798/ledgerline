@@ -113,4 +113,20 @@ describe("the leaderboard page's story link", () => {
     expect(html).not.toContain(`Replay of round ${shareStory.after.round}`);
     expect(html).toContain(`href="/rounds/${shareStory.after.round}"`);
   });
+
+  it("words the seed as README §Seed does, in the note and the drand glossary entry", async () => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    const data = fixture();
+    vi.doMock("@/lib/vps", () => ({
+      getLeaderboard: async () => ({ ok: true, url: "http://vps.test/leaderboard.json", fetchedAt: "2026-12-13T10:00:00Z", data }),
+    }));
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { default: LeaderboardPage } = await import("@/app/leaderboard/page");
+    const html = renderToStaticMarkup(await LeaderboardPage());
+    vi.doUnmock("@/lib/vps");
+    expect(html).toContain("so the drand pulse is what makes each round");
+    expect(html).not.toContain("together with one of its pulses");
+    expect(html).not.toContain("seed is committed with a");
+  });
 });

@@ -71,8 +71,8 @@ export default async function LeaderboardPage() {
             <p className={`small muted measure ${s.note}`}>
               Share is a hotkey&apos;s submitted <Term k="u16">u16</Term> weight over the total; the raw integer is in its hover title and in text for screen readers.
               Weights reach the chain by commit-reveal once per <Term k="tempo">tempo</Term>, and a round&apos;s log is published two
-              tempos later, so this page runs behind the chain on purpose. The round&apos;s seed is committed with a{" "}
-              <Term k="drand">drand</Term> pulse.
+              tempos later, so this page runs behind the chain on purpose. Each round&apos;s seed mixes the validator&apos;s hash
+              chain, whose anchor is committed on chain, with a <Term k="drand">drand</Term> pulse the chain stores.
             </p>
             <Glossary keys={["u16", "tempo", "EMA", "winner pool", "drand"]} />
           </section>

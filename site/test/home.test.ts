@@ -283,7 +283,10 @@ describe("the home page with the VPS down", () => {
     expect(html).toContain('docs/evidence/plan3/task15-step2.txt">The ');
     expect(html).not.toContain("task15-step1-preview");
     expect(html).not.toContain("Not triggered live");
-    expect(html).toContain("Path to revenue: gateway (not open yet) → API keys (issued by hand)");
+    expect(html).toContain("Path to revenue: gateway (not open yet) → API keys (when the gateway opens)");
+    // The seed wording follows README §Seed: s_0 on chain, the pulse is what miners cannot predict.
+    expect(html).toContain("Anchor committed on chain; miners cannot predict the pulse.");
+    expect(html).not.toContain("nobody picks it");
     expect(html).not.toContain("gateway (live)");
     // The receipt table shows the first 6 rows; the rest are behind the disclosure.
     expect(html).toContain(`<summary>All ${specimen.fields.length} fields</summary>`);
@@ -374,9 +377,11 @@ describe("revenuePath", () => {
   it("calls the gateway live only when its health check is open", () => {
     const open = { state: "open", health: {} as never, fetchedAt: "t", url: "u" } as const;
     expect(revenuePath(open)).toBe("gateway (live) → API keys (live, issued by hand) → self-serve keys and mainnet (planned)");
-    expect(revenuePath({ state: "not-open" })).toBe("gateway (not open yet) → API keys (issued by hand) → self-serve keys and mainnet (planned)");
+    expect(revenuePath({ state: "not-open" })).toBe("gateway (not open yet) → API keys (when the gateway opens) → self-serve keys and mainnet (planned)");
     expect(revenuePath({ state: "unreachable", reason: "r", fetchedAt: "t", stale: false, url: "u" })).toMatch(/^gateway \(not answering\) → /);
     expect(revenuePath({ state: "failing", reason: "r", fetchedAt: "t", url: "u" })).toMatch(/^gateway \(health check failed\) → /);
+    for (const g of [{ state: "unreachable", reason: "r", fetchedAt: "t", stale: false, url: "u" }, { state: "failing", reason: "r", fetchedAt: "t", url: "u" }] as const)
+      expect(revenuePath(g)).toContain("API keys (when the gateway opens)");
   });
 });
 

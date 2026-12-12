@@ -14,7 +14,7 @@ interface Step {
 export function RoundFlow({ specimen, verdict }: { specimen: Specimen; verdict: string | null }) {
   const { flow, docCount, docScore, docIndex } = specimen;
   const steps: Step[] = [
-    { label: "Hash chain + drand", value: `drand ${flow.drandRound}`, caption: "Committed before the round, so nobody picks it." },
+    { label: "Hash chain + drand", value: `drand ${flow.drandRound}`, caption: "Anchor committed on chain; miners cannot predict the pulse." },
     { label: "Seed", value: `${flow.seedPrefix}…`, caption: "Mixed from the next hash-chain value and the pulse." },
     { label: `${docCount} documents`, value: `${docCount} generated`, caption: "Rendered from known JSON: the truth comes first." },
     { label: `${flow.miners} miners`, value: `${flow.miners} queried`, caption: "Same pages to all; each signs its JSON answer." },

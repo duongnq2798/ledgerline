@@ -216,5 +216,5 @@ export function wrongFieldsText(fields: readonly SpecimenField[]): string {
 export function revenuePath(g: GatewayState): string {
   const open = g.state === "open";
   const gateway = open ? "live" : gatewayWord(g).toLowerCase();
-  return `gateway (${gateway}) → API keys (${open ? "live, " : ""}issued by hand) → self-serve keys and mainnet (planned)`;
+  return `gateway (${gateway}) → API keys (${open ? "live, issued by hand" : "when the gateway opens"}) → self-serve keys and mainnet (planned)`;
 }

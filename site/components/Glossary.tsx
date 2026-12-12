@@ -20,7 +20,8 @@ export const TERMS = {
   },
   drand: {
     name: "drand",
-    meaning: "A public randomness beacon. Each round's seed is committed on chain together with one of its pulses.",
+    meaning:
+      "A public randomness beacon. Each round's seed mixes the next value of the validator's hash chain, whose anchor s_0 is committed on chain, with a drand pulse the chain stores separately. The validator knows its hash chain in advance, so the drand pulse is what makes each round's seed unpredictable to miners.",
   },
 } as const;
 
