@@ -1,0 +1,139 @@
+{
+  "before": {
+    "round": 132,
+    "operator_share": 0.806,
+    "vlm_b_share": 0.194,
+    "noisy_linked": false,
+    "rows": [
+      {
+        "hotkey": "5Cg6JVvyt7PgjHfjqZKSJzGaLaFSwDEWmpbvTN73kVKbNmiu",
+        "role": "noisy copy",
+        "share": 0.19905245273704086,
+        "cluster": 0
+      },
+      {
+        "hotkey": "5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C",
+        "role": "honest VLM-b",
+        "share": 0.19416848036983778,
+        "cluster": 3
+      },
+      {
+        "hotkey": "5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau",
+        "role": "honest VLM",
+        "share": 0.15169476672328033,
+        "cluster": 2
+      },
+      {
+        "hotkey": "5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD",
+        "role": "exact copy",
+        "share": 0.15169476672328033,
+        "cluster": 2
+      },
+      {
+        "hotkey": "5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np",
+        "role": "exact copy",
+        "share": 0.15169476672328033,
+        "cluster": 2
+      },
+      {
+        "hotkey": "5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo",
+        "role": "perturbed copy",
+        "share": 0.15169476672328033,
+        "cluster": 2
+      },
+      {
+        "hotkey": "5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W",
+        "role": "floor: oversize",
+        "share": 0.0,
+        "cluster": 1
+      },
+      {
+        "hotkey": "5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq",
+        "role": "floor: baseline",
+        "share": 0.0,
+        "cluster": 1
+      },
+      {
+        "hotkey": "5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef",
+        "role": "floor: random",
+        "share": 0.0,
+        "cluster": 1
+      },
+      {
+        "hotkey": "5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ",
+        "role": "floor: prior",
+        "share": 0.0,
+        "cluster": 1
+      }
+    ]
+  },
+  "after": {
+    "round": 135,
+    "operator_share": 0.709,
+    "vlm_b_share": 0.291,
+    "noisy_linked": true,
+    "rows": [
+      {
+        "hotkey": "5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C",
+        "role": "honest VLM-b",
+        "share": 0.29128906446873426,
+        "cluster": 2
+      },
+      {
+        "hotkey": "5Cg6JVvyt7PgjHfjqZKSJzGaLaFSwDEWmpbvTN73kVKbNmiu",
+        "role": "noisy copy",
+        "share": 0.14174218710625314,
+        "cluster": 0
+      },
+      {
+        "hotkey": "5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau",
+        "role": "honest VLM",
+        "share": 0.14174218710625314,
+        "cluster": 0
+      },
+      {
+        "hotkey": "5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD",
+        "role": "exact copy",
+        "share": 0.14174218710625314,
+        "cluster": 0
+      },
+      {
+        "hotkey": "5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np",
+        "role": "exact copy",
+        "share": 0.14174218710625314,
+        "cluster": 0
+      },
+      {
+        "hotkey": "5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo",
+        "role": "perturbed copy",
+        "share": 0.14174218710625314,
+        "cluster": 0
+      },
+      {
+        "hotkey": "5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W",
+        "role": "floor: oversize",
+        "share": 0.0,
+        "cluster": 1
+      },
+      {
+        "hotkey": "5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq",
+        "role": "floor: baseline",
+        "share": 0.0,
+        "cluster": 1
+      },
+      {
+        "hotkey": "5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef",
+        "role": "floor: random",
+        "share": 0.0,
+        "cluster": 1
+      },
+      {
+        "hotkey": "5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ",
+        "role": "floor: prior",
+        "share": 0.0,
+        "cluster": 1
+      }
+    ]
+  },
+  "command": "uv run --offline python scripts/site_specimen.py --round 135 --before 132 --after 135"
+}

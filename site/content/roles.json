@@ -1,0 +1,12 @@
+{
+  "5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq": "floor: baseline",
+  "5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef": "floor: random",
+  "5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ": "floor: prior",
+  "5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W": "floor: oversize",
+  "5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD": "exact copy",
+  "5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np": "exact copy",
+  "5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo": "perturbed copy",
+  "5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau": "honest VLM",
+  "5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C": "honest VLM-b",
+  "5Cg6JVvyt7PgjHfjqZKSJzGaLaFSwDEWmpbvTN73kVKbNmiu": "noisy copy"
+}
