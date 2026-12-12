@@ -54,3 +54,30 @@ Total weight of one operator running k hotkeys (6 honest miners, the operator be
 | 0.01 | 0.20 |
 | 0.02 | 0.00 |
 | 0.05 | 0.00 |
+
+## Limit: copies of a near-perfect miner
+
+The statistical link scores only the source's wrong values: each rare wrong value of the source that the copy repeats is evidence of copying, and each one it does not repeat counts against it. A pair needs at least 10 such shared rare wrong values (informative values) and an LLR of at least tau. A near-perfect source makes few wrong values, so its copies share few of them, often fewer than 10, and then they are not linked whatever else the copies change. The identity link needs canonically identical answers on at least 90% of shared documents, so a copy that changes one field on more than 10% of documents escapes it. Copies on their own coldkeys that escape both links are paid as separate miners.
+
+The rows below run the operator-share experiment above with a near-perfect operator (per-field error 0.005, 0.002; the table above uses 0.03). `perturb` copies replace each field with a fresh wrong value with probability 0.03; `blank` copies set one answered field to empty on 20% of documents (the live `noisy` miner's rule). The k = 1 row is the operator alone. Under `v4-syn-llr`, "clusters" is the mean number of clusters holding the operator's k hotkeys over the evaluated rounds (k: no two linked; 1: all in one cluster) and "links" the kinds of link found between two of them in any evaluated round.
+
+| operator error | strategy | k | v1-syn | v3-syn-hard | v4-syn-llr | clusters (v4) | links (v4) |
+|---|---|---|---|---|---|---|---|
+| 0.005 | perturb | 1 | 0.287 | 0.572 | 0.572 | 1.0 | none |
+| 0.005 | perturb | 4 | 0.570 | 0.742 | 0.685 | 3.0 | llr |
+| 0.005 | perturb | 8 | 0.721 | 0.832 | 0.794 | 6.5 | llr |
+| 0.005 | blank | 1 | 0.287 | 0.572 | 0.572 | 1.0 | none |
+| 0.005 | blank | 4 | 0.580 | 0.748 | 0.702 | 3.2 | llr |
+| 0.005 | blank | 8 | 0.730 | 0.838 | 0.782 | 6.2 | llr |
+| 0.002 | perturb | 1 | 0.292 | 0.575 | 0.575 | 1.0 | none |
+| 0.002 | perturb | 4 | 0.577 | 0.746 | 0.746 | 4.0 | none |
+| 0.002 | perturb | 8 | 0.726 | 0.835 | 0.835 | 8.0 | none |
+| 0.002 | blank | 1 | 0.292 | 0.575 | 0.575 | 1.0 | none |
+| 0.002 | blank | 4 | 0.586 | 0.752 | 0.752 | 4.0 | none |
+| 0.002 | blank | 8 | 0.735 | 0.841 | 0.841 | 8.0 | none |
+
+On the live logs `vlm` makes enough rare wrong values for a blanking copy to be linked, and a typo copy is still not linked (docs/evidence/plan7/replay.md, `scripts/copy_replay.py` over the published rounds 72 to 121 of netuid 697, a synthetic copier of `vlm`, uid 11, run through the production clustering):
+
+- `noisy` (one present header field blanked on about 20% of documents): 321 of 400 shared documents identical (0.802), so no identity link; LLR 78.36 with 95 informative values against tau 6.908 and a minimum of 10, so linked by the statistical link.
+- `typo` (one character changed in every non-empty text field): 0 of 400 identical; LLR 0.52 with 46 informative values, under tau, so not linked. Every wrong text value of `vlm` it no longer repeats counts against the link.
+- `exact`: 400 of 400 identical, linked by identity.
