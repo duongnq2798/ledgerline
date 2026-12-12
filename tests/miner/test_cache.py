@@ -196,7 +196,7 @@ def test_make_backend_wraps_only_vlm_with_the_flag_on():
 
     up = {"LEDGERLINE_UPSTREAM_URL": "http://1.2.3.4:8091",
           "LEDGERLINE_UPSTREAM_HOTKEY": "5" + "U" * 47}
-    for name in ("copy", "perturb"):
+    for name in ("copy", "perturb", "noisy"):
         assert not isinstance(make_backend(name, {**on, **up}, S()), CachingBackend)
 
 

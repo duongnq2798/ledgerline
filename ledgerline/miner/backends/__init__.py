@@ -24,12 +24,13 @@ class Backend(Protocol):
     async def extract(self, job: Job) -> MinerOutput: ...
 
 
-BACKENDS = ("vlm", "vlm-b", "baseline", "random", "prior", "oversize", "copy", "perturb")
+BACKENDS = ("vlm", "vlm-b", "baseline", "random", "prior", "oversize", "copy", "perturb",
+            "noisy")
 
 
 def make_backend(name: str, env: Mapping[str, str], signer: Any = None) -> Backend:
     """Build a backend by name. Heavy dependencies are imported only for the one chosen."""
-    if name in ("random", "prior", "oversize", "copy", "perturb"):
+    if name in ("random", "prior", "oversize", "copy", "perturb", "noisy"):
         from .adversarial import OversizeBackend, PriorBackend, ProxyBackend, RandomBackend
 
         if name == "random":
@@ -43,7 +44,7 @@ def make_backend(name: str, env: Mapping[str, str], signer: Any = None) -> Backe
         url, hk = upstream_from_env(env)  # same validation as miner_settings
         if signer is None:
             raise ConfigError(f"{name} needs a request signer")
-        return ProxyBackend(name, url, hk, signer, perturb=(name == "perturb"))
+        return ProxyBackend(name, url, hk, signer, mode=name)
     if name in ("vlm", "vlm-b"):
         from ...config import result_cache_settings, vlm_config
 
@@ -58,7 +59,7 @@ def make_backend(name: str, env: Mapping[str, str], signer: Any = None) -> Backe
 
             b = VlmBackend(cfg)
         b.name = name
-        if rc.enabled:  # never for copy/perturb/adversarial: spec §9, the copies do not cache
+        if rc.enabled:  # never for copy/perturb/noisy/adversarial: spec §9, the copies do not cache
             from .cache import CachingBackend
 
             return CachingBackend(b, rc.ttl_s, rc.max_entries)

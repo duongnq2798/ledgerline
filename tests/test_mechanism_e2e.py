@@ -60,7 +60,7 @@ def fleet(tmp_path, formula="v3-syn-hard"):
         3: ("copy", 9003, ProxyBackend("copy", up, "vlm", KeyedSigner("copy"),
                                        transport=router), ["vali"]),
         4: ("perturb", 9004, ProxyBackend("perturb", up, "vlm", KeyedSigner("perturb"),
-                                          perturb=True, transport=router), ["vali"]),
+                                          mode="perturb", transport=router), ["vali"]),
         5: ("vlm-b", 9005, Sloppy(), ["vali"]),
     }
     neurons = [Neuron(0, "owner", "ck", "127.0.0.1:9000", True, 1e3),

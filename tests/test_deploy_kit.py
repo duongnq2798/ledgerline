@@ -23,7 +23,7 @@ from ledgerline.miner.backends import BACKENDS
 ROOT = Path(__file__).resolve().parents[1]
 ENV_DIR = ROOT / "deploy" / "env"
 MINERS = ("vlm", "vlm-b", "baseline", "random", "prior", "oversize", "copy-1", "copy-2",
-          "perturb")  # spec §9: copy x2
+          "perturb", "noisy")  # spec §9: copy x2; Plan 7: noisy
 ROOT_DIR = "/root/ledgerline"
 
 
@@ -59,7 +59,7 @@ def test_every_process_is_defined_and_confined():
         assert f'HOME="{ROOT_DIR}/home"' in env
         ports += [int(p) for p in re.findall(r"LEDGERLINE_PORT=\"(\d+)\"|--port (\d+)", cmd + env)
                   for p in p if p]
-    assert len(ports) == 11 and len(ports) == len(set(ports))
+    assert len(ports) == 12 and len(ports) == len(set(ports))
     assert all(not 11000 <= p <= 22999 for p in ports)
     assert c.get("unix_http_server", "file").startswith(f"{ROOT_DIR}/")
     for key in ("logfile", "pidfile", "childlogdir"):
@@ -279,7 +279,7 @@ def test_expected_exit_codes_need_a_tiny_startsecs():
             if any(codes):
                 assert int(c.get(s, "startsecs", fallback="1")) <= 1, s
                 checked += 1
-    assert checked == 13
+    assert checked == 14
 
 
 def test_deploy_archive_has_no_carriage_returns():

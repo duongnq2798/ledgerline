@@ -184,7 +184,7 @@ class MinerSettings:
 def miner_settings(env: Mapping[str, str], backend: str) -> MinerSettings:
     allow = _ss58_list(env, "LEDGERLINE_ALLOWLIST", required=True)
     up_url = up_hk = ""
-    if backend in ("copy", "perturb"):
+    if backend in ("copy", "perturb", "noisy"):
         up_url, up_hk = upstream_from_env(env)
     port = _int(env, "LEDGERLINE_PORT", "8091")
     if not 1 <= port <= 65535:
