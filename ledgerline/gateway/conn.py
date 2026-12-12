@@ -4,8 +4,9 @@ uvicorn 0.56 with h11 counts every open connection toward `limit_concurrency` (2
 it arms its keep-alive timeout only after a response. A client that opens connections and
 never sends a byte, trickles a request head a byte at a time, or sends requests and never reads
 the replies (asyncio then pauses writing and uvicorn waits on a drain, with no timer running),
-holds them for as long as it likes. Once 256 are held, every real request gets a 503, and the per-IP extraction limiter
-never sees such connections. `GuardedH11Protocol` (uvicorn's `http=`) adds three limits:
+holds them for as long as it likes. Once 256 are held, every real request gets a 503, and the
+per-IP extraction limiter never sees such connections.
+`GuardedH11Protocol` (uvicorn's `http=`) adds three limits:
 - Wait timer: the client gets HEAD_TIMEOUT_S to send what the server waits for, and the
   connection is closed when the timer runs out. Partial data never resets it. It runs from the
   connection opening, or from the first byte of a later request on a kept-alive connection,
@@ -17,12 +18,15 @@ never sees such connections. `GuardedH11Protocol` (uvicorn's `http=`) adds three
   proxy headers are off). One over the cap is closed at once, before anything is read.
 - Write-stall timer: when asyncio pauses writing (the client is not reading and the buffers are
   full), the client gets WRITE_STALL_S to drain them. Resuming cancels the timer; if it runs out
-  the connection is aborted (not closed: a close would wait to flush what the client never reads).
+  the connection is aborted (not closed: a close would wait to flush what the client never
+  reads). The transport's write high-water mark is 0, so any byte the kernel will not take
+  counts as paused, and the timer also covers a connection uvicorn is already closing (a close
+  waits for a non-empty buffer forever, and connection_lost would never run).
 All three values are read when they are used, so tests can lower them.
 
 This hooks H11Protocol.connection_made, data_received, on_response_complete, pause_writing,
-resume_writing and connection_lost. uvicorn is pinned (deploy/requirements.lock.txt); a version bump must re-read
-them.
+resume_writing and connection_lost. uvicorn is pinned (deploy/requirements.lock.txt); a
+version bump must re-read them.
 """
 
 from __future__ import annotations
@@ -55,6 +59,7 @@ class GuardedH11Protocol(H11Protocol):
             return
         open_per_ip[ip] = open_per_ip.get(ip, 0) + 1
         self._ip = ip
+        transport.set_write_buffer_limits(high=0)  # pause on any unsent byte (see docstring)
         self._arm()
 
     # uvicorn starts a new RequestResponseCycle (self.cycle) for each complete request head.

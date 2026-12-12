@@ -31,7 +31,8 @@ def serve(tmp_path, monkeypatch):
 
     def start(limit_concurrency=256):
         sock = socket.socket()
-        sock.bind(("127.0.0.1", 0))
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 8192)  # accepted sockets inherit it:
+        sock.bind(("127.0.0.1", 0))  # no autotuning: buffers fill alike everywhere
         cfg = uvicorn.Config(create_gateway_app(gw), log_level="warning", access_log=False,
                              proxy_headers=False, server_header=False, lifespan="off",
                              limit_concurrency=limit_concurrency, timeout_keep_alive=5,
@@ -169,21 +170,43 @@ GET_PAGE = b"GET / HTTP/1.1\r\nHost: gw\r\n\r\n"
 GET_LAST = b"GET / HTTP/1.1\r\nHost: gw\r\nConnection: close\r\n\r\n"
 
 
-def test_a_client_that_never_reads_is_aborted_after_the_write_stall(serve, monkeypatch):
+@pytest.fixture
+def pauses(monkeypatch):
+    """A list that gets one item per pause_writing call on a guarded connection."""
+    calls = []
+    real = conn.GuardedH11Protocol.pause_writing
+    monkeypatch.setattr(conn.GuardedH11Protocol, "pause_writing",
+                        lambda self: (calls.append(1), real(self))[1])
+    return calls
+
+
+def flood_until_reset(s, request, limit):
+    """Send `request` again and again on a non-blocking socket, never reading. Returns seconds
+    from the first refused send (buffers full) to the reset, or None if the connection is still
+    open `limit` seconds after that (or nothing was refused within 30 s)."""
+    s.setblocking(False)
+    full_at, start = None, time.monotonic()
+    while time.monotonic() - start < 30:
+        try:
+            s.send(request)  # a small request goes whole or not at all
+        except BlockingIOError:
+            full_at = full_at or time.monotonic()
+            time.sleep(0.01)
+        except OSError:  # reset or aborted by the server
+            return time.monotonic() - full_at if full_at else 0.0
+        if full_at and time.monotonic() - full_at > limit:
+            return None
+    return None
+
+
+def test_a_client_that_never_reads_is_aborted_after_the_write_stall(serve, monkeypatch, pauses):
     port = serve()
     monkeypatch.setattr(conn, "WRITE_STALL_S", 0.5)
     s = connect(port, ATTACKER)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)  # a small window fills sooner
-    s.settimeout(0.2)
-    t, gone = time.monotonic(), False
-    while time.monotonic() - t < 20.0 and not gone:  # pipeline requests, never read a byte
-        try:
-            s.sendall(GET_PAGE * 200)
-        except TimeoutError:
-            continue  # buffers are full, the server is not reading: keep waiting for the abort
-        except OSError:  # reset or aborted by the server
-            gone = True
-    assert gone, "the server never gave up on a client that does not read"
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+    took = flood_until_reset(s, GET_PAGE, 5.0)
+    assert took is not None, "the server never gave up on a client that does not read"
+    assert pauses, "the abort did not come from the write-stall timer"
     s.close()
     assert status(port, VISITOR) == 200
     deadline = time.monotonic() + 2
@@ -192,13 +215,29 @@ def test_a_client_that_never_reads_is_aborted_after_the_write_stall(serve, monke
     assert conn.open_per_ip == {}
 
 
-def test_a_slow_client_that_does_read_gets_every_response(serve, monkeypatch):
+def test_a_closing_connection_with_unread_replies_is_still_aborted(serve, monkeypatch, pauses):
+    """The replies overfill the kernel buffers by less than 64 KiB: without a zero
+    high-water mark nothing pauses, uvicorn closes after the last reply and the close would wait
+    for a buffer the client never reads, for ever."""
+    port = serve()
+    monkeypatch.setattr(conn, "WRITE_STALL_S", 0.5)
+    s = connect(port, ATTACKER)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+    s.settimeout(10)
+    s.sendall(GET_PAGE * 19 + GET_LAST)  # 20 replies of 3 KB: past the kernel buffers, under 64 KiB
+    deadline = time.monotonic() + 8
+    gone = False
+    while not gone and time.monotonic() < deadline:
+        time.sleep(0.1)
+        gone = not conn.open_per_ip
+    assert gone and pauses, "the connection was never released"
+    s.close()
+    assert status(port, VISITOR) == 200
+
+
+def test_a_slow_client_that_does_read_gets_every_response(serve, monkeypatch, pauses):
     port = serve()
     monkeypatch.setattr(conn, "WRITE_STALL_S", 1.5)
-    paused = []
-    real_pause = conn.GuardedH11Protocol.pause_writing
-    monkeypatch.setattr(conn.GuardedH11Protocol, "pause_writing",
-                        lambda self: (paused.append(1), real_pause(self))[1])
     n = 1500
     s = connect(port, ATTACKER)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
@@ -206,9 +245,9 @@ def test_a_slow_client_that_does_read_gets_every_response(serve, monkeypatch):
     sender = threading.Thread(target=s.sendall, args=(payload,), daemon=True)
     sender.start()
     deadline = time.monotonic() + 20
-    while not paused and time.monotonic() < deadline:  # wait until the server's writes stall
+    while not pauses and time.monotonic() < deadline:  # wait until the server's writes stall
         time.sleep(0.01)
-    assert paused, "the server never paused writing: the test does not exercise the timer"
+    assert pauses, "the server never pauses writing: the test does not exercise the timer"
     time.sleep(0.5)  # still not reading, but for less than the limit
     s.settimeout(10)
     got = b""
