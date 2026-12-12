@@ -150,8 +150,16 @@ The 20-round row gives the same LLR and informative count as the review's protot
 - `exact` links by identity (400/400 identical), as before Plan 7.
 - `noisy` is not identity-linked (0.782 to 0.823 identical over 400 shared documents, under
   0.9) and is linked by the statistical link (LLR 76.5 to 78.4 against tau 6.908, 93 to 95
-  informative values against a minimum of 10). Blanking does not lower the LLR: a blank is an
-  abstention, and the other fields still repeat `vlm`'s rare wrong values.
+  informative values against a minimum of 10). Blanking lowers the LLR only slightly (76.5 to
+  78.4 across seeds): when the blanked field is one of `vlm`'s wrong values, that value is still
+  tested and missed (`ledgerline/score/llr.py`); every other field still repeats `vlm`'s rare
+  wrong values.
+- IP: the replay gives the synthetic copier no axon IP, so its LLR has no IP bonus. The live
+  `noisy` miner runs on the same VPS as `vlm` (every miner axon in round 121 is
+  `77.216.230.5:<port>`), so its live LLR against `vlm` includes `ip_bonus` = ln 10, about 2.30
+  more than the replay shows. IP cannot link on its own: a link still needs at least 10
+  informative shared wrong values, and `vlm-b` (uid 12) shares the IP with `vlm` and is not
+  linked (it is a singleton in the clusters above).
 - `typo` is not linked: it shares 46 rare wrong values with `vlm` on its non-text fields, but
   every wrong text value of `vlm` it no longer repeats counts against the link, and the pair's
   LLR (0.52) stays under tau. A copier that rewrites every text field is not caught by either
@@ -164,6 +172,28 @@ The 20-round row gives the same LLR and informative count as the review's protot
   (at most 40 blanked instead of 60). Windows slide every round, so 0.15 left a real chance that
   some window would identity-link; at 0.20 that is far less likely. If it ever happened,
   `noisy` would be identity-linked instead, and stay in `vlm`'s cluster.
+- The 5.0 standard deviations hold only for a full 400-document window. A new `noisy` miner's
+  window holds only the rounds since it started, and the identity link needs just 20 shared
+  documents at 90% identical, so the first rounds carry a real chance of an identity link (and
+  the LLR did not link before 5 rounds in the table above). The chance that n shared documents
+  are at least 90% identical when each is identical with probability 0.8 (exact binomial,
+  P[X >= ceil(0.9 n)], 8 documents a round, every document shared):
+
+  | rounds of noisy | shared docs n | identical needed | P(identity link) |
+  |---|---|---|---|
+  | 3 | 24 | 22 | 11.5% |
+  | 4 | 32 | 29 | 9.31% |
+  | 5 | 40 | 36 | 7.59% |
+  | 6 | 48 | 44 | 2.48% |
+  | 8 | 64 | 58 | 1.82% |
+  | 10 | 80 | 72 | 1.31% |
+  | 15 | 120 | 108 | 0.252% |
+  | 20 | 160 | 144 | 0.051% |
+  | 50 | 400 | 360 | 5.0e-8 |
+
+  Command: `python -c "from math import comb, ceil; [print(r, 8*r, ceil(0.9*8*r-1e-9), sum(comb(8*r, i) * 0.8**i * 0.2**(8*r-i) for i in range(ceil(0.9*8*r-1e-9), 8*r+1))) for r in (3,4,5,6,8,10,15,20,50)]"`.
+  So the live check, and any demo capture, should wait for at least 15 to 20 rounds of `noisy`
+  (about 8 to 10 hours at 30 minutes a round).
 
 ## Earlier run at rate 0.15 (superseded)
 

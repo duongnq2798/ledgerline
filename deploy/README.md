@@ -218,7 +218,9 @@ Each call carries one document image (≤ 230 KB observed, ~1240 px wide) and as
 plus 2 from each relay; with the cache on, relays mostly join instead of calling) plus 2 from
 `miner-vlm-b`, so at most 10, all on one key if vlm and vlm-b share it. With `miner-noisy`
 (Plan 7, section 16) the fan-in at `miner-vlm` is 10 (one more relay), so its concurrency is
-set to 10 and the peak at the provider is at most 12. A queued request's wait
+set to 10 and the peak at the provider is at most 12. With the live gateway (section 14) as
+well, `miner-vlm` runs at 12, so the peak is at most 14 (12 + 2 from `miner-vlm-b`). A queued
+request's wait
 counts against its 20 s deadline, so if one call takes more than about 9 s at that concurrency,
 documents start timing out: after start, time one smoke call and raise the concurrency only if
 the provider's rate limit allows it.
@@ -622,34 +624,50 @@ below that touches keys, tTAO, the chain, env files, supervisord or the firewall
    `chmod 600`, wallet `ll-noisy` / `default`, `LEDGERLINE_ALLOWLIST` = the validator hotkey,
    `LEDGERLINE_UPSTREAM_URL` / `LEDGERLINE_UPSTREAM_HOTKEY` = `miner-vlm` as for `miner-copy-1`.
    Append the `ll-noisy` hotkey's ss58 to `LEDGERLINE_ALLOWLIST` in `env/miner-vlm.env` (it
-   forwards there) and restart `miner-vlm`. `miner-vlm` then serves 2 more relayed requests at
-   once: with the gateway on, `LEDGERLINE_MAX_CONCURRENCY='12'` there (validator 2 + copies and
-   noisy 8 + gateway 2; 10 without the gateway). With `LEDGERLINE_RESULT_CACHE='1'` the extra
-   relay joins the in-flight call, so the VLM bill does not grow; without it `miner-vlm` gets
-   each image 5 times a round.
-3. Program: append the template's `[program:miner-noisy]` block to
+   forwards there). `miner-vlm` then serves 2 more relayed requests at once: with the gateway
+   on, `LEDGERLINE_MAX_CONCURRENCY='12'` there (validator 2 + copies and noisy 8 + gateway 2; 10
+   without the gateway). Restart `miner-vlm` just after a round's queries have finished (for
+   example right after `last_round` in `data/heartbeat.json` advances): a restart in the middle
+   of a round drops `vlm` and its 4 relays for that round and empties its result cache. With
+   `LEDGERLINE_RESULT_CACHE='1'` the extra relay joins the in-flight call, so the VLM bill does
+   not grow; without it `miner-vlm` gets each image 5 times a round.
+3. Firewall, before the miner starts (it binds `0.0.0.0`, the `LEDGERLINE_HOST` default): the
+   idempotent 8102 add from section 9. Then `ssh ledgerline-vps 'iptables -S INPUT'` must show
+   the `--dport 8102 -j LEDGERLINE-MINERS` line above any broad `-j ACCEPT` rule that would
+   also match TCP 8102 (an appended rule below such an ACCEPT never runs; if there is one, stop
+   and ask before inserting the rule above it with `iptables -I INPUT <line>`).
+4. Program: append the template's `[program:miner-noisy]` block to
    `/root/ledgerline/supervisord.conf`, `supervisorctl ... reread`, `supervisorctl ... update
    miner-noisy` (adds and starts it, leaves the running programs alone).
-4. The 8102 firewall rule (section 9, idempotent add), then the axon (section 9,
-   `-w ll-noisy -H default --port 8102`), so the port is never published unfiltered.
+5. Axon (section 9, `-w ll-noisy -H default --port 8102`), after the firewall rule, so the
+   port is never published unfiltered.
 
-Check (E4-style), on a local copy of the published `rounds/` directory, once the window holds a
-few rounds of `noisy` (in the replay, seed 0, 3 rounds did not link and 5 did;
-`docs/evidence/plan7/replay.md`): `noisy` must be in `vlm`'s cluster, with at least one `llr`
-link and no `identity` link of its own.
+Check (E4-style), on a local copy of the published `rounds/` directory: `noisy` must be in
+`vlm`'s cluster, with at least one `llr` link and no `identity` link of its own. Run it, and
+take any demo capture, only after at least 15 to 20 rounds of `noisy` (about 8 to 10 hours at
+30 minutes a round). Earlier windows are short: in the replay the LLR did not link with 3
+rounds and did with 5, and with few shared documents the identity link (20 documents at 90%
+identical) can fire by chance. Chance of an identity link after r rounds (exact binomial, 8
+documents a round, each identical with probability 0.8; `docs/evidence/plan7/replay.md`):
+3 rounds 11.5%, 4: 9.31%, 5: 7.59%, 6: 2.48%, 8: 1.82%, 10: 1.31%, 15: 0.252%, 20: 0.051%,
+50: 5.0e-8.
 
 ```
 uv run --offline python -c "import sys; from pathlib import Path; from ledgerline.validator.logs import load_index, log_name, read_log; d, n, v = Path(sys.argv[1]), sys.argv[2], sys.argv[3]; i = max(map(int, load_index(d))); c = read_log(d / log_name(i))['clusters']; ls = [l for l in c['links'] if n in (l['a'], l['b'])]; print('round', i, 'same cluster:', any(n in k and v in k for k in c['clusters'])); print('llr links:', [(l['llr'], l['informative']) for l in ls if l['kind'] == 'llr']); print('identity links:', sum(l['kind'] == 'identity' for l in ls))" <dir>/rounds <noisy ss58> <vlm ss58>
 ```
 
 Expected: `same cluster: True`, a non-empty `llr links` list (LLR at least ln 1000 = 6.908 with
-at least 10 informative values) and `identity links: 0`. The last one can fail by chance in a
-window that happens to hold few blanked documents (at 20% that is about 5 standard deviations
-from the expected share over 50 rounds; `docs/evidence/plan7/replay.md`); `noisy` then still
-lands in `vlm`'s cluster, by identity.
+at least 10 informative values) and `identity links: 0`. The last one can still fail by chance
+(table above); `noisy` then still lands in `vlm`'s cluster, by identity. The live LLR against
+`vlm` includes the IP bonus ln 10 (about 2.30): `noisy` and `vlm` share the VPS IP, while the
+offline replay gives its synthetic copier no IP. IP cannot link on its own: a link still needs
+at least 10 informative shared wrong values, and `vlm-b` shares the same IP and is not linked.
 
-Roll back: `supervisorctl ... stop miner-noisy`, delete the block, `reread`, `update`; remove
-the 8102 rule (section 9). In `env/miner-vlm.env`, remove the `ll-noisy` ss58 from
-`LEDGERLINE_ALLOWLIST` and lower `LEDGERLINE_MAX_CONCURRENCY` again (10 with the gateway; without
-it delete the line: default 8), then restart `miner-vlm`. The hotkey can stay registered (it is then scored 0 like any miner
-that does not answer).
+Roll back: `supervisorctl ... stop miner-noisy`, delete the block, `reread`, `update`; archive
+the env file rather than delete it (`mv env/miner-noisy.env env/miner-noisy.env.off-plan7`). In
+`env/miner-vlm.env`, remove the `ll-noisy` ss58 from `LEDGERLINE_ALLOWLIST` and lower
+`LEDGERLINE_MAX_CONCURRENCY` again (10 with the gateway; without it delete the line: default 8),
+then restart `miner-vlm` (between rounds, as in step 2). The axon stays published at
+`IP:8102` on chain, so keep the 8102 firewall rule until the hotkey is served elsewhere or
+deregistered; then remove it (section 9). The hotkey can stay registered (it is then scored 0
+like any miner that does not answer).
