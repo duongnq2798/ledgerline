@@ -1,0 +1,93 @@
+"""HTML rendering (Jinja2) and rasterization (Playwright Chromium)."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+from typing import Self
+from urllib.parse import urlparse
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+from .doc import TruthDoc
+
+_HERE = Path(__file__).parent
+FONT_DIR = _HERE / "assets" / "fonts"
+FONT_FILES = ("BeVietnamPro-Regular.ttf", "BeVietnamPro-Bold.ttf", "RobotoMono-wght.ttf",
+              "NotoSerif-wdth-wght.ttf")
+ORIGIN = "https://ledgerline.invalid"
+_ENV = Environment(
+    loader=FileSystemLoader(_HERE / "templates"),
+    autoescape=select_autoescape(enabled_extensions=("html", "j2"), default_for_string=True),
+)
+_FACES = "['16px BVP', 'bold 16px BVP', '16px Mono', '16px Serif']"
+_FONT_LOAD_JS = (f"async () => {{ await Promise.all({_FACES}.map(f => document.fonts.load(f)));"
+                 " await document.fonts.ready; return true; }")
+_FONT_CHECK_JS = f"() => {_FACES}.every(f => document.fonts.check(f))"
+
+
+def page_width(td: TruthDoc) -> int:
+    if td.plan.schema_id == "receipt.v1" and not td.view.get("saas"):
+        return 576
+    return 1240
+
+
+def render_html(td: TruthDoc) -> str:
+    name = td.plan.schema_id.split(".")[0] + ".html.j2"
+    return _ENV.get_template(name).render(v=td.view, variant=td.plan.variant)
+
+
+def _font_bytes() -> dict[str, bytes]:
+    missing = [n for n in FONT_FILES if not (FONT_DIR / n).exists()]
+    if missing:
+        raise RuntimeError(f"fonts missing {missing}: run `uv run python scripts/fetch_fonts.py`")
+    return {n: (FONT_DIR / n).read_bytes() for n in FONT_FILES}
+
+
+def font_pack_hash() -> str:
+    h = hashlib.sha256()
+    for name, data in _font_bytes().items():
+        h.update(name.encode())
+        h.update(hashlib.sha256(data).digest())
+    return h.hexdigest()
+
+
+class Renderer:
+    """One headless Chromium page, reused for every document."""
+
+    def __enter__(self) -> Self:
+        from playwright.sync_api import sync_playwright
+
+        self._fonts = _font_bytes()
+        self._html = ""
+        self._pw = sync_playwright().start()
+        self._browser = self._pw.chromium.launch()
+        self._page = self._browser.new_page(device_scale_factor=1)
+        self._page.route(f"{ORIGIN}/**", self._serve)
+        return self
+
+    def _serve(self, route) -> None:
+        path = urlparse(route.request.url).path
+        font = path[len("/fonts/"):] if path.startswith("/fonts/") else None
+        if path == "/doc":
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=self._html)
+        elif font in self._fonts:
+            route.fulfill(status=200, content_type="font/ttf", body=self._fonts[font])
+        else:
+            route.fulfill(status=404, body="")
+
+    def render(self, html: str, width: int) -> bytes:
+        self._html = html
+        self._page.set_viewport_size({"width": width, "height": 800})
+        self._page.goto(f"{ORIGIN}/doc", wait_until="load")
+        self._page.evaluate(_FONT_LOAD_JS)
+        if not self.fonts_loaded():
+            raise RuntimeError("bundled fonts failed to load")
+        return self._page.screenshot(full_page=True, type="png", animations="disabled")
+
+    def fonts_loaded(self) -> bool:
+        return bool(self._page.evaluate(_FONT_CHECK_JS))
+
+    def __exit__(self, *exc) -> None:
+        self._browser.close()
+        self._pw.stop()

@@ -1,0 +1,43 @@
+@font-face { font-family: "BVP"; src: url("/fonts/BeVietnamPro-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "BVP"; src: url("/fonts/BeVietnamPro-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "Mono"; src: url("/fonts/RobotoMono-wght.ttf"); font-weight: 100 900; }
+@font-face { font-family: "Serif"; src: url("/fonts/NotoSerif-wdth-wght.ttf"); font-weight: 100 900; }
+html.v0 body { font-family: "BVP"; }
+html.v1 body { font-family: "Serif"; }
+html.v2 body { font-family: "BVP"; letter-spacing: 0.2px; }
+body { margin: 0; color: #111; background: #fff; font-size: 15px; line-height: 1.35; }
+.page { padding: 48px 56px; box-sizing: border-box; }
+.a4 { width: 1240px; }
+.thermal { width: 576px; padding: 24px 28px; font-size: 17px; }
+html.v0 body.thermal { font-family: "Mono"; }
+html.v1 body.thermal { font-family: "BVP"; font-size: 16px; line-height: 1.6; padding: 36px 40px; }
+html.v1 .thermal .center { text-align: left; }
+html.v1 .thermal .dash { border-top: 2px solid #111; margin: 14px 0; }
+html.v1 .thermal .grand td { border-top: 1px solid #111; padding-top: 8px; }
+html.v2 body.thermal { font-family: "Serif"; font-size: 19px; line-height: 1.2; letter-spacing: 0; }
+html.v2 .thermal .dash { border-top: 4px double #111; margin: 8px 0; }
+html.v2 .thermal .grand td { font-size: 22px; border: 2px solid #111; padding: 6px; }
+html.v2 .thermal .title-sm { font-size: 26px; }
+table { border-collapse: collapse; width: 100%; }
+.items { margin-top: 16px; }
+.items th, .items td { padding: 6px 8px; border: 1px solid #333; vertical-align: top; }
+html.v1 .items th, html.v1 .items td { border: none; border-bottom: 1px solid #999; }
+html.v2 .items thead { background: #e8e8e8; }
+.num { text-align: right; white-space: nowrap; }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 24px; }
+html.v1 .head { flex-direction: row-reverse; }
+html.v2 .head { flex-direction: column; align-items: center; text-align: center; }
+.title { font-size: 28px; font-weight: 700; letter-spacing: 2px; }
+.title-sm { font-size: 20px; font-weight: 700; }
+.name { font-weight: 700; }
+.meta th { text-align: left; font-weight: 700; padding: 3px 8px 3px 0; width: 18%; }
+.meta td { padding: 3px 12px 3px 0; }
+.party { margin: 18px 0; }
+.totals { width: 45%; margin-left: auto; margin-top: 12px; }
+.totals th { text-align: left; padding: 4px; }
+.totals td { text-align: right; padding: 4px; }
+.grand { font-weight: 700; border-top: 2px solid #111; }
+.sign { margin-top: 64px; text-align: right; color: #444; }
+.center { text-align: center; }
+.dash { border-top: 1px dashed #333; margin: 10px 0; }
+.rcpt td { padding: 2px 0; }
