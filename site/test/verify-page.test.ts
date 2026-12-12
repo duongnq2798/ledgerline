@@ -1,4 +1,6 @@
 import { isValidElement, type ReactNode } from "react";
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/vps", () => ({
@@ -8,13 +10,33 @@ vi.mock("@/lib/vps", () => ({
   }),
 }));
 
-function find(node: ReactNode, key: string): unknown {
-  if (Array.isArray(node)) return node.map((n) => find(n, key)).find((v) => v !== undefined);
-  if (!isValidElement(node)) return undefined;
+/** Every string `key` prop in the tree (the page is an element tree before it is rendered). */
+function findAll(node: ReactNode, key: string): string[] {
+  if (Array.isArray(node)) return node.flatMap((n) => findAll(n, key));
+  if (!isValidElement(node)) return [];
   const props = node.props as Record<string, ReactNode>;
-  if (typeof props[key] === "string") return props[key];
-  return find(props.children, key);
+  const own = typeof props[key] === "string" ? [props[key] as string] : [];
+  const nested = Object.values(props).flatMap((v) => (typeof v === "object" ? findAll(v, key) : []));
+  return [...own, ...nested.filter((x, i) => nested.indexOf(x) === i && !own.includes(x))];
 }
+
+const SAMPLE = [
+  "# command: ledgerline verify --round 9 --chain",
+  "# captured: 2026-12-12T17:55:41Z (Linux, fresh directory)",
+  "# round: 9",
+  "downloaded round 9",
+  "round 9 formula f",
+  "  ok   a",
+  "  ok   b",
+  "  ok   c",
+  "  ok   d",
+  "  ok   e",
+  "  ok   f",
+  "  ok   g",
+  "MATCH",
+  "# exit: 0",
+  "",
+].join("\n");
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -25,9 +47,78 @@ describe("/verify", () => {
     vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "ledgerline-subnet.vercel.app");
     vi.stubEnv("LEDGERLINE_VPS_URL", "http://77.216.230.5:8100");
     const { default: VerifyPage } = await import("@/app/verify/page");
-    const text = find(await VerifyPage(), "text") as string;
+    const text = findAll(await VerifyPage(), "text").find((t) => t.startsWith("U=")) as string;
     expect(text).toContain("U=https://ledgerline-subnet.vercel.app/data\n");
     expect(text).toContain('curl -fsS -o public/rounds/index.json "$U/rounds/index.json"');
     expect(text).not.toContain("77.216.230.5");
+  });
+});
+
+describe("transcriptExcerpt", () => {
+  it("parses the meta lines, keeps head and tail, counts what is elided, and ends in MATCH", async () => {
+    const { transcriptExcerpt } = await import("@/lib/judge");
+    const x = transcriptExcerpt(SAMPLE);
+    expect(x.meta).toEqual([
+      "command: ledgerline verify --round 9 --chain",
+      "captured: 2026-12-12T17:55:41Z (Linux, fresh directory)",
+      "round: 9",
+      "exit: 0",
+    ]);
+    expect(x.lines).toEqual(["downloaded round 9", "round 9 formula f", "  ok   a", "  ok   e", "  ok   f", "  ok   g", "MATCH"]);
+    expect(x.elided).toBe(3);
+    expect(x.lines.at(-1)).toBe("MATCH");
+  });
+  it("elides nothing when the text is short", async () => {
+    const { transcriptExcerpt } = await import("@/lib/judge");
+    const x = transcriptExcerpt("# round: 1\nok\nMATCH\n# exit: 0\n");
+    expect(x.lines).toEqual(["ok", "MATCH"]);
+    expect(x.elided).toBe(0);
+  });
+  it("reads the committed real transcript: round, time and a MATCH ending", async () => {
+    const { transcriptView } = await import("@/lib/judge");
+    const text = readFileSync("content/verify-transcript.txt", "utf8");
+    const v = transcriptView(text);
+    expect(v.round).toBe(135);
+    expect(v.time).toBe("2026-12-12 17:55");
+    expect(v.exit).toBe(0);
+    expect(v.excerpt.lines.at(-1)).toBe("MATCH");
+    expect(v.excerpt.elided).toBeGreaterThan(20);
+  });
+  it("refuses a transcript without a round or a final verdict", async () => {
+    const { transcriptView } = await import("@/lib/judge");
+    expect(() => transcriptView("ok\nMATCH\n")).toThrow(/round/);
+    expect(() => transcriptView("# round: 1\n# captured: 2026-12-12T17:55:41Z (x)\nok\n# exit: 0\n")).toThrow(/MATCH/);
+  });
+});
+
+describe("verify page order", () => {
+  it("puts Requirements before Command, then output, steps, stamps, late logs, manual download", async () => {
+    const { default: VerifyPage } = await import("@/app/verify/page");
+    const html = renderToStaticMarkup(await VerifyPage());
+    const ids = ["requirements", "command", "output", "steps", "words", "late", "download"].map((id) => html.indexOf(`id="${id}"`));
+    expect(ids.every((i) => i >= 0)).toBe(true);
+    expect([...ids].sort((a, b) => a - b)).toEqual(ids);
+  });
+  it("shows both commands in tabs that work without script, and the real output", async () => {
+    const { default: VerifyPage } = await import("@/app/verify/page");
+    const { verifyCommand } = await import("@/lib/judge");
+    const html = renderToStaticMarkup(await VerifyPage());
+    expect(html).toContain(verifyCommand(8));
+    expect(html).toContain(`${verifyCommand(8)} --chain`);
+    expect(html).toContain('type="radio"');
+    expect(html).toContain("Output, round 135, 2026-12-12 17:55 UTC");
+    expect(html).toMatch(/more check lines/);
+    expect(html).toContain("https://docs.astral.sh/uv/getting-started/installation/");
+    expect(html).toContain("<details");
+    expect(html).not.toContain("—");
+  });
+});
+
+describe("downloadRecipe", () => {
+  it("is unchanged for the golden round", async () => {
+    const { downloadRecipe, commandFor } = await import("@/lib/judge");
+    const r = downloadRecipe(8, [7, 8, 9], "https://x/data");
+    expect(r.split("\n").at(-1)).toBe(commandFor(8));
+    expect(r).toContain("for n in 7 8 9; do");
   });
 });

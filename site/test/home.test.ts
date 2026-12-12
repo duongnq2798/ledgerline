@@ -321,6 +321,7 @@ describe("the home page with the VPS up", () => {
     expect(html).toContain("1 round, recomputed by the validator itself");
     expect(html).toContain(verifyCommand(specimen.round + 1));
     expect(html).toContain(`Recompute round ${specimen.round + 1} yourself`);
+    expect(html).toContain("Output, round 135, 2026-12-12 17:55 UTC");
   });
 });
 

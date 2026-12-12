@@ -1,0 +1,75 @@
+.tabs {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* Inputs stay focusable but are not drawn; the label next to them shows the state. */
+.radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  color: var(--paper-2);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: border-color var(--quick), color var(--quick), background-color var(--quick);
+}
+
+.label:hover {
+  border-color: var(--paper);
+  color: var(--paper);
+}
+
+.panel {
+  display: none;
+  min-width: 0;
+}
+
+/* The grid's children: two inputs, the labels, then the panels (4th and 5th). */
+.radio[data-i="0"]:checked ~ .labels .label:nth-child(1) {
+  border-color: var(--paper);
+  background: var(--ink-raised);
+  color: var(--paper);
+}
+
+.radio[data-i="0"]:checked ~ .panel:nth-child(4) {
+  display: block;
+}
+
+.radio[data-i="0"]:focus-visible ~ .labels .label:nth-child(1) {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
+
+.radio[data-i="1"]:checked ~ .labels .label:nth-child(2) {
+  border-color: var(--paper);
+  background: var(--ink-raised);
+  color: var(--paper);
+}
+
+.radio[data-i="1"]:checked ~ .panel:nth-child(5) {
+  display: block;
+}
+
+.radio[data-i="1"]:focus-visible ~ .labels .label:nth-child(2) {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
+

@@ -46,3 +46,41 @@ export function verifyCommand(i: number | null): string {
   const base = `uvx --from git+${REPO_URL} ledgerline verify`;
   return i === null ? base : `${base} --round ${i}`;
 }
+
+export interface TranscriptExcerpt { meta: string[]; lines: string[]; elided: number; }
+
+/** The committed run (content/verify-transcript.txt): `# ` lines at the top and the bottom are its
+ * meta (command, capture time, round, exit); the rest is verbatim output. Keeps the first `head` and
+ * last `tail` output lines and counts the lines between. */
+export const EXCERPT_HEAD = 3;
+
+export function transcriptExcerpt(text: string, head = EXCERPT_HEAD, tail = 4): TranscriptExcerpt {
+  const all = text.split("\n");
+  while (all.length > 0 && all.at(-1) === "") all.pop();
+  const meta: string[] = [];
+  const body: string[] = [];
+  for (const line of all) {
+    if (line.startsWith("# ")) meta.push(line.slice(2));
+    else body.push(line);
+  }
+  if (body.length <= head + tail) return { meta, lines: body, elided: 0 };
+  return { meta, lines: [...body.slice(0, head), ...body.slice(body.length - tail)], elided: body.length - head - tail };
+}
+
+export interface TranscriptView { round: number; time: string; exit: number; command: string; excerpt: TranscriptExcerpt; }
+
+/** The transcript with its meta read out. Throws on a transcript that does not name its round, time
+ * and exit, or does not end in MATCH: the page must never print an unlabelled or unfinished run. */
+export function transcriptView(text: string): TranscriptView {
+  const excerpt = transcriptExcerpt(text);
+  const field = (name: string): string | undefined =>
+    excerpt.meta.find((m) => m.startsWith(`${name}: `))?.slice(name.length + 2);
+  const round = Number(field("round"));
+  if (!Number.isInteger(round) || round < 1) throw new Error("verify-transcript.txt: no round line");
+  const captured = field("captured")?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}Z/);
+  if (!captured) throw new Error("verify-transcript.txt: no captured time");
+  const exit = Number(field("exit"));
+  if (!Number.isInteger(exit)) throw new Error("verify-transcript.txt: no exit line");
+  if (excerpt.lines.at(-1) !== "MATCH") throw new Error("verify-transcript.txt: does not end in MATCH");
+  return { round, time: `${captured[1]} ${captured[2]}`, exit, command: field("command") ?? "", excerpt };
+}

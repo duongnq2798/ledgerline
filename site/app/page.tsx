@@ -15,6 +15,7 @@ import { REPO_URL, repoPublic, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { shareStory, specimen } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
+import { transcript, transcriptText } from "@/lib/transcript";
 import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex, getStamp } from "@/lib/vps";
 import { copiesInCluster, floorsAtZero, floorsInOneCluster, revenuePath, selfCheckTitle, wrongFieldsText } from "@/lib/words";
 import s from "./home.module.css";
@@ -237,6 +238,11 @@ export default async function Home() {
             }
             text={verifyCommand(live.newestRound)}
             copyLabel={live.newestRound === null ? "the verify command" : `the verify command for round ${live.newestRound}`}
+          />
+          <CommandBlock
+            caption={`Output, round ${transcript.round}, ${transcript.time} UTC`}
+            text={transcriptText()}
+            copyLabel={`the output of round ${transcript.round}`}
           />
           <p className="small muted measure">
             Add <code>--chain</code> to also check the seed commitment, the drand pulse and the weights against the chain.{" "}
