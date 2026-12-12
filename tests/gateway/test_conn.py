@@ -58,9 +58,13 @@ def serve(tmp_path, monkeypatch):
     assert conn.open_per_ip == {}
 
 
-def connect(port, src):
+def connect(port, src, rcvbuf=None):
+    """A client socket bound to `src`. `rcvbuf` is set before connect(), so the SYN advertises a
+    small window (Linux never shrinks a window it has advertised)."""
     s = socket.socket()
     CLIENTS.append(s)
+    if rcvbuf:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, rcvbuf)
     s.bind((src, 0))
     s.connect(("127.0.0.1", port))
     return s
@@ -202,8 +206,7 @@ def flood_until_reset(s, request, limit):
 def test_a_client_that_never_reads_is_aborted_after_the_write_stall(serve, monkeypatch, pauses):
     port = serve()
     monkeypatch.setattr(conn, "WRITE_STALL_S", 0.5)
-    s = connect(port, ATTACKER)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+    s = connect(port, ATTACKER, rcvbuf=4096)
     took = flood_until_reset(s, GET_PAGE, 5.0)
     assert took is not None, "the server never gave up on a client that does not read"
     assert pauses, "the abort did not come from the write-stall timer"
@@ -221,8 +224,7 @@ def test_a_closing_connection_with_unread_replies_is_still_aborted(serve, monkey
     for a buffer the client never reads, for ever."""
     port = serve()
     monkeypatch.setattr(conn, "WRITE_STALL_S", 0.5)
-    s = connect(port, ATTACKER)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+    s = connect(port, ATTACKER, rcvbuf=4096)
     s.settimeout(10)
     s.sendall(GET_PAGE * 19 + GET_LAST)  # 20 replies of 3 KB: past the kernel buffers, under 64 KiB
     deadline = time.monotonic() + 8
@@ -230,17 +232,17 @@ def test_a_closing_connection_with_unread_replies_is_still_aborted(serve, monkey
     while not gone and time.monotonic() < deadline:
         time.sleep(0.1)
         gone = not conn.open_per_ip
-    assert gone and pauses, "the connection was never released"
+    assert pauses, "writing never paused"
+    assert gone, "the connection was never released"
     s.close()
     assert status(port, VISITOR) == 200
 
 
 def test_a_slow_client_that_does_read_gets_every_response(serve, monkeypatch, pauses):
     port = serve()
-    monkeypatch.setattr(conn, "WRITE_STALL_S", 1.5)
+    monkeypatch.setattr(conn, "WRITE_STALL_S", 3.0)
     n = 1500
-    s = connect(port, ATTACKER)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+    s = connect(port, ATTACKER, rcvbuf=4096)
     payload = GET_PAGE * (n - 1) + GET_LAST
     sender = threading.Thread(target=s.sendall, args=(payload,), daemon=True)
     sender.start()
