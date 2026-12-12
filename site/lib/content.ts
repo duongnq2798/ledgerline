@@ -3,7 +3,7 @@
 import rawRoles from "@/content/roles.json";
 import rawShareStory from "@/content/share-story.json";
 import rawSpecimen from "@/content/specimen.json";
-import { SS58, type Parsed } from "@/lib/parse";
+import { SS58, intIn, isNum, isObj, type Parsed } from "@/lib/parse";
 
 export interface SpecimenField { name: string; miner: string | null; truth: string | null; score: number; }
 export interface Specimen {
@@ -20,18 +20,13 @@ export interface ShareSide {
 }
 export interface ShareStory { before: ShareSide; after: ShareSide; command: string; }
 
-type Obj = Record<string, unknown>;
-const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
-const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-const intIn = (x: unknown, lo: number, hi: number): x is number =>
-  typeof x === "number" && Number.isSafeInteger(x) && x >= lo && x <= hi;
 const unit = (x: unknown): x is number => isNum(x) && x >= 0 && x <= 1;
 const str = (x: unknown, max = 512): x is string => typeof x === "string" && x.length <= max;
 const strOrNull = (x: unknown): x is string | null => x === null || str(x, 2000);
 const HEX64 = /^[0-9a-f]{64}$/;
 const IMAGE = /^\/specimen\/[A-Za-z0-9._-]+\.(webp|png|jpg)$/;
 const MAX_FIELDS = 200;
-const MAX_ROWS = 64;
+const MAX_SIDE_ROWS = 64;
 
 export function parseSpecimen(x: unknown): Parsed<Specimen> {
   const bad = (what: string): Parsed<Specimen> => ({ ok: false, reason: `specimen: ${what}` });
@@ -73,13 +68,15 @@ export function parseSpecimen(x: unknown): Parsed<Specimen> {
 
 function side(x: unknown): ShareSide | null {
   if (!isObj(x) || !intIn(x.round, 0, 1e9) || !unit(x.operator_share) || !unit(x.vlm_b_share)) return null;
-  if (typeof x.noisy_linked !== "boolean" || !Array.isArray(x.rows) || x.rows.length > MAX_ROWS) return null;
+  if (typeof x.noisy_linked !== "boolean" || !Array.isArray(x.rows) || x.rows.length === 0 || x.rows.length > MAX_SIDE_ROWS) return null;
   const rows: ShareSide["rows"] = [];
   for (const r of x.rows) {
     if (!isObj(r) || !str(r.hotkey, 48) || !SS58.test(r.hotkey) || !str(r.role, 64) || !unit(r.share)) return null;
     if (!(r.cluster === null || intIn(r.cluster, 0, 1024))) return null;
     rows.push({ hotkey: r.hotkey, role: r.role, share: r.share, cluster: r.cluster });
   }
+  if (Math.abs(rows.reduce((a, r) => a + r.share, 0) - 1) > 1e-6) return null;
+  if (x.operator_share + x.vlm_b_share > 1 + 1e-3) return null;
   return { round: x.round, operatorShare: x.operator_share, vlmBShare: x.vlm_b_share, noisyLinked: x.noisy_linked, rows };
 }
 

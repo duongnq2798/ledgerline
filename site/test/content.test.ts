@@ -63,6 +63,18 @@ describe("parseShareStory", () => {
     b.after.operator_share = -0.2;
     expect(parseShareStory(b).ok).toBe(false);
   });
+  it("rejects an empty side, shares not summing to 1, and operator+vlm_b over 1", () => {
+    const a = clone(real);
+    a.after.rows = [];
+    expect(parseShareStory(a).ok).toBe(false);
+    const b = clone(real);
+    for (const r of b.before.rows) r.share *= 0.9;
+    expect(parseShareStory(b).ok).toBe(false);
+    const c = clone(real);
+    c.after.operator_share = 0.7;
+    c.after.vlm_b_share = 0.7;
+    expect(parseShareStory(c).ok).toBe(false);
+  });
 });
 
 describe("parseRoles", () => {

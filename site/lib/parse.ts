@@ -70,12 +70,12 @@ const HEX64 = /^[0-9a-f]{64}$/;
 const ROUND_KEY = /^(0|[1-9]\d{0,8})$/; // canonical decimal: "073" would name another file than 73
 
 type Obj = Record<string, unknown>;
-const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
+export const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
 const isInt = (x: unknown): x is number => typeof x === "number" && Number.isSafeInteger(x);
-const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+export const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const isStr = (x: unknown, max: number): x is string => typeof x === "string" && x.length <= max;
 const inRange = (x: unknown, lo: number, hi: number): x is number => isNum(x) && x >= lo && x <= hi;
-const intIn = (x: unknown, lo: number, hi: number): x is number => isInt(x) && x >= lo && x <= hi;
+export const intIn = (x: unknown, lo: number, hi: number): x is number => isInt(x) && x >= lo && x <= hi;
 const strList = (x: unknown): x is string[] => Array.isArray(x) && x.every((s) => typeof s === "string");
 
 function row(r: unknown): LeaderboardRow | null {
