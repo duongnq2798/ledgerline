@@ -8,7 +8,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Stamp } from "@/components/Stamp";
 import { VpsDown } from "@/components/VpsDown";
-import { vpsUrl } from "@/lib/config";
+import { dataUrl, vpsUrl } from "@/lib/config";
 import { formatUtc } from "@/lib/format";
 import { downloadRecipe, logName, stem } from "@/lib/judge";
 import { getRoundIndex, getStamp } from "@/lib/vps";
@@ -133,9 +133,13 @@ export default async function RoundPage({ params }: Props) {
           <h2 id="yourself">Check it yourself</h2>
           <CommandBlock
             caption={`Round ${i}: download this log, the rounds it depends on and the index, then recompute against the chain`}
-            text={downloadRecipe(i, rounds, base)}
+            text={downloadRecipe(i, rounds, dataUrl())}
             copyLabel={`the commands for round ${i}`}
           />
+          <p className="small muted">
+            The files come through this site&apos;s CDN; the validator serves the same files at{" "}
+            <code>{base}</code>.
+          </p>
           <p className="small muted">
             Raw files: <a href={`${base}/rounds/${logName(i)}`}>{logName(i)}</a> and the validator&apos;s
             own page, <a href={`${base}/rounds/${stem(i)}.html`}>{stem(i)}.html</a>.

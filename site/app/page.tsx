@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Stamp } from "@/components/Stamp";
 import n from "@/components/Notice.module.css";
 import { VpsDown } from "@/components/VpsDown";
-import { vpsUrl } from "@/lib/config";
+import { dataUrl, vpsUrl } from "@/lib/config";
 import { fixed4, shortKey } from "@/lib/format";
 import { downloadRecipe, stem } from "@/lib/judge";
 import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex } from "@/lib/vps";
@@ -273,9 +273,13 @@ export default async function Home() {
               </p>
               <CommandBlock
                 caption={`Round ${newest.round}: download and recompute (Linux or macOS, in a checkout of the Ledgerline repository after uv sync --extra chain)`}
-                text={downloadRecipe(newest.round, index.data.entries.map((e) => e.round), vpsUrl())}
+                text={downloadRecipe(newest.round, index.data.entries.map((e) => e.round), dataUrl())}
                 copyLabel={`the commands for round ${newest.round}`}
               />
+              <p className="small muted">
+                The files come through this site&apos;s CDN; the validator serves the same files at{" "}
+                <code>{vpsUrl()}</code>.
+              </p>
             </>
           ) : index.ok ? (
             <NoRounds />

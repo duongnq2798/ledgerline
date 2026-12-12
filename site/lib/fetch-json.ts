@@ -13,6 +13,8 @@ export class FetchError extends Error {
 export interface FetchOptions {
   timeoutMs?: number;
   maxBytes?: number;
+  /** Refuse an answer that carries a Content-Encoding (the bytes must be the file's own). */
+  refuseEncoded?: boolean;
   fetchImpl?: typeof fetch;
 }
 
@@ -20,7 +22,7 @@ export interface FetchOptions {
  * within `timeoutMs` and `maxBytes` (the deadline covers the body too). */
 export async function fetchBytes(
   url: string,
-  { timeoutMs = 5000, maxBytes = 2_000_000, fetchImpl = fetch }: FetchOptions = {},
+  { timeoutMs = 5000, maxBytes = 2_000_000, refuseEncoded = false, fetchImpl = fetch }: FetchOptions = {},
 ): Promise<Uint8Array | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -33,6 +35,10 @@ export async function fetchBytes(
     if (!res.ok) {
       await res.body?.cancel();
       throw new FetchError(`HTTP ${res.status}`, res.status);
+    }
+    if (refuseEncoded && res.headers.has("content-encoding")) {
+      await res.body?.cancel();
+      throw new FetchError("sent with a Content-Encoding");
     }
     if (Number(res.headers.get("content-length") ?? "0") > maxBytes) {
       await res.body?.cancel();

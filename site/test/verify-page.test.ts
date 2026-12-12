@@ -1,5 +1,5 @@
 import { isValidElement, type ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/vps", () => ({
   getRoundIndex: async () => ({
@@ -15,6 +15,10 @@ function find(node: ReactNode, key: string): unknown {
   if (typeof props[key] === "string") return props[key];
   return find(props.children, key);
 }
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("/verify", () => {
   it("downloads from the site's /data copy, not the VPS", async () => {

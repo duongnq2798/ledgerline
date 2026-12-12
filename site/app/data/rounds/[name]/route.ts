@@ -9,7 +9,7 @@ import { vpsUrl } from "@/lib/config";
 import { FetchError, fetchBytes } from "@/lib/fetch-json";
 
 const LOG = /^round-\d{6}\.json\.gz$/;
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024; // Vercel's limit for a non-streamed function body is ~4.5 MB
 const TIMEOUT_MS = 10_000;
 
 const text = (status: number, body: string) =>
@@ -25,19 +25,21 @@ export async function GET(_req: Request, { params }: { params: Promise<{ name: s
 
   let body: Uint8Array | null;
   try {
-    body = await fetchBytes(`${vpsUrl()}/rounds/${name}`, { timeoutMs: TIMEOUT_MS, maxBytes: MAX_BYTES });
+    body = await fetchBytes(`${vpsUrl()}/rounds/${name}`, { timeoutMs: TIMEOUT_MS, maxBytes: MAX_BYTES, refuseEncoded: true });
   } catch (e) {
     return text(502, `the validator's public files did not answer: ${e instanceof FetchError ? e.message : "failed"}`);
   }
   if (body === null) return text(404, "not found");
+  // A published log is cached for a year: never cache anything that is not the plain gzip file.
+  if (isLog && (body.byteLength < 2 || body[0] !== 0x1f || body[1] !== 0x8b))
+    return text(502, "the validator's public files answered with something that is not a gzip file");
 
   return new Response(new Uint8Array(body).buffer, {
     headers: {
       "Content-Type": isLog ? "application/gzip" : "application/json",
-      "Content-Length": String(body.byteLength),
       "Cache-Control": isLog
-        ? "public, max-age=31536000, immutable"
-        : "public, max-age=0, s-maxage=60, stale-while-revalidate=60",
+        ? "public, max-age=31536000, s-maxage=31536000, immutable"
+        : "no-store",
     },
   });
 }

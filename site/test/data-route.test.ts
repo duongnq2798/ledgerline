@@ -35,16 +35,17 @@ describe("/data/rounds/<name>", () => {
     expect(Buffer.from(await res.arrayBuffer()).equals(gz)).toBe(true);
     expect(res.headers.get("content-type")).toBe("application/gzip");
     expect(res.headers.get("content-encoding")).toBeNull();
-    expect(res.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=31536000, s-maxage=31536000, immutable");
+    expect(res.headers.get("content-length")).toBeNull();
   });
 
-  it("serves index.json as JSON with a short CDN cache", async () => {
+  it("serves index.json as JSON, uncached (it must match the page that built the recipe)", async () => {
     fetchMock.mockResolvedValue(new Response('{"entries":[]}'));
     const res = await get("index.json");
     expect(fetchMock.mock.calls[0]![0]).toBe("http://vps.test:8100/rounds/index.json");
     expect(await res.text()).toBe('{"entries":[]}');
     expect(res.headers.get("content-type")).toBe("application/json");
-    expect(res.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=60, stale-while-revalidate=60");
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
   it("answers 404 for a file the VPS does not have", async () => {
@@ -66,8 +67,20 @@ describe("/data/rounds/<name>", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("answers 502 for a file over 8 MiB", async () => {
-    fetchMock.mockResolvedValue(new Response("x", { headers: { "content-length": String(8 * 1024 * 1024 + 1) } }));
+  it("refuses, uncached, a log that is not gzip or that the VPS sent with a Content-Encoding", async () => {
+    fetchMock.mockResolvedValue(new Response("<html>oops</html>"));
+    let res = await get("round-000005.json.gz");
+    expect(res.status).toBe(502);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    fetchMock.mockResolvedValue(new Response(gz, { headers: { "content-encoding": "br" } }));
+    res = await get("round-000005.json.gz");
+    expect(res.status).toBe(502);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.text()).toContain("Content-Encoding");
+  });
+
+  it("answers 502 for a file over 4 MiB", async () => {
+    fetchMock.mockResolvedValue(new Response("x", { headers: { "content-length": String(4 * 1024 * 1024 + 1) } }));
     const res = await get("round-000005.json.gz");
     expect(res.status).toBe(502);
     expect(res.headers.get("cache-control")).toBe("no-store");

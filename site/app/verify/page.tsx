@@ -42,9 +42,8 @@ export default async function VerifyPage() {
             <VpsDown url={index.url} reason={index.ok ? "no published rounds yet" : index.reason} />
           )}
           <p className="small muted">
-            The files come through this site&apos;s CDN from the validator&apos;s public files. If they
-            do not load, use <code>{vpsUrl()}</code> in place of <code>{dataUrl()}</code>; those are the
-            files themselves.
+            The files come through this site&apos;s CDN; the validator serves the same files at{" "}
+            <code>{vpsUrl()}</code>.
           </p>
           {index.ok && (
             <p className="small muted">
