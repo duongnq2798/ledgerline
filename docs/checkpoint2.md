@@ -95,7 +95,7 @@ Live since 2026-12-11 (four user-approved gates), with the slow-reader guard dep
 |---|---|
 | Copy clusters + 40% winner pool | Live: `v3-syn-hard` from round 42, `v4-syn-llr` from round 46 |
 | `ledgerline recompute` | Live, with `--chain`; the validator's self-check runs it on every newly published round |
-| Photo anchors | Not live. The private pool, the A4 print PDF and the photo guide exist (`ledgerline/anchors/`, commit fa99dc5); no photos yet, so every scored document is synthetic |
+| Photo anchors | Not live. The code that builds the private pool, the A4 print PDF and the photo guide exists (`ledgerline/anchors/`, commit fa99dc5); no photos yet, so every scored document is synthetic |
 | Simulator | Done: `ledgerline sim experiments`, [sim/results.md](sim/results.md) |
 | Gateway | Live on port 8101, free with quotas; no payment rail |
 | Miner trust by permit + stake | No change recorded: one validator, allowlists |
