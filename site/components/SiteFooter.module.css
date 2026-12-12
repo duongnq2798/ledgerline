@@ -1,0 +1,19 @@
+.footer {
+  border-top: 1px solid var(--rule);
+  margin-top: 2rem;
+  padding-block: 2.5rem 3rem;
+  font-size: var(--text-sm);
+  color: var(--paper-2);
+}
+
+.cols {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .cols {
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+}

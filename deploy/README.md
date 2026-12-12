@@ -264,6 +264,35 @@ ssh ledgerline-vps 'iptables -N LEDGERLINE-MINERS && iptables -A LEDGERLINE-MINE
 These touch only our own chain and one INPUT rule for our ports; leave every other rule on the
 host alone.
 
+**Public ports 8100 and 8101 (applied 2026-12-12, user-approved).** These two must stay open to
+everyone, so their chain only rate-limits. Each source address may hold at most 32 connections
+(one more gets a TCP reset) and open at most 5 new connections a second after a burst of 300
+(above that, its SYNs are dropped and the client retries). The rate was 1/s with a burst of 120
+until the same day; it was raised so the site's CDN route (`/data/rounds`), which reaches 8100
+from a few Vercel addresses, is not throttled by it. Loopback and the VPS's own address are
+exempt. Docker traffic goes through FORWARD, not INPUT, and is not affected. These limits sit in
+front of the application's own limits (gateway: 16 connections per address, 10 extractions an
+hour). They help against a flood from a few addresses, not against a volumetric DDoS, which only
+the provider or a CDN can stop.
+
+```
+-A INPUT -p tcp -m multiport --dports 8100,8101 -j LEDGERLINE-PUBLIC
+-A LEDGERLINE-PUBLIC -i lo -j RETURN
+-A LEDGERLINE-PUBLIC -s 77.216.230.5/32 -j RETURN
+-A LEDGERLINE-PUBLIC -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m connlimit --connlimit-above 32 --connlimit-mask 32 --connlimit-saddr -j REJECT --reject-with tcp-reset
+-A LEDGERLINE-PUBLIC -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m hashlimit --hashlimit-above 5/sec --hashlimit-burst 300 --hashlimit-mode srcip --hashlimit-name ll-public --hashlimit-htable-expire 120000 -j DROP
+-A LEDGERLINE-PUBLIC -j RETURN
+```
+
+After a reboot, check `iptables -S LEDGERLINE-PUBLIC` and, if the chain is gone, re-apply:
+
+```
+ssh ledgerline-vps 'iptables -N LEDGERLINE-PUBLIC && iptables -A LEDGERLINE-PUBLIC -i lo -j RETURN && iptables -A LEDGERLINE-PUBLIC -s 77.216.230.5/32 -j RETURN && iptables -A LEDGERLINE-PUBLIC -p tcp --syn -m connlimit --connlimit-above 32 --connlimit-mask 32 -j REJECT --reject-with tcp-reset && iptables -A LEDGERLINE-PUBLIC -p tcp --syn -m hashlimit --hashlimit-name ll-public --hashlimit-mode srcip --hashlimit-above 5/second --hashlimit-burst 300 --hashlimit-htable-expire 120000 -j DROP && iptables -A LEDGERLINE-PUBLIC -j RETURN && iptables -A INPUT -p tcp -m multiport --dports 8100,8101 -j LEDGERLINE-PUBLIC'
+```
+
+To remove it: `iptables -D INPUT -p tcp -m multiport --dports 8100,8101 -j LEDGERLINE-PUBLIC`,
+then `iptables -F LEDGERLINE-PUBLIC` and `iptables -X LEDGERLINE-PUBLIC`.
+
 What the miners do themselves:
 
 - A request is refused (401/403) from its headers alone, before any body is read, unless it

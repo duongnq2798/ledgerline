@@ -1,0 +1,6 @@
+.key {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}

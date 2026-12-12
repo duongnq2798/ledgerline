@@ -1,0 +1,31 @@
+/* Two hashes joined by a short vertical rule: round i and the round before it. */
+.chain {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.5rem 0 0.5rem 1.25rem;
+  border-left: 2px solid var(--rule-strong);
+  min-width: 0;
+}
+
+.link:first-child {
+  border-left-color: var(--verified);
+}
+
+.hash {
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.label {
+  font-size: var(--text-xs);
+  color: var(--paper-2);
+}

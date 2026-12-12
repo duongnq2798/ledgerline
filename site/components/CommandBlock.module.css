@@ -1,0 +1,54 @@
+.block {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.caption {
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  color: var(--paper-2);
+}
+
+.frame {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--verified);
+  border-radius: 6px;
+  background: var(--ink-raised);
+}
+
+/* Long lines scroll inside the box; the soft edge shows on the side that has more (the layers
+   are the ones LedgerTable explains). */
+.pre {
+  --edge: color-mix(in srgb, var(--paper) 22%, transparent);
+  margin: 0;
+  overflow-x: auto; /* sideways only: the whole text is always shown */
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: pre;
+  background:
+    linear-gradient(to right, var(--ink-raised) 30%, transparent) left center / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--ink-raised) 30%, transparent) right center / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--edge), transparent) left center / 0.75rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--edge), transparent) right center / 0.75rem 100% no-repeat scroll;
+}
+
+.wrapped {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The button, then its message beside it (or under it when narrow). Two lines are reserved, so
+   a message appearing moves nothing. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-height: 2.75rem;
+}

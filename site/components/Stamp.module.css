@@ -1,0 +1,77 @@
+/* The stamp (spec §4): a bordered, rotated mono badge. Colour never carries the verdict alone:
+   the word is always printed. */
+.stamp {
+  display: inline-grid;
+  justify-items: start;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0.625rem 1rem 0.75rem;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  transform: rotate(-6deg);
+  color: var(--pending);
+}
+
+/* The inline form for table cells: the same word and colour, no rotation. It sits before the
+   tone classes on purpose: they have the same specificity, so the later one wins. */
+.inline {
+  display: inline-block;
+  padding: 0 0.375rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--pending);
+}
+
+.MATCH {
+  color: var(--verified);
+}
+
+.MISMATCH {
+  color: var(--mismatch);
+}
+
+.round,
+.sha {
+  font-size: var(--text-xs);
+}
+
+.sha {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.word {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+.large .word {
+  font-size: var(--text-xl);
+}
+
+/* The one-time press (spec §4 motion): plays once when the page paints. */
+@media (prefers-reduced-motion: no-preference) {
+  .stamp {
+    animation: press 200ms ease-out both;
+  }
+}
+
+@keyframes press {
+  from {
+    transform: rotate(-6deg) scale(1.04);
+  }
+  to {
+    transform: rotate(-6deg) scale(1);
+  }
+}

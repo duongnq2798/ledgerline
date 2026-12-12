@@ -1,0 +1,61 @@
+.button {
+  min-width: 5.25rem; /* "Copied" fits without resizing the button */
+  min-height: 2.25rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: border-color var(--quick), transform var(--quick);
+}
+
+.button:hover {
+  border-color: var(--paper);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button:active {
+    transform: scale(0.98);
+  }
+}
+
+/* Not yet hydrated: the box is there, nothing shows, nothing can be reached. */
+.pending {
+  visibility: hidden;
+}
+
+.failed {
+  flex: 1 1 12rem;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--pending);
+}
+
+/* In a table row: a popover that takes no room, so a message never changes a row's height. It
+   sits below the key and its button (above them on a table's last row, so it stays inside the
+   scroll box), never over them, and lets every click through to what is under it. */
+.floating {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0; /* under the key: the box can always scroll to the key's left edge */
+  z-index: 3;
+  width: max-content;
+  max-width: min(14rem, 80vw);
+  white-space: normal; /* a table cell is nowrap */
+  line-height: 1.25;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  background: var(--ink-raised);
+  font-size: var(--text-xs);
+  color: var(--pending);
+  pointer-events: none;
+}
+
+:global(tr:last-child) .floating {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
+}

@@ -1,0 +1,35 @@
+{
+  "invoice_number": "#491882",
+  "issue_date": "2026-10-01",
+  "currency": "VND",
+  "seller": {
+    "name": "Quán Hòa Bình",
+    "address": "Số 436 Lý Thường Kiệt, Phường Bến Thành, TP. Hà Nội",
+    "tax_id": "6836922638"
+  },
+  "payment_method": "card",
+  "subtotal": 782000,
+  "tax_total": 62560,
+  "total": 844560,
+  "arithmetic_consistent": true,
+  "line_items": [
+    {
+      "description": "Nước rửa chén 750ml",
+      "quantity": 1,
+      "unit_price": 38000,
+      "amount": 38000
+    },
+    {
+      "description": "Gạo ST25 túi 5kg",
+      "quantity": 3,
+      "unit_price": 180000,
+      "amount": 540000
+    },
+    {
+      "description": "Giấy in A4 70gsm (ram)",
+      "quantity": 3,
+      "unit_price": 68000,
+      "amount": 204000
+    }
+  ]
+}

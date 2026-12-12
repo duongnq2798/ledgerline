@@ -1,0 +1,29 @@
+.stale {
+  color: var(--pending);
+}
+
+/* The age takes the width of the widest age text from the first paint, so the browser learning
+   the time moves no line break. */
+.age {
+  display: inline-grid;
+}
+
+.sizer,
+.real {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.sizer {
+  visibility: hidden;
+}
+
+/* The space before the age lives inside the box, so with no age there is none. */
+.sizer,
+.spaced {
+  padding-left: 0.3em;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
