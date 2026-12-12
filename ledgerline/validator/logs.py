@@ -192,7 +192,10 @@ def weights_round(public_dir: Path, log: dict[str, Any], vector: dict[str, int] 
     upto = int(log["round"])
     candidates = sorted((int(k) for k in index if int(k) <= upto), reverse=True)[:max_back]
     for r in candidates:
-        lg = log if r == upto else read_log(rounds_dir / log_name(r))
+        try:
+            lg = log if r == upto else read_log(rounds_dir / log_name(r))
+        except (OSError, ValueError):
+            continue  # missing or corrupt older log: skip it, keep scanning
         w = lg.get("weights") or {}
         if (str(w.get("status")) in ON_CHAIN and w.get("receipt")
                 and dict(w.get("u16") or {}) == vector):

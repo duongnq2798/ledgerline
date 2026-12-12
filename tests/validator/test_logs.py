@@ -319,3 +319,36 @@ def test_leaderboard_json_carries_weights_round(tmp_path):
     assert data["weights_round"] == 10
     assert data["round"] == 11 and data["weights_status"] == "not_due" and data["rows"]
     assert "Weights set at round 10." in (pub / "index.html").read_text(encoding="utf-8")
+
+
+def _vec_logs():
+    return [_wlog(8, _set({"1": 65535})), _wlog(9, _not_due({"1": 65535})),
+            _wlog(10, _not_due({"1": 65535})), _wlog(11, _not_due({"1": 65535}))]
+
+
+def test_weights_round_skips_a_missing_older_log(tmp_path):
+    logs = _vec_logs()
+    pub = _publish_all(tmp_path, logs)
+    (pub / "rounds" / log_name(10)).unlink()
+    vector, _ = chain_weights(logs[-1])
+    assert weights_round(pub, logs[-1], vector) == 8
+
+
+def test_weights_round_skips_a_corrupt_older_log(tmp_path):
+    logs = _vec_logs()
+    pub = _publish_all(tmp_path, logs)
+    (pub / "rounds" / log_name(10)).write_bytes(b"not gzip")
+    (pub / "rounds" / log_name(9)).write_bytes(gzip.compress(b"not json"))
+    vector, _ = chain_weights(logs[-1])
+    assert weights_round(pub, logs[-1], vector) == 8
+
+
+def test_write_leaderboard_survives_an_unreadable_older_log(tmp_path):
+    logs = _vec_logs()
+    pub = _publish_all(tmp_path, logs)
+    (pub / "rounds" / log_name(10)).write_bytes(b"not gzip")
+    (pub / "rounds" / log_name(9)).unlink()
+    write_leaderboard(pub)
+    data = json.loads((pub / "leaderboard.json").read_text(encoding="utf-8"))
+    assert data["round"] == 11 and data["weights_round"] == 8
+    assert (pub / "index.html").exists()
