@@ -72,9 +72,25 @@ def _dig(d: Any, dotted: str) -> Any:
 def _display(v: Any) -> str | None:
     if v is None:
         return None
-    if isinstance(v, (list, dict)):
+    if isinstance(v, (bool, list, dict)):  # JSON style: true/false, not Python's True/False
         return json.dumps(v, ensure_ascii=False)
     return str(v)
+
+
+class TruthMismatch(Exception):
+    """The regenerated documents' truth differs from the log: the generator no longer reproduces
+    the round, so the specimen would pair a log's answers with a different truth."""
+
+
+def check_truth(rendered: list[Any], log_docs: list[dict]) -> None:
+    """Raise TruthMismatch unless every regenerated document's truth_sha256 equals the logged one."""
+    if len(rendered) != len(log_docs):
+        raise TruthMismatch(f"regenerated {len(rendered)} documents, the log has "
+                            f"{len(log_docs)} documents")
+    for i, (rd, doc) in enumerate(zip(rendered, log_docs, strict=True)):
+        if rd.truth_sha256 != doc["truth_sha256"]:
+            raise TruthMismatch(f"truth_sha256 of document {i} differs from the log: "
+                                "the generator no longer reproduces this round")
 
 
 def field_rows(result: dict, truth: dict, answer: dict) -> list[dict]:
@@ -163,11 +179,11 @@ def main() -> int:
 
     with Renderer() as renderer:
         rendered = render_round(bytes.fromhex(log["seed"]), renderer, len(docs))
-    for i, rd in enumerate(rendered):
-        if rd.truth_sha256 != docs[i]["truth_sha256"]:
-            print(f"truth_sha256 of document {i} differs from the log: "
-                  "the generator no longer reproduces this round", file=sys.stderr)
-            return 1
+    try:
+        check_truth(rendered, docs)
+    except TruthMismatch as e:
+        print(e, file=sys.stderr)
+        return 1
     rd = rendered[k]
     answer = json.loads(base64.b64decode(result["body_b64"]))["result"]
 

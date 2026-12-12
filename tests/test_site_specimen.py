@@ -58,3 +58,37 @@ def test_share_story_totals():
     assert s["before"]["vlm_b_share"] == 0.2 and s["before"]["noisy_linked"] is False
     assert s["after"]["operator_share"] == 0.7 and s["after"]["noisy_linked"] is True
     assert abs(sum(r["share"] for r in s["after"]["rows"]) - 1.0) < 1e-9
+
+
+def test_display_writes_booleans_json_style():
+    assert sp._display(True) == "true" and sp._display(False) == "false"
+    assert sp._display(None) is None and sp._display(0) == "0" and sp._display("True") == "True"
+    rows = sp.field_rows({"field_values": {"arithmetic_consistent": 1.0}},
+                         {"arithmetic_consistent": True}, {"arithmetic_consistent": False})
+    assert rows == [{"name": "arithmetic_consistent", "miner": "false", "truth": "true",
+                     "score": 1.0}]
+
+
+class _Rendered:
+    def __init__(self, sha):
+        self.truth_sha256 = sha
+
+
+def test_check_truth_passes_when_every_document_matches_the_log():
+    docs = [{"truth_sha256": "a" * 64}, {"truth_sha256": "b" * 64}]
+    sp.check_truth([_Rendered("a" * 64), _Rendered("b" * 64)], docs)
+
+
+def test_check_truth_raises_on_the_first_mismatch_naming_the_document():
+    import pytest
+
+    docs = [{"truth_sha256": "a" * 64}, {"truth_sha256": "b" * 64}]
+    with pytest.raises(sp.TruthMismatch, match="document 1"):
+        sp.check_truth([_Rendered("a" * 64), _Rendered("c" * 64)], docs)
+
+
+def test_check_truth_raises_when_the_counts_differ():
+    import pytest
+
+    with pytest.raises(sp.TruthMismatch, match="2 documents"):
+        sp.check_truth([_Rendered("a" * 64)], [{"truth_sha256": "a" * 64}] * 2)
