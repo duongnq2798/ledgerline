@@ -4,6 +4,7 @@
  * whatever the VPS does. */
 
 import type { Source } from "@/components/Provenance";
+import type { ReceiptVerdict } from "@/components/Receipt";
 import { fixed4 } from "./format";
 import type { Leaderboard, RoundIndex } from "./parse";
 import type { StampWord } from "./verdict";
@@ -92,4 +93,18 @@ export function homeLive({
     missing,
     fetchedAt: times.at(-1) ?? null,
   };
+}
+
+/** What the receipt's corner shows for its round. A stamp only for a real verdict (MATCH or
+ * MISMATCH), or NOT CONFIRMED when the read failed, as the round pages do; a round with no
+ * verdict yet, or one the index cannot vouch for, gets a note instead. */
+export function receiptVerdictFor(round: number, index: Live<RoundIndex>, st: RoundStamp | null): ReceiptVerdict {
+  if (!index.ok) return { kind: "none", note: `Round ${round}'s self-check is not shown: the validator's files could not be read.` };
+  const entry = index.data.entries.find((e) => e.round === round);
+  if (!entry || !st) return { kind: "none", note: `Round ${round} is not in the published index, so no stamp is shown.` };
+  if (st.basis === "none") {
+    const why = st.stamp.detail.charAt(0).toLowerCase() + st.stamp.detail.slice(1);
+    return { kind: "none", note: `Round ${round} has no self-check verdict: ${why}.` };
+  }
+  return { kind: "stamp", word: st.stamp.word, label: st.basis === "unconfirmed" ? "NOT CONFIRMED" : undefined, sha: entry.sha256 };
 }

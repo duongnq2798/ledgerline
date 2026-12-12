@@ -64,14 +64,27 @@
 
 .caption {
   max-width: 40ch;
+  overflow-wrap: normal;
+  hyphens: manual;
   font-size: var(--text-sm);
   line-height: 1.45;
   color: var(--paper-2);
 }
 
+/* Wide: two rows of five and four along the rule, so each step is at least 11rem wide and no
+   word ever breaks. The fifth step ends its row: no arrowhead, and the line restarts below. */
 @media (min-width: 64rem) {
   .flow {
-    grid-template-columns: repeat(9, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: 2.5rem;
+  }
+
+  .step:nth-child(5) {
+    border-top-color: transparent;
+  }
+
+  .step:nth-child(5)::after {
+    display: none;
   }
 
   .step {
@@ -99,9 +112,5 @@
     border-right: 1px solid var(--rule-strong);
     border-bottom: 0;
     border-top: 1px solid var(--rule-strong);
-  }
-
-  .caption {
-    font-size: var(--text-xs);
   }
 }

@@ -3,7 +3,8 @@
   gap: 0.75rem;
 }
 
-/* Cells of one size on a hairline grid, like a column of ledger ticks. */
+/* Cells of one size on a hairline grid, like a column of ledger ticks. Each cell draws its own
+   hairline, so the empty tracks after the last round stay empty. */
 .strip {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
@@ -11,8 +12,6 @@
   margin: 0;
   padding: 1px;
   list-style: none;
-  background: var(--rule);
-  border-radius: 4px;
 }
 
 .strip li {
@@ -27,6 +26,7 @@
   min-height: 3.25rem;
   padding: 0.25rem 0;
   background: var(--ink);
+  outline: 1px solid var(--rule);
   color: var(--pending);
   font-family: var(--mono);
   text-decoration: none;
@@ -40,6 +40,7 @@
 .cell:focus-visible {
   position: relative;
   z-index: 1;
+  outline: 2px solid var(--paper);
   outline-offset: 0;
 }
 

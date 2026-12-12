@@ -3,7 +3,7 @@ import { CommandBlock } from "@/components/CommandBlock";
 import n from "@/components/Notice.module.css";
 import { MatchStrip } from "@/components/MatchStrip";
 import { Provenance } from "@/components/Provenance";
-import { Receipt, type ReceiptVerdict } from "@/components/Receipt";
+import { Receipt } from "@/components/Receipt";
 import { RoundFlow } from "@/components/RoundFlow";
 import { SectionHead } from "@/components/SectionHead";
 import { ShareBar } from "@/components/ShareBar";
@@ -13,11 +13,10 @@ import { StatusChip } from "@/components/StatusChip";
 import { VpsDown } from "@/components/VpsDown";
 import { REPO_URL, repoPublic, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { shareStory, specimen } from "@/lib/content";
-import { homeLive } from "@/lib/home";
+import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
-import type { RoundIndex } from "@/lib/parse";
-import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex, getStamp, type Live, type RoundStamp } from "@/lib/vps";
-import { copiesInCluster, floorsAtZero, selfCheckTitle } from "@/lib/words";
+import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex, getStamp } from "@/lib/vps";
+import { copiesInCluster, floorsAtZero, floorsInOneCluster, revenuePath, selfCheckTitle, wrongFieldsText } from "@/lib/words";
 import s from "./home.module.css";
 
 export const revalidate = 60;
@@ -36,30 +35,18 @@ function NoRounds() {
   );
 }
 
-/** The receipt's round stamp: the live verdict for the specimen's round, or why there is none.
- * The specimen itself is committed data and renders either way. */
-async function receiptVerdict(index: Live<RoundIndex>, stamps: RoundStamp[]): Promise<ReceiptVerdict> {
-  const round = specimen.round;
-  if (!index.ok) return { kind: "none", note: `Round ${round}'s self-check is not shown: the validator's files could not be read.` };
-  const entry = index.data.entries.find((e) => e.round === round);
-  if (!entry) return { kind: "none", note: `Round ${round} is not in the published index, so no stamp is shown.` };
-  const st = stamps.find((x) => x.round === round) ?? (await getStamp(index.data, round));
-  return {
-    kind: "stamp",
-    word: st.stamp.word,
-    label: st.basis === "unconfirmed" ? "NOT CONFIRMED" : undefined,
-    sha: entry.sha256,
-  };
-}
-
 export default async function Home() {
   const [board, index, gateway] = await Promise.all([getLeaderboard(), getRoundIndex(), getGateway()]);
   const stamps = index.ok ? await getRecentStamps(index.data) : [];
   const live = homeLive({ base: vpsUrl(), board, index, gateway, stamps });
-  const verdict = await receiptVerdict(index, stamps);
+  // The specimen is committed data and renders either way; only its corner stamp is live.
+  const entry = index.ok ? index.data.entries.find((e) => e.round === specimen.round) : undefined;
+  const st = index.ok && entry ? (stamps.find((x) => x.round === specimen.round) ?? (await getStamp(index.data, specimen.round))) : null;
+  const verdict = receiptVerdictFor(specimen.round, index, st);
   const pub = repoPublic();
   const copies = copiesInCluster(shareStory.before);
   const floors = floorsAtZero(shareStory.after);
+  const floorCluster = floorsInOneCluster(shareStory.after);
   const verdictWord = verdict.kind === "stamp" ? (verdict.label ?? verdict.word) : null;
 
   return (
@@ -89,7 +76,7 @@ export default async function Home() {
             )}
             <p className={s.explain}>
               The receipt: a document from round {specimen.round}, what miner uid {specimen.miner.uid} read from it, and the truth the
-              validator generated it from. One field is partly wrong.
+              validator generated it from. {wrongFieldsText(specimen.fields)}
             </p>
           </div>
           <div className={s.specimen}>
@@ -164,12 +151,12 @@ export default async function Home() {
                 <th scope="row" role="rowheader">Exact copy</th>
                 <td role="cell" data-label="Defence">Identity rule: answers at least 90% identical on at least 20 shared documents.</td>
                 <td role="cell" data-label="Evidence">
-                  {copies === null ? "Not in the committed rounds." : `vlm and ${copies} copies form one cluster (round ${shareStory.before.round}).`}
+                  {copies === null ? "Not in the committed rounds." : `vlm and ${copies} copies form one cluster (round ${shareStory.before.round}), though each copier has its own coldkey.`}
                 </td>
               </tr>
               <tr role="row">
                 <th scope="row" role="rowheader">Noisy copy</th>
-                <td role="cell" data-label="Defence">LLR link on shared rare mistakes, at τ = ln 1000.</td>
+                <td role="cell" data-label="Defence">LLR link on shared rare mistakes, at <code>τ = ln 1000</code>.</td>
                 <td role="cell" data-label="Evidence">
                   <a href={doc("docs/evidence/plan7/replay.md")}>noisy linked from round {NOISY_LINKED_FROM}</a>, by that link alone.
                 </td>
@@ -177,7 +164,16 @@ export default async function Home() {
               <tr role="row">
                 <th scope="row" role="rowheader">Shared coldkey</th>
                 <td role="cell" data-label="Defence">Hard link: hotkeys on one coldkey are one cluster.</td>
-                <td role="cell" data-label="Evidence">Not triggered live: each copier has its own coldkey.</td>
+                <td role="cell" data-label="Evidence">
+                  {floorCluster === null ? (
+                    `The floor miners are not in one cluster in round ${shareStory.after.round}.`
+                  ) : (
+                    <>
+                      <a href={doc("docs/evidence/plan3/task15-step1-preview.txt")}>The {floorCluster} floor miners share one coldkey</a> and form
+                      one cluster (round {shareStory.after.round}).
+                    </>
+                  )}
+                </td>
               </tr>
               <tr role="row">
                 <th scope="row" role="rowheader">Floor or spam answers</th>
@@ -224,9 +220,7 @@ export default async function Home() {
             </div>
           </dl>
           <p className={s.path}>
-            Path to revenue: gateway (live) <span aria-hidden="true">→</span>
-            <span className="visually-hidden">, then</span> API keys (live, by hand) <span aria-hidden="true">→</span>
-            <span className="visually-hidden">, then</span> self-serve keys and mainnet (planned)
+            Path to revenue: {revenuePath(gateway)}
           </p>
           <p className="small muted measure">
             From the <a href={doc("docs/pitch.md")}>go-to-market pitch</a>, which cites a source for each figure.

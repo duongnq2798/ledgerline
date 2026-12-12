@@ -242,9 +242,9 @@
   text-underline-offset: 0.2em;
 }
 
-/* "All n fields": only on a phone, where the main table shows the first rows. */
+/* "All n fields": the rows after the first ones. */
 .more {
-  display: none;
+  border-bottom: 1px solid var(--rule);
 }
 
 .more summary {
@@ -285,17 +285,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A phone: the first rows, each stacked (field and mark, then the miner's answer, then the truth),
-   and the rest behind "All n fields". The explicit table roles keep the semantics. */
+/* A phone: each row stacked (field and mark, then the miner's answer, then the truth). The
+   explicit table roles keep the semantics. */
 @media (max-width: 40rem) {
-  .extra {
-    display: none !important;
-  }
-
-  .more {
-    display: block;
-  }
-
   .thead {
     position: absolute;
     width: 1px;

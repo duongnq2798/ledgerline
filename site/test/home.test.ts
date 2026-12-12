@@ -2,13 +2,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { pct } from "@/lib/board";
 import { parseShareStory, parseSpecimen, shareStory, specimen, type ShareStory } from "@/lib/content";
-import { homeLive } from "@/lib/home";
+import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
 import type { Leaderboard, RoundIndex } from "@/lib/parse";
 import type { Live, RoundStamp } from "@/lib/vps";
 import {
-  copiesInCluster, diffParts, fieldMark, floorsAtZero, glyphFor, matchCells, receiptRows,
-  selfCheckTitle, shareSentence,
+  copiesInCluster, diffParts, fieldMark, floorsAtZero, floorsInOneCluster, glyphFor, matchCells, receiptRows,
+  revenuePath, selfCheckTitle, shareSentence, wrongFieldsText,
 } from "@/lib/words";
 
 const file = (n: string): any => JSON.parse(readFileSync(`content/${n}`, "utf8"));
@@ -273,6 +273,14 @@ describe("the home page with the VPS down", () => {
     expect(html).toContain("The validator&#x27;s public files are not reachable");
     expect(html).toContain(`Round ${specimen.round}&#x27;s self-check is not shown`);
     expect(html).toContain(verifyCommand(null));
+    expect(html).toContain(wrongFieldsText(specimen.fields));
+    expect(html).toContain(`The ${floorsInOneCluster(shareStory.after)} floor miners share one coldkey</a> and form`);
+    expect(html).not.toContain("Not triggered live");
+    expect(html).toContain("Path to revenue: gateway (not open yet) → API keys (issued by hand)");
+    expect(html).not.toContain("gateway (live)");
+    // The receipt table shows the first 6 rows; the rest are behind the disclosure.
+    expect(html).toContain(`<summary>All ${specimen.fields.length} fields</summary>`);
+    expect(html.split("<summary>")[0]!.match(/role="rowheader"/g)).toHaveLength(6);
     // No stamp without a verdict, and no live chip.
     expect(html).not.toContain(`>Round ${specimen.round}</span>`);
     expect(html).not.toMatch(/>sha256 [0-9a-f]{8}</);
@@ -313,5 +321,73 @@ describe("the home page with the VPS up", () => {
     expect(html).toContain("1 round, recomputed by the validator itself");
     expect(html).toContain(verifyCommand(specimen.round + 1));
     expect(html).toContain(`Recompute round ${specimen.round + 1} yourself`);
+  });
+});
+
+describe("floorsInOneCluster (the shared-coldkey evidence)", () => {
+  it("counts the floor miners when they all sit in one cluster, from the committed JSON", () => {
+    const floors = shareStory.after.rows.filter((r) => r.role.startsWith("floor:"));
+    expect(new Set(floors.map((r) => r.cluster)).size).toBe(1);
+    expect(floorsInOneCluster(shareStory.after)).toBe(floors.length);
+    expect(floorsInOneCluster(shareStory.after)).toBeGreaterThan(1);
+  });
+
+  it("is null when the floors are split, unclustered, or fewer than two", () => {
+    const side = structuredClone(shareStory.after);
+    const split = { ...side, rows: side.rows.map((r, k) => (r.role.startsWith("floor:") && k % 2 ? { ...r, cluster: 99 } : r)) };
+    expect(floorsInOneCluster(split)).toBeNull();
+    const none = { ...side, rows: side.rows.map((r) => (r.role.startsWith("floor:") ? { ...r, cluster: null } : r)) };
+    expect(floorsInOneCluster(none)).toBeNull();
+    let seen = false;
+    const one = { ...side, rows: side.rows.filter((r) => !r.role.startsWith("floor:") || (!seen && (seen = true))) };
+    expect(floorsInOneCluster(one)).toBeNull();
+  });
+});
+
+describe("wrongFieldsText", () => {
+  const f = (score: number) => ({ name: `f${score}`, miner: "a", truth: "b", score });
+  it("counts from the fields, with words for none, one and more", () => {
+    expect(wrongFieldsText([f(1), f(1)])).toBe("Every field matches the truth.");
+    expect(wrongFieldsText([f(1), f(0.9)])).toBe("One field is partly wrong.");
+    expect(wrongFieldsText([f(1), f(0)])).toBe("One field is wrong.");
+    expect(wrongFieldsText([f(0.5), f(0), f(1)])).toBe("2 fields are wrong or partly wrong.");
+  });
+
+  it("says one field is partly wrong for the committed specimen, because the data says so", () => {
+    const wrong = specimen.fields.filter((x) => x.score < 1);
+    expect(wrong).toHaveLength(1);
+    expect(wrongFieldsText(specimen.fields)).toBe("One field is partly wrong.");
+  });
+});
+
+describe("revenuePath", () => {
+  it("calls the gateway live only when its health check is open", () => {
+    const open = { state: "open", health: {} as never, fetchedAt: "t", url: "u" } as const;
+    expect(revenuePath(open)).toBe("gateway (live) → API keys (live, issued by hand) → self-serve keys and mainnet (planned)");
+    expect(revenuePath({ state: "not-open" })).toBe("gateway (not open yet) → API keys (issued by hand) → self-serve keys and mainnet (planned)");
+    expect(revenuePath({ state: "unreachable", reason: "r", fetchedAt: "t", stale: false, url: "u" })).toMatch(/^gateway \(not answering\) → /);
+    expect(revenuePath({ state: "failing", reason: "r", fetchedAt: "t", url: "u" })).toMatch(/^gateway \(health check failed\) → /);
+  });
+});
+
+describe("receiptVerdictFor (stamps only for real verdicts)", () => {
+  const index: Live<RoundIndex> = {
+    ok: true, url: "i", fetchedAt: "t",
+    data: { entries: [{ round: 135, endBlock: 1, sha256: "c".repeat(64) }], dropped: 0 },
+  };
+  it("stamps MATCH and MISMATCH, and NOT CONFIRMED for an unconfirmed read", () => {
+    expect(receiptVerdictFor(135, index, stamp(135, "MATCH"))).toEqual({ kind: "stamp", word: "MATCH", label: undefined, sha: "c".repeat(64) });
+    expect(receiptVerdictFor(135, index, stamp(135, "MISMATCH"))).toMatchObject({ kind: "stamp", word: "MISMATCH" });
+    expect(receiptVerdictFor(135, index, stamp(135, "NOT CHECKED", "unconfirmed"))).toMatchObject({ kind: "stamp", label: "NOT CONFIRMED" });
+  });
+
+  it("presses no stamp when the round has no verdict yet, and says why", () => {
+    const v = receiptVerdictFor(135, index, { ...stamp(135, "NOT CHECKED", "none"), stamp: { word: "NOT CHECKED", detail: "The validator's self-check has no result for this round yet" } });
+    expect(v).toEqual({ kind: "none", note: "Round 135 has no self-check verdict: the validator's self-check has no result for this round yet." });
+  });
+
+  it("presses no stamp when the index is down or lacks the round", () => {
+    expect(receiptVerdictFor(135, { ok: false, url: "i", reason: "x" }, null).kind).toBe("none");
+    expect(receiptVerdictFor(136, index, null)).toEqual({ kind: "none", note: "Round 136 is not in the published index, so no stamp is shown." });
   });
 });

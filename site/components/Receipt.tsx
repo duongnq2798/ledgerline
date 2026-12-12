@@ -42,11 +42,10 @@ function Value({ value, other }: { value: string | null; other: string | null })
   );
 }
 
-function Row({ f, extra = false }: { f: SpecimenField; extra?: boolean }) {
+function Row({ f }: { f: SpecimenField }) {
   const m = fieldMark(f.score);
-  const cls = [m.ok ? "" : s.wrong, extra ? s.extra : ""].filter(Boolean).join(" ") || undefined;
   return (
-    <tr className={cls} role="row">
+    <tr className={m.ok ? undefined : s.wrong} role="row">
       <th scope="row" role="rowheader" className={s.field}>
         {f.name}
       </th>
@@ -85,8 +84,8 @@ function Head() {
 
 /** The home hero's specimen (spec §4.1, §6): a document from a published round, pinned like a
  * sheet; the recompute's check lines and the round's stamp; then every field the miner returned
- * beside the truth. A phone shows the first `max` rows and the rest behind "All n fields"; wider
- * screens show every row in one table. Server-rendered; the motion is CSS only. */
+ * beside the truth: the first `max` rows in reading order (the wrong ones come early), and the rest
+ * behind "All n fields", so the hero stays about one screen tall. Server-rendered; the motion is CSS only. */
 export function Receipt({ specimen, verdict, max = 6 }: { specimen: Specimen; verdict: ReceiptVerdict; max?: number }) {
   const { round, docIndex, docCount, miner, flow } = specimen;
   const { shown, rest, remainder } = receiptRows(specimen, max);
@@ -120,9 +119,9 @@ export function Receipt({ specimen, verdict, max = 6 }: { specimen: Specimen; ve
         </a>
         {/* The stamp sits where the document's signature goes; it is pressed after the check lines. */}
         {verdict.kind === "stamp" && (
-          <span className={s.press}>
+          <div className={s.press}>
             <Stamp round={round} word={verdict.word} label={verdict.label} sha={verdict.sha} href={`/rounds/${round}`} />
-          </span>
+          </div>
         )}
       </div>
 
@@ -140,15 +139,12 @@ export function Receipt({ specimen, verdict, max = 6 }: { specimen: Specimen; ve
 
       <table className={s.table} role="table">
         <caption className="visually-hidden">
-          The {specimen.fields.length} fields uid {miner.uid} returned for this document, beside the truth
+          The first {shown.length} of the {specimen.fields.length} fields uid {miner.uid} returned for this document, beside the truth
         </caption>
         <Head />
         <tbody>
           {shown.map((f) => (
             <Row key={f.name} f={f} />
-          ))}
-          {rest.map((f) => (
-            <Row key={f.name} f={f} extra />
           ))}
         </tbody>
       </table>

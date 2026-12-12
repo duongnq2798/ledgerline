@@ -8,7 +8,7 @@ interface Step {
 }
 
 /** How a round works (spec §4.1), annotated with the specimen round's real values. An ordered
- * list: a row of steps joined by arrows on wide screens, a vertical list on narrow ones. Every
+ * list: two rows of steps joined by arrows on wide screens, a vertical list on narrow ones. Every
  * value comes from the committed specimen, or the round's live verdict (`verdict`, null when
  * there is none to show). */
 export function RoundFlow({ specimen, verdict }: { specimen: Specimen; verdict: string | null }) {

@@ -183,3 +183,29 @@ export function copiesInCluster(side: ShareSide): number | null {
 export function floorsAtZero(side: ShareSide): number {
   return side.rows.filter((r) => r.role.startsWith("floor") && r.share === 0).length;
 }
+
+/** How many floor miners share one cluster in a side of the share story (the live floors run on
+ * one coldkey, so the hard link joins them); null when they are split, unclustered or fewer than
+ * two. */
+export function floorsInOneCluster(side: ShareSide): number | null {
+  const floors = side.rows.filter((r) => r.role.startsWith("floor:"));
+  if (floors.length < 2) return null;
+  const c = floors[0]!.cluster;
+  return c !== null && floors.every((r) => r.cluster === c) ? floors.length : null;
+}
+
+/** The receipt's one-line summary of what the miner got wrong, counted from the fields. */
+export function wrongFieldsText(fields: readonly SpecimenField[]): string {
+  const wrong = fields.filter((f) => f.score < 1);
+  if (wrong.length === 0) return "Every field matches the truth.";
+  if (wrong.length === 1) return wrong[0]!.score > 0 ? "One field is partly wrong." : "One field is wrong.";
+  return `${wrong.length} fields are wrong or partly wrong.`;
+}
+
+/** The path to revenue (docs/pitch.md), with the gateway's state read live: "live" only when its
+ * health check is open. */
+export function revenuePath(g: GatewayState): string {
+  const open = g.state === "open";
+  const gateway = open ? "live" : gatewayWord(g).toLowerCase();
+  return `gateway (${gateway}) → API keys (${open ? "live, " : ""}issued by hand) → self-serve keys and mainnet (planned)`;
+}
