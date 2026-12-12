@@ -51,3 +51,45 @@ every published round with the validator's self-check stamp, how to recompute a 
 and the extraction API. It reads only the files the validator already publishes on port 8100, about once a minute, and
 sends nothing to third parties. Code: `site/` (see `site/README.md`); evidence:
 `docs/evidence/site/`.
+
+## Public gateway (Plan 4)
+
+The product surface (spec §10): upload a photo (PNG or JPEG) or a one-page PDF of a receipt or
+invoice and get the fields back as JSON from a miner, together with that miner's measured
+accuracy. Live address, latency and sample answers: [docs/gateway.md](docs/gateway.md).
+
+- Page: `http://77.216.230.5:8101/`. It says: demo, do not upload sensitive documents.
+- API (an API key from the operator, `ledgerline gateway-key new`; 20 extractions a day each):
+
+```bash
+curl -H "Authorization: Bearer $KEY" -H "Content-Type: image/jpeg" \
+  --data-binary @photo.jpg "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1"
+```
+
+- The answer: `result` (the schema's JSON), `confidence` (only if the miner gives one; ours do
+  not), `served_by` (hotkey, uid, latency and every miner tried), `accuracy` and `upload` (size
+  and sha256). `accuracy` is measured, not promised: there is no ground truth for an upload, so
+  it is the serving miner's record on generated documents of the same schema from the published
+  round logs (skill, EMA, rounds scored, median latency; per schema the mean document accuracy,
+  line-item F1 and, per field, how often it was exact).
+- Round pages with the validator's own recompute badge and the commands to check it yourself:
+  `http://77.216.230.5:8100/rounds/index.html`.
+
+### Gateway threat model
+
+- **Cost abuse.** Every extraction is a paid model call. Before any miner call the gateway
+  checks size (10 MiB, 50 megapixels, one PDF page), the per-address limit (10 an hour) and the
+  key's quota; a global cap of 200 miner calls a UTC day bounds the spend at about $0.21 a day
+  at the measured per-call cost, and at most 2 run at once. A flood from many addresses can use
+  up the day's budget (the page then says so until 00:00 UTC); it cannot raise the spend.
+- **Privacy.** Uploads stay in memory and are never written to disk or logs; the gateway keeps
+  the time, schema, size, sha256, serving miner and latency. Client addresses live in memory
+  for the hourly limit only. EXIF (GPS) is removed and the image is scaled to 2048 px before it
+  leaves. The miner sends the image to its vision-model provider's API (a third party) and
+  keeps the extracted JSON, not the image, in memory for up to 30 minutes. The port is plain
+  HTTP, so an upload crosses the network unencrypted.
+- **Trusted lane.** Uploads reach only the listed hotkeys at the listed loopback URLs (our two
+  honest miners); a miner off the list is never contacted, however well it scores. The gateway
+  signs with its own unregistered hotkey and refuses to start with the validator's or any
+  registered hotkey, so a compromise of the internet-facing process exposes uploads and the
+  daily budget, not a stake or validator key.
