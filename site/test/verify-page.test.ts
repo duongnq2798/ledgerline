@@ -79,7 +79,7 @@ describe("transcriptExcerpt", () => {
     expect(transcriptSource.endsWith("MATCH\n# exit: 0\n")).toBe(true);
     const v = transcriptView(transcriptSource);
     expect(v.round).toBe(135);
-    expect(v.time).toBe("2026-12-12 17:55");
+    expect(v.time).toBe("2026-12-12 19:44");
     expect(v.exit).toBe(0);
     expect(v.excerpt.lines.at(-1)).toBe("MATCH");
     expect(v.excerpt.elided).toBeGreaterThan(20);
@@ -106,7 +106,7 @@ describe("verify page order", () => {
     expect(html).toContain(verifyCommand(8).replaceAll('"', "&quot;"));
     expect(html).toContain(`${verifyCommand(8)} --chain`.replaceAll('"', "&quot;"));
     expect(html).toContain('type="radio"');
-    expect(html).toContain("Output, round 135, 2026-12-12 17:55 UTC");
+    expect(html).toContain("Output, round 135, 2026-12-12 19:44 UTC");
     expect(html).toMatch(/more check lines/);
     expect(html).toContain("https://docs.astral.sh/uv/getting-started/installation/");
     // --chain claims only what runs for a concrete round (I1): no weights, no log commitment.

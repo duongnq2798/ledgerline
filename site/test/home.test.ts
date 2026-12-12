@@ -333,7 +333,7 @@ describe("the home page with the VPS up", () => {
     expect(html).toContain("the seed&#x27;s hash-chain commitment and the drand pulse the chain stores");
     expect(html).not.toContain("and the weights against the chain");
     expect(html).toContain(`Recompute round ${specimen.round + 1} yourself`);
-    expect(html).toContain("Output, round 135, 2026-12-12 17:55 UTC");
+    expect(html).toContain("Output, round 135, 2026-12-12 19:44 UTC");
   });
 });
 
