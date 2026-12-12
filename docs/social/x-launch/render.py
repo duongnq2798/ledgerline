@@ -1,5 +1,8 @@
-import sys, pathlib
+import pathlib
+import sys
+
 from playwright.sync_api import sync_playwright
+
 d = pathlib.Path(sys.argv[1]).resolve()
 with sync_playwright() as p:
     b = p.chromium.launch()
