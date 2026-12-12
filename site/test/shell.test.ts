@@ -85,24 +85,24 @@ describe("shell components", () => {
   const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el);
   const text = (markup: string) => markup.replace(/<[^>]+>/g, "");
 
-  it("SectionHead prints the ledger entry and the heading with its anchor id", () => {
-    const out = html(h(SectionHead, { index: "01", label: "RECEIPT", title: "Every score has a receipt.", id: "receipt" }));
-    expect(out).toContain(">01 / RECEIPT</p>");
+  it("SectionHead prints the serif heading with its anchor id, and no entry label", () => {
+    const out = html(h(SectionHead, { title: "Every score has a receipt.", id: "receipt" }));
     expect(out).toMatch(/<h2 id="receipt"[^>]*>Every score has a receipt\.<\/h2>/);
-    expect(html(h(SectionHead, { index: "02", label: "X", title: "T", as: "h1" }))).toMatch(/<h1[^>]*>T<\/h1>/);
+    expect(out).not.toContain("<p");
+    expect(html(h(SectionHead, { title: "T", as: "h1" }))).toMatch(/<h1[^>]*>T<\/h1>/);
   });
 
-  it("PageHead with only a title and a lead renders no entry line or status", () => {
+  it("PageHead with only a title and a lead renders the h1 and the lead, no status", () => {
     const out = html(h(PageHead, { title: "Rounds" }, "Every published round."));
     expect(out).toMatch(/<h1[^>]*>Rounds<\/h1>/);
     expect(out).toContain('<p class="lead">Every published round.</p>');
-    expect(out).not.toContain(" / ");
+    expect(out).not.toContain("<a ");
   });
 
-  it("PageHead adds the entry line and the status", () => {
+  it("PageHead adds the status", () => {
     const status = h(StatusChip, { round: 135, word: "MATCH", href: "/rounds/135", fetchedAt: null });
-    const out = html(h(PageHead, { index: "02", label: "LEADERBOARD", title: "Leaderboard", status }));
-    expect(out).toContain(">02 / LEADERBOARD</p>");
+    const out = html(h(PageHead, { title: "Leaderboard", status }));
+    expect(out).toMatch(/<h1[^>]*>Leaderboard<\/h1>/);
     expect(text(out)).toContain("round 135 · MATCH");
   });
 

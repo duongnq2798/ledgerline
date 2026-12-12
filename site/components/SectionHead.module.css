@@ -1,20 +1,7 @@
+/* The title sits on a hairline rule, like an entry on a ledger line. */
 .head {
-  display: grid;
-  gap: 0.75rem;
-}
-
-/* The label, then a hairline to the right edge: the ruled line of the entry. */
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  max-width: none;
-}
-
-.eyebrow::after {
-  content: "";
-  flex: 1;
-  border-top: 1px solid var(--rule-strong);
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule-strong);
 }
 
 /* Instrument Serif in its one weight, never italic. */
