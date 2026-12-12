@@ -105,3 +105,16 @@ def test_ledger_field_descriptions():
     assert "#" in props["invoice_number"]["description"]
     item = props["country_of_origin"]
     assert "alpha-2" in item["description"] and "pattern" not in item
+
+
+def test_schema_documents_encodings():
+    from ledgerline.schemas import json_schema
+
+    s = json_schema("commercial_invoice.v1")["properties"]
+    assert "minor units" in s["total"]["description"]
+    assert "YYYY-MM-DD" in s["issue_date"]["description"]
+    assert "ISO 3166-1 alpha-2" in s["country_of_origin"]["description"]
+    assert '"#"' in s["invoice_number"]["description"]
+    row = s["line_items"]["items"]["properties"]
+    assert "minor units" in row["unit_price"]["description"]
+    assert "3 decimals" in row["quantity"]["description"]

@@ -1,0 +1,200 @@
+; deploy/supervisord.conf.template  ->  copy to /root/ledgerline/supervisord.conf
+; Run:  /root/ledgerline/.venv/bin/supervisord -c /root/ledgerline/supervisord.conf
+; All state under /root/ledgerline. Ports 8091-8100: re-check with `ss -tlnp` first.
+; `set -a; . env-file` exports every variable in the env file. LEDGERLINE_PORT below is set
+; before the env file is sourced, so a LEDGERLINE_PORT line in an env file would override it;
+; the examples leave it out. A missing env file aborts the program (`|| exit 1`).
+; `public` binds 127.0.0.1 until the user approves D4 (README step 11).
+; The `public` program serves /root/ledgerline/public (via
+; LEDGERLINE_PUBLIC_DIR in validator.env), a sibling of data/, wallets/ and env/.
+
+[unix_http_server]
+file=/root/ledgerline/run/supervisor.sock
+chmod=0700
+
+[supervisord]
+; 900 connections per miner (LEDGERLINE_LIMIT_CONCURRENCY) need file descriptors.
+minfds=4096
+logfile_maxbytes=10MB
+logfile_backups=3
+logfile=/root/ledgerline/logs/supervisord.log
+pidfile=/root/ledgerline/run/supervisord.pid
+childlogdir=/root/ledgerline/logs
+nodaemon=false
+
+[rpcinterface:supervisor]
+supervisor.rpcinterface_factory = supervisor.rpcinterface:make_main_rpcinterface
+
+[supervisorctl]
+serverurl=unix:///root/ledgerline/run/supervisor.sock
+
+[program:validator]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/validator.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline validator run'
+environment=HOME="/root/ledgerline/home"
+directory=/root/ledgerline
+; Exit codes: 1 (ValidatorStuck, chain RPC failure, crash) is restarted without limit. 2
+; (bad config, data dir locked) and 3 (corrupt journal, exhausted hash chain) are "expected"
+; exits, so supervisord leaves the program EXITED for the operator.
+; startsecs=1: supervisord treats ANY exit before startsecs as a failed start (BACKOFF, retried
+; up to startretries) whatever `exitcodes` says, and exits 2/3 happen seconds after start. So
+; startsecs must stay small; startretries is high for genuine sub-second crashes.
+autorestart=unexpected
+exitcodes=0,2,3
+startretries=1000
+startsecs=1
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=30
+
+[program:public]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/validator.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline serve-public --host 127.0.0.1 --port 8100'
+environment=HOME="/root/ledgerline/home"
+directory=/root/ledgerline
+; exit 2 (bad config) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+
+[program:miner-vlm]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-vlm.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend vlm'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8091"
+directory=/root/ledgerline
+; exit 2 (bad config) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+
+[program:miner-vlm-b]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-vlm-b.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend vlm-b'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8092"
+directory=/root/ledgerline
+; exit 2 (bad config) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+
+[program:miner-baseline]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-baseline.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend baseline'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8093"
+directory=/root/ledgerline
+; exit 2 (bad config) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+
+[program:miner-random]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-random.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend random'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8094"
+directory=/root/ledgerline
+; exit 2 (bad config) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+
+[program:miner-prior]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-prior.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend prior'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8095"
+directory=/root/ledgerline
+; exit 2 (bad config) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+
+[program:miner-oversize]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-oversize.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend oversize'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8096"
+directory=/root/ledgerline
+; exit 2 (bad config) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+
+[program:miner-copy-1]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-copy-1.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend copy'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8097"
+directory=/root/ledgerline
+; exit 2 (bad config) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+
+[program:miner-copy-2]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-copy-2.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend copy'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8098"
+directory=/root/ledgerline
+; exit 2 (bad config) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true
+
+[program:miner-perturb]
+command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-perturb.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend perturb'
+environment=HOME="/root/ledgerline/home",LEDGERLINE_PORT="8099"
+directory=/root/ledgerline
+; exit 2 (bad config) stays EXITED; any other exit restarts
+autorestart=unexpected
+exitcodes=0,2
+startsecs=1
+startretries=1000
+redirect_stderr=true
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopasgroup=true
+killasgroup=true

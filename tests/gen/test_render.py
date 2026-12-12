@@ -12,7 +12,8 @@ from PIL import Image
 from ledgerline.gen.doc import DocPlan
 from ledgerline.gen.families import BUILDERS
 from ledgerline.gen.fmt import format_amount, format_date, format_qty
-from ledgerline.gen.render import font_pack_hash, page_width, render_html
+from ledgerline.gen.render import Renderer, font_pack_hash, page_width, render_html
+from ledgerline.gen.round import build_truth, plan_round
 from ledgerline.schemas import SCHEMA_IDS, get_path, get_schema
 
 SEED = bytes(range(32))
@@ -132,3 +133,53 @@ def test_thermal_receipt_variants_differ(renderer):
                                            variant, False))
         pngs.append(renderer.render(render_html(t), page_width(t)))
     assert len(set(pngs)) == 3
+
+
+@pytest.mark.render
+def test_external_requests_are_blocked(renderer):
+    html = render_html(build_truth(plan_round(bytes(32))[0]))
+    html = html.replace("</body>", '<img src="https://example.com/x.png"></body>')
+    png = renderer.render(html, 800)
+    assert png.startswith(b"\x89PNG")
+    assert "https://example.com/x.png" in renderer.blocked
+
+
+@pytest.mark.render
+def test_render_thread_leaves_caller_loop_free(renderer):
+    """Review C1: after a render, the calling thread can still asyncio.run (the probe)."""
+    import asyncio
+
+    from ledgerline.gen.render import RenderThread
+
+    assert isinstance(renderer, RenderThread) and renderer.browser_version
+    td = BUILDERS["receipt.v1"](DocPlan(SEED, 1, "receipt.v1", "clean", 1, False))
+    assert renderer.render(render_html(td), page_width(td)).startswith(b"\x89PNG")
+
+    async def noop():
+        return "ok"
+
+    assert asyncio.run(noop()) == "ok"
+
+
+def test_enter_failure_stops_driver(monkeypatch):
+    import playwright.sync_api as api
+
+    stopped = []
+
+    class FakePW:
+        class chromium:
+            @staticmethod
+            def launch():
+                raise RuntimeError("no browser")
+
+        def stop(self):
+            stopped.append(True)
+
+    class Starter:
+        def start(self):
+            return FakePW()
+
+    monkeypatch.setattr(api, "sync_playwright", lambda: Starter())
+    with pytest.raises(RuntimeError, match="no browser"):
+        Renderer().__enter__()
+    assert stopped == [True]

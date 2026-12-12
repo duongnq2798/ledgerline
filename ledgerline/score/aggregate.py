@@ -18,6 +18,8 @@ LAT_MIN_MULT = 0.95
 FORMULAS: dict[str, dict[str, float]] = {
     "v1-syn": {"syn": 1.0},
     "v2-syn-photo": {"syn": 0.7, "photo": 0.3},
+    "v3-syn-hard": {"syn": 1.0},
+    "v4-syn-llr": {"syn": 1.0},
 }
 
 
@@ -43,6 +45,9 @@ class ScoreState:
     formula: str = "v1-syn"
     miners: dict[str, Track] = field(default_factory=dict)
     baseline: Track = field(default_factory=Track)
+    # Representative hotkey of the cluster holding the winner pool (spec §6.6); None until a
+    # clustered formula picks one. Omitted from to_dict when None, so v1-syn hashes are unchanged.
+    incumbent: str | None = None
 
 
 def _num(x: Any) -> bool:
@@ -162,8 +167,11 @@ def _track_from(d: Any, where: str) -> Track:
 
 
 def to_dict(state: ScoreState) -> dict[str, Any]:
-    return {"formula": state.formula, "baseline": _track_dict(state.baseline),
-            "miners": {hk: _track_dict(t) for hk, t in sorted(state.miners.items())}}
+    d: dict[str, Any] = {"formula": state.formula, "baseline": _track_dict(state.baseline),
+                         "miners": {hk: _track_dict(t) for hk, t in sorted(state.miners.items())}}
+    if state.incumbent is not None:
+        d["incumbent"] = state.incumbent
+    return d
 
 
 def from_dict(d: dict[str, Any]) -> ScoreState:
@@ -177,8 +185,12 @@ def from_dict(d: dict[str, Any]) -> ScoreState:
         raise ValueError(f"state: unknown formula {formula!r}")
     if not isinstance(miners, dict):
         raise ValueError("state: miners must be a dict")  # noqa: TRY004 - strict ValueError contract
+    incumbent = d.get("incumbent")  # absent in v1-syn state files: None
+    if incumbent is not None and (not isinstance(incumbent, str) or not incumbent):
+        raise ValueError("state: incumbent must be a non-empty string when present")
     return ScoreState(formula=formula, baseline=_track_from(baseline, "baseline"),
-                      miners={hk: _track_from(t, f"miner {hk}") for hk, t in miners.items()})
+                      miners={hk: _track_from(t, f"miner {hk}") for hk, t in miners.items()},
+                      incumbent=incumbent)
 
 
 def state_hash(state: ScoreState) -> str:

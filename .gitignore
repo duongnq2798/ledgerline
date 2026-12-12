@@ -24,3 +24,4 @@ runs/
 .browsers/
 *.log
 out/
+deploy/env/*.env

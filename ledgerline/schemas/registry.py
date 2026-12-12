@@ -130,12 +130,22 @@ _DESCRIPTIONS: dict[str, str] = {
 }
 
 
+_TYPE_DESCRIPTIONS: dict[str, str] = {
+    "amount": ("JSON integer in the currency's minor units (VND: dong, exponent 0; "
+               "USD/EUR/SGD: cents, exponent 2). A float or a string invalidates the document."),
+    "quantity": "JSON number with at most 3 decimals.",
+    "date": "ISO date YYYY-MM-DD.",
+    "id": "Copy as printed; scoring trims, uppercases and maps confusables (O/0, I/1).",
+}
+
+
 def _prop(f: FieldSpec) -> dict[str, Any]:
     if f.type == "enum":
         return {"enum": [*f.enum, None]}
     node = dict(_TYPE_SCHEMA[f.type])
-    if f.path in _DESCRIPTIONS:
-        node["description"] = _DESCRIPTIONS[f.path]
+    desc = _DESCRIPTIONS.get(f.path) or _TYPE_DESCRIPTIONS.get(f.type)
+    if desc:
+        node["description"] = desc
     return node
 
 

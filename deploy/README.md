@@ -1,0 +1,451 @@
+# Ledgerline VPS deploy runbook
+
+The ordered checklist for putting the validator, the public leaderboard and nine miners on
+the shared VPS. The VPS runs other people's workloads, so:
+
+- Everything lives under `/root/ledgerline`. Nothing is installed system-wide: no apt, no global
+  pip, no systemd units. Do not touch other services, containers or SSH keys.
+- Every process runs with `HOME=/root/ledgerline/home`.
+- Ports 8091-8100 (outside 11000-22999). Re-check with `ss -tlnp` before starting.
+- Steps marked **USER GATE** need the user's explicit yes in chat first, stating names and amounts.
+
+Layout on the VPS:
+
+```
+/root/ledgerline/
+  .venv/  app/  app.prev/  home/  run/  logs/  supervisord.conf
+  wallets/  secrets/  env/  data/  public/
+```
+
+`public/` is a sibling of `data/`, `wallets/` and `env/` on purpose: `serve-public` refuses a
+directory that equals, contains or sits inside `LEDGERLINE_DATA_DIR` / `LEDGERLINE_WALLET_PATH`,
+or that holds `secret.bin`, `anchor.json`, `anchor_commit.json`, `state.json`, `wallets`,
+`secrets` or `env` (itself or direct children).
+
+## Files in this kit
+
+| File | Purpose |
+|---|---|
+| `supervisord.conf.template` | programs `validator`, `public` (8100), `miner-<name>` x9 (8091-8099) |
+| `env/validator.env.example`, `env/miner.env.example` | env templates (placeholders only) |
+| `requirements.lock.txt` | hashed lock, installed with `pip --require-hashes` |
+| `../scripts/deploy_push.sh` | ships a committed tree to the VPS (host argument + confirm variable required) |
+
+Ports: `miner-vlm` 8091, `vlm-b` 8092, `baseline` 8093, `random` 8094, `prior` 8095,
+`oversize` 8096, `copy-1` 8097, `copy-2` 8098, `perturb` 8099, `public` 8100.
+
+### The lock
+
+Regenerate with (Linux, Python 3.12 targets; Windows-only packages carry
+`sys_platform == 'win32'` markers that pip skips on Linux, and `bittensor` carries
+`sys_platform != 'win32'`):
+
+```
+uv export --frozen --no-dev --extra chain --extra ocr --extra deploy --extra claude --no-emit-project -o deploy/requirements.lock.txt
+```
+
+It includes `bittensor==11.3.8` (with `btcli`), `supervisor`, `playwright` (a core dependency),
+the `claude` extra (`anthropic`, the SDK behind `LEDGERLINE_VLM_PROVIDER='anthropic'`; it brings
+`httpx2`, which sits beside the project's `httpx` without replacing it)
+and the `ocr` extra (`rapidocr==3.10.1`, `onnxruntime==1.32.0`), which the baseline miner needs.
+So the baseline miner gets its OCR stack from this lock; no extra install step. The project
+itself is installed afterwards with `pip install --no-deps`.
+
+### Env files
+
+Copy the examples from `/root/ledgerline/app/deploy/env/*.example` (after step 2) to
+`/root/ledgerline/env/` (`mkdir -p /root/ledgerline/env` first) and `chmod 600` them:
+`validator.env` and one `miner-<program>.env` per miner (`miner-vlm.env`, `miner-copy-1.env`, ...).
+The comments in `miner.env.example` give the wallet name and hotkey per program. The examples
+set `LEDGERLINE_WALLET_PATH`, `LEDGERLINE_DATA_DIR` and `LEDGERLINE_PUBLIC_DIR` explicitly,
+because `HOME` is not `~` and the `~/ledgerline/...` defaults would land under `home/`.
+Do not set `LEDGERLINE_PORT` in them; supervisord sets it.
+
+Values are single-quoted (`KEY='value'`) because the files are sourced by bash. Keep that for
+every value, especially `LEDGERLINE_VLM_API_KEY`, and never put a single quote inside a value.
+A missing env file aborts its program (`|| exit 1`). `miner.env.example` ships
+`LEDGERLINE_WALLET_HOTKEY='<set-me>'` on purpose: an unedited copy fails at wallet load
+instead of running under the wrong hotkey. `UPSTREAM_*` is only read for copy/perturb.
+
+The placeholders pass config validation but are not usable. These must be real for the config
+to load and to work: `LEDGERLINE_ALLOWLIST`, `LEDGERLINE_UPSTREAM_HOTKEY` and
+`LEDGERLINE_EXCLUDE_HOTKEYS` (when non-empty) are ss58 hotkeys (`5` + 47 base58 characters);
+the allowlist is not empty; booleans are one of 1/0/true/false/yes/no/on/off; `LEDGERLINE_POLL_S`
+is at least 1; `LEDGERLINE_NETUID` is at most 65535 (the example's 65535 is a placeholder);
+`LEDGERLINE_VLM_BASE_URL` is https unless the host is loopback (with the anthropic provider it
+must also be `api.anthropic.com` or loopback, or be left out); upstream URLs are `http(s)://host`.
+`tests/test_deploy_kit.py` loads both examples through the real config code.
+
+## 1. Preflight (read-only)
+
+```
+ssh ledgerline-vps 'free -m; nproc; df -h /root; ss -tlnp; /root/ledgerline/.venv/bin/python -V; /root/ledgerline/.venv/bin/python -m pip --version'
+```
+
+Needs Python 3.12.x in the venv, at least 3 GB free RAM, and ports 8091-8100 free. Stop and
+report if any fails. If the venv has no pip (a `uv venv` has none), run
+`/root/ledgerline/.venv/bin/python -m ensurepip` (inside the venv only).
+
+## 2. Deploy
+
+```
+LEDGERLINE_DEPLOY_CONFIRM=ledgerline-vps scripts/deploy_push.sh ledgerline-vps HEAD
+```
+
+Usage is `scripts/deploy_push.sh HOST [REF]`. There is no default host: the host alias is the
+first argument, and the run is refused unless `LEDGERLINE_DEPLOY_CONFIRM` equals that exact
+string.
+
+It streams `git archive` of the commit, unpacks to `app.new`, installs the hashed lock and
+the project into the venv, then swaps `app.new` -> `app` (old tree kept as `app.prev`). The only
+deletions are `/root/ledgerline/app.new` and `/root/ledgerline/app.prev`. The first install runs pip with build isolation, which fetches
+`hatchling` from PyPI.
+
+The shared `/root/ledgerline/.venv` is the live runtime, so a failed install can leave a mix of
+old and new dependencies. The recovery is to redeploy the previous SHA (`deploy_push.sh` with that
+ref). After every redeploy run
+`/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf restart all`;
+running processes keep the old code until restarted.
+
+## 3. Playwright
+
+```
+ssh ledgerline-vps 'cd /root/ledgerline && HOME=/root/ledgerline/home .venv/bin/playwright install chromium'
+ssh ledgerline-vps 'ldd $(find /root/ledgerline/home/.cache/ms-playwright -name chrome -type f | head -1) | grep "not found"'
+```
+
+Chromium downloads into our `home/.cache`. Any missing library is a **USER GATE** (it needs
+`apt`): stop and ask.
+
+## 4. Wallets (USER GATE: name every key to be created)
+
+- Under the existing testnet coldkey `ledgerline`: `btcli wallet new-hotkey` for `m-vlm`,
+  `m-vlm-b`, `m-baseline`, `m-random`, `m-prior` and `m-oversize`, plus `vali` only if you take the separate-hotkey path in section 7
+  (the recommended path runs the validator on the subnet owner hotkey, which already exists).
+- Spec 9/12: the copies and `perturb` run under their own coldkeys, so Plan 3 can show clustering
+  comes from behaviour, not shared ownership. `btcli wallet new-coldkey` + `new-hotkey` for wallets
+  `ll-copy1`, `ll-copy2` and `ll-perturb` (hotkey `default`).
+- All with `--wallet-path /root/ledgerline/wallets`. Mnemonics go to a `chmod 600` file in
+  `/root/ledgerline/secrets/`, never to the terminal log.
+- Funding the 3 extra coldkeys is a separate **USER GATE**: one small `btcli wallet transfer`
+  each, amount = that key's registration burn + 0.05 tTAO for fees, stated before sending.
+
+## 5. Subnet (D1 USER GATE, 1 tTAO lock)
+
+`btcli -n test ... subnets create-cost`, then `subnets create`, then `hparams start --netuid N`,
+then `hparams set --name commit_reveal_period --value 2`. Check with `hparams get --netuid N`
+that `immunity_period` is 5000 (spec 12: keep it, since 5000 > 2 x 360); report it if not.
+Record N.
+
+## 6. Registration (USER GATE: 9 miner registrations, +1 if you run the validator on a separate hotkey)
+
+Registrations start at the subnet's current burn, not 0.1 tTAO: 0.98 tTAO was observed on a
+fresh subnet. The burn grows x1.26 per registration and halves about every 360 blocks (spec 12),
+so space the registrations out and run `subnets burn-cost N` before each one.
+Back-to-back registrations are expensive because of the x1.26 growth: 9 in a row from a 1 tTAO
+start cost about 27 tTAO in total (1.26^0 + ... + 1.26^8, no decay), while spacing them about 25
+minutes apart lets the burn decay and keeps each one near the current burn.
+State the current burn x 9 (x 10 on the separate-hotkey path) as an upper estimate before
+starting, and stop if a single burn exceeds it. On the recommended owner-hotkey path the
+validator needs no registration (the owner hotkey is already uid 0); on the separate-hotkey path
+register `vali` first:
+`btcli -n test ... subnets register --netuid N --hotkey <name>` (with `-w ll-copy1` etc. for the
+separate-coldkey miners).
+
+## 7. Validator permit
+
+**Recommended: run the validator on the subnet owner hotkey** (`LEDGERLINE_WALLET_HOTKEY=owner`,
+wallet name of the owner coldkey). Measured on testnet netuid 697: a new subnet's owner hotkey is
+uid 0, already holds a validator permit and a large stake weight (7,340: about 407k root TAO times
+tao_weight, plus 14 alpha), and sets no weights. A fresh validator hotkey would need about 15
+tTAO of alpha (price 0.002 tau/alpha, thin pool; a stake attempt on a fresh pool did not land,
+probably because of the default 5% slippage guard, not confirmed) to outweigh it,
+and until the owner's activity cutoff (5,000 blocks after creation) a weightless owner would
+drag consensus to zero. Running the validator as the owner avoids both, and needs no `vali`
+registration (so one fewer registration in section 6). The miners' `LEDGERLINE_ALLOWLIST` must
+then be the owner hotkey's ss58.
+
+Alternative: keep `vali` and stake it. Check `btcli -n test subnets metagraph N`; if `vali` has
+no permit or too little weight, a stake is needed (**USER GATE**: state the amount), and on a
+thin pool `btcli stake add` probably needs `--no-slippage-protection` or
+`--rate-tolerance <fraction>`.
+
+## 8. Env files
+
+Copy the examples to `/root/ledgerline/env/*.env`, `chmod 600`, and fill the placeholders (see
+"Env files" above). The user types `LEDGERLINE_VLM_API_KEY` (D2) on the VPS.
+
+**Expected VLM API volume (state this to the user at the D2 gate).** Every round the validator
+sends K = 8 documents to each miner. `copy-1`, `copy-2` and `perturb` relay their 8 each to
+`miner-vlm`, so it receives the same 8 images 4 times per round (the copies themselves never
+cache, spec §9). Two settings change the bill:
+
+- `LEDGERLINE_RESULT_CACHE='1'` on `miner-vlm` and `miner-vlm-b` (miner env, see the example):
+  a single-flight cache keyed on (schema, image hash, mime). A relay of a document that is in
+  flight joins that call; one that arrives later is served from the cache. A failed, empty or
+  invalid answer is not cached, so the next request for it calls the API again.
+- `LEDGERLINE_ROUND_DELTA` (validator env, read only at `validator init`): Δ drand rounds of 3 s
+  per round, 100..7200 (5 min to 6 h). 200 (the default) = 10 minutes = 144 rounds a day;
+  600 = 30 minutes = 48 a day. The 5 min floor keeps one commitment per round (~100 bytes)
+  inside the 3,100-byte-per-tempo budget (spec §4.3: a 72-minute tempo then holds at most 15
+  rounds, about 1,500 bytes) and gives a worst-case round (~3 minutes: 80 s of queries plus
+  rendering, OCR and two extrinsics) room to finish before the next is due; the derivation is
+  next to `MIN_ROUND_DELTA` in `ledgerline/config.py`. The 6 h ceiling keeps weight-setting (at
+  most once per round) far inside the 5,000-block (~16.7 h) activity cutoff, even after a
+  missed round.
+
+| Configuration | VLM calls per round | Rounds a day | Calls a day (up to, with every repair retry) |
+|---|---|---|---|
+| Default: no cache, Δ = 200 | 40 (32 at `miner-vlm`, 8 at `miner-vlm-b`) | 144 | about 5,800 (11,500) |
+| Cache on, Δ = 200 | 16 (8 + 8) | 144 | about 2,300 (4,600) |
+| **Cache on, Δ = 600 (recommended for this testnet run)** | **16 (8 + 8)** | **48** | **about 768 (1,536)** |
+
+Without the cache 60% of the calls (24 of 40) are the relays. "Up to" doubles each call for the
+one repair retry (`max_attempts` = 2). `miner-vlm` and `miner-vlm-b` are separate processes with
+separate caches, so their 8 + 8 are always both paid.
+
+Each call carries one document image (≤ 230 KB observed, ~1240 px wide) and asks for up to
+`LEDGERLINE_VLM_MAX_TOKENS` output tokens (default 4,096 on the `openai` provider, 8,000 on
+`anthropic`, where thinking tokens count toward the limit). Peak concurrency at the provider: 8 from `miner-vlm`
+(`LEDGERLINE_MAX_CONCURRENCY`, default 8, sized for that fan-in: 2 in flight from the validator
+plus 2 from each relay; with the cache on, relays mostly join instead of calling) plus 2 from
+`miner-vlm-b`, so at most 10, all on one key if vlm and vlm-b share it. A queued request's wait
+counts against its 20 s deadline, so if one call takes more than about 9 s at that concurrency,
+documents start timing out: after start, time one smoke call and raise the concurrency only if
+the provider's rate limit allows it.
+
+**Provider cost.**
+- **DeepSeek `deepseek-flash`, measured** (`openai` provider, `https://api.deepseek.com`,
+  `LEDGERLINE_VLM_REASONING_EFFORT='none'`, 12 documents, 2026-12-10): mean document accuracy
+  0.989, max latency 3.8 s, about 1,783 input and 422 output tokens per call, **$0.00104 per
+  call at peak and $0.00052 off-peak**. List prices: $0.15 / $0.30 per million cache-miss input
+  tokens (off-peak / peak) and $0.60 / $1.20 per million output tokens. At the recommended
+  768 to 1,536 calls a day that works out to about $0.40 to $1.60 a day (arithmetic on the
+  measured per-call cost, not a measured daily bill).
+- **Claude Haiku 5.5, measured** (`LEDGERLINE_VLM_PROVIDER='anthropic'`, model
+  `claude-haiku-5-5`, effort `low`, 12 documents, 2026-12-10): mean document accuracy 1.000,
+  about 2,853 input and 1,292 output tokens per call on average (thinking included; it counts
+  toward `max_tokens`), **$0.00093 per call** at list prices ($0.10 per million input tokens,
+  $0.50 per million output tokens). At the recommended 768 to 1,536 calls a day that works
+  out to about $0.71 to $1.43 a day (arithmetic on the measured per-call cost, not a measured
+  daily bill).
+- Side by side: Haiku 5.5 (effort low) 1.000 accuracy at $0.00093 a call; DeepSeek flash
+  (effort none) 0.989 at $0.00104 a call at peak and $0.00052 off-peak.
+
+## 9. Axons
+
+`btcli -n test ... tx serve-axon --netuid N --ip <VPS public IP> --port <port>` for each miner,
+using that miner's own wallet (`-w ll-copy1 -H default` etc. for the separate-coldkey miners).
+
+Serving an axon publishes `IP:port` on chain, so anyone can reach ports 8091-8099.
+
+**Recommended, and a USER GATE (ask first): restrict 8091-8099 to the validator's IP.** Scoring
+needs no inbound access from outside (the validator reaches the miners on this host), so
+dropping non-local traffic to 8091-8099 closes the problem completely. The code limits below
+only raise the attacker's cost.
+
+**Applied on netuid 697 on 2026-12-10** (user-approved), exactly these rules (`iptables -S`):
+
+```
+-A INPUT -p tcp -m tcp --dport 8091:8099 -j LEDGERLINE-MINERS
+-A LEDGERLINE-MINERS -i lo -j ACCEPT
+-A LEDGERLINE-MINERS -s 77.216.230.5/32 -j ACCEPT
+-A LEDGERLINE-MINERS -j DROP
+```
+
+**iptables rules do not survive a reboot.** Nothing persists them on this shared host, so after
+every VPS reboot check `iptables -S LEDGERLINE-MINERS` and, if the chain is gone, re-apply:
+
+```
+ssh ledgerline-vps 'iptables -N LEDGERLINE-MINERS && iptables -A LEDGERLINE-MINERS -i lo -j ACCEPT && iptables -A LEDGERLINE-MINERS -s 77.216.230.5/32 -j ACCEPT && iptables -A LEDGERLINE-MINERS -j DROP && iptables -A INPUT -p tcp -m tcp --dport 8091:8099 -j LEDGERLINE-MINERS'
+```
+
+These touch only our own chain and one INPUT rule for our ports; leave every other rule on the
+host alone.
+
+What the miners do themselves:
+
+- A request is refused (401/403) from its headers alone, before any body is read, unless it
+  names an allowlisted sender, this miner as receiver and a fresh nonce. Bodies are capped at
+  ~4 MiB (`MAX_REQUEST_BYTES`). A connection that fails the header check buffers at most about
+  64 KB, so the worst case is 900 x 64 KB ~= 58 MB per miner, ~0.5 GB for all nine (idle
+  connections hold almost nothing).
+- uvicorn counts a connection toward `LEDGERLINE_LIMIT_CONCURRENCY` from the moment it opens
+  and (0.56) has no header-read timeout: `timeout_keep_alive` only starts after a response, so
+  a socket that never sends a byte keeps its slot. The default limit is therefore **900**, so
+  that a trivial flood of idle sockets cannot make every validator request a 503 (which would
+  score every miner 0). A determined attacker can still open 900 sockets per port; only the
+  firewall stops that. The supervisord template raises `minfds` to 4096 so 900 sockets fit.
+- Idle keep-alives after a response close after `LEDGERLINE_KEEPALIVE_S` (5 s).
+
+## 10. Init + start
+
+```
+ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/validator.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline validator init'
+ssh ledgerline-vps 'cd /root/ledgerline && mkdir -p run logs home data public env && cp app/deploy/supervisord.conf.template supervisord.conf && .venv/bin/supervisord -c /root/ledgerline/supervisord.conf'
+ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf status'
+```
+
+Only one validator process may use `data/` at a time: `validator init` and `validator run`
+(also `--once`) hold `data/.lock` and a second one exits 2 ("another ledgerline validator
+process (pid N) holds ..."). Stop the supervised `validator` before a hands-on `run --once`.
+
+Liveness: `data/heartbeat.json` is rewritten on every poll (`time`, `last_round`,
+`last_ok_poll`, `consecutive_failures`, `last_error`). RUNNING in supervisorctl is not enough;
+check that `last_round` advances about every Δ (10 min by default; 30 min with
+`LEDGERLINE_ROUND_DELTA='600'`; Δ comes from the committed anchor). After `LEDGERLINE_MAX_FAILURES`
+(default 10, about 2 minutes) consecutive failed polls the validator exits 1 and supervisord
+restarts it with a fresh renderer and chain client. The template sets `startretries=1000` so
+a testnet RPC outage of any realistic length cannot leave the validator FATAL. A hung
+Chromium fails the round after 120 s and counts toward the same escalation; one that does not
+close at exit is abandoned after 120 s (the process exits with the code it was going to use).
+A call that never returns at all (e.g. a chain RPC on a dead connection) is caught by the poll
+watchdog: one poll running longer than `LEDGERLINE_POLL_DEADLINE_S` (default 900 s = 15 min,
+five times a worst-case round) logs CRITICAL, records `poll deadline exceeded` in
+`heartbeat.json` and exits 1; the round journal resumes the round after the restart.
+
+What `supervisorctl status` shows, by exit code:
+
+| Exit | Cause | supervisord |
+|---|---|---|
+| 1 | `ValidatorStuck` (RPC outage), chain failure, one poll over `LEDGERLINE_POLL_DEADLINE_S` (the poll watchdog), any crash | restarted automatically, without a practical limit (`startretries=1000`) |
+| 2 | bad config, a wallet whose hotkey does not load (e.g. the example's `'<set-me>'`), or `data/.lock` held by another process | **EXITED**, not restarted |
+| 3 | a permanent data problem (`DataError`): a corrupt or malformed round journal (`data/pending-<i>.json`); no committed anchor (`validator init` not run), `anchor.json` not the committed anchor, or a corrupt `state.json`/`secret.bin`; `data/` or `public/rounds/` holding rounds of another anchor (`DataDirMismatch`, below); or an exhausted hash chain | **EXITED**, not restarted |
+
+The validator checks `data/` and `public/rounds/` before it starts Chromium and the OCR
+warm-up, so these exits come within seconds and cost nothing.
+
+`startsecs=1` is deliberate: supervisord counts any exit before `startsecs` as a failed start
+and retries it whatever `exitcodes` says, and exits 2 and 3 happen a few seconds after
+start. The miners and `public` use `exitcodes=0,2`: a bad config stays EXITED, anything else
+restarts.
+
+Exit 2 can happen in under 1 s, before bittensor and Chromium load, so supervisord may count
+it as a failed start and BACKOFF-retry it, eventually FATAL. After a deploy always check
+`supervisorctl status` and the program's log.
+
+After fixing the cause (journal inspected, re-anchored as below, config corrected) restart by
+hand:
+`ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf start validator'`.
+
+### Re-anchor: changing Δ, or after `ChainExhausted`
+
+Round indices start at 1 under every anchor, and `state.json`, `data/rounds/` and
+`public/rounds/` are keyed by index. So a new anchor needs a new data dir **and** a new
+`public/rounds/`; moving only `secret.bin`, `anchor.json` and `anchor_commit.json` aside is not
+enough. The one procedure:
+
+```
+ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf stop validator'
+ssh ledgerline-vps 'set -e; cd /root/ledgerline || exit 1; for d in data public/rounds; do if [ -e "$d.<label>" ]; then echo "$d.<label> exists: pick another label" >&2; exit 1; fi; done; for d in data public/rounds; do if [ -e "$d" ]; then mv -T "$d" "$d.<label>"; fi; done'
+# edit LEDGERLINE_ROUND_DELTA in env/validator.env if Δ changes, then:
+ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/validator.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline validator init'
+ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf start validator'
+```
+
+The second line moves whichever of `data/` and `public/rounds/` exists (a validator that never
+published has no `public/rounds/`), and refuses a `<label>` already used rather than move a
+directory into an older copy (`mv -T`). It stops before moving anything unless it is inside
+`/root/ledgerline` (`set -e; cd ... || exit 1`): other workloads on this VPS have their own
+`data` directories. Keep the moved directories: the old anchor's logs stay
+verifiable from them. The new anchor's
+round 1 runs at its first drand pulse. The leaderboard page (`public/index.html`,
+`public/leaderboard.json`) keeps the old anchor's last published round until the new anchor's
+first publish, two tempos after its round 1.
+
+`state.json` records the anchor it was written under. `validator init` refuses a data dir or
+`public/rounds/` that still holds rounds, and `validator run` exits 3 (`DataDirMismatch`, with
+this procedure in the message) when `state.json`, `data/rounds/` or `public/rounds/` belong to
+another anchor, instead of idling until the new anchor's index passes the old `last_round`.
+A `state.json` from before this check (no `anchor` field) is bound to the committed anchor on
+the first start, after checking that its last round's log names that anchor; nothing else in
+it changes.
+
+## 11. Public leaderboard (D4 USER GATE)
+
+**D4 was approved on 2026-12-10**: the leaderboard is served publicly on `0.0.0.0:8100` (the
+live `/root/ledgerline/supervisord.conf`), with the connection cap below.
+
+The `public` program binds `127.0.0.1:8100` in the template, so a fresh deploy exposes nothing.
+To expose it (D4), change `--host 127.0.0.1` to `--host 0.0.0.0` in
+`/root/ledgerline/supervisord.conf`, `supervisorctl ... restart public`, and (a separate user
+gate) open port 8100 in the firewall if one is in the way. The validator reaches miners at the
+VPS's own public IP, which stays on the host, so no inbound firewall change is needed for scoring.
+`serve-public` defaults to port 8100 too (8091-8099 are the miners).
+
+Limits of `serve-public` (a public port on a host that runs other workloads; every connection
+is a thread):
+
+- **At most 64 connections at once** (`PUBLIC_MAX_CONNECTIONS` in `ledgerline/cli.py`). One
+  more is closed at once, unread, so no client can grow the thread count.
+- **20 s per connection in total** (`PUBLIC_CONN_DEADLINE_S`), request and response together:
+  a slow client sending a byte at a time is cut off at 20 s, not kept alive by the 15 s
+  per-read timeout. The pages are small static files, so a real visitor needs well under 1 s.
+- Only the published files are served (`.html`, `.json` and `.gz`; no dotfiles, nothing
+  outside `public/`).
+
+64 x 20 s bounds what one client can hold; it does not stop a flood from many addresses (the
+page may be unavailable for a while, the host is unaffected). If that happens, rebind to
+`127.0.0.1` as above until it stops.
+
+## 12. Stop / roll back
+
+```
+ssh ledgerline-vps '/root/ledgerline/.venv/bin/supervisorctl -c /root/ledgerline/supervisord.conf stop all'
+```
+
+Roll back by redeploying the previous SHA with `deploy_push.sh` (this reinstalls its lock and
+project into the shared venv), then `restart all`. `app.prev` keeps the previous tree on disk for
+reference; moving it back alone does not undo the venv install. All of it stays inside our dir.
+
+**Rolling back across a formula switch.** A SHA that does not know the formula stored in
+`data/state.json` cannot load it (`state: unknown formula`, exit 3: the validator stays down).
+So switch the formula back first, with the code that is running: set `LEDGERLINE_FORMULA` in
+`env/validator.env` to a formula the target SHA knows (`v1-syn` for c226639; `v1-syn` or
+`v3-syn-hard` for 73e1b34), `supervisorctl ... restart validator`, wait until one round has
+completed (its log shows the `formula_change`, and `state.json` the new formula), then redeploy
+the target SHA. c226639 has no `LEDGERLINE_FORMULA`: it pays with the stored formula.
+
+## 13. Weight formula (Plan 3)
+
+The validator pays with the formula stored in `data/state.json` (`v1-syn` since Plan 2).
+`LEDGERLINE_FORMULA` in `env/validator.env` switches it. The first round after a validator
+restart logs `formula_change` and pays under the new formula. Empty keeps the stored formula,
+so deploying new code alone changes no payout. Every `ll-round/3` log carries the formula's
+constants (`mechanism`), the clusters and the payout, and `ledgerline recompute` reproduces
+them from the published logs alone.
+
+Preview a switch first (read-only; `--public /root/ledgerline/data` reads the private logs,
+so it includes the latest rounds):
+
+    ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/validator.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline recompute --public /root/ledgerline/data --what-if v3-syn-hard'
+
+The judge's check (read-only: no wallet and no env file; anywhere with the `chain` extra on
+Linux/macOS, `<dir>/rounds/` holding a copy of the published `public/rounds/`):
+
+    ledgerline recompute --public <dir> --chain --netuid 697
+
+On the VPS, against the published copy: `ssh ledgerline-vps 'cd /root/ledgerline && HOME=/root/ledgerline/home .venv/bin/ledgerline recompute --public /root/ledgerline/public --chain --netuid 697'`.
+`--chain` reads only the network (`--network`, else `LEDGERLINE_NETWORK`, else `test`) and the
+netuid (`--netuid`, else `LEDGERLINE_NETUID`); a missing netuid is a config error (exit 2).
+
+Coldkeys (spec 9): a shared coldkey is a hard link, so demo miners that must stay apart run
+under their own coldkeys. `vlm` runs as `ll-vlm/default` and `vlm-b` as `ll-vlmb/default`.
+The old `ledgerline/m-vlm` and `ledgerline/m-vlm-b` hotkeys are in `LEDGERLINE_EXCLUDE_HOTKEYS`.
+`LEDGERLINE_UPSTREAM_HOTKEY` of `miner-copy-1`, `miner-copy-2` and `miner-perturb` is the
+`ll-vlm` hotkey. The floor miners stay under `ledgerline`: they form one cluster at skill ~0.
+`LEDGERLINE_COLDKEY_LINK_EXEMPT` is not used here.
+
+Check a live round: `app/scripts/check_ordering.py data roles.json` (latest round) or
+`... public roles.json` (latest published). E4 = every copy and perturb miner is in `vlm`'s
+cluster with an equal payout weight; E5 = `vlm` and `vlm-b` are never in one cluster.
+
+`v4-syn-llr` reads `ledgerline/score/calibration.json` at import; if the file is missing or
+edited, the import fails with one clear message: restore it with
+`git checkout ledgerline/score/calibration.json`.
+
+Roll back the formula: `LEDGERLINE_FORMULA='v1-syn'`, then restart the validator. This is
+logged as another `formula_change`. Before rolling back the code as well, switch the formula
+first and let one round complete (section 12): an older SHA cannot load a formula it does not
+know. With `LEDGERLINE_FORMULA` empty, a stored formula that has no weight mechanism
+(`v2-syn-photo`) is refused at start (exit 3) instead of falling back every round.

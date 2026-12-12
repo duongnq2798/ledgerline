@@ -1,0 +1,78 @@
+=== recompute (latest published)
+round 36 formula v1-syn
+  ok   hash_chain
+  skip chain_validator: no chain read (ledgerline recompute --chain)
+  skip chain_anchor: no chain read (ledgerline recompute --chain)
+  skip chain_round: no chain read (ledgerline recompute --chain)
+  skip chain_link: no chain read (ledgerline recompute --chain)
+  skip chain_log_hash: no chain read (ledgerline recompute --chain)
+  ok   drand_round
+  ok   drand_randomness: sha256(signature) (self-consistency only; the pulse itself: chain_drand)
+  skip chain_drand: no chain read (ledgerline recompute --chain)
+  ok   seed
+  ok   prev_log_hash
+  ok   missed
+  ok   ground_truth: 8 documents
+  skip images: not re-rendered (needs the logged Chromium build)
+  ok   completeness: 10 miners x 8 documents, each once; queried = the registered hotkeys but uid 0, the validator and the excluded
+  skip signatures: not verified: outcome taken from the log (--skip-signatures)
+  ok   rescore: 80 responses
+  ok   baseline
+  ok   pre_state_hash
+  ok   formula
+  ok   aggregate_error
+  ok   skills
+  ok   mechanism_params
+  ok   mechanism_error
+  ok   clusters
+  ok   payout
+  ok   post_state
+  ok   state_hash
+  ok   u16: status set
+  ok   weights_status: recomputed vector: 5 uid(s), min_allowed_weights 1: set; logged set
+  u16 {"10": 65535, "2": 65535, "7": 62927, "8": 65535, "9": 65535}
+MATCH
+exit=0
+=== what-if v4-syn-llr
+round 36 formula v4-syn-llr
+  ok   hash_chain
+  skip chain_validator: no chain read (ledgerline recompute --chain)
+  skip chain_anchor: no chain read (ledgerline recompute --chain)
+  skip chain_round: no chain read (ledgerline recompute --chain)
+  skip chain_link: no chain read (ledgerline recompute --chain)
+  skip chain_log_hash: no chain read (ledgerline recompute --chain)
+  ok   drand_round
+  ok   drand_randomness: sha256(signature) (self-consistency only; the pulse itself: chain_drand)
+  skip chain_drand: no chain read (ledgerline recompute --chain)
+  ok   seed
+  ok   prev_log_hash
+  ok   missed
+  ok   ground_truth: 8 documents
+  skip images: not re-rendered (needs the logged Chromium build)
+  ok   completeness: 10 miners x 8 documents, each once; queried = the registered hotkeys but uid 0, the validator and the excluded
+  skip signatures: not verified: outcome taken from the log (--skip-signatures)
+  ok   rescore: 80 responses
+  ok   baseline
+  ok   pre_state_hash
+  ok   aggregate_error
+  ok   window: 21 earlier round(s) 15..35
+  cluster ['5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W', '5CkcW2mGcJwZco8MnZBbMJga2UqoDFnWkwLYLsPDcBjpjt2Z', '5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq', '5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef', '5FRAKMocuC66E1BGnwRcQCmjm3X5GkAvvXkv9UrNvFDPPAy8', '5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ', '5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD', '5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np', '5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo']  <- winner pool
+  cluster ['5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau']
+  u16 {"10": 65535, "2": 65535, "3": 65535, "4": 65535, "5": 65535, "6": 65535, "7": 65535, "8": 65535, "9": 65535}
+WHAT-IF v4-syn-llr: computed from the logged inputs, not compared
+exit=0
+=== LLR preview, coldkey links off, one IP
+rounds 15..36, 176 documents, tau 6.907756, min informative 10
+coldkeys: {6: '5GCFE4A9', 7: '5GCFE4A9', 3: '5GCFE4A9', 4: '5GCFE4A9', 2: '5GCFE4A9', 11: '5D8CrQsw', 5: '5GCFE4A9', 8: '5DFxvsaF', 9: '5ELffsZ4', 10: '5DLsTcZT'}
+identity groups: [[2, 8, 9, 10]]
+
+shipped rule (HEAD):
+  uid 6-7 docs 0 informative 0 llr 2.303 linked False same coldkey True
+  uid 6-3 docs 0 informative 0 llr 2.303 linked False same coldkey True
+  uid 6-4 docs 0 informative 0 llr 2.303 linked False same coldkey True
+  uid 6-2 docs 0 informative 0 llr 2.303 linked False same coldkey True
+  uid 6-11 docs 0 informative 0 llr 2.303 linked False same coldkey False
+  uid 6-5 docs 0 informative 0 llr 2.303 linked False same coldkey True
+  llr links: []
+  clusters (coldkey links off): [[2, 8, 9, 10]]
+exit=0

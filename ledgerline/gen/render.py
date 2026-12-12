@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import logging
+import os
 from pathlib import Path
 from typing import Self
 from urllib.parse import urlparse
@@ -10,6 +12,8 @@ from urllib.parse import urlparse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from .doc import TruthDoc
+
+log = logging.getLogger(__name__)
 
 _HERE = Path(__file__).parent
 FONT_DIR = _HERE / "assets" / "fonts"
@@ -60,11 +64,24 @@ class Renderer:
 
         self._fonts = _font_bytes()
         self._html = ""
+        self.blocked: list[str] = []
         self._pw = sync_playwright().start()
-        self._browser = self._pw.chromium.launch()
-        self._page = self._browser.new_page(device_scale_factor=1)
-        self._page.route(f"{ORIGIN}/**", self._serve)
+        try:
+            self._browser = self._pw.chromium.launch()
+            self.browser_version: str = str(self._browser.version)
+            self._page = self._browser.new_page(device_scale_factor=1)
+            # Playwright consults routes in reverse registration order: the catch-all
+            # registered first only sees requests the origin route below does not take.
+            self._page.route("**/*", self._block)
+            self._page.route(f"{ORIGIN}/**", self._serve)
+        except BaseException:
+            self._pw.stop()
+            raise
         return self
+
+    def _block(self, route) -> None:
+        self.blocked.append(route.request.url)
+        route.abort()
 
     def _serve(self, route) -> None:
         path = urlparse(route.request.url).path
@@ -89,5 +106,109 @@ class Renderer:
         return bool(self._page.evaluate(_FONT_CHECK_JS))
 
     def __exit__(self, *exc) -> None:
-        self._browser.close()
-        self._pw.stop()
+        try:
+            self._browser.close()
+        finally:
+            self._pw.stop()
+
+
+class RenderTimeout(RuntimeError):
+    """The dedicated renderer thread did not answer in time (a hung Chromium)."""
+
+
+class RenderThread:
+    """A `Renderer` confined to one dedicated thread for its whole lifetime.
+
+    Sync Playwright marks its event loop as *running* in whichever thread drives it (every sync
+    call sets it via `asyncio._set_running_loop`), so in that thread `asyncio.run()` raises and
+    any library that drives its own loop there may break. The validator needs `asyncio.run` for
+    its miner queries, so every Playwright call (start, render, stop) runs on a single worker
+    thread here, and callers in other threads only hand work to it. Same `render(html, width)`
+    interface as `Renderer`, so `render_round(seed, RenderThread())` works unchanged.
+    """
+
+    browser_version: str = ""
+    # A hung Chromium must fail the round (and count toward the validator's consecutive-failure
+    # escalation) instead of blocking the main thread forever. Generous: one render is ~1 s.
+    call_timeout_s: float = 120.0
+
+    def __init__(self, call_timeout_s: float | None = None, factory=None,
+                 exit_code_for=None) -> None:
+        # exit_code_for(exc_in_flight) -> process exit code used if the thread is wedged at
+        # exit, so a permanent error already propagating keeps its code (default 1).
+        self._exit_code_for = exit_code_for or (lambda exc: 1)
+        if call_timeout_s is not None:
+            self.call_timeout_s = call_timeout_s
+        self._factory = factory or Renderer
+        self._wedged = False
+
+    # Replaced in tests. A wedged worker cannot be stopped, and interpreter exit joins it, so
+    # the only way to let supervisord restart us is to leave without joining.
+    _hard_exit = staticmethod(os._exit)
+
+    def __enter__(self) -> Self:
+        from concurrent.futures import ThreadPoolExecutor
+        from concurrent.futures import TimeoutError as FutureTimeout
+
+        self._ex = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ledgerline-render")
+        try:
+            self._r = self._ex.submit(self._factory().__enter__).result(
+                timeout=self.call_timeout_s)
+        except FutureTimeout:
+            # Chromium never started and its worker cannot be stopped; interpreter exit would
+            # join it forever, so leave now (supervisord restarts).
+            self._ex.shutdown(wait=False, cancel_futures=True)
+            self._hard_exit(1)  # never returns in production
+            raise RenderTimeout(f"renderer did not start within {self.call_timeout_s:g}s") \
+                from None
+        except BaseException:
+            self._ex.shutdown(wait=False)
+            raise
+        self.browser_version = self._r.browser_version
+        return self
+
+    def _call(self, fn, *args):
+        from concurrent.futures import TimeoutError as FutureTimeout
+
+        if self._wedged:
+            raise RenderTimeout("renderer thread is wedged by an earlier timeout")
+        fut = self._ex.submit(fn, *args)
+        try:
+            return fut.result(timeout=self.call_timeout_s)
+        except FutureTimeout:
+            self._wedged = True  # the single worker is stuck; later calls would only queue
+            raise RenderTimeout(f"renderer did not answer within {self.call_timeout_s:g}s") \
+                from None
+
+    def render(self, html: str, width: int) -> bytes:
+        return self._call(self._r.render, html, width)
+
+    def fonts_loaded(self) -> bool:
+        return self._call(self._r.fonts_loaded)
+
+    @property
+    def blocked(self) -> list[str]:
+        return self._call(lambda: list(self._r.blocked))
+
+    def __exit__(self, exc_type=None, exc=None, tb=None) -> None:
+        """Close Chromium on its thread, bounded by `call_timeout_s` (review Minor 6).
+
+        A worker that is wedged (by an earlier call, or by this close timing out) can never
+        be joined, and interpreter exit joins executor threads, so "log and continue" would
+        hang the process at exit. Instead it logs and leaves at once, with the exit code
+        `main` would return for the error in flight (`exit_code_for`); supervisord restarts
+        it with a fresh renderer.
+        """
+        if not self._wedged:
+            try:
+                self._call(self._r.__exit__, None, None, None)
+            except RenderTimeout:
+                log.error("renderer did not close within %gs: exiting without joining its "
+                          "thread", self.call_timeout_s)
+            finally:
+                if not self._wedged:
+                    self._ex.shutdown(wait=True)  # idle worker: returns at once
+            if not self._wedged:
+                return
+        self._ex.shutdown(wait=False, cancel_futures=True)
+        self._hard_exit(self._exit_code_for(exc))  # never returns in production
