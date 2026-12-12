@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ariaSort, boardView, pct } from "@/lib/board";
+import { boardState, boardView, pct } from "@/lib/board";
 import { parseLeaderboard, type Leaderboard } from "@/lib/parse";
 import { weightsCaption } from "@/lib/words";
 
@@ -75,11 +75,24 @@ describe("boardView on the fixture", () => {
   });
 });
 
-describe("ariaSort", () => {
-  it("marks only the active header, and none after regrouping", () => {
-    expect(ariaSort("share", "share")).toBe("descending");
-    expect(ariaSort("uid", "uid")).toBe("ascending");
-    expect(ariaSort("share", "skill")).toBe("none");
-    expect(["uid", "share", "skill"].map((k) => ariaSort(null, k as "uid"))).toEqual(["none", "none", "none"]);
+describe("boardState", () => {
+  it("sorting leaves the grouped view, names the sort, and marks only that header", () => {
+    const st = boardState("share", true);
+    expect(st.grouped).toBe(false);
+    expect(st.statusText).toBe("Sorted by share, highest first, clusters not grouped.");
+    expect(st.aria).toEqual({ uid: "none", share: "descending", skill: "none" });
+    expect(boardState("uid", true).aria.uid).toBe("ascending");
+    expect(boardState("skill", true).statusText).toBe("Sorted by skill, highest first, clusters not grouped.");
+  });
+  it("regrouping from a sorted state restores the grouping, clears every aria-sort and the grouped status", () => {
+    const sorted = boardState("skill", true);
+    const regrouped = boardState(null, true);
+    expect(sorted.grouped).toBe(false);
+    expect(regrouped.grouped).toBe(true);
+    expect(regrouped.aria).toEqual({ uid: "none", share: "none", skill: "none" });
+    expect(regrouped.statusText).toBe("Grouped by cluster, highest share first. Choose UID, Share or Skill to sort every row on its own.");
+  });
+  it("before hydration the status does not invite a press", () => {
+    expect(boardState(null, false).statusText).toBe("Grouped by cluster, highest share first.");
   });
 });

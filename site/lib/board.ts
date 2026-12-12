@@ -128,3 +128,24 @@ export function boardView(board: Leaderboard, roles: Readonly<Record<string, str
 export function ariaSort(active: SortKey | null, key: SortKey): "ascending" | "descending" | "none" {
   return active !== key ? "none" : key === "uid" ? "ascending" : "descending";
 }
+
+const SORT_WORD: Record<SortKey, string> = { uid: "UID, lowest first", share: "share, highest first", skill: "skill, highest first" };
+
+export interface BoardState {
+  grouped: boolean; // the cluster grouping (true) or a flat sorted list (false)
+  statusText: string; // the live-region sentence
+  aria: Record<SortKey, "ascending" | "descending" | "none">;
+}
+
+/** Everything the sort island shows that depends on the sort: `null` is the grouped view.
+ * `interactive` is true once the page has hydrated (before that nothing can be pressed). */
+export function boardState(sort: SortKey | null, interactive: boolean): BoardState {
+  return {
+    grouped: sort === null,
+    statusText:
+      sort === null
+        ? `Grouped by cluster, highest share first.${interactive ? " Choose UID, Share or Skill to sort every row on its own." : ""}`
+        : `Sorted by ${SORT_WORD[sort]}, clusters not grouped.`,
+    aria: { uid: ariaSort(sort, "uid"), share: ariaSort(sort, "share"), skill: ariaSort(sort, "skill") },
+  };
+}

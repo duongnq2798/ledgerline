@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { ariaSort, pct, sortRows, type BoardGroup, type BoardRow, type SortKey } from "@/lib/board";
+import { boardState, pct, sortRows, type BoardGroup, type BoardRow, type SortKey } from "@/lib/board";
 import { fixed4 } from "@/lib/format";
 import { Hotkey } from "./Hotkey";
 import { LedgerTable } from "./LedgerTable";
@@ -14,7 +14,6 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: "share", label: "Share" },
   { key: "skill", label: "Skill" },
 ];
-const SORT_WORD: Record<SortKey, string> = { uid: "UID, lowest first", share: "share, highest first", skill: "skill, highest first" };
 
 function Row({ m }: { m: BoardRow }) {
   const r = m.row;
@@ -66,6 +65,8 @@ export function SortableBoard({
     first.current?.focus();
   };
 
+  const view = boardState(sort, hydrated);
+
   const flat = (() => {
     if (sort === null) return [];
     const byUid = new Map(rows.map((m) => [m.row.uid, m]));
@@ -74,7 +75,7 @@ export function SortableBoard({
   })();
 
   const th = (key: SortKey, label: string, numeric: boolean) => (
-    <th scope="col" className={numeric ? "n" : undefined} aria-sort={ariaSort(sort, key)}>
+    <th scope="col" className={numeric ? "n" : undefined} aria-sort={view.aria[key]}>
       {hydrated ? (
         <button type="button" className={s.sort} onClick={() => setSort(key)} ref={key === "uid" ? first : undefined}>
           {label}
@@ -92,11 +93,9 @@ export function SortableBoard({
     <div className={s.board}>
       <div className={s.bar}>
         <p className={s.status} role="status">
-          {sort === null
-            ? `Grouped by cluster, highest share first.${hydrated ? " Choose UID, Share or Skill to sort every row on its own." : ""}`
-            : `Sorted by ${SORT_WORD[sort]}, clusters not grouped.`}
+          {view.statusText}
         </p>
-        {sort !== null && (
+        {!view.grouped && (
           <button type="button" className={s.regroup} onClick={regroup}>
             Group by cluster
           </button>
@@ -118,7 +117,7 @@ export function SortableBoard({
           </tr>
         }
       >
-        {sort === null ? (
+        {view.grouped ? (
           groups.map((g) => (
             <tbody key={g.key} className={s.group}>
               <tr className={s.subtotal}>
