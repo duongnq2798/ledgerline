@@ -194,7 +194,7 @@ def weights_round(public_dir: Path, log: dict[str, Any], vector: dict[str, int] 
     for r in candidates:
         try:
             lg = log if r == upto else read_log(rounds_dir / log_name(r))
-        except (OSError, ValueError):
+        except (OSError, ValueError, EOFError):
             continue  # missing or corrupt older log: skip it, keep scanning
         w = lg.get("weights") or {}
         if (str(w.get("status")) in ON_CHAIN and w.get("receipt")
