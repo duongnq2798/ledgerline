@@ -232,7 +232,7 @@ stdout_logfile_backups=3
 stopasgroup=true
 killasgroup=true
 
-; Plan 7: relays miner-vlm like copy, and blanks one header field on about 15% of documents,
+; Plan 7: relays miner-vlm like copy, and blanks one header field on about 20% of documents,
 ; so it stays under the identity threshold and is linked by the statistical (llr) link only.
 [program:miner-noisy]
 command=/bin/bash -c 'set -a; . /root/ledgerline/env/miner-noisy.env || exit 1; exec /root/ledgerline/.venv/bin/ledgerline miner --backend noisy'

@@ -138,7 +138,7 @@ def perturb_result(schema_id: str, result: Any) -> Any:
     return out
 
 
-NOISY_RATE = 0.15  # share of documents on which `noisy` blanks one header field
+NOISY_RATE = 0.20  # share of documents on which `noisy` blanks one header field
 
 
 def _present(v: Any) -> bool:

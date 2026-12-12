@@ -13,45 +13,49 @@ reproduced without the synthetic copier: yes" below.
 Strategies, given `vlm`'s logged answer on each document:
 - `exact`: the answer unchanged.
 - `noisy`: the live `noisy` miner's rule (`ledgerline.miner.backends.adversarial.noisy_result`):
-  on about 15% of documents one present header field is set to null. The live miner keys this
+  on about 20% of documents one present header field is set to null (`NOISY_RATE = 0.20`). The live miner keys this
   on its own request ids, which the logs cannot hold for a copier that did not run, so the
   replay keys it on `sha256("copy-replay/<seed>/<doc_id>")`.
 - `typo`: one character changed in every non-empty text field (header and line items).
 
 Limits of the replay: the logs hold no ground truth, so a field the strategy changes is marked
 "not fully correct" (the window only uses fully correct or not); a blanked field is an
-abstention and is never counted as a wrong value. Document scores are copied from `vlm`;
-clustering does not read them.
+abstention and is never counted as a wrong value. A blanked field whose truth is null keeps
+`vlm`'s logged -1 in the replay (live it would score 1.0); this does not change any link,
+because the statistical link never counts an abstention. Document scores are copied from
+`vlm`; clustering does not read them.
 
 ## Inputs
 
-- Downloaded 2026-12-12T10:17:41Z (UTC) from `https://ledgerline-subnet.vercel.app/data`:
-  `rounds/index.json` (106 rounds indexed, 15..120; file sha256
-  `e2d605814dd74ffec7976be1b732074c70284df6f0ba08c1820ab2ff7f7c48fc`) and the newest 50 logs,
-  rounds 71..120. Each log is checked against its index sha256 before use (round 120:
-  `0d6b90bcc0ce869baf15e6874cd531a4e376d632b332bacd799d151ec8c42e23`).
-- Round 120's `window_rounds` is 71..120, all loaded: 50 rounds, 400 documents.
-- Runs at 2026-12-12T10:19:54Z (UTC), Windows, `uv run --offline`, `PYTHONUTF8=1`.
+- Downloaded 2026-12-12T10:46:54Z to 10:47:09Z (UTC) from
+  `https://ledgerline-subnet.vercel.app/data`: `rounds/index.json` (107 rounds indexed, 15..121;
+  file sha256 `21b7529019356d3ed35cdfc4ccd39862451e5868a068646de013c99a6c546f1b`) and the newest
+  50 logs, rounds 72..121. Each log is checked against its index sha256 before use (round 121:
+  `ab3ccf9a15c621fbb6f9dc734631617fd8c7d26692b34635c505001ff361fd28`).
+- Round 121's `window_rounds` is 72..121, all loaded: 50 rounds, 400 documents.
+- Runs at 2026-12-12T10:47:17Z (UTC), Windows, `uv run --offline`, `PYTHONUTF8=1`, noisy rate
+  0.20 (the code default since the controller's ruling of 2026-12-12; the first run at 0.15 is
+  summarised at the end).
 
 ## Commands and outputs
 
-Download and the `noisy` run (seed 0):
+Download and the `noisy` run (seed 0; its output is identical to the `--dir` run below):
 
 ```
-uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy noisy --rounds 50 --save <scratch>/dl/rounds
+uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy noisy --rounds 50 --save <scratch>/dl2/rounds
 ```
 
-The same three runs from the saved copy (`<scratch>/dl/rounds` is the directory above):
+The three runs from the saved copy (`<scratch>/dl2/rounds` is the directory above):
 
 ```
-uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy noisy --dir <scratch>/dl/rounds
+uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy noisy --dir <scratch>/dl2/rounds
 ```
 
 ```
-window: rounds 71..120 (50 rounds, 400 documents), formula v4-syn-llr
+window: rounds 72..121 (50 rounds, 400 documents), formula v4-syn-llr
 logged clusters reproduced without the synthetic copier: yes
-synthetic copier of uid 11 (5Fc21cpq…): strategy noisy, rate 0.15, seed 0
-  identity: 342/400 shared documents canonically identical (0.855; links at >= 0.9 over >= 20) -> not linked
+synthetic copier of uid 11 (5Fc21cpq…): strategy noisy, rate 0.2, seed 0
+  identity: 321/400 shared documents canonically identical (0.802; links at >= 0.9 over >= 20) -> not linked
   llr: 78.36 (tau 6.908), informative 95 (min 10) over 400 documents -> linked
 links of the synthetic copier: 4
   llr with uid 11 llr 78.36, informative 95
@@ -65,11 +69,11 @@ clusters:
 ```
 
 ```
-uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy typo --dir <scratch>/dl/rounds
+uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy typo --dir <scratch>/dl2/rounds
 ```
 
 ```
-window: rounds 71..120 (50 rounds, 400 documents), formula v4-syn-llr
+window: rounds 72..121 (50 rounds, 400 documents), formula v4-syn-llr
 logged clusters reproduced without the synthetic copier: yes
 synthetic copier of uid 11 (5Fc21cpq…): strategy typo
   identity: 0/400 shared documents canonically identical (0.000; links at >= 0.9 over >= 20) -> not linked
@@ -83,11 +87,11 @@ clusters:
 ```
 
 ```
-uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy exact --dir <scratch>/dl/rounds
+uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy exact --dir <scratch>/dl2/rounds
 ```
 
 ```
-window: rounds 71..120 (50 rounds, 400 documents), formula v4-syn-llr
+window: rounds 72..121 (50 rounds, 400 documents), formula v4-syn-llr
 logged clusters reproduced without the synthetic copier: yes
 synthetic copier of uid 11 (5Fc21cpq…): strategy exact
   identity: 400/400 shared documents canonically identical (1.000; links at >= 0.9 over >= 20) -> linked
@@ -112,47 +116,58 @@ hard-link group once.
 `noisy` with other seeds (same data; identity and llr lines only):
 
 ```
-uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy noisy --seed N --dir <scratch>/dl/rounds
+uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy noisy --seed N --dir <scratch>/dl2/rounds
 ```
 
 | seed | identical / shared | LLR | informative | identity link | llr link |
 |---|---|---|---|---|---|
-| 0 | 342/400 (0.855) | 78.36 | 95 | no | yes |
-| 1 | 343/400 (0.858) | 78.36 | 95 | no | yes |
-| 2 | 337/400 (0.843) | 76.53 | 93 | no | yes |
-| 3 | 334/400 (0.835) | 78.36 | 95 | no | yes |
-| 4 | 342/400 (0.855) | 77.96 | 94 | no | yes |
+| 0 | 321/400 (0.802) | 78.36 | 95 | no | yes |
+| 1 | 325/400 (0.812) | 78.36 | 95 | no | yes |
+| 2 | 316/400 (0.790) | 76.53 | 93 | no | yes |
+| 3 | 313/400 (0.782) | 78.36 | 95 | no | yes |
+| 4 | 329/400 (0.823) | 77.04 | 93 | no | yes |
 
-`noisy`, seed 0, over the newest N rounds only (`--rounds N`; the window of round 120 cut to the
-rounds loaded, which is what a new miner's first N rounds look like to the validator):
+`noisy`, seed 0, over the newest N rounds only (the window of round 121 cut to the rounds
+loaded, which is what a new miner's first N rounds look like to the validator):
 
 ```
-uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy noisy --rounds N --dir <scratch>/dl/rounds
+uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy noisy --rounds N --dir <scratch>/dl2/rounds
 ```
 
 | N | rounds | identical / shared | LLR | informative | llr link |
 |---|---|---|---|---|---|
-| 3 | 118..120 | 20/24 (0.833) | 4.48 | 6 | no |
-| 5 | 116..120 | 33/40 (0.825) | 9.46 | 12 | yes |
-| 8 | 113..120 | 54/64 (0.844) | 13.13 | 16 | yes |
-| 10 | 111..120 | 65/80 (0.812) | 15.88 | 19 | yes |
-| 20 | 101..120 | 133/160 (0.831) | 32.97 | 41 | yes |
+| 3 | 119..121 | 18/24 (0.750) | 2.75 | 3 | no |
+| 5 | 117..121 | 29/40 (0.725) | 9.46 | 12 | yes |
+| 8 | 114..121 | 49/64 (0.766) | 10.38 | 13 | yes |
+| 10 | 112..121 | 63/80 (0.787) | 15.88 | 19 | yes |
+| 20 | 102..121 | 124/160 (0.775) | 32.97 | 41 | yes |
 
-The 20-round row (rounds 101..120) agrees with the review's prototype on rounds 100..119
-(LLR 33.0, 41 informative).
+The 20-round row gives the same LLR and informative count as the review's prototype on rounds
+100..119 (LLR 33.0, 41 informative).
 
 ## Reading
 
 - `exact` links by identity (400/400 identical), as before Plan 7.
-- `noisy` is not identity-linked (0.835 to 0.858 identical over 400 shared documents, under
+- `noisy` is not identity-linked (0.782 to 0.823 identical over 400 shared documents, under
   0.9) and is linked by the statistical link (LLR 76.5 to 78.4 against tau 6.908, 93 to 95
-  informative values against a minimum of 10).
+  informative values against a minimum of 10). Blanking does not lower the LLR: a blank is an
+  abstention, and the other fields still repeat `vlm`'s rare wrong values.
 - `typo` is not linked: it shares 46 rare wrong values with `vlm` on its non-text fields, but
   every wrong text value of `vlm` it no longer repeats counts against the link, and the pair's
   LLR (0.52) stays under tau. A copier that rewrites every text field is not caught by either
   link on this data. This is a stated limit of copy detection, not something this replay fixes.
-- The noisy margin under the identity threshold is binomial: at a 15% blank rate over 400
-  documents the expected identical share is 0.85 with a standard deviation of about 0.018
-  (arithmetic: sqrt(400 x 0.15 x 0.85) = 7.1 documents), so a 50-round window reaching 0.9
-  (at most 40 blanked documents instead of 60) is unlikely but not impossible (about 2.8
-  standard deviations). If it did, `noisy` would be identity-linked instead, and stay in `vlm`'s cluster.
+- The noisy margin under the identity threshold is binomial. At a 20% blank rate over 400
+  documents the expected identical share is 0.80 with a standard deviation of 0.020
+  (arithmetic: sqrt(400 x 0.20 x 0.80) = 8 documents). Reaching 0.9 needs at most 40 blanked
+  documents instead of the expected 80, which is 5.0 standard deviations. At the earlier 0.15
+  rate it was 0.85 with a standard deviation of about 0.018, so 2.8 standard deviations
+  (at most 40 blanked instead of 60). Windows slide every round, so 0.15 left a real chance that
+  some window would identity-link; at 0.20 that is far less likely. If it ever happened,
+  `noisy` would be identity-linked instead, and stay in `vlm`'s cluster.
+
+## Earlier run at rate 0.15 (superseded)
+
+On rounds 71..120 (downloaded 2026-12-12T10:17:41Z, run at 10:19:54Z, same commands with the
+then-default rate 0.15): noisy seed 0 was 342/400 identical (0.855), LLR 78.36, 95 informative,
+llr-linked; seeds 1-4 were 0.835 to 0.858 identical, all llr-linked; typo had LLR 0.52 with 46
+informative (not linked); exact was 400/400 (identity-linked); logged clusters were reproduced.

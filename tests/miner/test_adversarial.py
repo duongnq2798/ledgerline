@@ -161,7 +161,7 @@ def test_noisy_blank_rate_and_one_header_field_blanked():
         assert is_abstention(f, after[f]) and not is_abstention(f, before[f])
         # the blank is the scorer's missing value: 0 for that field, never a wrong value
         assert score_document(sid, truth, out).field_values[f] == 0.0
-    assert abs(fired / len(rids) - 0.15) <= 0.03, fired
+    assert abs(fired / len(rids) - 0.20) <= 0.03, fired
 
 
 def test_noisy_leaves_empty_and_non_dict_results_alone():

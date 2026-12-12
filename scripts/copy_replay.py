@@ -9,7 +9,7 @@ validator and `ledgerline recompute` build it.
 
 Strategies (what the synthetic copier sends, given the source's logged result):
 - exact: the source's result unchanged;
-- noisy: the live `noisy` demo miner's rule (`noisy_result`, about 15% of documents get one
+- noisy: the live `noisy` demo miner's rule (`noisy_result`, about 20% of documents get one
   present header field blanked), keyed on a synthetic request id derived from --seed and the
   document id (the copier's own request ids are not in the logs);
 - typo: one character changed in every non-empty text field (header and line items).
@@ -18,8 +18,11 @@ The logs carry no ground truth, so the synthetic copier's per-field correctness 
 from the source's: a field the strategy leaves alone keeps the source's logged value, and a
 field it changes is marked "not fully correct" (field value and f1_rows capped at 0.0). The
 window uses only "fully correct or not" (`window._doc_obs`), and a blanked field is an
-abstention, which the statistical link never treats as a wrong value. Document scores are
-copied from the source; clustering does not read them.
+abstention, which the statistical link never treats as a wrong value. So a blank of a field
+whose truth is null keeps the source's -1 here (live it would score 1.0); that is negligible,
+because the statistical link never counts an abstention and the identity link compares
+fingerprints, not field values. Document scores are copied from the source; clustering does
+not read them.
 
 Examples (from the repository root):
     uv run --offline python scripts/copy_replay.py --source-uid 11 --strategy noisy

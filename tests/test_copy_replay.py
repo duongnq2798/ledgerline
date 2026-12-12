@@ -116,10 +116,11 @@ ROUNDS, DOCS = 4, 15
 ANCHOR = {"chain": "test"}
 
 
-def make_logs(rounds_dir):
+def make_logs(rounds_dir, with_copy=False):
     """Four rounds of 15 receipts. uid 1 (the source) gets both seller fields wrong with its
-    own rare values; uids 2-4 are honest models, each wrong on the total in its own way."""
-    hks = {u: f"5Hotkey{u}" for u in range(1, 5)}
+    own rare values; uids 2-4 are honest models, each wrong on the total in its own way.
+    `with_copy`: uid 5 sends exactly uid 1's answers (an identity group with the source)."""
+    hks = {u: f"5Hotkey{u}" for u in range(1, 6 if with_copy else 5)}
     recs = []
     for i in range(1, ROUNDS + 1):
         docs, miners = [], {u: [] for u in hks}
@@ -130,6 +131,7 @@ def make_logs(rounds_dir):
             truth = receipt(d)
             preds = {1: receipt(d, name=f"Nhầm {d}", address=f"Sai {d}"),
                      **{u: receipt(d, total=50_000 * u + d) for u in (2, 3, 4)}}
+            preds[5] = preds[1]
             for u, hk in hks.items():
                 miners[u].append(result_entry(did, truth, preds[u], hk))
         rec = {"round": i, "end_block": 1000 + i, "anchor": ANCHOR, "formula": "v4-syn-llr",
@@ -212,3 +214,37 @@ def test_inject_leaves_the_record_alone(logs_dir):
     out = mod.inject(rec, "5Hotkey1", "typo")
     assert rec == keep and len(out["miners"]) == len(rec["miners"]) + 1
     assert mod.inject(rec, "5Nobody", "typo") == rec
+
+
+@pytest.mark.parametrize("with_copy", [False, True])
+def test_reported_llr_is_the_llr_link_find_clusters_makes(tmp_path, with_copy):
+    """Drift guard: the replay rebuilds find_clusters' hard-link groups to report the pair's
+    evidence. Whenever find_clusters links source and copier by llr, the reported LLR and
+    informative count must be that link's, and an unlinked pair must have no llr link."""
+    from ledgerline.score.llr import is_linked
+
+    d = tmp_path / "rounds"
+    d.mkdir()
+    make_logs(d, with_copy=with_copy)
+    recs = mod.load_records(d, ROUNDS)
+    pair = {"5Hotkey1", mod.SYNTHETIC}
+    runs = [("noisy", seed, rate) for seed in range(4) for rate in (0.1, 0.3, 0.6)]
+    runs += [("typo", 0, 0.2), ("exact", 0, 0.2)]
+    linked = 0
+    for strategy, seed, rate in runs:
+        rp = mod.replay(recs, "5Hotkey1", strategy, seed=seed, rate=rate)
+        llr = [lk for lk in rp.clustering.links if lk.kind == "llr" and {lk.a, lk.b} == pair]
+        if rp.evidence is None:  # same hard-link group: find_clusters tests no llr either
+            assert not llr and rp.clustering.cluster_of(mod.SYNTHETIC) == \
+                rp.clustering.cluster_of("5Hotkey1")
+            continue
+        assert bool(llr) == is_linked(rp.evidence, rp.mech), (strategy, seed, rate)
+        if llr:
+            linked += 1
+            assert (llr[0].llr, llr[0].informative, llr[0].docs) == \
+                (rp.evidence.llr, rp.evidence.informative, rp.evidence.docs)
+            if with_copy:  # the source's identity-group mate gets the same llr link
+                mate = [lk for lk in rp.clustering.links if lk.kind == "llr"
+                        and {lk.a, lk.b} == {"5Hotkey5", mod.SYNTHETIC}]
+                assert mate and mate[0].llr == rp.evidence.llr
+    assert linked >= 1
