@@ -133,3 +133,32 @@ def test_cmd_verify_fetch_error_exits_2(monkeypatch, capsys):
     monkeypatch.setattr(v, "_default_client", lambda: _client(_tree(range(1, 61), bad=60)))
     assert cli.main(["verify", "--public-url", URL, "--skip-signatures"]) == 2
     assert "sha256" in capsys.readouterr().err
+
+
+def _seen_args(monkeypatch, argv, env=None):
+    from ledgerline import cli
+
+    monkeypatch.setattr(v, "_default_client", lambda: _client(_tree(range(1, 61))))
+    monkeypatch.delenv("LEDGERLINE_NETUID", raising=False)
+    monkeypatch.delenv("LEDGERLINE_NETWORK", raising=False)
+    for k, val in (env or {}).items():
+        monkeypatch.setenv(k, val)
+    seen = {}
+    monkeypatch.setattr(cli, "cmd_recompute", lambda a: seen.update(vars(a)) or 0)
+    assert cli.main(["verify", "--public-url", URL, "--skip-signatures", *argv]) == 0
+    return seen
+
+
+def test_cmd_verify_defaults_to_the_public_subnet(monkeypatch):
+    seen = _seen_args(monkeypatch, ["--chain"])
+    assert seen["network"] == "test" and seen["netuid"] == 697
+
+
+def test_cmd_verify_explicit_flags_pass_through(monkeypatch):
+    seen = _seen_args(monkeypatch, ["--chain", "--network", "finney", "--netuid", "5"])
+    assert seen["network"] == "finney" and seen["netuid"] == 5
+
+
+def test_cmd_verify_env_netuid_is_not_overridden(monkeypatch):
+    seen = _seen_args(monkeypatch, ["--chain"], {"LEDGERLINE_NETUID": "12"})
+    assert seen["netuid"] is None

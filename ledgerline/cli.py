@@ -681,7 +681,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     if not skip and not v.signatures_available():
         skip = True
         print("note: sr25519 verification needs bittensor on Linux/macOS; signatures taken "
-              "from the log (--skip-signatures)")
+              "from the log (--skip-signatures)", flush=True)
     tmp = None
     dest = Path(args.keep) if args.keep else Path(tmp := tempfile.mkdtemp(prefix="ledgerline-"))
     try:
@@ -690,9 +690,15 @@ def cmd_verify(args: argparse.Namespace) -> int:
         except v.FetchError as e:
             print(f"error: {e}", file=sys.stderr)
             return 2
-        print(f"downloaded round {i} and its window from {url}")
+        print(f"downloaded round {i} and its window from {url}", flush=True)
+        # The default URL is the public site, whose subnet is testnet 697; an explicit flag or
+        # LEDGERLINE_NETWORK / LEDGERLINE_NETUID wins.
+        network = args.network or os.environ.get("LEDGERLINE_NETWORK", "").strip() or "test"
+        netuid = args.netuid
+        if netuid is None and not os.environ.get("LEDGERLINE_NETUID", "").strip():
+            netuid = 697
         ns = argparse.Namespace(public=str(dest), round=i, chain=args.chain, what_if=None,
-                                skip_signatures=skip, network=args.network, netuid=args.netuid)
+                                skip_signatures=skip, network=network, netuid=netuid)
         return cmd_recompute(ns)
     finally:
         if tmp is not None:
@@ -778,8 +784,9 @@ def build_parser() -> argparse.ArgumentParser:
                          "https://ledgerline-subnet.vercel.app/data)")
     vf.add_argument("--chain", action="store_true", help="also check against the chain "
                                                          "(read-only, no wallet)")
-    vf.add_argument("--network", help="--chain: network (default test)")
-    vf.add_argument("--netuid", type=_netuid_arg, help="--chain: subnet (default 697)")
+    vf.add_argument("--network", help="--chain: network (default test, the public site's subnet)")
+    vf.add_argument("--netuid", type=_netuid_arg,
+                    help="--chain: subnet (default 697, the public site's subnet)")
     vf.add_argument("--skip-signatures", action="store_true",
                     help="take signature outcomes from the log (automatic on Windows)")
     vf.add_argument("--keep", help="download into this directory and keep it")
