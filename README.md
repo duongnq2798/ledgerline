@@ -273,6 +273,7 @@ Haiku 5.5 and DeepSeek) through their APIs.
 Deeper docs:
 
 - Design: [docs/superpowers/specs/2026-12-09-ledgerline-design.md](docs/superpowers/specs/2026-12-09-ledgerline-design.md); site: [docs/superpowers/specs/2026-12-11-ledgerline-site-design.md](docs/superpowers/specs/2026-12-11-ledgerline-site-design.md)
+- Customer discovery kit (interview script, outreach, letter-of-intent template, evidence log): [docs/gtm/customer-discovery/](docs/gtm/customer-discovery/README.md)
 - Go-to-market pitch: [docs/pitch.md](docs/pitch.md); form texts: [docs/pitch-form.md](docs/pitch-form.md); demo and pitch video: https://youtu.be/Be1WdSiw2XY (plan: [docs/demo-video.md](docs/demo-video.md))
 - Checkpoint #2 state and first testnet evidence: [docs/checkpoint2.md](docs/checkpoint2.md)
 - Mechanism switch on the live subnet: [docs/mechanism-deploy.md](docs/mechanism-deploy.md)
