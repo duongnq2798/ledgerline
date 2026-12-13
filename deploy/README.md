@@ -1,7 +1,7 @@
 # Ledgerline VPS deploy runbook
 
-The ordered checklist for putting the validator, the public leaderboard, nine miners, the
-public gateway and the self-check on the shared VPS. The VPS runs other people's workloads, so:
+The ordered checklist for putting the validator, the public leaderboard, ten miners (nine, then
+`noisy` in Plan 7), the public gateway and the self-check on the shared VPS. The VPS runs other people's workloads, so:
 
 - Everything lives under `/root/ledgerline`. Nothing is installed system-wide: no apt, no global
   pip, no systemd units. Do not touch other services, containers or SSH keys.
