@@ -17,20 +17,21 @@ Built for the 2026 Bittensor Global Hackathon, Track 1 "Build a Subnet".
 
 ## Live
 
-Read on 2026-12-12 between 06:56 and 06:59 UTC.
+Read on 2026-12-13 between 13:25 and 13:33 UTC.
 
 | What | Where | State at that time |
 |---|---|---|
-| Subnet | Bittensor testnet, **netuid 697** | 13 registered hotkeys: 1 validator (uid 0), 9 miners queried each round, 3 excluded (a spare validator hotkey and two retired miner hotkeys) |
+| Subnet | Bittensor testnet, **netuid 697** | 14 registered hotkeys: 1 validator (uid 0), 10 miners queried each round, 3 excluded (a spare validator hotkey and two retired miner hotkeys) |
 | Public site | https://ledgerline-subnet.vercel.app (`/leaderboard`, `/rounds`, `/verify`, `/try`) | 200 on every page |
-| Validator public files | http://77.216.230.5:8100 ([`leaderboard.json`](http://77.216.230.5:8100/leaderboard.json), [`rounds/index.json`](http://77.216.230.5:8100/rounds/index.json), [round pages](http://77.216.230.5:8100/rounds/index.html)) | rounds 15 to 114 published (100 rounds, no gap); newest round 114 |
-| Round files through the site's CDN | https://ledgerline-subnet.vercel.app/data/rounds/index.json | byte-identical to the validator's `rounds/index.json` |
-| Gateway | http://77.216.230.5:8101 (upload page; `POST /v1/extract` with an API key) | `/health`: `{"ok":true,"trusted_miners":2,"published_round":114,"budget_left_today":200}` |
-| Validator self-check | the stamp on each round page | round 114 `MATCH` (29 checks ok, 2 skipped, 0 failed); rounds 29 to 114 all `MATCH` (86 rounds); rounds 15 to 28 not checked; no `MISMATCH` |
+| Validator public files | http://77.216.230.5:8100 ([`leaderboard.json`](http://77.216.230.5:8100/leaderboard.json), [`rounds/index.json`](http://77.216.230.5:8100/rounds/index.json), [round pages](http://77.216.230.5:8100/rounds/index.html)) | rounds 15 to 175 published (161 rounds, no gap); newest round 175; weights last set in round 174 |
+| Round files through the site's CDN | https://ledgerline-subnet.vercel.app/data/rounds/index.json | byte-identical to the validator's `rounds/index.json`; all 161 logs match their sha256 in it |
+| Gateway | http://77.216.230.5:8101 (upload page; `POST /v1/extract` with an API key) | `/health`: `{"ok":true,"trusted_miners":2,"published_round":175,"budget_left_today":200}` |
+| Validator self-check | the stamp on each round page (`round-NNNNNN.check.json`) | round 175 `MATCH` (27 checks ok, 3 skipped, 0 failed; `u16` is a skip because round 175 planned no vector); rounds 29 to 175 all `MATCH` (147 rounds), each for the log's current bytes; rounds 15 to 28 not checked; no `MISMATCH` |
 
 The miners are our own demo fleet on one VPS: two honest vision-model miners (`vlm` uid 11,
-`vlm-b` uid 12), four floor miners (OCR baseline, random, prior, oversize) and three copiers
-(two exact copies of `vlm`, one that perturbs whitespace and case). No third-party miner has
+`vlm-b` uid 12), four floor miners (OCR baseline, random, prior, oversize) and four copiers of
+`vlm`: two exact copies, one that perturbs whitespace and case, and `noisy` (uid 13, live since
+round 129), which blanks one header field on about 20% of documents. No third-party miner has
 joined yet. Raw evidence: [docs/checkpoint2.md](docs/checkpoint2.md).
 
 ## How it works
@@ -55,8 +56,8 @@ joined yet. Raw evidence: [docs/checkpoint2.md](docs/checkpoint2.md).
    the validator recomputes its own published rounds and stamps MATCH or MISMATCH
 ```
 
-1. **Seed.** One round every 600 drand rounds (about 30 minutes; 150 blocks between round 113
-   and round 114). The seed mixes the next value of a SHA-256 hash chain, whose anchor `s_0` is
+1. **Seed.** One round every 600 drand rounds (about 30 minutes; 150 blocks between round 174
+   and round 175). The seed mixes the next value of a SHA-256 hash chain, whose anchor `s_0` is
    committed on chain before the round, with the drand quicknet pulse the chain stores for that
    round. The validator cannot pick a seed, and a skipped round shows as a gap. It does know
    every future `s_i`, because it holds the hash chain: once a round's drand pulse lands it could
@@ -94,9 +95,11 @@ joined yet. Raw evidence: [docs/checkpoint2.md](docs/checkpoint2.md).
    A cluster's skill is the best of its members, and the members split the cluster's weight
    equally. 40% of the weight goes to the top cluster; a challenger takes it only when its skill
    is strictly higher than the incumbent's and its paired mean lead over shared documents exceeds
-   `max(0.01, 2·SE)`. The other 60% is split in proportion to skill³. Uid 0 (the owner, which is
-   also the validator), the validator's own hotkey and a configured exclude list (the spare
-   validator hotkey and two retired miner hotkeys) are never queried and never get weight. So no
+   `max(0.01, 2·SE)`. The other 60% is split across all clusters, the top one included, in
+   proportion to cluster skill³. So a cluster is paid once, at its best member's skill. Uid 0
+   (the owner, which is also the validator), the validator's own hotkey and a configured
+   exclude list (the spare validator hotkey and two retired miner hotkeys) are never queried and
+   never get weight. So no
    miner emission is "burned" to the owner's uid 0, a common practice the design rules out (spec
    §6.6); when no miner has positive skill, the validator sets no weights at all. The code
    mirrors the SDK's u16 quantization, so the recomputed vector equals the on-chain one.
@@ -113,18 +116,25 @@ joined yet. Raw evidence: [docs/checkpoint2.md](docs/checkpoint2.md).
    own code. The judge-style runs recorded in `docs/` were made by us, none by a third party,
    for example: rounds 46 and 48 in an empty environment with no wallet
    ([docs/mechanism-deploy.md](docs/mechanism-deploy.md)), round 86 from its page in a fresh
-   directory on the VPS ([docs/gateway.md](docs/gateway.md)) and round 20 on Windows from the
-   site's CDN ([docs/checkpoint2.md](docs/checkpoint2.md)), all `MATCH`.
+   directory on the VPS ([docs/gateway.md](docs/gateway.md)), round 20 on Windows from the
+   site's CDN ([docs/checkpoint2.md](docs/checkpoint2.md)), round 133 from the site
+   ([docs/evidence/plan7/replay.md](docs/evidence/plan7/replay.md)) and round 135 with the
+   one-line `ledgerline verify` command on Linux, with and without `--chain` (the recorded output
+   the site shows: `site/content/verify-transcript.json`,
+   `site/content/verify-transcript-nochain.json`), all `MATCH`.
 
-What round 114 shows: `vlm` and its three copiers form one cluster through identical answers
-(400 of 400 shared documents), even though each copier has its own coldkey. The four members
-split one share: u16 40591 each, while `vlm-b`, alone, gets 65535. The operator of four hotkeys
-earns what one hotkey would. The four floor miners have skill 0 and weight 0. In the live fleet
-the copies are caught by the identity rule. The statistical link fires live too: from round 133
-the `noisy` miner (uid 13, its own coldkey; it relays `vlm` and blanks one header field on about
-20% of documents) is in `vlm`'s cluster by an `llr` link only (LLR 11.87 on 11 informative
-values in round 133, 18.18 on 19 in round 137; no identity link), and round 133 recomputes to
-MATCH from the public site, with `--chain` and signatures checked. See
+What round 174 (the newest round with weights set at the read) shows: `vlm`, its three copiers
+and `noisy` form one cluster, even though each has its own coldkey. The three copiers are linked
+to `vlm` by identical answers (400 of 400 shared documents). `noisy` is linked by the
+statistical rule only: from round 133 it is in `vlm`'s cluster by an `llr` link and no identity
+link (LLR 11.87 on 11 informative values in round 133, 15.94 on 16 in round 135, 91.77 on 106
+in round 174 and 94.52 on 109 in round 175, from the `clusters.links` of each log). The five
+members split one share: u16 31203 each, while `vlm-b`, alone, gets 65535, so the cluster gets
+70.4% of the miners' weight and `vlm-b` 29.6%. The operator of five hotkeys earns about what
+one hotkey would. The four floor miners have skill 0 and weight 0. Before the link, in round 132,
+`noisy` was its own cluster and the operator's hotkeys held 80.6% (round 132 log,
+`weights.float`); the site's home page shows this change. Round 133 recomputes to MATCH from the
+public site, with `--chain` and signatures checked. See
 [docs/evidence/plan7/replay.md](docs/evidence/plan7/replay.md). Its effect, and its limit
 (copies of a near-perfect miner are often not linked; at per-field error 0.002, never in the
 simulator), are shown in the simulator ([docs/sim/results.md](docs/sim/results.md)). How the
@@ -139,8 +149,13 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/); `--pytho
 uv fetch Python 3.12 if you do not have it. No checkout and no wallet:
 
 ```bash
-uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify --round 114
+uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify --round 135
 ```
+
+This is the quick check on https://ledgerline-subnet.vercel.app/verify. Round 135 is the site's
+specimen round: weights set, `noisy` linked by `llr`, self-check `MATCH`. The site's "Full chain
+check (Linux/macOS)" tab is the same command with `--chain` at the end. Both tabs show a
+recorded run that ends in `MATCH`, exit 0.
 
 `ledgerline verify` downloads the round's log, the published rounds recompute reads for it and
 `rounds/index.json` from https://ledgerline-subnet.vercel.app/data, checks each file against the
@@ -165,20 +180,21 @@ cd ledgerline
 uv sync --extra chain          # Linux/macOS; the chain extra is bittensor 11.3.8
 ```
 
-Then run the recipe from https://ledgerline-subnet.vercel.app/verify (it shows the newest round,
-refreshed about once a minute). This is its exact text for round 114, generated by
-`ledgerline.selfcheck`. The loop fetches the round, the published rounds before it back to round
-i − 49 (the mechanism window) and round i + 1 once that is published:
+Then run the recipe from a round's page on the site, for example
+https://ledgerline-subnet.vercel.app/rounds/135 ("Check it yourself"; `/verify` shows the same
+recipe for the newest round, refreshed about once a minute). This is its exact text for round
+135. The loop fetches the round, the published rounds before it back to round i − 49 (the
+mechanism window) and round i + 1 once that is published:
 
 ```bash
 U=https://ledgerline-subnet.vercel.app/data
 mkdir -p public/rounds
 curl -fsS -o public/rounds/index.json "$U/rounds/index.json"
-for n in 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114; do
+for n in 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136; do
   f=$(printf "round-%06d.json.gz" "$n")
   curl -fsS -o "public/rounds/$f" "$U/rounds/$f"
 done
-ledgerline recompute --chain --network test --netuid 697 --public public --round 114
+ledgerline recompute --chain --network test --netuid 697 --public public --round 135
 ```
 
 - Run it from the checkout. If the virtualenv is not active, run the last line as
@@ -192,13 +208,15 @@ ledgerline recompute --chain --network test --netuid 697 --public public --round
   commitment and a round is published two tempos later; the document images are not re-rendered.
 - The last line is the verdict: exit 0 `MATCH`, 1 `MISMATCH`, 2 input or setup error, 3
   inconclusive. A `skip` line names a check that could not run; it never counts as a pass. The
-  validator's own run of round 114 gave `MATCH` with 29 checks ok and 2 skipped
-  (`chain_log_hash`, `images`) in 7.4 s.
+  validator's own run of round 135 gave `MATCH` with 29 checks ok and 2 skipped
+  (`chain_log_hash`, `images`) in 17.9 s (`round-000135.check.json`).
 - **Windows** (bittensor has no Windows wheels): run `uv sync`, use Git Bash for the download
   loop, then drop `--chain --network test --netuid 697` and add `--skip-signatures`:
-  `uv run ledgerline recompute --public public --round 114 --skip-signatures`. Signature
+  `uv run ledgerline recompute --public public --round 135 --skip-signatures`. Signature
   outcomes are then taken from the log. A run of this form on round 20 (rounds 15 to 21
-  downloaded through the site's CDN) gave `MATCH`, exit 0, on Windows 10 on 2026-12-12.
+  downloaded through the site's CDN) gave `MATCH`, exit 0, on Windows 10 on 2026-12-12. On
+  2026-12-13, `uv run ledgerline verify --round 135` from a Windows 10 checkout at 375c6c7
+  printed the note, `skip signatures` and `MATCH`, exit 0.
 
 The same files are on the validator at `http://77.216.230.5:8100/rounds/` (set
 `U=http://77.216.230.5:8100`). That port is rate-limited per address.
@@ -206,16 +224,17 @@ The same files are on the validator at `http://77.216.230.5:8100/rounds/` (set
 ## For judges
 
 Track 1 criteria and weights are from the hackathon page (`research/COMPETITION_REQUIREMENTS.md`
-§5). "Not yet" means not done as of 2026-12-12.
+§5). "Not yet" means not done as of 2026-12-13. Live counts are from the reads under "Live"
+above.
 
 | Criterion (weight) | Evidence | Gaps, stated plainly |
 |---|---|---|
 | Market relevance and commercial potential (15%) | Commodity, families and positioning: [spec §1](docs/superpowers/specs/2026-12-09-ledgerline-design.md), `research/GTM_MARKET_CHECK.md`, `research/PART4_GTM_ECONOMICS_DEMO.md` §4.1. A working product surface: the gateway returns JSON plus the serving miner's measured accuracy; three API answers on generated documents scored `doc_acc` 1.0 against truth ([docs/gateway.md](docs/gateway.md)) | No paying customer, no design partner and no recorded customer interview yet. Planned pricing ($0.004 per page) is a plan, not a price anyone has paid. No real phone photo has been sent through the gateway yet |
-| Incentive mechanism design (30%) | Design: [spec §4 to §7](docs/superpowers/specs/2026-12-09-ledgerline-design.md), `research/MECHANISM_THREAT_MODEL.md`, `research/REDTEAM_MECHANISM.md`. Code: `ledgerline/score/` (`mechanism.py`, `clusters.py`, `llr.py`, `payout.py`). Live: round 114 above. On chain: the switch from `v1-syn` (copies paid like the original) to `v3-syn-hard` and `v4-syn-llr` (one share per cluster), [docs/mechanism-deploy.md](docs/mechanism-deploy.md). Simulator: one operator running 8 hotkeys as exact copies takes 0.735 of the weight under `v1-syn` and 0.421 (the same as with 1 hotkey) under `v4-syn-llr`; 8 hotkeys as perturbed copies take 0.680 under `v3-syn-hard` and 0.421 under `v4-syn-llr`, with the simulator operator's per-field error at 0.03 ([docs/sim/results.md](docs/sim/results.md)). That does not hold for a near-perfect operator, whose copies share too few wrong values to be linked reliably: at per-field error 0.005, 4 hotkeys (the operator and 3 perturbed copies) take 0.685 under `v4-syn-llr` against 0.572 for 1 hotkey; at 0.002, 8 hotkeys (the operator and 7 copies that blank one field) take 0.841 against 0.575, with no link (same file, "Limit: copies of a near-perfect miner") | Photo anchors (real phone photos with exact truth) are not live: the code that builds the private pool, the print PDF and the photo guide exists (`ledgerline/anchors/`), the photos do not, so every scored document is synthetic and a miner tuned to the generator is not yet checked against real photos. The statistical link fires live: from round 133 the `noisy` miner is in `vlm`'s cluster by an `llr` link only, and round 133 recomputes to MATCH ([docs/evidence/plan7/replay.md](docs/evidence/plan7/replay.md)). On the published logs a copy that changes one character in every text field is linked by neither rule (LLR 0.52, same file). Two independent near-perfect miners (per-field error ≤ 0.005) are identity-linked in every simulated window, a known limit of the identity rule. No output-based rule can tell apart k genuinely different pipelines run by one operator (spec §6). One validator, which knows every future `s_i` and could leak a seed undetected (step 1 above); "no answer" and latency are logged inputs recompute cannot verify |
+| Incentive mechanism design (30%) | Design: [spec §4 to §7](docs/superpowers/specs/2026-12-09-ledgerline-design.md), `research/MECHANISM_THREAT_MODEL.md`, `research/REDTEAM_MECHANISM.md`. Code: `ledgerline/score/` (`mechanism.py`, `clusters.py`, `llr.py`, `payout.py`). Live: round 174 above (one cluster of five hotkeys gets 70.4% of the weight, the independent `vlm-b` 29.6%). The round 175 log's `mechanism` block holds the parameters in `ledgerline/score/mechanism.py`: window 50 rounds, identity at 0.9 of ≥ 20 shared documents, τ 6.907756 with ≥ 10 informative values, winner share 0.4, power 3. On chain: the switch from `v1-syn` (copies paid like the original) to `v3-syn-hard` and `v4-syn-llr` (one share per cluster), [docs/mechanism-deploy.md](docs/mechanism-deploy.md). Simulator: one operator running 8 hotkeys as exact copies takes 0.735 of the weight under `v1-syn` and 0.421 (the same as with 1 hotkey) under `v4-syn-llr`; 8 hotkeys as perturbed copies take 0.680 under `v3-syn-hard` and 0.421 under `v4-syn-llr`, with the simulator operator's per-field error at 0.03 ([docs/sim/results.md](docs/sim/results.md)). That does not hold for a near-perfect operator, whose copies share too few wrong values to be linked reliably: at per-field error 0.005, 4 hotkeys (the operator and 3 perturbed copies) take 0.685 under `v4-syn-llr` against 0.572 for 1 hotkey; at 0.002, 8 hotkeys (the operator and 7 copies that blank one field) take 0.841 against 0.575, with no link (same file, "Limit: copies of a near-perfect miner") | Photo anchors (real phone photos with exact truth) are not live: the code that builds the private pool, the print PDF and the photo guide exists (`ledgerline/anchors/`), the photos do not, so every scored document is synthetic and a miner tuned to the generator is not yet checked against real photos. The statistical link fires live: from round 133 the `noisy` miner is in `vlm`'s cluster by an `llr` link only, in every published round since (133 to 175 at the read), and round 133 recomputes to MATCH ([docs/evidence/plan7/replay.md](docs/evidence/plan7/replay.md)). Only one statistical copier runs live, and it is ours. On the published logs a copy that changes one character in every text field is linked by neither rule (LLR 0.52, same file). Two independent near-perfect miners (per-field error ≤ 0.005) are identity-linked in every simulated window, a known limit of the identity rule. No output-based rule can tell apart k genuinely different pipelines run by one operator (spec §6). One validator, which knows every future `s_i` and could leak a seed undetected (step 1 above); "no answer" and latency are logged inputs recompute cannot verify |
 | Suitability for Bittensor (10%) | Open competition on a task with exact truth, paid only for skill above a fixed OCR baseline, with every score recomputable from the published logs, apart from the logged "no answer" and latency inputs ([spec §0](docs/superpowers/specs/2026-12-09-ledgerline-design.md), `research/PART4_GTM_ECONOMICS_DEMO.md` §4.1) | All miners are ours; no outside miner has competed yet |
-| Technical execution (25%) | Live testnet subnet, 100 published rounds (15 to 114), 86 self-checked `MATCH` (self-attestation: the validator's own `selfcheck`), none `MISMATCH`. Judge-style runs, all made by us: rounds 46 and 48 in an empty environment with no wallet ([docs/mechanism-deploy.md](docs/mechanism-deploy.md)), round 86 from its page in a fresh directory ([docs/gateway.md](docs/gateway.md)), round 20 on Windows from the site's CDN without `--chain` ([docs/checkpoint2.md](docs/checkpoint2.md)). Consistency of design and deployment: the validator and `recompute` import the same `ledgerline.score` and `ledgerline.gen` code, and `--chain` checks the seed commitment and hash chain link, the drand pulse and (without `--round`) the weight row the chain holds now; `chain_log_hash` is skipped for published rounds (the chain keeps only the latest commitment) and images are not re-checked. Tests: 1101 passed, 13 skipped in a local Windows run at 6bb6a58 on 2026-12-12 (the skips need packages this setup lacks, such as bittensor); CI runs ruff and pytest on Ubuntu (`.github/workflows/ci.yml`). Public site: Lighthouse mobile median Performance 99, Accessibility, Best Practices and SEO 100 ([docs/evidence/site/production.md](docs/evidence/site/production.md)) | One validator, on one shared VPS. Supervisord and the firewall rules are started by hand after a reboot. Ports 8100 and 8101 are plain HTTP. A patient slow-reading client can still hold gateway connections ([docs/gateway.md](docs/gateway.md)) |
+| Technical execution (25%) | Live testnet subnet, 161 published rounds (15 to 175, no gap), 147 self-checked `MATCH` (rounds 29 to 175; self-attestation: the validator's own `selfcheck`), none `MISMATCH`. Judge-style runs, all made by us: rounds 46 and 48 in an empty environment with no wallet ([docs/mechanism-deploy.md](docs/mechanism-deploy.md)), round 86 from its page in a fresh directory ([docs/gateway.md](docs/gateway.md)), round 20 on Windows from the site's CDN without `--chain` ([docs/checkpoint2.md](docs/checkpoint2.md)), round 133 with `--chain` ([docs/evidence/plan7/replay.md](docs/evidence/plan7/replay.md)), round 135 with the one-line `uvx ... ledgerline verify` command on Linux, with `--chain` (2026-12-12 19:44 UTC) and without (2026-12-13 03:40 UTC), recorded in `site/content/verify-transcript*.json` and shown on `/verify`. Consistency of design and deployment: the validator and `recompute` import the same `ledgerline.score` and `ledgerline.gen` code, and `--chain` checks the seed commitment and hash chain link, the drand pulse and (without `--round`) the weight row the chain holds now; `chain_log_hash` is skipped for published rounds (the chain keeps only the latest commitment) and images are not re-checked. Tests: 1171 passed, 13 skipped in a local Windows run at 375c6c7 on 2026-12-13 (the skips need packages this setup lacks, such as bittensor), and the site's 204 tests passed (`npm test` in `site/`); CI runs ruff and pytest on Ubuntu (`.github/workflows/ci.yml`). Public site: Lighthouse mobile median Performance 99, Accessibility, Best Practices and SEO 100 ([docs/evidence/site/production.md](docs/evidence/site/production.md)) | One validator, on one shared VPS. Supervisord and the firewall rules are started by hand after a reboot. Ports 8100 and 8101 are plain HTTP. A patient slow-reading client can still hold gateway connections ([docs/gateway.md](docs/gateway.md)) |
 | Scalability and economic sustainability (10%) | Measured miner cost per call: $0.00093 (Claude Haiku 5.5) and $0.00104 at peak (DeepSeek), with mean document accuracy 1.000 and 0.989 on 12 generated documents each, measured 2026-12-10 ([deploy/README.md](deploy/README.md) §8). Revenue rails (gamma buy-and-burn; card or USDC revenue partly staked and burned with public receipts) and a labelled scenario: `research/SUBNET_ECONOMICS.md` §3, `research/PART4_GTM_ECONOMICS_DEMO.md` §4.3 | The scenario is an assumption, not data. Neither rail is built; gamma has not been exercised on testnet |
-| Go-to-market (10%) | Beachhead, distribution, pricing, two privacy lanes and the mainnet path (220.65 TAO to register as of 2026-12-09, not guaranteed): `research/PART4_GTM_ECONOMICS_DEMO.md` §4.2 to §4.5 | No GTM one-pager or pitch deck yet (required deliverable 6). The demo video is not recorded yet (deliverable 4). No customer conversations recorded |
+| Go-to-market (10%) | GTM pitch: [docs/pitch.md](docs/pitch.md) (customers, channels, planned pricing, unit economics, sustainability, roadmap; every figure cites a repo file or a dated live read), form texts in [docs/pitch-form.md](docs/pitch-form.md). Beachhead, distribution, pricing, two privacy lanes and the mainnet path (220.65 TAO to register as of 2026-12-09, not guaranteed): `research/PART4_GTM_ECONOMICS_DEMO.md` §4.2 to §4.5. Demo video plan: [docs/demo-video.md](docs/demo-video.md) | The demo video is not recorded yet (deliverable 4); only its plan exists. No customer conversations recorded. The pitch's customers, channels and prices are plans and assumptions, labelled as such |
 
 ## Hackathon disclosure
 
@@ -252,6 +271,7 @@ Haiku 5.5 and DeepSeek) through their APIs.
 Deeper docs:
 
 - Design: [docs/superpowers/specs/2026-12-09-ledgerline-design.md](docs/superpowers/specs/2026-12-09-ledgerline-design.md); site: [docs/superpowers/specs/2026-12-11-ledgerline-site-design.md](docs/superpowers/specs/2026-12-11-ledgerline-site-design.md)
+- Go-to-market pitch: [docs/pitch.md](docs/pitch.md); form texts: [docs/pitch-form.md](docs/pitch-form.md); demo video plan: [docs/demo-video.md](docs/demo-video.md)
 - Checkpoint #2 state and first testnet evidence: [docs/checkpoint2.md](docs/checkpoint2.md)
 - Mechanism switch on the live subnet: [docs/mechanism-deploy.md](docs/mechanism-deploy.md)
 - Gateway: [docs/gateway.md](docs/gateway.md)
