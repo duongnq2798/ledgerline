@@ -12,13 +12,13 @@ The seed is not the validator's choice. It mixes a hash chain committed on chain
 
 Two tempos later the full log goes public: seed inputs, every signed answer, every field score, the clusters, the weights.
 ---
-Identical copies share one paycheck.
+Copies share one paycheck.
 
-In our live test fleet, one miner and three copiers, each on its own coldkey, are linked because their answers are identical once whitespace and case are normalized. The four hotkeys split one share and earn what one hotkey would.
+Our live test fleet: one miner, four copiers, each on its own coldkey. Three copy it, up to case and spacing: linked by identical answers. The fourth blanks a field at times: linked as it repeats the original's rare mistakes. Five hotkeys, one share.
 ---
-106 rounds published so far. After each one, the validator runs the same public recompute anyone can run.
+161 rounds published so far. After each one, the validator runs the same public recompute anyone can run.
 
-Every checked round, 92 of them, came back MATCH. 0 MISMATCH.
+Every checked round, 147 of them, came back MATCH. 0 MISMATCH.
 
 The recipe is one copy-paste:
 https://ledgerline-subnet.vercel.app/verify
