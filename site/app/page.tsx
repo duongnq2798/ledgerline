@@ -162,7 +162,8 @@ export default async function Home() {
                 <th scope="row" role="rowheader">Noisy copy</th>
                 <td role="cell" data-label="Defence">
                   <Term k="LLR">LLR link</Term>: linked when their shared rare mistakes are about 1,000 times likelier from
-                  copying than by chance (<code className={s.nowrap}>τ = ln 1000</code>).
+                  copying than by chance (<code className={s.nowrap}>τ = ln 1000</code>), over at least 10 informative
+                  documents.
                 </td>
                 <td role="cell" data-label={EVIDENCE}>
                   <Link href={`/rounds/${NOISY_LINKED_FROM}`}>Noisy linked from round {NOISY_LINKED_FROM}</Link>, by that link
@@ -198,7 +199,7 @@ export default async function Home() {
             The limit: copies of a near-perfect miner with small changes are often linked by neither rule.{" "}
             <a href={doc("docs/sim/results.md")}>Simulator results</a>
           </p>
-          <Glossary keys={["hotkey", "coldkey", "uid", "LLR", "floor miner"]} summary="Terms in this section" />
+          <Glossary keys={["hotkey", "coldkey", "LLR", "floor miner"]} summary="Terms in this section" />
         </section>
 
         <section className="section" aria-labelledby="round">

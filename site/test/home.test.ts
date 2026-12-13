@@ -341,8 +341,13 @@ describe("the home page with the VPS down", () => {
     // F20: the noisy evidence opens round 133's page first, and starts with a capital.
     expect(html).toMatch(/<a href="\/rounds\/133">Noisy linked from round 133<\/a>, by that link\s+alone \(<a href="[^"]+replay\.md">replay notes<\/a>\)/);
     // F7: the terms used on home, defined where they are used; LLR in words first.
-    for (const t of ["hotkey", "coldkey", "uid", "LLR link", "floor miner", "drand", "commit-reveal", "tempo"]) expect(html).toContain(`<dt>${t}</dt>`);
+    for (const t of ["hotkey", "coldkey", "LLR link", "floor miner", "drand", "commit-reveal", "tempo"]) expect(html).toContain(`<dt>${t}</dt>`);
+    // Only terms the page's sections use: nothing in "What stops gaming" says uid.
+    expect(html).not.toContain("<dt>uid</dt>");
     expect(html).toContain("linked when their shared rare mistakes are about 1,000 times likelier from");
+    // README §Mechanism integrity: an LLR link also needs at least 10 informative documents.
+    expect(html).toMatch(/τ = ln 1000<\/code>\), over at least 10 informative\s+documents\./);
+    expect(html).toContain("likelier from copying than by chance, over at least 10 informative documents. LLR is the log-likelihood ratio");
     expect(html).toContain("<summary>Terms in this section</summary>");
     // F1, F2: the lede says what it is; the hero explains the stamp and the table.
     expect(html).toContain("A Bittensor subnet for invoice and receipt extraction: miners compete on documents with known answers");
