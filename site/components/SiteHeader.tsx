@@ -24,9 +24,9 @@ function GitHubMark() {
   );
 }
 
-/** Rendered by each page (not the layout) so the current page is marked without client JS. One
- * row at every width: below 30rem the wordmark is hidden from sight (it stays the link's name)
- * and, if the links still do not fit, they scroll sideways inside the nav instead of wrapping. */
+/** Rendered by each page (not the layout) so the current page is marked without client JS. The
+ * wordmark shows at every width; below 34rem the links take a second row of their own, and if they
+ * still do not fit they scroll sideways inside the nav instead of wrapping. */
 export function SiteHeader({ current }: { current: Section }) {
   return (
     <header className={s.header}>

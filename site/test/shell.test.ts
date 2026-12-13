@@ -192,3 +192,12 @@ describe("the site's title (F16: the same line as the home H1)", () => {
     expect(layout + og).not.toMatch(/every extraction has a receipt/i);
   });
 });
+
+describe("the header at phone widths (F6: the wordmark is never hidden, so the mark never reads as a menu button)", () => {
+  it("has no rule that hides the wordmark", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("components/SiteHeader.module.css", "utf8");
+    const rules = [...css.matchAll(/\.wordmark\s*\{([^}]*)\}/g)].map((m) => m[1]!);
+    for (const r of rules) expect(r).not.toMatch(/clip-path|display:\s*none|visibility:\s*hidden|width:\s*1px/);
+  });
+});
