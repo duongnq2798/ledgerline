@@ -31,7 +31,7 @@ export const TERMS = {
   LLR: {
     name: "LLR link",
     meaning:
-      "Two miners are linked when their shared rare mistakes are about 1,000 times likelier from copying than by chance, over at least 10 informative documents. LLR is the log-likelihood ratio that measures this; the threshold is τ = ln 1000.",
+      "Two miners are linked when their shared rare mistakes are at least 1,000 times likelier from copying than by chance, with at least 10 such mistakes in the last 50 rounds. LLR is the log-likelihood ratio that measures this; the threshold is τ = ln 1000.",
   },
   hotkey: {
     name: "hotkey",

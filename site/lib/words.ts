@@ -325,6 +325,38 @@ export function shareLegend(story: ShareStory): [string, string][] {
   return out;
 }
 
+/** The top cluster's pool under v4-syn-llr: ledgerline/score/mechanism.py `winner_share` 0.4; the
+ * rest goes by cluster skill^3 (`power` 3), a cluster's skill is its best member's and its members
+ * split its weight equally (ledgerline/score/weights.py winner_pool_weights). */
+export const WINNER_SHARE = 0.4;
+/** The roles one operator runs (scripts/site_specimen.py OPERATOR_ROLES). */
+const OPERATOR_ROLES: ReadonlySet<string> = new Set(["honest VLM", "exact copy", "perturbed copy", "noisy copy"]);
+
+/** Why the operator keeps its share after the defence (F1), from the committed story's after side.
+ * Every clause is derived, or the sentence is null: the operator's hotkeys must be exactly one
+ * cluster; with nothing outside the operator and vlm-b paid, the operator holding WINNER_SHARE or
+ * more while vlm-b holds less makes the operator's cluster the top one (the top cluster gets at
+ * least the pool); and its share above the pool beating vlm-b's means a higher skill^3 part, so a
+ * higher cluster skill. The copies add nothing because a cluster is paid at its best member's
+ * skill: that member alone would form a group with the same skill^3 and the same top. */
+export function payoutSentence(story: ShareStory): string | null {
+  const a = story.after;
+  const op = a.rows.filter((r) => OPERATOR_ROLES.has(r.role));
+  const c = op[0]?.cluster;
+  if (op.length < 2 || c === null || c === undefined || !op.every((r) => r.cluster === c)) return null;
+  if (a.rows.some((r) => r.cluster === c && !OPERATOR_ROLES.has(r.role))) return null;
+  const rest = 1 - a.operatorShare - a.vlmBShare;
+  if (rest >= 0.0005 || a.operatorShare < WINNER_SHARE || a.vlmBShare >= WINNER_SHARE) return null;
+  if (a.operatorShare - WINNER_SHARE <= a.vlmBShare) return null;
+  const pool = Math.round(WINNER_SHARE * 100);
+  return (
+    `Why the operator still has ${pct(a.operatorShare)}: a cluster is paid once, at its best member's skill. ` +
+    `The top cluster gets ${pool}% of the miners' emission, and the other ${100 - pool}% is split across clusters in proportion to skill cubed. ` +
+    `vlm's cluster has the highest skill, so it is the top one; its ${countWord(op.length)} hotkeys split what one of them would earn alone, ` +
+    `and the ${plural(op.length - 1, "copy adds", "copies add")} nothing.`
+  );
+}
+
 /** What the share bars mean, in one sentence computed from the committed story (F3): the points
  * the operator lost when noisy was linked, and that they went to vlm-b only when vlm-b gained the
  * same. Null when the story is not a before/after of the link or the operator did not lose share. */

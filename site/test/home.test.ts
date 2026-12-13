@@ -8,7 +8,7 @@ import type { Leaderboard, RoundIndex } from "@/lib/parse";
 import type { Live, RoundStamp } from "@/lib/vps";
 import {
   diffParts, exactCopyEvidence, fieldMark, fleetSentence, floorsAtZero, floorsInOneCluster, glyphFor, matchCells, receiptExplainer,
-  receiptRows, revenuePath, shareMoral, shareSentence,
+  payoutSentence, receiptRows, revenuePath, shareMoral, shareSentence,
 } from "@/lib/words";
 
 /** The page's text with the tags taken out: a command shown as flag groups (F14) reads whole. */
@@ -55,6 +55,34 @@ describe("verifyCommand", () => {
     expect(verifyCommand(null)).toBe(
       'uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify',
     );
+  });
+});
+
+describe("payoutSentence (F1: why the operator keeps its share)", () => {
+  it("says the payout rule and that the copies add nothing, from the committed story", () => {
+    // ledgerline/score/weights.py winner_pool_weights: 40% to the top cluster, 60% by cluster
+    // skill^3, a cluster's skill is its best member's, members split equally.
+    expect(payoutSentence(shareStory)).toBe(
+      "Why the operator still has 70.9%: a cluster is paid once, at its best member's skill. The top cluster gets 40% of " +
+        "the miners' emission, and the other 60% is split across clusters in proportion to skill cubed. vlm's cluster has " +
+        "the highest skill, so it is the top one; its five hotkeys split what one of them would earn alone, and the four " +
+        "copies add nothing.",
+    );
+  });
+
+  it("follows the data, and says nothing it cannot derive", () => {
+    const s = structuredClone(shareStory) as ShareStory;
+    // The operator's hotkeys split across clusters: no claim.
+    s.after = { ...s.after, rows: s.after.rows.map((r) => (r.role === "noisy copy" ? { ...r, cluster: 9 } : r)) };
+    expect(payoutSentence(s)).toBeNull();
+    // vlm-b holds 40% or more, so it could be the top cluster: no claim.
+    const t = structuredClone(shareStory) as ShareStory;
+    t.after = { ...t.after, operatorShare: 0.55, vlmBShare: 0.45 };
+    expect(payoutSentence(t)).toBeNull();
+    // The operator is top but its skill share is not above vlm-b's: no "highest skill".
+    const u = structuredClone(shareStory) as ShareStory;
+    u.after = { ...u.after, operatorShare: 0.68, vlmBShare: 0.32 };
+    expect(payoutSentence(u)).toBeNull();
   });
 });
 
@@ -346,13 +374,37 @@ describe("the home page with the VPS down", () => {
     for (const t of ["hotkey", "coldkey", "LLR link", "floor miner", "drand", "commit-reveal", "tempo"]) expect(html).toContain(`<dt>${t}</dt>`);
     // Only terms the page's sections use: nothing in "What stops gaming" says uid.
     expect(html).not.toContain("<dt>uid</dt>");
-    expect(html).toContain("linked when their shared rare mistakes are about 1,000 times likelier from");
-    // README §Mechanism integrity: an LLR link also needs at least 10 informative documents.
-    expect(html).toMatch(/τ = ln 1000<\/code>\), over at least 10 informative\s+documents\./);
-    expect(html).toContain("likelier from copying than by chance, over at least 10 informative documents. LLR is the log-likelihood ratio");
+    // ledgerline/score/llr.py is_linked: LLR >= tau and >= 10 informative values (shared rare wrong
+    // values, counted per field, llr.py pair_evidence), over the 50-round window (mechanism.py).
+    expect(html).toContain("linked when their shared rare mistakes are at least 1,000 times likelier from");
+    expect(html).toMatch(/τ = ln 1000<\/code>\), with at least 10 such mistakes in the last 50 rounds\./);
+    expect(html).toContain(
+      "likelier from copying than by chance, with at least 10 such mistakes in the last 50 rounds. LLR is the log-likelihood ratio",
+    );
+    expect(html).not.toContain("informative documents");
+    // F2: the identity rule's window; F3: correct answers count, so honest near-perfect miners link too.
+    expect(html).toContain(
+      "Identity rule: answers at least 90% identical on at least 20 shared documents in the last 50 rounds (8 documents a round).",
+    );
+    expect(html).toMatch(
+      /Correct answers count too, so two honest miners that are almost never wrong are linked as well and split one share: in the\s+simulator, in every window at a per-field error of 0\.5% or less, in 20% at 1%, never at 2%/,
+    );
+    expect(html).toContain('docs/sim/results.md#identity-false-links-between-independent-honest-miners"');
+    // F1: the payout rule, beside the bars.
+    expect(html).toContain(payoutSentence(shareStory)!.replaceAll("'", "&#x27;"));
+    // F5: the live perturbed copy is linked, and the limit says from where copies escape.
+    expect(html).toMatch(/The live perturbed copy changes only letter case, spacing and Unicode form, which the comparison\s+ignores/);
+    expect(html).toContain("so it is linked as an exact copy (400 of 400 documents identical in round 135)");
+    expect(html).toMatch(/changes a real value on more than 10% of documents escapes the identity rule/);
+    expect(html).toMatch(/In the simulator, an operator wrong on 0\.2% of\s+fields is never linked to its copies; replayed on the published logs, a copy of vlm/);
+    expect(html).toMatch(/every text field is not linked \(LLR 0\.52, threshold 6\.91\)/);
+    expect(html).not.toContain("with small changes are often linked by neither rule");
+    // F4: the documents are generated.
+    expect(html).toMatch(/The documents are generated: each is rendered from known JSON, then kept clean or made to look scanned\s+or photographed/);
+    expect(html).toContain("No real photo is scored yet.");
     expect(html).toContain("<summary>Terms in this section</summary>");
     // F1, F2: the lede says what it is; the hero explains the stamp and the table.
-    expect(html).toContain("A Bittensor subnet for invoice and receipt extraction: miners compete on documents with known answers");
+    expect(html).toContain("A Bittensor subnet for invoice and receipt extraction: miners compete on generated documents with known answers");
     expect(html).toContain("can recompute every score.");
     expect(html).toContain(receiptExplainer(specimen, { kind: "none", note: "" }).replaceAll("'", "&#x27;"));
     expect(html).not.toContain("miner uid");

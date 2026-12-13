@@ -1,6 +1,6 @@
 import { pct } from "@/lib/board";
 import type { ShareSide, ShareStory } from "@/lib/content";
-import { shareLegend, shareMoral, shareSentence } from "@/lib/words";
+import { payoutSentence, shareLegend, shareMoral, shareSentence } from "@/lib/words";
 import s from "./ShareBar.module.css";
 
 const width = (x: number) => `${(Math.max(0, Math.min(1, x)) * 100).toFixed(2)}%`;
@@ -47,19 +47,22 @@ export function ShareLegend({ story }: { story: ShareStory }) {
 /** The share story (spec §6.2): the operator's total share and vlm-b's, in the weight-set round
  * before the noisy copy was linked and the one after, from the committed JSON. What the change
  * means leads, as one computed line (F17); the percentages live on the bars only. The after bar
- * marks where the operator's share ended before. `legend` false when the page shows ShareLegend
- * itself; `specimenRound` names that round where a side is it (F3). */
+ * marks where the operator's share ended before; under the bars, the payout rule says why the
+ * operator still has its share (F1). `legend` false when the page shows ShareLegend itself;
+ * `specimenRound` names that round where a side is it (F3). */
 export function ShareBar({ story, legend = true, specimenRound }: { story: ShareStory; legend?: boolean; specimenRound?: number }) {
   const { before, after } = story;
   const linked = (x: ShareSide) => (x.noisyLinked ? "noisy linked" : "noisy not linked");
   const round = (x: ShareSide) => (x.round === specimenRound ? `The specimen round (${x.round})` : `Round ${x.round}`);
   const lead = shareMoral(story) ?? shareSentence(story);
+  const payout = payoutSentence(story);
   return (
     <figure className={s.figure}>
       {legend && <ShareLegend story={story} />}
       <p className={s.moral}>{lead}</p>
       <Bar side={before} title={`${round(before)}, ${linked(before)}`} />
       <Bar side={after} title={`${round(after)}, ${linked(after)}`} mark={before.operatorShare} />
+      {payout && <p className={s.payout}>{payout}</p>}
       <figcaption className={s.caption}>
         Shares of the miners&apos; emission, from the published logs of rounds {before.round} and {after.round}. The dashed line
         marks where the operator&apos;s share ended in round {before.round}.
