@@ -12,7 +12,7 @@ import { VpsDown } from "@/components/VpsDown";
 import { dataUrl, REPO_URL, vpsUrl } from "@/lib/config";
 import { downloadRecipe, verifyCommand, windowFrom } from "@/lib/judge";
 import { BACKLOG } from "@/lib/verdict";
-import { otherRoundCaption, quickTranscript, transcript, transcriptText } from "@/lib/transcript";
+import { gapNote, ownRunCaption, quickTranscript, transcript, transcriptText } from "@/lib/transcript";
 import { getRoundIndex } from "@/lib/vps";
 import s from "./verify.module.css";
 
@@ -24,8 +24,9 @@ const UV_INSTALL = "https://docs.astral.sh/uv/getting-started/installation/";
 export default async function VerifyPage() {
   const index = await getRoundIndex();
   const newest = index.ok ? index.data.entries.at(-1) : undefined;
-  const round = newest ? newest.round : null;
-  const command = verifyCommand(round);
+  // F12: both tabs show the command for the round their recorded runs are of, so each command
+  // and its output match exactly; the latest round is named under the tabs.
+  const specimen = quickTranscript.round;
   return (
     <>
       <SiteHeader current="verify" />
@@ -37,8 +38,9 @@ export default async function VerifyPage() {
 
         <section className="section" aria-labelledby="command">
           <SectionHead id="command" title="Command" />
-          {/* F4: each tab holds its command and the recorded run of that command; F27: the names
-              say what each check is and where it runs. CSS only, so they switch with scripts off. */}
+          {/* F4, F12: each tab holds its command and the recorded run of exactly that command; F27:
+              the names say what each check is and where it runs. CSS only, so they switch with
+              scripts off. */}
           <CommandTabs
             name="verify-command"
             label="Which check to show"
@@ -49,12 +51,12 @@ export default async function VerifyPage() {
                 panel: (
                   <div className={s.pair}>
                     <CommandBlock
-                      caption={round === null ? "The latest published round." : `The latest round (${round}), the newest in rounds/index.json.`}
-                      text={command}
-                      copyLabel="the quick verify command"
+                      caption={`Round ${quickTranscript.round}, the specimen round. Runs on any OS; the chain checks print skip.`}
+                      text={verifyCommand(quickTranscript.round)}
+                      copyLabel={`the quick verify command for round ${quickTranscript.round}`}
                     />
                     <CommandBlock
-                      caption={otherRoundCaption(quickTranscript)}
+                      caption={ownRunCaption(quickTranscript)}
                       text={transcriptText(quickTranscript)}
                       copyLabel={`the output of the quick check of round ${quickTranscript.round}`}
                       kind="output"
@@ -68,12 +70,12 @@ export default async function VerifyPage() {
                 panel: (
                   <div className={s.pair}>
                     <CommandBlock
-                      caption="Also checks the validator's identity, the seed's hash-chain commitment and the drand pulse the chain stores (testnet, netuid 697)."
-                      text={`${command} --chain`}
-                      copyLabel="the full chain verify command"
+                      caption={`Round ${transcript.round}, also checking the validator's identity, the seed's hash-chain commitment and the drand pulse the chain stores (testnet, netuid 697).`}
+                      text={`${verifyCommand(transcript.round)} --chain`}
+                      copyLabel={`the full chain verify command for round ${transcript.round}`}
                     />
                     <CommandBlock
-                      caption={otherRoundCaption(transcript)}
+                      caption={ownRunCaption(transcript)}
                       text={transcriptText(transcript)}
                       copyLabel={`the output of the full chain check of round ${transcript.round}`}
                       kind="output"
@@ -83,10 +85,12 @@ export default async function VerifyPage() {
               },
             ]}
           />
+          {newest && newest.round !== specimen && (
+            <p className="measure">{`For the latest round (${newest.round}), replace ${specimen} with ${newest.round}.`}</p>
+          )}
           <p className="small muted measure">
-            {transcript.exit === quickTranscript.exit ? `Both are real runs, exit code ${transcript.exit}.` : "Both are real runs."} The first lines and the last few are shown; the lines between them
-            are more checks of the same form. The quick check prints <code>skip</code> for each chain check. On Windows a note
-            comes first and the signatures line is a skip.
+            {transcript.exit === quickTranscript.exit ? `Both are real runs, exit code ${transcript.exit}.` : "Both are real runs."}{" "}
+            {gapNote("the quick run")} On Windows a note comes first and the signatures line is a skip.
           </p>
           {index.ok ? (
             <p className="small muted measure">
@@ -132,7 +136,7 @@ export default async function VerifyPage() {
                 The round&apos;s log and the published rounds before it, back to the 50-round window
                 recompute reads for the moving averages and the clusters; round i + 1 once it is
                 published; and <code>rounds/index.json</code>, from this site&apos;s public files.
-                {newest && ` For round ${newest.round} that is rounds ${windowFrom(newest.round)} to ${newest.round}, those in the index.`}
+                {index.ok && ` For round ${specimen} that is rounds ${windowFrom(specimen)} to ${specimen + 1}, those in the index.`}
               </p>
             </li>
             <li>

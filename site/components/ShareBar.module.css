@@ -107,3 +107,9 @@
   max-width: 68ch;
   color: var(--paper-2);
 }
+
+/* Why the operator keeps its share (F1): body text, right under the bars it explains. */
+.payout {
+  max-width: 68ch;
+  color: var(--paper);
+}

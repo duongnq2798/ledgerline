@@ -16,7 +16,7 @@ import { REPO_URL, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { roles, shareStory, specimen } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
-import { ownRunCaption, quickTranscript, transcriptText } from "@/lib/transcript";
+import { gapNote, ownRunCaption, quickTranscript, transcriptText } from "@/lib/transcript";
 import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex, getStamp } from "@/lib/vps";
 import {
   evidenceRounds, exactCopyEvidence, fleetSentence, floorsAtZero, floorsInOneCluster, receiptExplainer, revenuePath, roundRange,
@@ -29,6 +29,10 @@ export const revalidate = 60;
 /** docs/evidence/plan7/replay.md: from round 133 the noisy miner is in vlm's cluster by an llr
  * link only (also README.md, "How it works"). */
 const NOISY_LINKED_FROM = 133;
+/** The published round-135 log (clusters.links): the perturbed copy's identity link with vlm,
+ * 400 shared documents in the 50-round window, 400 canonically identical (README.md, "What round
+ * 114 shows", has the same for round 114). */
+const PERTURBED_LINK = { round: 135, docs: 400 };
 const doc = (path: string) => `${REPO_URL}/blob/main/${path}`;
 /** F6: one column name on every width (the phone layout prints it as each cell's label). */
 const EVIDENCE = "Evidence (published rounds)";
@@ -66,7 +70,7 @@ export default async function Home() {
           </div>
           <div className={s.copy}>
             <p className={`lead ${s.lede}`}>
-              A Bittensor subnet for invoice and receipt extraction: miners compete on documents with known answers, and anyone
+              A Bittensor subnet for invoice and receipt extraction: miners compete on generated documents with known answers, and anyone
               can recompute every score.
             </p>
             <div className={s.actions}>
@@ -136,8 +140,8 @@ export default async function Home() {
           <p className="measure">{fleetSentence(roles, board.ok ? board.data.rows.map((r) => r.hotkey) : null)}</p>
           <ShareBar story={shareStory} legend={false} specimenRound={specimen.round} />
           <p className="measure">
-            <Term k="hotkey">Hotkeys</Term> linked by a rule form one cluster, and a cluster is paid as one miner: its members
-            split one share. Every published round&apos;s clusters are recomputed with the rest of the round.
+            <Term k="hotkey">Hotkeys</Term> linked by one of the rules below form one cluster, and its members split the
+            cluster&apos;s one share. Every published round&apos;s clusters are recomputed with the rest of the round.
           </p>
           <table className={s.mechanism} role="table">
             <caption className={s.mechCaption}>
@@ -153,7 +157,14 @@ export default async function Home() {
             <tbody>
               <tr role="row">
                 <th scope="row" role="rowheader">Exact copy</th>
-                <td role="cell" data-label="Defence">Identity rule: answers at least 90% identical on at least 20 shared documents.</td>
+                <td role="cell" data-label="Defence">
+                  {/* ledgerline/score/mechanism.py: identity_share 0.9, identity_min_docs 20, window 50. */}
+                  Identity rule: answers at least 90% identical on at least 20 shared documents in the last 50 rounds (8
+                  documents a round). Correct answers count too, so two honest miners that are almost never wrong are linked as
+                  well and split one share: in the simulator, in every window at a per-field error of 0.5% or less, in 20% at 1%,
+                  never at 2% (<a href={doc("docs/sim/results.md#identity-false-links-between-independent-honest-miners")}>simulator
+                  results</a>).
+                </td>
                 <td role="cell" data-label={EVIDENCE}>
                   {exactCopyEvidence(shareStory.before) ?? "Not in the committed rounds."}
                 </td>
@@ -161,9 +172,9 @@ export default async function Home() {
               <tr role="row">
                 <th scope="row" role="rowheader">Noisy copy</th>
                 <td role="cell" data-label="Defence">
-                  <Term k="LLR">LLR link</Term>: linked when their shared rare mistakes are about 1,000 times likelier from
-                  copying than by chance (<code className={s.nowrap}>τ = ln 1000</code>), over at least 10 informative
-                  documents.
+                  <Term k="LLR">LLR link</Term>: linked when their shared rare mistakes are at least 1,000 times likelier from
+                  copying than by chance (<code className={s.nowrap}>τ = ln 1000</code>), with at least 10 such mistakes in the
+                  last 50 rounds.
                 </td>
                 <td role="cell" data-label={EVIDENCE}>
                   <Link href={`/rounds/${NOISY_LINKED_FROM}`}>Noisy linked from round {NOISY_LINKED_FROM}</Link>, by that link
@@ -196,8 +207,16 @@ export default async function Home() {
             </tbody>
           </table>
           <p className={`measure small ${s.limit}`}>
-            The limit: copies of a near-perfect miner with small changes are often linked by neither rule.{" "}
-            <a href={doc("docs/sim/results.md")}>Simulator results</a>
+            The limit. The live perturbed copy changes only letter case, spacing and Unicode form, which the comparison
+            ignores, so it is linked as an exact copy (
+            {`${PERTURBED_LINK.docs} of ${PERTURBED_LINK.docs} documents identical in round ${PERTURBED_LINK.round}`}). A copy
+            that changes a real value on more than 10% of documents escapes the identity rule; then only the LLR link can catch
+            it, from the source&apos;s rare mistakes. vlm makes enough rare mistakes that the noisy copy, which blanks a field, is
+            linked. But each of vlm&apos;s rare mistakes that a copy no longer repeats counts against the link: replayed on the
+            published logs, a copy of vlm that changes one character in every text field is not linked (LLR 0.52 on 46 shared rare
+            mistakes, threshold 6.91). And copies of a miner that is almost never wrong can escape both rules: in the simulator, an
+            operator wrong on 0.2% of fields is never linked to its copies, and at 0.5% only some of them are.{" "}
+            <a href={doc("docs/sim/results.md#limit-copies-of-a-near-perfect-miner")}>Simulator results and replay</a>
           </p>
           <Glossary keys={["hotkey", "coldkey", "LLR", "floor miner"]} summary="Terms in this section" />
         </section>
@@ -235,7 +254,9 @@ export default async function Home() {
               <dt>Why a buyer wants a recomputable figure</dt>
               <dd>
                 The only Vietnamese vendor accuracy figure we found is a marketing &ldquo;up to 98%&rdquo;. Here every
-                miner&apos;s accuracy is re-measured every 30 minutes on documents with known answers, and anyone can verify it.
+                miner&apos;s accuracy is re-measured about every 30 minutes, and anyone can recompute it. The documents are
+                generated: each is rendered from known JSON, then kept clean or made to look scanned or photographed, so every
+                answer is known exactly. No real photo is scored yet.
               </dd>
             </div>
           </dl>
@@ -261,6 +282,7 @@ export default async function Home() {
             copyLabel={`the output of round ${quick.round}`}
             kind="output"
           />
+          <p className="small muted measure">{gapNote("this run")}</p>
           <p className="small muted measure">
             On Linux/macOS, add <code>--chain</code> to also check the validator&apos;s identity, the seed&apos;s
             hash-chain commitment and the drand pulse the chain stores.{" "}

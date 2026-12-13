@@ -7,7 +7,8 @@ import { Provenance } from "@/components/Provenance";
 import { SectionHead } from "@/components/SectionHead";
 import { Stamp } from "@/components/Stamp";
 import { StatusChip } from "@/components/StatusChip";
-import { asOfParts, isStale, provenanceLine, STALE_MS, staleNote } from "@/lib/format";
+import { asOfParts, commandSegments, isStale, provenanceLine, STALE_MS, staleNote } from "@/lib/format";
+import { commandFor, verifyCommand } from "@/lib/judge";
 import { statusText } from "@/lib/words";
 
 describe("statusText", () => {
@@ -147,6 +148,38 @@ describe("shell components", () => {
     expect(html(h(CommandBlock, { caption: "c", text: "{}", copyLabel: "x", wrap: true }))).toContain(">JSON</span>");
   });
 
+  it("CommandBlock keeps a one-line command whole: its shown text and its copied text are the command (F14)", () => {
+    const text = verifyCommand(135);
+    const out = html(h(CommandBlock, { caption: "c", text, copyLabel: "the command" }));
+    const pre = out.slice(out.indexOf("<pre"), out.indexOf("</pre>"));
+    // The flag groups are spans (wrap points between them on a narrow screen); the text content,
+    // tags stripped, is the command byte for byte, so selecting it copies the same line.
+    expect(pre.match(/<span class="[^"]*seg[^"]*">/g)).toHaveLength(5);
+    expect(pre.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"')).toBe(text);
+    // A URL may break after each slash (<wbr>, no character), so it breaks at github.com/ rather
+    // than inside a name.
+    expect(pre).toContain("git+https:/<wbr/>/<wbr/>github.com/<wbr/>duongnq2798/<wbr/>ledgerline");
+    // The Copy button gets the exact single-line command.
+    const el = CommandBlock({ caption: "c", text, copyLabel: "the command" });
+    const copy = (function find(n: unknown): Record<string, unknown> | null {
+      if (!n || typeof n !== "object") return null;
+      const node = n as { props?: Record<string, unknown> };
+      if (node.props && typeof node.props.text === "string" && "label" in node.props) return node.props;
+      for (const v of Object.values(node.props ?? {})) {
+        const kids = Array.isArray(v) ? v : [v];
+        for (const k of kids) {
+          const f = find(k);
+          if (f) return f;
+        }
+      }
+      return null;
+    })(el);
+    expect(copy?.text).toBe(text);
+    // Multi-line text and output are left as they are: no groups.
+    expect(html(h(CommandBlock, { caption: "c", text: "a\nb --c", copyLabel: "x" }))).not.toMatch(/class="[^"]*seg/);
+    expect(html(h(CommandBlock, { caption: "c", text: "a --b", copyLabel: "x", kind: "output" }))).not.toMatch(/class="[^"]*seg/);
+  });
+
   it("CommandBlock labels a transcript OUTPUT, and only there the button says Copy the output", () => {
     const out = html(h(CommandBlock, { caption: "c", text: "MATCH", copyLabel: "the output of round 9", kind: "output" }));
     expect(out).toContain(">OUTPUT</span>");
@@ -207,5 +240,28 @@ describe("chipParts (the chip never leaves its verdict alone on a line)", () => 
     const { chipParts } = await import("@/components/StatusChip");
     expect(chipParts(statusText(150, "MATCH"))).toEqual(["Live on testnet", "netuid 697", "latest round 150 · MATCH"]);
     expect(chipParts("a")).toEqual(["a"]);
+  });
+});
+
+describe("commandSegments (F14: a long command wraps at its flags)", () => {
+  it("groups each flag with its value, and the program words, without changing a byte", () => {
+    expect(commandSegments(verifyCommand(135))).toEqual([
+      "uvx",
+      "--python 3.12",
+      '--from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline"',
+      "ledgerline verify",
+      "--round 135",
+    ]);
+    expect(commandSegments(`${verifyCommand(135)} --chain`)?.slice(-2)).toEqual(["--round 135", "--chain"]);
+    expect(commandSegments(commandFor(8))).toEqual([
+      "ledgerline recompute", "--chain", "--network test", "--netuid 697", "--public public", "--round 8",
+    ]);
+    for (const t of [verifyCommand(135), verifyCommand(null), commandFor(8)]) expect(commandSegments(t)!.join(" ")).toBe(t);
+  });
+  it("is null for text it cannot split losslessly: several lines, doubled spaces, an open quote", () => {
+    expect(commandSegments("a\nb")).toBeNull();
+    expect(commandSegments("a  --b")).toBeNull();
+    expect(commandSegments('a --b "c')).toBeNull();
+    expect(commandSegments("")).toBeNull();
   });
 });

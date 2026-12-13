@@ -64,6 +64,23 @@
   overflow-wrap: anywhere;
 }
 
+/* A one-line command (F14): it wraps only between its flag groups, and a group longer than the
+   box (the quoted package source) breaks inside itself. Lines after the first hang 2ch in, so the
+   wrapped command still reads as one. No character is added: a selection copies the same line. */
+.flags {
+  white-space: pre-wrap;
+  padding-left: 2ch;
+  text-indent: -2ch;
+}
+
+.flags .seg {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
 /* The button, then its message beside it (or under it when narrow). Two lines are reserved, so
    a message appearing moves nothing. */
 .actions {
