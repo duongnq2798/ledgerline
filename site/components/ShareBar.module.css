@@ -5,6 +5,36 @@
   max-width: 48rem;
 }
 
+/* What the bar labels mean: term in the text colour, meaning in the secondary tone. */
+.legend {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  max-width: 68ch;
+  font-size: var(--text-sm);
+  color: var(--paper-2);
+}
+
+/* Term and meaning run as one line of text that wraps like prose. */
+.legend dt,
+.legend dd {
+  display: inline;
+}
+
+.legend dt {
+  margin-right: 0.375rem;
+  color: var(--paper);
+  font-weight: 500;
+}
+
+.legend dt::after {
+  content: ":";
+}
+
+.legend dd {
+  margin: 0;
+}
+
 .row {
   display: grid;
   gap: 0.375rem;

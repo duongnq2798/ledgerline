@@ -218,3 +218,61 @@ export function revenuePath(g: GatewayState): string {
   const gateway = open ? "live" : gatewayWord(g).toLowerCase();
   return `gateway (${gateway}) → API keys (${open ? "live, issued by hand" : "when the gateway opens"}) → self-serve keys and mainnet (planned)`;
 }
+
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+/** A count in words up to ten, digits above. */
+export const countWord = (n: number): string => NUMBER_WORDS[n] ?? String(n);
+const plural = (n: number, one: string, many: string) => `${countWord(n)} ${n === 1 ? one : many}`;
+
+/** A miner's short name from its committed role: "honest VLM-b" -> "vlm-b", "noisy copy" -> "noisy". */
+const shortName = (role: string) => role.replace(/^honest /, "").replace(/ copy$/, "").toLowerCase();
+
+/** The home page's opening of "What stops gaming" (F2): the miners are the team's own demo fleet,
+ * counted from the committed roles (content/roles.json). "All" only when the latest round's hotkeys
+ * are exactly the fleet; with the round unknown, or a hotkey outside the fleet, it says the fleet's
+ * size instead. */
+export function fleetSentence(roles: Readonly<Record<string, string>>, latest: readonly string[] | null): string {
+  const all = Object.entries(roles);
+  const honest = all.filter(([, r]) => r.startsWith("honest ")).map(([, r]) => shortName(r));
+  const copies = all.filter(([, r]) => r.endsWith(" copy")).map(([, r]) => shortName(r));
+  const floors = all.filter(([, r]) => r.startsWith("floor")).length;
+  const kinds = new Map<string, number>();
+  for (const c of copies) kinds.set(c, (kinds.get(c) ?? 0) + 1);
+  const original = honest.includes("vlm") ? "vlm" : "an honest VLM";
+  const exact = latest !== null && latest.length === all.length && latest.every((h) => h in roles);
+  const lead = exact ? `All ${all.length} miners are our own demo fleet` : `Our own demo fleet is ${all.length} miners`;
+  const parts = [
+    `${plural(honest.length, "honest VLM", "honest VLMs")}, ${honest.join(" and ")}`,
+    `${plural(copies.length, "copy", "copies")} of ${original} (${[...kinds].map(([k, n]) => `${countWord(n)} ${k}`).join(", ")})`,
+    `and ${plural(floors, "floor miner", "floor miners")}, whose answers are no better than the validator's OCR baseline`,
+  ];
+  return `${lead}: ${parts.join("; ")}. We attacked our own subnet to show the defences on chain.`;
+}
+
+/** The share bars' legend (F3), the same on every page that shows them: what "operator", "vlm-b"
+ * and "noisy" are, with the copy count from the committed story. */
+export function shareLegend(story: ShareStory): [string, string][] {
+  const rows = story.before.rows;
+  const copies = rows.filter((r) => r.role.endsWith("copy")).length;
+  const out: [string, string][] = [
+    ["operator", `vlm, the honest VLM, and its ${plural(copies, "copy", "copies")}: one operator's hotkeys, linked to vlm or not`],
+  ];
+  if (rows.some((r) => r.role === "honest VLM-b")) out.push(["vlm-b", "an independent honest VLM"]);
+  if (rows.some((r) => r.role === "noisy copy"))
+    out.push(["noisy", "the copy that changes some of its answers, so only the LLR link on shared rare mistakes can catch it"]);
+  return out;
+}
+
+/** What the share bars mean, in one sentence computed from the committed story (F3): the points
+ * the operator lost when noisy was linked, and that they went to vlm-b only when vlm-b gained the
+ * same. Null when the story is not a before/after of the link or the operator did not lose share. */
+export function shareMoral(story: ShareStory): string | null {
+  const { before: b, after: a } = story;
+  if (b.noisyLinked || !a.noisyLinked) return null;
+  const fall = b.operatorShare - a.operatorShare;
+  if (fall < 0.0005) return null;
+  const pts = (fall * 100).toFixed(1);
+  if (Math.abs(a.vlmBShare - b.vlmBShare - fall) < 0.0015)
+    return `Linking noisy moved ${pts} points of the miners' emission from the operator to vlm-b, the independent honest miner.`;
+  return `Linking noisy cut the operator's share by ${pts} points.`;
+}

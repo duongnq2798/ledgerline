@@ -112,6 +112,10 @@ describe("the leaderboard page's story link", () => {
     expect(html).toContain("Link check and the recompute of round 133");
     expect(html).not.toContain(`Replay of round ${shareStory.after.round}`);
     expect(html).toContain(`href="/rounds/${shareStory.after.round}"`);
+    // F3: the same legend and meaning as the home page (one component, one set of words).
+    const { shareLegend, shareMoral } = await import("@/lib/words");
+    for (const [term] of shareLegend(shareStory)) expect(html).toContain(`<dt>${term}</dt>`);
+    expect(html).toContain(shareMoral(shareStory)!.replaceAll("'", "&#x27;"));
   });
 
   it("words the seed as README §Seed does, in the note and the drand glossary entry", async () => {

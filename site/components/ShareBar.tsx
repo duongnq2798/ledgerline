@@ -1,6 +1,6 @@
 import { pct } from "@/lib/board";
 import type { ShareSide, ShareStory } from "@/lib/content";
-import { shareSentence } from "@/lib/words";
+import { shareLegend, shareMoral, shareSentence } from "@/lib/words";
 import s from "./ShareBar.module.css";
 
 const width = (x: number) => `${(Math.max(0, Math.min(1, x)) * 100).toFixed(2)}%`;
@@ -30,18 +30,28 @@ function Bar({ side, title, mark }: { side: ShareSide; title: string; mark?: num
 }
 
 /** The share story (spec §6.2): the operator's total share and vlm-b's, in the weight-set round
- * before the noisy copy was linked and the one after, from the committed JSON. The after bar marks
- * where the operator's share ended before. */
+ * before the noisy copy was linked and the one after, from the committed JSON. A legend first says
+ * what the names mean; the after bar marks where the operator's share ended before; the caption
+ * ends with what the change means, computed from the same JSON. */
 export function ShareBar({ story }: { story: ShareStory }) {
   const { before, after } = story;
   const linked = (x: ShareSide) => (x.noisyLinked ? "noisy linked" : "noisy not linked");
+  const moral = shareMoral(story);
   return (
     <figure className={s.figure}>
+      <dl className={s.legend}>
+        {shareLegend(story).map(([term, meaning]) => (
+          <div key={term}>
+            <dt>{term}</dt>
+            <dd>{meaning}</dd>
+          </div>
+        ))}
+      </dl>
       <Bar side={before} title={`Round ${before.round}, ${linked(before)}`} />
       <Bar side={after} title={`Round ${after.round}, ${linked(after)}`} mark={before.operatorShare} />
       <figcaption className={s.caption}>
         {shareSentence(story)} The dashed line marks where the operator&apos;s share ended in round {before.round}. Shares
-        of the miners&apos; emission, from the two rounds&apos; published logs.
+        of the miners&apos; emission, from the two rounds&apos; published logs.{moral && ` ${moral}`}
       </figcaption>
     </figure>
   );

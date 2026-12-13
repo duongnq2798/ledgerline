@@ -7,8 +7,8 @@ import { verifyCommand } from "@/lib/judge";
 import type { Leaderboard, RoundIndex } from "@/lib/parse";
 import type { Live, RoundStamp } from "@/lib/vps";
 import {
-  copiesInCluster, diffParts, fieldMark, floorsAtZero, floorsInOneCluster, glyphFor, matchCells, receiptRows,
-  revenuePath, selfCheckTitle, shareSentence, wrongFieldsText,
+  copiesInCluster, diffParts, fieldMark, fleetSentence, floorsAtZero, floorsInOneCluster, glyphFor, matchCells, receiptRows,
+  revenuePath, selfCheckTitle, shareMoral, shareSentence, wrongFieldsText,
 } from "@/lib/words";
 
 const file = (n: string): any => JSON.parse(readFileSync(`content/${n}`, "utf8"));
@@ -333,6 +333,12 @@ describe("the home page with the VPS down", () => {
     expect(html).toContain(`Round ${shareStory.before.round}, noisy not linked`);
     expect(html).toContain(`Round ${shareStory.after.round}, noisy linked`);
     expect(html).toContain(shareSentence(shareStory).replaceAll("'", "&#x27;"));
+    // F2: the fleet is the team's own, said at the start of "What stops gaming" (board down: no "All").
+    expect(html).toContain(`<p class="measure">${fleetSentence(roles, null).replaceAll("'", "&#x27;")}</p>`);
+    // F3: the bars' names are introduced before the bars, and the caption ends with their meaning.
+    expect(html).toMatch(/<dt>operator<\/dt><dd>vlm, the honest VLM, and its four copies/);
+    expect(html.indexOf("<dt>vlm-b</dt>")).toBeLessThan(html.indexOf(`Round ${shareStory.before.round}, noisy not linked`));
+    expect(html).toContain(`published logs. ${shareMoral(shareStory)!.replaceAll("'", "&#x27;")}</figcaption>`);
     expect(html).toContain("The validator&#x27;s public files are not reachable");
     expect(html).toContain(`Round ${specimen.round}&#x27;s self-check is not shown`);
     expect(html).toContain(verifyCommand(null).replaceAll('"', "&quot;"));

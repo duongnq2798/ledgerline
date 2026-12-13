@@ -17,7 +17,7 @@ import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
 import { transcript, transcriptText } from "@/lib/transcript";
 import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex, getStamp } from "@/lib/vps";
-import { copiesInCluster, floorsAtZero, floorsInOneCluster, revenuePath, selfCheckTitle, wrongFieldsText } from "@/lib/words";
+import { copiesInCluster, fleetSentence, floorsAtZero, floorsInOneCluster, revenuePath, selfCheckTitle, wrongFieldsText } from "@/lib/words";
 import s from "./home.module.css";
 
 export const revalidate = 60;
@@ -131,6 +131,7 @@ export default async function Home() {
 
         <section className="section" aria-labelledby="gaming">
           <SectionHead id="gaming" title="What stops gaming" />
+          <p className="measure">{fleetSentence(roles, board.ok ? board.data.rows.map((r) => r.hotkey) : null)}</p>
           <p className="measure">
             Hotkeys linked by a rule form one cluster, and a cluster is paid as one miner: its members split one share. Every
             published round&apos;s clusters are recomputed with the rest of the round.
