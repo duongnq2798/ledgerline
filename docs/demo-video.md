@@ -31,23 +31,23 @@ A published log never changes, so round 135 stays valid however late you record.
 
 | Time | Scene | Screen | Judging weight it serves |
 |---|---|---|---|
-| 0:00 to 0:15 | 1. Hook | Site home: hero, live line, round 135 stamp | all |
-| 0:15 to 0:36 | 2. Problem | Sample receipt image, then a title card | market 15% |
-| 0:36 to 1:07 | 3. The receipt and the self-check | Site home: specimen receipt, 48-round strip | mechanism 30%, technical 25% |
-| 1:07 to 1:25 | 4. How a round works | Site home: "How a round works" (round 135 values) | mechanism 30% |
-| 1:25 to 2:01 | 5. What stops gaming | Site home: legend, share bars, payout sentence, attack table | mechanism 30% |
-| 2:01 to 2:16 | 6. Leaderboard | Site `/leaderboard` | mechanism 30% |
-| 2:16 to 2:58 | 7. Verification on Windows | `/verify` tabs, then Git Bash: `uvx ... verify --round 135`, `--what-if v1-syn` | technical 25% |
-| 2:58 to 3:19 | 8. The chain | `/verify` full chain tab; public block explorer | technical 25%, Bittensor fit 10% |
-| 3:19 to 3:47 | 9. The product | Gateway upload page and result page | market 15% |
-| 3:47 to 4:08 | 10. Simulator (still) | `docs/sim/results.md` on GitHub | mechanism 30% |
-| 4:08 to 4:39 | 11. Pitch | Title cards | go-to-market 10%, sustainability 10% |
-| 4:39 to 4:52 | 12. Gaps, roadmap, links | Title card with links | go-to-market 10% |
+| 0:00 to 0:16 | 1. Hook | Site home: hero, live line, round 135 stamp | all |
+| 0:16 to 0:39 | 2. Problem | Sample receipt image, then a title card | market 15% |
+| 0:39 to 1:08 | 3. The receipt and the self-check | Site home: specimen receipt, 48-round strip | mechanism 30%, technical 25% |
+| 1:08 to 1:27 | 4. How a round works | Site home: "How a round works" (round 135 values) | mechanism 30% |
+| 1:27 to 2:00 | 5. What stops gaming | Site home: legend, share bars, payout sentence, attack table | mechanism 30% |
+| 2:00 to 2:12 | 6. Leaderboard | Site `/leaderboard` | mechanism 30% |
+| 2:12 to 2:55 | 7. Verification on Windows | `/verify` tabs, then Git Bash: `uvx ... verify --round 135`, `--what-if v1-syn` | technical 25% |
+| 2:55 to 3:16 | 8. The chain | `/verify` full chain tab; public block explorer | technical 25%, Bittensor fit 10% |
+| 3:16 to 3:46 | 9. The product | Gateway upload page and result page | market 15% |
+| 3:46 to 4:07 | 10. Simulator (still) | `docs/sim/results.md` on GitHub | mechanism 30% |
+| 4:07 to 4:38 | 11. Pitch | Title cards | go-to-market 10%, sustainability 10% |
+| 4:38 to 4:52 | 12. Gaps, roadmap, links | Title card with links | go-to-market 10% |
 
-Voice-over: 649 words. At 140 words a minute that is 4:38 of speech, which leaves about
-14 seconds of silent beats (terminal output landing, the gateway answer arriving) inside
-4:52. Per-scene word counts are given with each scene. If a read runs long, cut from scene 11
-first, never from scenes 5 or 7.
+Voice-over: 617 words. At 140 words a minute that is 4:24 of speech. Each scene's slot adds
+1.5 s for its visual beat, plus 6 s in scene 7 (terminal output landing) and 4 s in scene 9 (the
+gateway answer arriving): 28 s of silent beats inside 4:52. Per-scene word counts are given with
+each scene. If a read runs long, cut from scene 11 first, never from scenes 5 or 7.
 
 ---
 
@@ -61,7 +61,7 @@ Conventions:
 - **VO**: the voice-over, word for word, written the way it is spoken (numbers spelled out where
   they are read aloud).
 
-### Scene 1. Hook (0:00 to 0:15, 35 words)
+### Scene 1. Hook (0:00 to 0:16, 35 words)
 
 **Screen.** https://ledgerline-subnet.vercel.app/ at the top of the page. The hero line reads
 "Every score has a receipt." Under it: "A Bittensor subnet for invoice and receipt extraction:
@@ -78,7 +78,7 @@ it: "ROUND 135 · RECOMPUTED" over "MATCH", sha256 a2a1691f.
 > receipts into JSON. Every round is scored against exact truth and published, and anyone can
 > recompute it. Everything shown is live.
 
-### Scene 2. Problem (0:15 to 0:36, 49 words)
+### Scene 2. Problem (0:16 to 0:39, 49 words)
 
 **Screen.** First 10 s: the image `out/04_receipt_scan_v1.jpg` full screen, a generated
 Vietnamese retail receipt (invoice `#491882`, total 844,560 VND; `out/04_receipt_scan_v1.json`).
@@ -103,7 +103,7 @@ First targets: accounting-service firms, freight forwarders (Vietnam)
 the two target customer groups: `research/PART4_GTM_ECONOMICS_DEMO.md` §4.1, the home page's
 "Why it matters" section. "Nobody pays for it yet": README.md, first paragraph.
 
-### Scene 3. The receipt and the self-check (0:36 to 1:07, 67 words)
+### Scene 3. The receipt and the self-check (0:39 to 1:08, 63 words)
 
 **Screen.** https://ledgerline-subnet.vercel.app/, the receipt under the hero, then the strip
 below it.
@@ -127,13 +127,12 @@ MATCH".
 
 > The home page opens on one real document from round one thirty-five: what miner eleven read,
 > beside the truth it was generated from. One street name is a letter off, so that field scores
-> zero point nine, and the document zero point nine nine seven. The stamp means the validator
-> replayed the round and got the same scores and weights. Its latest forty-eight rounds: each one
-> MATCH.
+> zero point nine, the document zero point nine nine seven. The stamp means the validator
+> replayed the round and got the same result. Its latest forty-eight rounds: all MATCH.
 
 If the strip shows anything other than 48 MATCH on the day, say what it shows.
 
-### Scene 4. How a round works (1:07 to 1:25, 42 words)
+### Scene 4. How a round works (1:08 to 1:27, 42 words)
 
 **Screen.** https://ledgerline-subnet.vercel.app/, scrolled to "How a round works" ("The
 specimen round (135), with its real values"). Nine steps, left to right: Hash chain + drand
@@ -149,7 +148,7 @@ verify`), Stamp (MATCH).
 > nobody can choose it. Eight generated documents, ten signed answers. Weights go on chain
 > hidden; then the log is published for anyone to replay.
 
-### Scene 5. What stops gaming (1:25 to 2:01, 84 words)
+### Scene 5. What stops gaming (1:27 to 2:00, 73 words)
 
 **Screen.** https://ledgerline-subnet.vercel.app/, the section "What stops gaming", in page
 order:
@@ -164,7 +163,8 @@ order:
    and the other 60% is split across clusters in proportion to skill cubed."
 3. The attack table: Exact copy (identity rule), Noisy copy (LLR link, τ = ln 1000, at least 10
    rare mistakes in the last 50 rounds), Shared coldkey, Floor or spam answers.
-4. "The limit." paragraph, ending with copies of a near-perfect miner.
+4. "The limit." paragraph, ending "copies of a miner that is almost never wrong can escape both
+   rules".
 
 **Must see.** Both share bars; the payout sentence; the "Noisy copy" row; the limit paragraph.
 
@@ -175,13 +175,12 @@ against the logs if you like: round 132 `weights.float` gives the operator's fiv
 **VO.**
 
 > All ten miners are ours: we attacked our own subnet. Our honest miner and four copies, each on
-> its own coldkey, are one operator. Exact copies are caught because their answers are identical.
-> The noisy copy blanks a field now and then, so it is caught another way: it repeats the
-> original's rare mistakes. Unlinked, in round one thirty-two, the operator took eighty point six
-> percent. Linked, in round one thirty-five, seventy point nine: a cluster is paid once, at its
-> best member's skill.
+> its own coldkey, are one operator. Exact copies give identical answers. The noisy copy blanks a
+> field at times, but repeats the original's rare mistakes. Unlinked, in round one thirty-two,
+> the operator took eighty point six percent. Linked, in round one thirty-five, seventy point
+> nine: a cluster is paid once, at its best member's skill.
 
-### Scene 6. Leaderboard (2:01 to 2:16, 36 words)
+### Scene 6. Leaderboard (2:00 to 2:12, 25 words)
 
 **Screen.** https://ledgerline-subnet.vercel.app/leaderboard, the table "Miners in the latest
 published round".
@@ -194,11 +193,10 @@ emission" (the floor miners); uid 6 (oversize) with valid docs "0/8".
 
 **VO.**
 
-> The leaderboard shows the newest published round. One cluster of five splits one share. The
-> independent miner gets the highest single weight. The floor miners get nothing, and the
-> oversize miner's answers fail the size caps.
+> The leaderboard shows the newest round. One cluster of five splits one share. The independent
+> miner gets the highest single weight; the floor miners, nothing.
 
-### Scene 7. Verification on Windows (2:16 to 2:58, 83 words)
+### Scene 7. Verification on Windows (2:12 to 2:55, 83 words)
 
 **Screen.** First 3 s: https://ledgerline-subnet.vercel.app/verify, the two tabs "Quick check
 (any OS)" and "Full chain check (Linux/macOS)", the quick tab open, its Copy button. Then Git Bash
@@ -268,7 +266,9 @@ The percentages in the VO are arithmetic on these vectors. Under `v1-syn` the op
 hotkeys hold (3 × 65535 + 65530 + 64211) / 388183 = 0.841 of the weight. Under the live
 `v4-syn-llr` they hold 5 × 0.14174 = 0.709 (the log's `weights.float`), which is
 0.4 + 0.6 × 0.97193³ / (0.97193³ + 0.95329³), the payout of one cluster at its best member's skill
-against `vlm-b` (skills from the round 135 log). Optional editor caption: "v1-syn: 84.1% to the
+against `vlm-b` (skills from the round 135 log). Note: 0.841 also appears in scene 10 with
+another meaning (the simulator's near-perfect-copy limit); here it is round 135's what-if share
+under `v1-syn`. Optional editor caption: "v1-syn: 84.1% to the
 operator's five hotkeys; v4-syn-llr (live): 70.9%".
 
 **VO.**
@@ -280,7 +280,7 @@ operator's five hotkeys; v4-syn-llr (live): 70.9%".
 > inputs under our old formula, which paid copies like originals. The operator would take eighty-
 > four percent. Live, seventy point nine.
 
-### Scene 8. The chain (2:58 to 3:19, 46 words)
+### Scene 8. The chain (2:55 to 3:16, 46 words)
 
 Two shots. If either fails in the pre-flight, drop it and stretch the other.
 
@@ -324,7 +324,7 @@ Not run for this plan (no ssh).
 > seed's commitment, the drand pulse on chain and all eighty signatures: MATCH. The weights
 > commit is block eight six four five two two five, extrinsic seven, here on a public explorer.
 
-### Scene 9. The product (3:19 to 3:47, 56 words)
+### Scene 9. The product (3:16 to 3:46, 56 words)
 
 **This scene spends API budget: one upload is one miner call, about $0.001** (measured cost per
 call $0.00093 for `ll-vlm`, `deploy/README.md` §8). The gateway allows 200 miner calls a UTC day
@@ -370,7 +370,7 @@ would show a latency that is not a model call (`docs/gateway.md`, note on the re
 > hundred sixty dong. Tax and invoice number match too. A customer's upload has no truth to score
 > against, so the page shows the miner's published accuracy.
 
-### Scene 10. Simulator, as a still (3:47 to 4:08, 47 words)
+### Scene 10. Simulator, as a still (3:46 to 4:07, 47 words)
 
 **Screen.** https://github.com/duongnq2798/ledgerline/blob/main/docs/sim/results.md, the table
 "Operator share vs k", then the section "Limit: copies of a near-perfect miner". Use screenshots
@@ -390,7 +390,8 @@ the simulator's source error of 0.03 per field (`OPERATOR_ERROR` in
 `ledgerline/sim/experiments.py`).
 
 Then the limit row: at per-field error 0.002, 8 hotkeys (the operator and 7 copies that blank one
-field) take 0.841 against 0.575 for 1 hotkey, with no link (same file). On the published logs, a
+field) take 0.841 against 0.575 for 1 hotkey, with no link (same file). Note: this 0.841 is a
+simulator result and only equals by chance the round 135 what-if share under `v1-syn` in scene 7. On the published logs, a
 copy of `vlm` that changes one character in every text field is not linked either (LLR 0.52;
 `docs/evidence/plan7/replay.md`). Editor caption: "Simulated: source error 0.03 per field, 3%
 perturbation. Not caught: copies of a near-perfect miner."
@@ -401,7 +402,7 @@ perturbation. Not caught: copies of a near-perfect miner."
 > take sixty-eight percent with only the hard links, forty-two with the statistical link: one
 > hotkey's share. The limit: copies of a miner that is almost never wrong can escape both rules.
 
-### Scene 11. Pitch (4:08 to 4:39, 73 words)
+### Scene 11. Pitch (4:07 to 4:38, 67 words)
 
 **Screen.** Three title cards, about 10 s each. Plain text, one font, the site's colours.
 
@@ -438,12 +439,11 @@ table ("Neither rail is built").
 **VO.**
 
 > How it makes money. We plan to start with one or two accounting firms and a freight forwarder
-> in Vietnam, on free pilots. The REST API is built; an MCP tool that agents pay per call and
-> accounting-software exports are planned. Planned price: four tenths of a cent a page; a miner
-> call costs about a tenth of a cent. Revenue would buy and burn the subnet's alpha. That is
-> designed, not built.
+> in Vietnam, on free pilots. The REST API is built; an agent pay-per-call tool and accounting
+> exports are planned. Planned price: four tenths of a cent a page; a miner call costs about a
+> tenth of a cent. Revenue would buy and burn the subnet's alpha: designed, not built.
 
-### Scene 12. Gaps, roadmap and links (4:39 to 4:52, 31 words)
+### Scene 12. Gaps, roadmap and links (4:38 to 4:52, 31 words)
 
 **Screen.** End card:
 
