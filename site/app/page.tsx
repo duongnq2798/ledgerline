@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { CommandBlock } from "@/components/CommandBlock";
 import n from "@/components/Notice.module.css";
+import { Glossary, Term } from "@/components/Glossary";
 import { MatchStrip } from "@/components/MatchStrip";
 import { Provenance } from "@/components/Provenance";
 import { Receipt } from "@/components/Receipt";
 import { RoundFlow } from "@/components/RoundFlow";
 import { SectionHead } from "@/components/SectionHead";
-import { ShareBar } from "@/components/ShareBar";
+import { ShareBar, ShareLegend } from "@/components/ShareBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StatusChip } from "@/components/StatusChip";
@@ -15,9 +16,12 @@ import { REPO_URL, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { roles, shareStory, specimen } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
-import { transcript, transcriptCaption, transcriptText } from "@/lib/transcript";
+import { ownRunCaption, quickTranscript, transcriptText } from "@/lib/transcript";
 import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex, getStamp } from "@/lib/vps";
-import { copiesInCluster, fleetSentence, floorsAtZero, floorsInOneCluster, revenuePath, selfCheckTitle, wrongFieldsText } from "@/lib/words";
+import {
+  evidenceRounds, exactCopyEvidence, fleetSentence, floorsAtZero, floorsInOneCluster, receiptExplainer, revenuePath, roundRange,
+  selfCheckTitle,
+} from "@/lib/words";
 import s from "./home.module.css";
 
 export const revalidate = 60;
@@ -26,6 +30,8 @@ export const revalidate = 60;
  * link only (also README.md, "How it works"). */
 const NOISY_LINKED_FROM = 133;
 const doc = (path: string) => `${REPO_URL}/blob/main/${path}`;
+/** F6: one column name on every width (the phone layout prints it as each cell's label). */
+const EVIDENCE = "Evidence (published rounds)";
 
 function NoRounds() {
   return (
@@ -44,10 +50,11 @@ export default async function Home() {
   const entry = index.ok ? index.data.entries.find((e) => e.round === specimen.round) : undefined;
   const st = index.ok && entry ? (stamps.find((x) => x.round === specimen.round) ?? (await getStamp(index.data, specimen.round))) : null;
   const verdict = receiptVerdictFor(specimen.round, index, st);
-  const copies = copiesInCluster(shareStory.before);
   const floors = floorsAtZero(shareStory.after);
   const floorCluster = floorsInOneCluster(shareStory.after);
   const verdictWord = verdict.kind === "stamp" ? (verdict.label ?? verdict.word) : null;
+  const range = roundRange(live.cells);
+  const quick = quickTranscript;
 
   return (
     <>
@@ -58,10 +65,13 @@ export default async function Home() {
             <SectionHead as="h1" id="receipt" title="Every score has a receipt." />
           </div>
           <div className={s.copy}>
-            <p className={`lead ${s.lede}`}>Invoice and receipt extraction, scored against known answers that anyone can recompute.</p>
+            <p className={`lead ${s.lede}`}>
+              A Bittensor subnet for invoice and receipt extraction: miners compete on documents with known answers, and anyone
+              can recompute every score.
+            </p>
             <div className={s.actions}>
               <Link className={s.primary} href="/verify">
-                Recompute a round
+                Verify a round
               </Link>
               <a className={s.secondary} href={REPO_URL}>
                 GitHub
@@ -72,10 +82,7 @@ export default async function Home() {
                 <StatusChip round={live.chip.round} word={live.chip.word} href={`/rounds/${live.chip.round}`} fetchedAt={live.chip.fetchedAt} newest={live.chip.newest} />
               </div>
             )}
-            <p className={s.explain}>
-              The receipt: a document from round {specimen.round}, what miner uid {specimen.miner.uid} read from it, and the truth the
-              validator generated it from. {wrongFieldsText(specimen.fields)}
-            </p>
+            <p className={s.explain}>{receiptExplainer(specimen, verdict)}</p>
           </div>
           <div className={s.specimen}>
             <Receipt specimen={specimen} verdict={verdict} />
@@ -83,11 +90,11 @@ export default async function Home() {
         </section>
 
         <section className="section" aria-labelledby="self-check">
-          <SectionHead id="self-check" title={selfCheckTitle(live.verdicts)} />
+          <SectionHead id="self-check" title={selfCheckTitle(live.verdicts, live.cells.length)} />
           <p className="measure">
-            After a round&apos;s log is published, the validator replays it with <code>ledgerline recompute</code> and records
-            the verdict. One cell per round, oldest first; each opens its round. This is the validator checking itself: the
-            command at the end of this page lets you check it.
+            {range && `${range}, oldest first; each cell opens its round. `}After a round&apos;s log is published, the validator
+            replays it with <code>ledgerline recompute</code> and records the verdict. This is the validator checking itself;
+            the last section shows how you check it.
           </p>
           {index.ok ? (
             live.cells.length > 0 ? (
@@ -121,49 +128,53 @@ export default async function Home() {
           )}
         </section>
 
-        <section className="section" aria-labelledby="round">
-          <SectionHead id="round" title="How a round works" />
-          <p className="measure">
-            Round {specimen.round}, the receipt&apos;s round, with its real values. A round runs about every 30 minutes.
-          </p>
-          <RoundFlow specimen={specimen} verdict={verdictWord} />
-        </section>
-
+        {/* F14: the defence story right after the strip. F18: the names first; F17: the share bars
+            and their meaning lead, then the attack/defence table. */}
         <section className="section" aria-labelledby="gaming">
           <SectionHead id="gaming" title="What stops gaming" />
+          <ShareLegend story={shareStory} />
           <p className="measure">{fleetSentence(roles, board.ok ? board.data.rows.map((r) => r.hotkey) : null)}</p>
+          <ShareBar story={shareStory} legend={false} specimenRound={specimen.round} />
           <p className="measure">
-            Hotkeys linked by a rule form one cluster, and a cluster is paid as one miner: its members split one share. Every
-            published round&apos;s clusters are recomputed with the rest of the round.
+            <Term k="hotkey">Hotkeys</Term> linked by a rule form one cluster, and a cluster is paid as one miner: its members
+            split one share. Every published round&apos;s clusters are recomputed with the rest of the round.
           </p>
           <table className={s.mechanism} role="table">
-            <caption className="visually-hidden">Attacks, the rule that answers each, and the live evidence</caption>
+            <caption className={s.mechCaption}>
+              Each attack, the rule that answers it, and the evidence from {evidenceRounds(shareStory, [NOISY_LINKED_FROM])}.
+            </caption>
             <thead className={s.mechHead}>
               <tr role="row">
                 <th scope="col" role="columnheader">Attack</th>
                 <th scope="col" role="columnheader">Defence</th>
-                <th scope="col" role="columnheader">Live evidence</th>
+                <th scope="col" role="columnheader">{EVIDENCE}</th>
               </tr>
             </thead>
             <tbody>
               <tr role="row">
                 <th scope="row" role="rowheader">Exact copy</th>
                 <td role="cell" data-label="Defence">Identity rule: answers at least 90% identical on at least 20 shared documents.</td>
-                <td role="cell" data-label="Evidence">
-                  {copies === null ? "Not in the committed rounds." : `vlm and ${copies} copies form one cluster (round ${shareStory.before.round}), though each copier has its own coldkey.`}
+                <td role="cell" data-label={EVIDENCE}>
+                  {exactCopyEvidence(shareStory.before) ?? "Not in the committed rounds."}
                 </td>
               </tr>
               <tr role="row">
                 <th scope="row" role="rowheader">Noisy copy</th>
-                <td role="cell" data-label="Defence">LLR link on shared rare mistakes, at <code className={s.nowrap}>τ = ln 1000</code>.</td>
-                <td role="cell" data-label="Evidence">
-                  <a href={doc("docs/evidence/plan7/replay.md")}>noisy linked from round {NOISY_LINKED_FROM}</a>, by that link alone.
+                <td role="cell" data-label="Defence">
+                  <Term k="LLR">LLR link</Term>: linked when their shared rare mistakes are about 1,000 times likelier from
+                  copying than by chance (<code className={s.nowrap}>τ = ln 1000</code>).
+                </td>
+                <td role="cell" data-label={EVIDENCE}>
+                  <Link href={`/rounds/${NOISY_LINKED_FROM}`}>Noisy linked from round {NOISY_LINKED_FROM}</Link>, by that link
+                  alone (<a href={doc("docs/evidence/plan7/replay.md")}>replay notes</a>).
                 </td>
               </tr>
               <tr role="row">
                 <th scope="row" role="rowheader">Shared coldkey</th>
-                <td role="cell" data-label="Defence">Hard link: hotkeys on one coldkey are one cluster.</td>
-                <td role="cell" data-label="Evidence">
+                <td role="cell" data-label="Defence">
+                  Hard link: hotkeys on one <Term k="coldkey">coldkey</Term> are one cluster.
+                </td>
+                <td role="cell" data-label={EVIDENCE}>
                   {floorCluster === null ? (
                     `The floor miners are not in one cluster in round ${shareStory.after.round}.`
                   ) : (
@@ -177,17 +188,26 @@ export default async function Home() {
               <tr role="row">
                 <th scope="row" role="rowheader">Floor or spam answers</th>
                 <td role="cell" data-label="Defence">Skill is measured above the validator&apos;s own OCR baseline; at or below it, skill is 0.</td>
-                <td role="cell" data-label="Evidence">
-                  {floors} floor miners get a 0% share (round {shareStory.after.round}).
+                <td role="cell" data-label={EVIDENCE}>
+                  {floors} <Term k="floor miner">floor miners</Term> get a 0% share (round {shareStory.after.round}).
                 </td>
               </tr>
             </tbody>
           </table>
-          <ShareBar story={shareStory} />
           <p className={`measure small ${s.limit}`}>
             The limit: copies of a near-perfect miner with small changes are often linked by neither rule.{" "}
             <a href={doc("docs/sim/results.md")}>Simulator results</a>
           </p>
+          <Glossary keys={["hotkey", "coldkey", "uid", "LLR", "floor miner"]} summary="Terms in this section" />
+        </section>
+
+        <section className="section" aria-labelledby="round">
+          <SectionHead id="round" title="How a round works" />
+          <p className="measure">
+            The specimen round ({specimen.round}), with its real values. A round runs about every 30 minutes.
+          </p>
+          <RoundFlow specimen={specimen} verdict={verdictWord} />
+          <Glossary keys={["drand", "commit-reveal", "tempo"]} summary="Terms in this section" />
         </section>
 
         <section className="section" aria-labelledby="market">
@@ -214,7 +234,7 @@ export default async function Home() {
               <dt>Why a buyer wants a recomputable figure</dt>
               <dd>
                 The only Vietnamese vendor accuracy figure we found is a marketing &ldquo;up to 98%&rdquo;. Here every
-                miner&apos;s accuracy is re-measured every 30 minutes on documents with known answers, and anyone can recompute it.
+                miner&apos;s accuracy is re-measured every 30 minutes on documents with known answers, and anyone can verify it.
               </dd>
             </div>
           </dl>
@@ -226,33 +246,30 @@ export default async function Home() {
           </p>
         </section>
 
+        {/* F4: the command for the specimen round, with the recorded run of exactly that command. */}
         <section className="section" aria-labelledby="verify">
-          <SectionHead id="verify" title="Check a round on your machine" />
+          <SectionHead id="verify" title={`Verify round ${quick.round} on your machine`} />
           <CommandBlock
-            caption={
-              live.newestRound === null
-                ? "Downloads the newest round's log and the rounds recompute reads from this site, checks each file's sha256, then recomputes it. Needs uv."
-                : `Round ${live.newestRound}: downloads its log and the rounds recompute reads from this site, checks each file's sha256, then recomputes it. Needs uv.`
-            }
-            text={verifyCommand(live.newestRound)}
-            copyLabel={live.newestRound === null ? "the verify command" : `the verify command for round ${live.newestRound}`}
+            caption={`The specimen round (${quick.round}): downloads its log and the earlier rounds verify reads, from this site, checks each file's sha256, then recomputes the round. Needs uv.`}
+            text={verifyCommand(quick.round)}
+            copyLabel={`the verify command for round ${quick.round}`}
           />
           <CommandBlock
-            caption={transcriptCaption()}
-            text={transcriptText()}
-            copyLabel={`the output of round ${transcript.round}`}
+            caption={ownRunCaption(quick)}
+            text={transcriptText(quick)}
+            copyLabel={`the output of round ${quick.round}`}
             kind="output"
           />
           <p className="small muted measure">
             On Linux/macOS, add <code>--chain</code> to also check the validator&apos;s identity, the seed&apos;s
             hash-chain commitment and the drand pulse the chain stores.{" "}
-            <Link href="/verify">What each check means</Link>
+            <Link href="/verify">The full chain check, and what each check means</Link>
           </p>
         </section>
 
-        <section className={s.closing} aria-label="Recompute it yourself">
+        <section className={s.closing} aria-label="Verify it yourself">
           <Link className={s.closingLink} href="/verify">
-            {live.newestRound === null ? "Recompute a round yourself" : `Recompute round ${live.newestRound} yourself`}{" "}
+            {live.newestRound === null ? "Verify the latest round yourself" : `Verify the latest round (${live.newestRound}) yourself`}{" "}
             <span aria-hidden="true">→</span>
           </Link>
           <div className={s.actions}>
