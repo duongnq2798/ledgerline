@@ -52,12 +52,17 @@ export function verifyCommand(i: number | null): string {
 
 /** A shown output line, verbatim, or a run of `gap` lines left out. */
 export type ExcerptRow = string | { gap: number };
-export interface TranscriptExcerpt { meta: string[]; lines: string[]; elided: number; rows: ExcerptRow[]; }
+export interface TranscriptExcerpt {
+  meta: string[]; lines: string[]; elided: number; rows: ExcerptRow[];
+  /** The left-out lines, in order, so a note about the gaps can be checked against them. */
+  hidden: string[];
+}
 
 /** The checks whose `ok` line carries the proof (F13): the log is the one the hash chain names,
  * the answers are signed and rescore the same, the skills, the 50-round window, the clusters and
  * the payout replay, the state hash and the weight vector match. Every `chain_*` ok line is kept
- * too (the full chain run), and any FAIL. */
+ * too (the full chain run), any FAIL, and every skip but the chain skips of a run made without
+ * --chain (fix round 1: the reader sees each check that did not run). */
 export const PROOF_CHECKS: ReadonlySet<string> = new Set([
   "hash_chain", "signatures", "rescore", "skills", "window", "clusters", "payout", "state_hash", "weights_status",
 ]);
@@ -66,9 +71,9 @@ const CHECK_LINE = /^\s+(ok|FAIL|skip)\s+([A-Za-z0-9_]+)/;
 
 /** The committed run (content/verify-transcript.json): `# ` lines at the top and the bottom are its
  * meta (command, capture time, round, exit); the rest is verbatim output. Keeps the lines before
- * the first check (what was downloaded, the round and formula), the proof lines above and the
- * final verdict, and counts the rest: the other checks, the quick run's chain skips and the
- * cluster and u16 dumps. Only lines are chosen; none is edited. A gap of a single line shows
+ * the first check (what was downloaded, the round and formula), the proof lines and skips above
+ * and the final verdict, and counts the rest: the other ok checks, the chain skips of a run
+ * without --chain (one that printed no `ok chain_*` line) and the cluster and u16 dumps. Only lines are chosen; none is edited. A gap of a single line shows
  * that line, since a marker would take the same room. */
 export function transcriptExcerpt(text: string): TranscriptExcerpt {
   const all = text.split("\n");
@@ -80,25 +85,29 @@ export function transcriptExcerpt(text: string): TranscriptExcerpt {
     else body.push(line);
   }
   const first = body.findIndex((l) => CHECK_LINE.test(l));
+  const chainRun = body.some((l) => /^\s+ok\s+chain_/.test(l));
   const keep = body.map((line, i) => {
     if (first === -1 || i < first || i === body.length - 1) return true;
     const m = CHECK_LINE.exec(line);
     if (!m) return false;
     const [, word, name] = m as unknown as [string, string, string];
-    return word === "FAIL" || (word === "ok" && (PROOF_CHECKS.has(name) || name.startsWith("chain_")));
+    if (word === "skip") return chainRun || !name.startsWith("chain_");
+    return word === "FAIL" || PROOF_CHECKS.has(name) || name.startsWith("chain_");
   });
   // A lone left-out line between two kept ones is shown.
   for (let i = 1; i < body.length - 1; i++) if (!keep[i] && keep[i - 1] && keep[i + 1]) keep[i] = true;
   const rows: ExcerptRow[] = [];
+  const hidden: string[] = [];
   let elided = 0;
   body.forEach((line, i) => {
     if (keep[i]) return void rows.push(line);
     elided++;
+    hidden.push(line);
     const last = rows.at(-1);
     if (typeof last === "object") last.gap++;
     else rows.push({ gap: 1 });
   });
-  return { meta, lines: rows.filter((r): r is string => typeof r === "string"), elided, rows };
+  return { meta, lines: rows.filter((r): r is string => typeof r === "string"), elided, rows, hidden };
 }
 
 export interface TranscriptView {

@@ -4,6 +4,7 @@ import { pct } from "@/lib/board";
 import { parseShareStory, parseSpecimen, roles, shareStory, specimen, type ShareStory } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
+import { gapNote } from "@/lib/transcript";
 import type { Leaderboard, RoundIndex } from "@/lib/parse";
 import type { Live, RoundStamp } from "@/lib/vps";
 import {
@@ -65,8 +66,8 @@ describe("payoutSentence (F1: why the operator keeps its share)", () => {
     expect(payoutSentence(shareStory)).toBe(
       "Why the operator still has 70.9%: a cluster is paid once, at its best member's skill. The top cluster gets 40% of " +
         "the miners' emission, and the other 60% is split across clusters in proportion to skill cubed. vlm's cluster has " +
-        "the highest skill, so it is the top one; its five hotkeys split what one of them would earn alone, and the four " +
-        "copies add nothing.",
+        "the highest skill and is the top one; its five hotkeys split what one of them would earn alone, so, at the " +
+        "precision shown, the four copies add nothing.",
     );
   });
 
@@ -396,8 +397,16 @@ describe("the home page with the VPS down", () => {
     expect(html).toMatch(/The live perturbed copy changes only letter case, spacing and Unicode form, which the comparison\s+ignores/);
     expect(html).toContain("so it is linked as an exact copy (400 of 400 documents identical in round 135)");
     expect(html).toMatch(/changes a real value on more than 10% of documents escapes the identity rule/);
-    expect(html).toMatch(/In the simulator, an operator wrong on 0\.2% of\s+fields is never linked to its copies; replayed on the published logs, a copy of vlm/);
-    expect(html).toMatch(/every text field is not linked \(LLR 0\.52, threshold 6\.91\)/);
+    // Fix round 1: no "copies of a near-perfect miner escape both" (the noisy copy is linked, and at
+    // 0.5% error the simulator links some copies); the typo copy fails on tau, not on the floor.
+    const limit = html.slice(html.indexOf("The limit."), html.indexOf("Simulator results and replay"));
+    expect(limit).not.toMatch(/escape both\./);
+    expect(limit).toMatch(/vlm makes enough rare mistakes that the noisy copy, which blanks a field, is linked/);
+    expect(limit).toMatch(/each of vlm&#x27;s rare mistakes that a copy no longer repeats counts against the link/);
+    expect(limit).toMatch(/not linked \(LLR 0\.52 on 46 shared rare\s+mistakes, threshold 6\.91\)/);
+    expect(limit).toMatch(/copies of a miner that is almost never wrong can escape both rules: in the simulator, an operator\s+wrong on 0\.2% of fields is never linked to its copies, and at 0\.5% only some of them are/);
+    // Fix round 1: the home excerpt's gap markers are explained.
+    expect(html).toContain(gapNote("this run"));
     expect(html).not.toContain("with small changes are often linked by neither rule");
     // F4: the documents are generated.
     expect(html).toMatch(/The documents are generated: each is rendered from known JSON, then kept clean or made to look scanned\s+or photographed/);

@@ -30,6 +30,8 @@ const SAMPLE = [
   "  skip chain_log_hash: later",
   "  ok   drand_round",
   "  ok   seed",
+  "  ok   missed",
+  "  skip images: not re-rendered",
   "  ok   signatures: verified",
   "  ok   rescore: 80 responses",
   "  ok   baseline",
@@ -75,15 +77,18 @@ describe("transcriptExcerpt", () => {
       "round: 9",
       "exit: 0",
     ]);
-    // The header, hash_chain, the chain_* ok lines, any FAIL, the proof checks and the verdict.
-    // A one-line gap is shown, not marked (mechanism_params between skills and window). The chain
-    // skip, the other checks and the cluster/u16 dumps are counted, never shown.
+    // The header, hash_chain, the chain_* ok lines, every skip (this run checked the chain, so its
+    // chain skip is shown too), any FAIL, the proof checks and the verdict. A one-line gap is shown,
+    // not marked (mechanism_params between skills and window). Other ok checks and the cluster/u16
+    // dumps are counted, never shown.
     expect(x.rows).toEqual([
       "downloaded round 9",
       "round 9 formula f",
       "  ok   hash_chain",
       "  ok   chain_validator: uid 0",
+      "  skip chain_log_hash: later",
       { gap: 3 },
+      "  skip images: not re-rendered",
       "  ok   signatures: verified",
       "  ok   rescore: 80 responses",
       "  ok   baseline",
@@ -100,10 +105,20 @@ describe("transcriptExcerpt", () => {
     ]);
     expect(x.lines).toEqual(x.rows.filter((r) => typeof r === "string"));
     expect(x.elided).toBe(6);
+    expect(x.hidden).toEqual(["  ok   drand_round", "  ok   seed", "  ok   missed", "  cluster ['a', 'b']", "  cluster ['c']", '  u16 {"1": 2}']);
     expect(x.lines.at(-1)).toBe("MATCH");
     // Only line selection: every shown line is a line of the run.
     const body = SAMPLE.split("\n");
     expect(x.lines.every((l) => body.includes(l))).toBe(true);
+  });
+  it("in a run without --chain, hides its chain skips (it never makes those checks) and shows every other skip", async () => {
+    const { transcriptExcerpt } = await import("@/lib/judge");
+    const x = transcriptExcerpt(
+      ["round 9", "  ok   hash_chain", "  skip chain_validator: no chain read", "  skip chain_anchor: no chain read", "  ok   drand_round",
+        "  skip images: x", "  ok   signatures", "MATCH"].join("\n"),
+    );
+    expect(x.rows).toEqual(["round 9", "  ok   hash_chain", { gap: 3 }, "  skip images: x", "  ok   signatures", "MATCH"]);
+    expect(x.hidden).toEqual(["  skip chain_validator: no chain read", "  skip chain_anchor: no chain read", "  ok   drand_round"]);
   });
   it("elides nothing when the text is short", async () => {
     const { transcriptExcerpt } = await import("@/lib/judge");
@@ -111,6 +126,7 @@ describe("transcriptExcerpt", () => {
     expect(x.lines).toEqual(["ok", "MATCH"]);
     expect(x.rows).toEqual(["ok", "MATCH"]);
     expect(x.elided).toBe(0);
+    expect(x.hidden).toEqual([]);
   });
   it("shows the proof lines of the committed runs, and the two tabs' excerpts differ (F13)", async () => {
     const { quickTranscript, transcript, transcriptText } = await import("@/lib/transcript");
@@ -130,8 +146,54 @@ describe("transcriptExcerpt", () => {
     expect(quick).not.toContain("chain_validator");
     expect(chain).toContain("  ok   chain_validator: log: uid 0");
     expect(chain).toContain("  ok   chain_drand: drand round 34761108");
-    expect(chain).not.toContain("skip chain_log_hash");
     expect(quick).not.toBe(chain);
+  });
+  it("hides only what the gap notes say (fix round 1): ok checks, the quick run's chain skips, the final dumps", async () => {
+    const { quickTranscript, transcript, transcriptText, gapNote } = await import("@/lib/transcript");
+    // Every skip that is not a chain check is shown in both runs; the chain run shows its chain skip.
+    for (const t of [quickTranscript, transcript])
+      expect(transcriptText(t)).toContain("  skip images: not re-rendered (needs the logged Chromium build)");
+    expect(transcriptText(transcript)).toMatch(/^  skip chain_log_hash: the latest commitment is round 144/m);
+    expect(transcriptText(quickTranscript)).not.toContain("chain_");
+    const check = /^\s+(ok|FAIL|skip)\s+(\S+?)(:|$)/;
+    for (const [t, chainSkipsHidden] of [[quickTranscript, true], [transcript, false]] as const) {
+      expect(t.excerpt.hidden.length).toBeGreaterThan(0);
+      for (const line of t.excerpt.hidden) {
+        const m = check.exec(line);
+        if (!m) {
+          expect(line).toMatch(/^  (cluster \[|u16 \{)/);
+          continue;
+        }
+        expect(m[1]).not.toBe("FAIL");
+        if (m[1] === "skip") {
+          expect(chainSkipsHidden).toBe(true);
+          expect(m[2]!.startsWith("chain_")).toBe(true);
+        }
+      }
+    }
+    // The notes name exactly those kinds.
+    expect(gapNote("the quick run")).toBe(
+      "Only lines are left out, none is edited: each “…N more lines…” stands for checks that printed ok, the chain checks the quick run skips, or, at the end, the raw cluster and u16 values. Every other skip is shown.",
+    );
+  });
+  it("hides the latest-round line when the index is down or the latest round is the specimen round", async () => {
+    const { vi } = await import("vitest");
+    for (const index of [
+      { ok: false, url: "u", reason: "fetch failed" },
+      { ok: true, url: "u", fetchedAt: "2026-12-12T00:00:00Z", data: { entries: [{ round: 134 }, { round: 135 }] } },
+    ]) {
+      vi.resetModules();
+      vi.doMock("@/lib/vps", () => ({ getRoundIndex: async () => index }));
+      const { default: VerifyPage } = await import("@/app/verify/page");
+      const html = renderToStaticMarkup(await VerifyPage());
+      expect(html).not.toContain("For the latest round");
+      expect(html).toContain("Recorded run of this command");
+    }
+    // Back to the file's own index (rounds 7 and 8) for the tests after this one.
+    vi.resetModules();
+    vi.doMock("@/lib/vps", () => ({
+      getRoundIndex: async () => ({ ok: true, url: "u", fetchedAt: "2026-12-12T00:00:00Z", data: { entries: [{ round: 7 }, { round: 8 }] } }),
+    }));
   });
   it("reads the committed real transcript: round, time and a MATCH ending", async () => {
     const { transcriptView } = await import("@/lib/judge");
@@ -142,7 +204,7 @@ describe("transcriptExcerpt", () => {
     expect(v.time).toBe("2026-12-12 19:44");
     expect(v.exit).toBe(0);
     expect(v.excerpt.lines.at(-1)).toBe("MATCH");
-    expect(v.excerpt.elided).toBe(17);
+    expect(v.excerpt.elided).toBe(14);
   });
   it("refuses a transcript without a round or a final verdict", async () => {
     const { transcriptView } = await import("@/lib/judge");
@@ -191,6 +253,8 @@ describe("verify page order", () => {
     expect(after).toContain("For the latest round (8), replace 135 with 8.");
     expect(html).toMatch(/…\d+ more lines…/);
     expect(html).not.toContain("more check lines");
+    const { gapNote } = await import("@/lib/transcript");
+    expect(html).toContain(gapNote("the quick run"));
     expect(html).toContain("https://docs.astral.sh/uv/getting-started/installation/");
     // --chain claims only what runs for a concrete round (I1): no weights, no log commitment.
     expect(html).toContain("the seed&#x27;s hash-chain commitment and the drand pulse the chain stores");

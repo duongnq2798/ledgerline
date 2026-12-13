@@ -24,3 +24,13 @@ export function ownRunCaption(t: TranscriptView): string {
 export function transcriptText(t: TranscriptView = transcript): string {
   return t.excerpt.rows.map((r) => (typeof r === "string" ? r : `…${r.gap} more line${r.gap === 1 ? "" : "s"}…`)).join("\n");
 }
+
+/** What the "…N more lines…" markers stand for (fix round 1), naming the run whose chain skips
+ * are left out ("this run", "the quick run"). transcriptExcerpt hides only these kinds; a test
+ * checks the committed runs against it. */
+export function gapNote(quickRun: string): string {
+  return (
+    "Only lines are left out, none is edited: each “…N more lines…” stands for checks that printed ok, " +
+    `the chain checks ${quickRun} skips, or, at the end, the raw cluster and u16 values. Every other skip is shown.`
+  );
+}

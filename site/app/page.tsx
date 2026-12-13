@@ -16,7 +16,7 @@ import { REPO_URL, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { roles, shareStory, specimen } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
-import { ownRunCaption, quickTranscript, transcriptText } from "@/lib/transcript";
+import { gapNote, ownRunCaption, quickTranscript, transcriptText } from "@/lib/transcript";
 import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex, getStamp } from "@/lib/vps";
 import {
   evidenceRounds, exactCopyEvidence, fleetSentence, floorsAtZero, floorsInOneCluster, receiptExplainer, revenuePath, roundRange,
@@ -210,10 +210,12 @@ export default async function Home() {
             The limit. The live perturbed copy changes only letter case, spacing and Unicode form, which the comparison
             ignores, so it is linked as an exact copy (
             {`${PERTURBED_LINK.docs} of ${PERTURBED_LINK.docs} documents identical in round ${PERTURBED_LINK.round}`}). A copy
-            that changes a real value on more than 10% of documents escapes the identity rule, and the LLR link then needs 10
-            shared rare mistakes, so copies of a near-perfect miner escape both. In the simulator, an operator wrong on 0.2% of
-            fields is never linked to its copies; replayed on the published logs, a copy of vlm that changes one character in
-            every text field is not linked (LLR 0.52, threshold 6.91).{" "}
+            that changes a real value on more than 10% of documents escapes the identity rule; then only the LLR link can catch
+            it, from the source&apos;s rare mistakes. vlm makes enough rare mistakes that the noisy copy, which blanks a field, is
+            linked. But each of vlm&apos;s rare mistakes that a copy no longer repeats counts against the link: replayed on the
+            published logs, a copy of vlm that changes one character in every text field is not linked (LLR 0.52 on 46 shared rare
+            mistakes, threshold 6.91). And copies of a miner that is almost never wrong can escape both rules: in the simulator, an
+            operator wrong on 0.2% of fields is never linked to its copies, and at 0.5% only some of them are.{" "}
             <a href={doc("docs/sim/results.md#limit-copies-of-a-near-perfect-miner")}>Simulator results and replay</a>
           </p>
           <Glossary keys={["hotkey", "coldkey", "LLR", "floor miner"]} summary="Terms in this section" />
@@ -280,6 +282,7 @@ export default async function Home() {
             copyLabel={`the output of round ${quick.round}`}
             kind="output"
           />
+          <p className="small muted measure">{gapNote("this run")}</p>
           <p className="small muted measure">
             On Linux/macOS, add <code>--chain</code> to also check the validator&apos;s identity, the seed&apos;s
             hash-chain commitment and the drand pulse the chain stores.{" "}

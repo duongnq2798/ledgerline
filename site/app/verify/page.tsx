@@ -12,7 +12,7 @@ import { VpsDown } from "@/components/VpsDown";
 import { dataUrl, REPO_URL, vpsUrl } from "@/lib/config";
 import { downloadRecipe, verifyCommand, windowFrom } from "@/lib/judge";
 import { BACKLOG } from "@/lib/verdict";
-import { ownRunCaption, quickTranscript, transcript, transcriptText } from "@/lib/transcript";
+import { gapNote, ownRunCaption, quickTranscript, transcript, transcriptText } from "@/lib/transcript";
 import { getRoundIndex } from "@/lib/vps";
 import s from "./verify.module.css";
 
@@ -89,10 +89,8 @@ export default async function VerifyPage() {
             <p className="measure">{`For the latest round (${newest.round}), replace ${specimen} with ${newest.round}.`}</p>
           )}
           <p className="small muted measure">
-            {transcript.exit === quickTranscript.exit ? `Both are real runs, exit code ${transcript.exit}.` : "Both are real runs."} Only
-            the lines that carry the proof are shown, unedited. Each &ldquo;…N more lines…&rdquo; stands for other checks, which
-            print <code>ok</code> (or <code>skip</code>, for the chain checks the quick run does not make), or, at the end, for
-            the raw cluster and u16 values. On Windows a note comes first and the signatures line is a skip.
+            {transcript.exit === quickTranscript.exit ? `Both are real runs, exit code ${transcript.exit}.` : "Both are real runs."}{" "}
+            {gapNote("the quick run")} On Windows a note comes first and the signatures line is a skip.
           </p>
           {index.ok ? (
             <p className="small muted measure">

@@ -337,7 +337,12 @@ const OPERATOR_ROLES: ReadonlySet<string> = new Set(["honest VLM", "exact copy",
  * cluster; with nothing outside the operator and vlm-b paid, the operator holding WINNER_SHARE or
  * more while vlm-b holds less makes the operator's cluster the top one (the top cluster gets at
  * least the pool); and its share above the pool beating vlm-b's means a higher skill^3 part, so a
- * higher cluster skill. The copies add nothing because a cluster is paid at its best member's
+ * higher cluster skill. "Is the top one", not "so it is": the top cluster is chosen with
+ * incumbency hysteresis (ledgerline/score/payout.py choose_top). The copies add nothing at the
+ * precision shown: in round 135 the cluster's best member is an exact copy whose skill is 0.00002
+ * above vlm's (0.971932 vs 0.971910; same answers, see aggregate.py latency and EMA), so vlm
+ * alone would get 70.870% against the cluster's 70.871% (published round-135 log, replayed with
+ * weights.py winner_pool_weights). Exactly, a cluster is paid at its best member's
  * skill: that member alone would form a group with the same skill^3 and the same top. */
 export function payoutSentence(story: ShareStory): string | null {
   const a = story.after;
@@ -352,8 +357,8 @@ export function payoutSentence(story: ShareStory): string | null {
   return (
     `Why the operator still has ${pct(a.operatorShare)}: a cluster is paid once, at its best member's skill. ` +
     `The top cluster gets ${pool}% of the miners' emission, and the other ${100 - pool}% is split across clusters in proportion to skill cubed. ` +
-    `vlm's cluster has the highest skill, so it is the top one; its ${countWord(op.length)} hotkeys split what one of them would earn alone, ` +
-    `and the ${plural(op.length - 1, "copy adds", "copies add")} nothing.`
+    `vlm's cluster has the highest skill and is the top one; its ${countWord(op.length)} hotkeys split what one of them would earn alone, ` +
+    `so, at the precision shown, the ${plural(op.length - 1, "copy adds", "copies add")} nothing.`
   );
 }
 
