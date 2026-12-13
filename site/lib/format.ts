@@ -34,3 +34,43 @@ export function shortSha(sha: string): string {
 export function fixed4(x: number): string {
   return x.toFixed(4);
 }
+
+/** Is a fetch older than `maxMs` at `now`? An unreadable time counts as stale. */
+export function isStale(fetchedAt: string, now: Date, maxMs: number): boolean {
+  const ms = now.getTime() - new Date(fetchedAt).getTime();
+  return !Number.isFinite(ms) || ms > maxMs;
+}
+
+/** "16:39 UTC": enough while the data is fresh, since it is then minutes old. */
+function formatUtcTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+}
+
+/** The one provenance line of a live block (spec §3.2): "Live · fetched 16:39 UTC · 4 sources".
+ * Once the data is stale it gives the full date and the age instead of claiming "Live". */
+export function provenanceLine(fetchedAt: string, n: number, now: Date): string {
+  const sources = `${n} source${n === 1 ? "" : "s"}`;
+  if (!isStale(fetchedAt, now, STALE_MS)) return `Live · fetched ${formatUtcTime(fetchedAt)} · ${sources}`;
+  return `Stale · fetched ${formatUtc(fetchedAt)} (${ageOf(fetchedAt, now.getTime()).text}) · ${sources}`;
+}
+
+/** The inline note for one stale source: "Self-check is stale: fetched 2026-12-13 16:00 UTC (39 min ago)". */
+export function staleNote(label: string, fetchedAt: string, now: Date): string {
+  return `${label} is stale: fetched ${formatUtc(fetchedAt)} (${ageOf(fetchedAt, now.getTime()).text})`;
+}
+
+/** The two pieces of an "as of" note, printed with one ordinary space between them, so that when
+ * the age wraps to the next line it starts at the margin (F19). Before the browser knows the age
+ * the closing punctuation sits on the time, and the tail is empty. */
+export function asOfParts(
+  verb: string,
+  at: string,
+  age: { text: string; stale: boolean } | null,
+  end: string,
+): { head: string; tail: string } {
+  const head = `${verb} ${formatUtc(at)}`;
+  if (age === null) return { head: `${head}${end}`, tail: "" };
+  return { head, tail: `(${age.stale ? "stale: " : ""}${age.text})${end}` };
+}

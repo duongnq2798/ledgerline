@@ -2,36 +2,53 @@
   border-bottom: 1px solid var(--rule);
 }
 
+/* Brand left, links right, never wrapping. */
 .bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1.5rem;
-  padding-block: 1rem;
+  gap: 1rem;
+  padding-block: 0.75rem;
 }
 
 .brand {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   font-weight: 500;
   text-decoration: none;
 }
 
+/* The links scroll sideways if they ever do not fit; the padding keeps focus rings inside the
+   scrolling box, which would otherwise clip them. */
+.nav {
+  min-width: 0;
+  margin-right: -0.375rem; /* the list's padding, so the last link lines up with the page edge */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
+}
+
 .nav ul {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  align-items: center;
+  gap: 1.25rem;
   margin: 0;
-  padding: 0;
+  padding: 0.375rem 0.375rem;
   list-style: none;
   font-size: var(--text-sm);
+  white-space: nowrap;
 }
 
 .nav a {
-  display: inline-block;
-  padding-block: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
   color: var(--paper-2);
   text-decoration: none;
   border-bottom: 2px solid transparent;
@@ -47,12 +64,46 @@
   border-bottom-color: var(--verified);
 }
 
-@media (max-width: 39.99rem) {
+.icon {
+  justify-content: flex-end;
+  min-width: 2.25rem;
+}
+
+/* Phones: the brand keeps its wordmark (the three-bar mark alone reads as a menu button), so the
+   links move to a second row of their own, spread across the width. One row needs about 32rem
+   with the wordmark and all five links. */
+@media (max-width: 33.99rem) {
+  .bar {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 0.5rem 0.25rem;
+  }
+
   .nav {
-    width: 100%;
+    flex-basis: 100%;
+    margin-inline: -0.375rem; /* the list's padding, so the links line up with the page edges */
   }
 
   .nav ul {
     justify-content: space-between;
+    gap: 0.875rem;
+  }
+
+  /* The icon's box is wider than its mark; at this width the gap does the spacing. */
+  .icon {
+    min-width: 1.5rem;
+  }
+}
+
+/* The narrowest phones (320 px): smaller links, so all five still fit without scrolling. */
+@media (max-width: 22.49rem) {
+  .nav {
+    margin-inline: -0.25rem;
+  }
+
+  .nav ul {
+    gap: 0.625rem;
+    padding-inline: 0.25rem;
+    font-size: var(--text-xs);
   }
 }

@@ -10,7 +10,7 @@ const mono = JetBrains_Mono({ weight: ["400", "500"], subsets: ["latin"], displa
 
 export const metadata: Metadata = {
   metadataBase: siteOrigin(),
-  title: { default: "Ledgerline: every extraction has a receipt", template: "%s | Ledgerline" },
+  title: { default: "Ledgerline: every score has a receipt", template: "%s | Ledgerline" },
   description:
     "A Bittensor subnet (testnet, netuid 697) where miners turn photos of invoices and receipts into JSON. Every score can be recomputed from the published logs.",
 };

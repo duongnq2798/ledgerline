@@ -11,15 +11,36 @@
   color: var(--paper-2);
 }
 
+/* A full hairline frame (F26), with a tab on its top edge. The frame's top-left corner is square
+   where the tab joins it. */
 .frame {
+  position: relative;
   display: grid;
   gap: 0.5rem;
   min-width: 0;
+  margin-top: 1.5rem;
   padding: 1rem;
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--verified);
-  border-radius: 6px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0 6px 6px 6px;
   background: var(--ink-raised);
+}
+
+/* The tab: the frame's hairline runs round it, and its fill covers the frame's top edge below it,
+   so tab and frame read as one sheet. */
+.tab {
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  padding: 0.125rem 0.625rem 0.0625rem;
+  border: 1px solid var(--rule-strong);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--ink-raised);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  color: var(--paper-2);
 }
 
 /* Long lines scroll inside the box; the soft edge shows on the side that has more (the layers

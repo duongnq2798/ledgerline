@@ -1,22 +1,24 @@
-/* Two hashes joined by a short vertical rule: round i and the round before it. */
+/* Two hashes in one full hairline frame, split by a hairline: round i and the round before it
+   (the same frame as CommandBlock, no coloured side border). */
 .chain {
   display: grid;
   gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
 }
 
 .link {
   display: grid;
   gap: 0.125rem;
-  padding: 0.5rem 0 0.5rem 1.25rem;
-  border-left: 2px solid var(--rule-strong);
+  padding: 0.625rem 1rem;
   min-width: 0;
 }
 
-.link:first-child {
-  border-left-color: var(--verified);
+.link + .link {
+  border-top: 1px solid var(--rule-strong);
 }
 
 .hash {

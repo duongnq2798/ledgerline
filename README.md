@@ -131,7 +131,31 @@ payout moved on chain from `v1-syn` to `v3-syn-hard` to `v4-syn-llr`:
 
 ## Verify it yourself in 5 minutes
 
-You need Python 3.12 and [uv](https://docs.astral.sh/uv/).
+### One command
+
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/); `--python 3.12` makes
+uv fetch Python 3.12 if you do not have it. No checkout and no wallet:
+
+```bash
+uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify --round 114
+```
+
+`ledgerline verify` downloads the round's log, the published rounds recompute reads for it and
+`rounds/index.json` from https://ledgerline-subnet.vercel.app/data, checks each file against the
+sha256 in the index (a mismatch or a missing file stops with exit 2), then runs
+`ledgerline recompute` on them. Leave out `--round` for the newest published round.
+
+- On Linux/macOS the `chain` extra installs bittensor 11.3.8, so the miners' signatures are
+  checked. Add `--chain` to also check the round against testnet netuid 697: the validator's
+  identity, the seed's hash-chain commitment and the drand pulse the chain stores.
+- On Windows the extra installs nothing (bittensor has no Windows wheels). `verify` then sets
+  `--skip-signatures` itself and prints a note: signature outcomes are taken from the log, and
+  `--chain` is not available.
+
+### Download and recompute by hand
+
+The manual path below does the same steps from a checkout. You need Python 3.12 and
+[uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/duongnq2798/ledgerline

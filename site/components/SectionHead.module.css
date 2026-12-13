@@ -1,0 +1,21 @@
+/* The title sits on a hairline rule, like an entry on a ledger line. */
+.head {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+/* Instrument Serif in its one weight, never italic. */
+.title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-style: normal;
+  font-size: var(--text-2xl);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+.page {
+  font-size: var(--text-3xl);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}

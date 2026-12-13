@@ -111,3 +111,28 @@ describe("parseHealth", () => {
     expect(parseHealth({ ok: true, trusted_miners: 2, published_round: 72, budget_left_today: -1 }).ok).toBe(false);
   });
 });
+
+describe("parseLeaderboard weights_round", () => {
+  const real = fixture("leaderboard.json") as Obj;
+  const withKey = (v: unknown) => ({ ...clone(real), weights_round: v });
+  it("absent is null", () => {
+    const x = clone(real);
+    delete x.weights_round;
+    const p = parseLeaderboard(x);
+    expect(p.ok && p.data.weightsRound).toBeNull();
+  });
+  it("reads an int and a null", () => {
+    const a = parseLeaderboard(withKey(132));
+    expect(a.ok && a.data.weightsRound).toBe(132);
+    const b = parseLeaderboard(withKey(null));
+    expect(b.ok && b.data.weightsRound).toBeNull();
+  });
+  it("maps anything else to null and keeps the leaderboard (the field is informational)", () => {
+    for (const bad of ["x", -1, 1.5, 2e9, {}, [132], true]) {
+      const p = parseLeaderboard(withKey(bad));
+      expect(p.ok).toBe(true);
+      expect(p.ok && p.data.weightsRound).toBeNull();
+      expect(p.ok && p.data.rows.length).toBeGreaterThan(0);
+    }
+  });
+});

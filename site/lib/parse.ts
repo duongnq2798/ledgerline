@@ -23,6 +23,7 @@ export interface LeaderboardRow {
 export interface Leaderboard {
   round: number;
   weightsStatus: string;
+  weightsRound: number | null; // the round whose vector the weights column shows; null when unknown
   rows: LeaderboardRow[];
   dropped: number;
 }
@@ -64,17 +65,17 @@ export interface Health {
 export const CHECK_VERSION = "ll-selfcheck/1";
 export const MAX_ROWS = 1024;
 export const MAX_ROUNDS = 100_000;
-const SS58 = /^[1-9A-HJ-NP-Za-km-z]{47,48}$/;
-const HEX64 = /^[0-9a-f]{64}$/;
+export const SS58 = /^[1-9A-HJ-NP-Za-km-z]{47,48}$/;
+export const HEX64 = /^[0-9a-f]{64}$/;
 const ROUND_KEY = /^(0|[1-9]\d{0,8})$/; // canonical decimal: "073" would name another file than 73
 
 type Obj = Record<string, unknown>;
-const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
+export const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
 const isInt = (x: unknown): x is number => typeof x === "number" && Number.isSafeInteger(x);
-const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-const isStr = (x: unknown, max: number): x is string => typeof x === "string" && x.length <= max;
+export const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+export const isStr = (x: unknown, max: number): x is string => typeof x === "string" && x.length <= max;
 const inRange = (x: unknown, lo: number, hi: number): x is number => isNum(x) && x >= lo && x <= hi;
-const intIn = (x: unknown, lo: number, hi: number): x is number => isInt(x) && x >= lo && x <= hi;
+export const intIn = (x: unknown, lo: number, hi: number): x is number => isInt(x) && x >= lo && x <= hi;
 const strList = (x: unknown): x is string[] => Array.isArray(x) && x.every((s) => typeof s === "string");
 
 function row(r: unknown): LeaderboardRow | null {
@@ -102,13 +103,15 @@ function row(r: unknown): LeaderboardRow | null {
 export function parseLeaderboard(x: unknown): Parsed<Leaderboard> {
   if (!isObj(x)) return { ok: false, reason: "leaderboard.json is not an object" };
   const { round, weights_status, rows } = x;
+  // Old files lack the key; a malformed value is unknown too (null), not a reason to drop the board.
+  const weights_round = intIn(x.weights_round, 0, 1e9) ? x.weights_round : null;
   if (!intIn(round, 0, 1e9)) return { ok: false, reason: "leaderboard.json has no valid round" };
   if (!isStr(weights_status, 64)) return { ok: false, reason: "leaderboard.json has no weights_status" };
   if (!Array.isArray(rows) || rows.length > MAX_ROWS)
     return { ok: false, reason: "leaderboard.json rows are missing or too many" };
   const good = rows.map(row).filter((r): r is LeaderboardRow => r !== null);
   good.sort((a, b) => b.skill - a.skill || a.uid - b.uid); // as validator.logs.leaderboard_rows
-  return { ok: true, data: { round, weightsStatus: weights_status, rows: good, dropped: rows.length - good.length } };
+  return { ok: true, data: { round, weightsStatus: weights_status, weightsRound: weights_round, rows: good, dropped: rows.length - good.length } };
 }
 
 export function parseRoundIndex(x: unknown): Parsed<RoundIndex> {

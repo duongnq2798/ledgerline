@@ -4,6 +4,10 @@
   padding-block: 2.5rem 2rem;
 }
 
+.status {
+  display: flex;
+}
+
 @media (min-width: 48rem) {
   .head {
     padding-block: 3.5rem 2.5rem;

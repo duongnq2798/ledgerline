@@ -1,0 +1,130 @@
+{
+  "round": 135,
+  "doc_index": 0,
+  "doc_count": 8,
+  "doc_id": "a7473a3549719fe4d1c87560d6c3e996",
+  "schema_id": "commercial_invoice.v1",
+  "truth_sha256": "9d637f8db19090908609064cd2cd446fa87668a443818fa511a9f307534dbef7",
+  "image": "/specimen/round-000135-doc-0.webp",
+  "image_width": 1200,
+  "image_height": 774,
+  "image_matches_log": false,
+  "miner": {
+    "uid": 11,
+    "hotkey": "5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau",
+    "role": "honest VLM"
+  },
+  "doc_score": 0.997,
+  "fields": [
+    {
+      "name": "arithmetic_consistent",
+      "miner": "true",
+      "truth": "true",
+      "score": 1.0
+    },
+    {
+      "name": "buyer.address",
+      "miner": "440 Ocean Blvd, Seattle, WA 98104, United States",
+      "truth": "440 Ocean Blvd, Seattle, WA 98104, United States",
+      "score": 1.0
+    },
+    {
+      "name": "buyer.name",
+      "miner": "Golden Logistics LLC",
+      "truth": "Golden Logistics LLC",
+      "score": 1.0
+    },
+    {
+      "name": "buyer.tax_id",
+      "miner": null,
+      "truth": null,
+      "score": 1.0
+    },
+    {
+      "name": "country_of_origin",
+      "miner": "KR",
+      "truth": "KR",
+      "score": 1.0
+    },
+    {
+      "name": "currency",
+      "miner": "USD",
+      "truth": "USD",
+      "score": 1.0
+    },
+    {
+      "name": "incoterms",
+      "miner": "FAS",
+      "truth": "FAS",
+      "score": 1.0
+    },
+    {
+      "name": "invoice_number",
+      "miner": "2026-EXP-61192",
+      "truth": "2026-EXP-61192",
+      "score": 1.0
+    },
+    {
+      "name": "issue_date",
+      "miner": "2026-08-21",
+      "truth": "2026-08-21",
+      "score": 1.0
+    },
+    {
+      "name": "port_of_discharge",
+      "miner": "Los Angeles",
+      "truth": "Los Angeles",
+      "score": 1.0
+    },
+    {
+      "name": "port_of_loading",
+      "miner": "Busan",
+      "truth": "Busan",
+      "score": 1.0
+    },
+    {
+      "name": "seller.address",
+      "miner": "9 Hoeun-daero, Busan 48939, South Korea",
+      "truth": "9 Haeun-daero, Busan 48939, South Korea",
+      "score": 0.8974358974358974
+    },
+    {
+      "name": "seller.name",
+      "miner": "Summit Components GmbH",
+      "truth": "Summit Components GmbH",
+      "score": 1.0
+    },
+    {
+      "name": "seller.tax_id",
+      "miner": "980-97-60026",
+      "truth": "980-97-60026",
+      "score": 1.0
+    },
+    {
+      "name": "subtotal",
+      "miner": "21417675",
+      "truth": "21417675",
+      "score": 1.0
+    },
+    {
+      "name": "tax_total",
+      "miner": "0",
+      "truth": "0",
+      "score": 1.0
+    },
+    {
+      "name": "total",
+      "miner": "21417675",
+      "truth": "21417675",
+      "score": 1.0
+    }
+  ],
+  "flow": {
+    "seed_prefix": "f0b83286",
+    "drand_round": 34761108,
+    "miners": 10,
+    "log_sha256_prefix": "a2a1691f"
+  },
+  "generated_at": "2026-12-12T19:31:27Z",
+  "command": "uv run --offline python scripts/site_specimen.py --round 135 --before 132 --after 135"
+}

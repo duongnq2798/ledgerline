@@ -3,7 +3,8 @@
 }
 
 /* The age takes the width of the widest age text from the first paint, so the browser learning
-   the time moves no line break. */
+   the time moves no line break. It has no padding: the space before it is an ordinary one in
+   the text, which disappears at a line break, so a wrapped age starts at the margin (F19). */
 .age {
   display: inline-grid;
 }
@@ -18,12 +19,11 @@
   visibility: hidden;
 }
 
-/* The space before the age lives inside the box, so with no age there is none. */
-.sizer,
-.spaced {
-  padding-left: 0.3em;
-}
-
 .nowrap {
   white-space: nowrap;
+}
+
+/* A stale source's note, on its own line under the provenance line. */
+.note {
+  display: block;
 }

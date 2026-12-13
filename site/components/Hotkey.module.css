@@ -1,6 +1,11 @@
 .key {
   position: relative;
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.key code {
+  font-family: var(--mono);
+  font-size: var(--text-xs);
 }

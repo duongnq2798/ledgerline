@@ -1,0 +1,107 @@
+.board {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+.status {
+  max-width: none;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--paper-2);
+}
+
+.regroup,
+.sort {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.regroup {
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--rule-strong);
+}
+
+.regroup:hover {
+  text-decoration-color: currentColor;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-height: 1.75rem;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 0.25em;
+}
+
+.sort:hover {
+  color: var(--paper);
+  text-decoration-color: currentColor;
+}
+
+.arrow {
+  display: inline-block;
+  min-width: 0.75em;
+}
+
+/* One tbody per cluster: the subtotal row names the group, member rows follow. */
+.board .group:not(:first-of-type) .subtotal th {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.board .subtotal th {
+  padding-top: 0.9rem;
+  background: var(--ink-raised);
+  font-weight: 500;
+  color: var(--paper);
+  text-align: left;
+  white-space: normal;
+}
+
+/* A zero-skill, zero-weight miner stays where it is, drawn quietly. */
+.muted td {
+  color: var(--paper-2);
+}
+
+.role {
+  min-width: 7.5rem;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--paper);
+}
+
+.muted .chip {
+  color: var(--paper-2);
+}
+
+/* The label stays inside the visible width and in view while the table scrolls sideways, so the
+   whole line (winner pool included) is readable at 375 px. */
+.label {
+  display: block;
+  position: sticky;
+  left: 0.625rem;
+  width: max-content;
+  max-width: calc(100vw - 3.5rem);
+}

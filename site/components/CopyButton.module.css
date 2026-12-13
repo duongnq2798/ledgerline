@@ -22,6 +22,26 @@
   }
 }
 
+/* The icon variant: a square target with a drawn glyph; the aria-label names what it copies. */
+.icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--paper-2);
+  cursor: pointer;
+  transition: border-color var(--quick), color var(--quick);
+}
+
+.icon:hover {
+  border-color: var(--rule-strong);
+  color: var(--paper);
+}
+
 /* Not yet hydrated: the box is there, nothing shows, nothing can be reached. */
 .pending {
   visibility: hidden;

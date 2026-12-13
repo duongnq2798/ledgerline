@@ -1,83 +1,83 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AsOf } from "@/components/AsOf";
-import { Hotkey } from "@/components/Hotkey";
-import { LedgerTable } from "@/components/LedgerTable";
+import { Glossary, Term } from "@/components/Glossary";
 import { PageHead } from "@/components/PageHead";
+import { SectionHead } from "@/components/SectionHead";
+import { ShareBar } from "@/components/ShareBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SortableBoard } from "@/components/SortableBoard";
 import { VpsDown } from "@/components/VpsDown";
-import { fixed4 } from "@/lib/format";
+import { boardView } from "@/lib/board";
+import { REPO_URL } from "@/lib/config";
+import { roles, shareStory } from "@/lib/content";
 import { getLeaderboard } from "@/lib/vps";
-import { clusterText, reasonsText, weightsLine } from "@/lib/words";
+import { weightsCaption } from "@/lib/words";
+import s from "./leaderboard.module.css";
 
 export const revalidate = 60;
 export const metadata: Metadata = { title: "Leaderboard" };
 
+const REPLAY = "docs/evidence/plan7/replay.md";
+
 export default async function LeaderboardPage() {
   const board = await getLeaderboard();
+  const view = board.ok ? boardView(board.data, roles) : null;
   return (
     <>
       <SiteHeader current="leaderboard" />
       <main id="main" className="wrap">
         <PageHead title="Leaderboard">
-          Every miner the validator scored in the latest published round, highest skill first. Skill
-          compares a miner&apos;s accuracy with the validator&apos;s own OCR baseline: 0 is no better
-          than the baseline, 1 is every field right with answers inside 8 seconds.
+          Every miner the validator scored in the latest published round, grouped by cluster. A cluster is a set of hotkeys linked
+          by a shared coldkey or by their answers. It is paid as one miner and its members split one share, so a copier adds
+          nothing; the <Term k="winner pool">winner pool</Term> goes to the top cluster. Skill is a miner&apos;s accuracy above the
+          validator&apos;s own OCR baseline, kept as an <Term k="EMA">EMA</Term>: 0 is no better than the baseline, 1 is every
+          field right with answers inside 8 seconds.
         </PageHead>
-        {board.ok ? (
-          <section className="section" aria-label="Miners">
-            <p>{weightsLine(board.data.round, board.data.weightsStatus, board.data.rows.some((r) => r.weightU16 !== null))}</p>
-            <p className="muted small">
-              A cluster is a set of hotkeys linked by a shared coldkey or by their answers; it is paid as
-              one miner and its members split that weight equally. Weights are on chain only after
-              commit-reveal, so this page is two tempos behind the chain on purpose.
+
+        <section className="section" aria-labelledby="story">
+          <SectionHead id="story" title="What a copy earns" />
+          <div className={s.story}>
+            <ShareBar story={shareStory} />
+            <p className={`small measure ${s.storyLink}`}>
+              <a href={`${REPO_URL}/blob/main/${REPLAY}`}>Link check and the recompute of round 133</a>
+              . Round {shareStory.after.round} has <Link href={`/rounds/${shareStory.after.round}`}>its own page</Link>, with its self-check.
             </p>
-            <LedgerTable
-              name="Miners in the latest published round"
+          </div>
+        </section>
+
+        {view && board.ok ? (
+          <section className="section" aria-labelledby="miners">
+            <SectionHead id="miners" title="Miners in the latest published round" />
+            <SortableBoard
+              name="Miners in the latest published round, grouped by cluster"
               caption={
                 <>
-                  Published round {board.data.round}
-                  {board.data.dropped > 0 && ` (${board.data.dropped} malformed rows not shown)`}, from {board.url},{" "}
-                  <AsOf at={board.fetchedAt} />
+                  <span className={s.line}>
+                    Published round {board.data.round}
+                    {board.data.dropped > 0 && ` (${board.data.dropped} malformed rows not shown)`}, from {board.url},{" "}
+                    <AsOf at={board.fetchedAt} />
+                  </span>
+                  <span className={s.line}>
+                    Demo fleet run by the Ledgerline team; roles from the deploy record (deploy/supervisord.conf.template).
+                  </span>
+                  <span className={s.line}>{weightsCaption(board.data)}</span>
                 </>
               }
-              head={
-                <tr>
-                  <th scope="col" className="n">UID</th>
-                  <th scope="col">Hotkey</th>
-                  <th scope="col">Cluster</th>
-                  <th scope="col" className="n">Skill</th>
-                  <th scope="col" className="n">EMA, generated docs</th>
-                  <th scope="col" className="n">Rounds</th>
-                  <th scope="col" className="n">Median latency (s)</th>
-                  <th scope="col" className="n">Submitted weight (u16)</th>
-                  <th scope="col" className="n">Valid docs</th>
-                  <th scope="col" className="text">Reasons</th>
-                </tr>
-              }
-            >
-              {board.data.rows.map((r) => (
-                <tr key={r.hotkey}>
-                  <td className="n">{r.uid}</td>
-                  <td>
-                    <Hotkey value={r.hotkey} what={`hotkey of uid ${r.uid}`} />
-                  </td>
-                  <td>{clusterText(r)}</td>
-                  <td className="n">{fixed4(r.skill)}</td>
-                  <td className="n">{fixed4(r.emaSyn)}</td>
-                  <td className="n">{r.rounds}</td>
-                  <td className="n">{r.medianLatencyS === null ? "none" : r.medianLatencyS.toFixed(1)}</td>
-                  <td className="n">{r.weightU16 ?? "not set"}</td>
-                  <td className="n">
-                    {r.validDocs}/{r.docs}
-                  </td>
-                  <td className="text">{reasonsText(r) || "none"}</td>
-                </tr>
-              ))}
-            </LedgerTable>
+              groups={view.groups}
+              rows={view.rows}
+            />
+            <p className={`small muted measure ${s.note}`}>
+              Share is a hotkey&apos;s submitted <Term k="u16">u16</Term> weight over the total; the raw integer is in its hover title and in text for screen readers.
+              Weights reach the chain by commit-reveal once per <Term k="tempo">tempo</Term>, and a round&apos;s log is published two
+              tempos later, so this page runs behind the chain on purpose. Each round&apos;s seed mixes the validator&apos;s hash
+              chain, whose anchor is committed on chain, with a <Term k="drand">drand</Term> pulse the chain stores.
+            </p>
+            <Glossary keys={["u16", "tempo", "EMA", "winner pool", "drand"]} />
           </section>
         ) : (
-          <VpsDown url={board.url} reason={board.reason} />
+          !board.ok && <VpsDown url={board.url} reason={board.reason} />
         )}
       </main>
       <SiteFooter />

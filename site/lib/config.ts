@@ -4,6 +4,8 @@ export const NETWORK = "test";
 export const NETUID = 697;
 export const REPO_URL = "https://github.com/duongnq2798/ledgerline";
 export const VPS_DEFAULT = "http://77.216.230.5:8100";
+/** The demo video. Empty: the home page shows no video button. */
+export const VIDEO_URL: string = "";
 
 function base(value: string | undefined, fallback: string): string {
   const v = (value ?? fallback).trim().replace(/\/+$/, "");
@@ -21,11 +23,6 @@ export function vpsUrl(): string {
 /** The gateway (port 8101). Empty until it is public (Plan 4 Gate 4): "not open yet", no fetch. */
 export function gatewayUrl(): string {
   return base(process.env.LEDGERLINE_GATEWAY_URL, "");
-}
-
-/** The GitHub link is shown only once the repository is public. */
-export function repoPublic(): boolean {
-  return process.env.LEDGERLINE_REPO_PUBLIC === "1";
 }
 
 /** Absolute base for the Open Graph image URL: the production domain on Vercel (the variable

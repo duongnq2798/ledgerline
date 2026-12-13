@@ -1,23 +1,33 @@
-import { REPO_URL, repoPublic, vpsUrl } from "@/lib/config";
+import Link from "next/link";
+import { REPO_URL } from "@/lib/config";
 import s from "./SiteFooter.module.css";
 
+/** Two compact rows: the links, then the credit and licence. Each page says where its own data
+ * came from; the closing call to action is the home page's. */
 export function SiteFooter() {
   return (
     <footer className={s.footer}>
-      <div className={`wrap ${s.cols}`}>
-        <div>
-          <p>Ledgerline, a subnet built for the 2026 Bittensor Global Hackathon, Track 1.</p>
-          <p>No analytics, no cookies, no third-party requests.</p>
-          {repoPublic() && (
-            <p>
-              Source code: <a href={REPO_URL}>{REPO_URL.replace("https://", "")}</a>
-            </p>
-          )}
-        </div>
-        <p>
-          Data comes from the validator&apos;s public files at <a href={`${vpsUrl()}/`}>{vpsUrl()}</a>:
-          leaderboard.json, rounds/index.json, the round logs and their self-check results. Pages
-          are refreshed about once a minute and say when their data was fetched.
+      <div className={`wrap ${s.rows}`}>
+        <nav aria-label="Footer">
+          <ul className={s.links}>
+            <li>
+              <a href={REPO_URL}>GitHub</a>
+            </li>
+            <li>
+              <a href={`${REPO_URL}#readme`}>README</a>
+            </li>
+            <li>
+              <Link href="/verify">Verify</Link>
+            </li>
+            <li>
+              <Link href="/rounds">Rounds</Link>
+            </li>
+          </ul>
+        </nav>
+        <p className={s.credit}>
+          Built for the 2026 Bittensor Global Hackathon, Track 1.{" "}
+          <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT License</a>. No
+          analytics, no cookies, no third-party requests.
         </p>
       </div>
     </footer>

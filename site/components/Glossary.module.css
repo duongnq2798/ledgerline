@@ -1,0 +1,34 @@
+/* A defined term: the text stays body text; a dotted underline says there is a definition, and the
+   Terms list below the lead gives it in full (a title is not reachable by touch or keyboard). */
+.term {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 0.2em;
+  font-style: normal;
+  cursor: help;
+}
+
+.terms {
+  max-width: 68ch;
+  font-size: var(--text-sm);
+  color: var(--paper-2);
+}
+
+.terms summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+}
+
+.list dt {
+  color: var(--paper);
+}
+
+.list dd {
+  margin: 0;
+}
