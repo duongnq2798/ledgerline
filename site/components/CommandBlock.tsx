@@ -3,6 +3,22 @@ import { commandSegments } from "@/lib/format";
 import { CopyButton } from "./CopyButton";
 import s from "./CommandBlock.module.css";
 
+/** The text with a break opportunity (<wbr>, which adds no character) after each slash, so a
+ * URL too wide for the box breaks at a path boundary first. */
+function withSlashBreaks(text: string) {
+  const parts = text.split("/");
+  return parts.map((p, k) => (
+    <Fragment key={k}>
+      {p}
+      {k < parts.length - 1 && (
+        <>
+          /<wbr />
+        </>
+      )}
+    </Fragment>
+  ));
+}
+
 /** A mono block with a copy button (spec §4). The text is a real command, never edited for show.
  * Multi-line shell text and output are never wrapped: they scroll inside their box. A one-line
  * command is shown as its flag groups (commandSegments), which wrap between groups, with a hanging
@@ -42,7 +58,7 @@ export function CommandBlock({
               ? groups.map((g, k) => (
                   <Fragment key={k}>
                     {k > 0 && " "}
-                    <span className={s.seg}>{g}</span>
+                    <span className={s.seg}>{withSlashBreaks(g)}</span>
                   </Fragment>
                 ))
               : text}

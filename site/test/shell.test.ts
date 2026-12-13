@@ -156,6 +156,9 @@ describe("shell components", () => {
     // tags stripped, is the command byte for byte, so selecting it copies the same line.
     expect(pre.match(/<span class="[^"]*seg[^"]*">/g)).toHaveLength(5);
     expect(pre.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"')).toBe(text);
+    // A URL may break after each slash (<wbr>, no character), so it breaks at github.com/ rather
+    // than inside a name.
+    expect(pre).toContain("git+https:/<wbr/>/<wbr/>github.com/<wbr/>duongnq2798/<wbr/>ledgerline");
     // The Copy button gets the exact single-line command.
     const el = CommandBlock({ caption: "c", text, copyLabel: "the command" });
     const copy = (function find(n: unknown): Record<string, unknown> | null {
