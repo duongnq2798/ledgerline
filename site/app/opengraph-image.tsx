@@ -4,7 +4,7 @@ import { ImageResponse } from "next/og";
 
 // Built once at build time. It carries no live figure, so it can never show a stale or invented
 // number. Fonts are the OFL woff files in assets/fonts (next/og reads ttf, otf and woff, not woff2).
-export const alt = "Ledgerline: every extraction has a receipt. A Bittensor subnet on testnet, netuid 697.";
+export const alt = "Ledgerline: every score has a receipt. A Bittensor subnet on testnet, netuid 697.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -47,7 +47,7 @@ export default async function Image() {
           Ledgerline
         </div>
         <div style={{ display: "flex", maxWidth: 900, fontFamily: "Instrument Serif", fontSize: 112, lineHeight: 1.02, letterSpacing: -2 }}>
-          Every extraction has a receipt.
+          Every score has a receipt.
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10, fontFamily: "JetBrains Mono", fontSize: 26 }}>
           <span style={{ color: VERIFIED }}>Bittensor testnet · netuid 697</span>

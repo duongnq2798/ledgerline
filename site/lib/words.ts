@@ -74,11 +74,13 @@ export function selfCheckFigure(c: { matches: number; mismatches: number; none: 
     : { value: `${c.matches} MATCH`, note: ["0 MISMATCH", ...rest].join(", ") };
 }
 
-/** The live status chip (spec §3.1): "Live on testnet · netuid 697 · round 135 · MATCH". No
- * current verdict (null, or the stamp's NOT CHECKED) reads "not checked". */
-export function statusText(round: number, word: string | null): string {
+/** The live status chip (spec §3.1): "Live on testnet · netuid 697 · latest round 140 · MATCH",
+ * so it never reads as the receipt's own round. `newest` false (a newer round is published but not
+ * checked yet) reads "latest checked round". No current verdict (null, or the stamp's NOT CHECKED)
+ * reads "not checked". */
+export function statusText(round: number, word: string | null, newest = true): string {
   const verdict = word === null || word === "NOT CHECKED" ? "not checked" : word;
-  return `Live on testnet · netuid ${NETUID} · round ${round} · ${verdict}`;
+  return `Live on testnet · netuid ${NETUID} · ${newest ? "latest round" : "latest checked round"} ${round} · ${verdict}`;
 }
 
 /** A self-check verdict as the home page's MATCH strip prints it: the stamp's word, or NOT

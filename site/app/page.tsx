@@ -69,7 +69,7 @@ export default async function Home() {
             </div>
             {live.chip && (
               <div className={s.chip}>
-                <StatusChip round={live.chip.round} word={live.chip.word} href={`/rounds/${live.chip.round}`} fetchedAt={live.chip.fetchedAt} />
+                <StatusChip round={live.chip.round} word={live.chip.word} href={`/rounds/${live.chip.round}`} fetchedAt={live.chip.fetchedAt} newest={live.chip.newest} />
               </div>
             )}
             <p className={s.explain}>

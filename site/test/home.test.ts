@@ -209,7 +209,7 @@ describe("homeLive (VPS down or partial)", () => {
   it("takes the chip from the newest stamp with a verdict, and counts verdicts", () => {
     const stamps = [stamp(137, "NOT CHECKED", "none"), stamp(136, "MATCH"), stamp(135, "MATCH")];
     const live = homeLive({ base, roles: {}, board, index, gateway: { state: "not-open" }, stamps });
-    expect(live.chip).toEqual({ round: 136, word: "MATCH", fetchedAt: "2026-12-13T10:00:00Z" });
+    expect(live.chip).toEqual({ round: 136, word: "MATCH", fetchedAt: "2026-12-13T10:00:00Z", newest: false });
     expect(live.newestRound).toBe(137);
     expect(live.verdicts).toBe(2);
     expect(live.cells.map((c) => c.round)).toEqual([135, 136, 137]);
@@ -225,7 +225,7 @@ describe("homeLive (VPS down or partial)", () => {
 
   it("says not checked (word null) on the newest round when no stamp has a verdict", () => {
     const live = homeLive({ base, roles: {}, board, index, gateway: { state: "not-open" }, stamps: [stamp(137, "NOT CHECKED", "unconfirmed")] });
-    expect(live.chip).toEqual({ round: 137, word: null, fetchedAt: null });
+    expect(live.chip).toEqual({ round: 137, word: null, fetchedAt: null, newest: true });
     expect(live.missing.map((m) => m.label)).toEqual(["Self-check"]);
   });
 
@@ -391,8 +391,8 @@ describe("the home page with the VPS up", () => {
     const stampLink = new RegExp(`<a [^>]*href="/rounds/${specimen.round}"><p [^>]*><span [^>]*>Round ${specimen.round}</span><span [^>]*>MATCH</span><span [^>]*>sha256 a2a1691f</span>`);
     expect(html).toMatch(stampLink);
     expect(html.match(/aria-hidden="true">ok<\/span>/g)).toHaveLength(4);
-    // The status chip: the newest round with a verdict.
-    expect(html).toMatch(new RegExp(`>round ${specimen.round}</span> · <span [^>]*>MATCH</span>`));
+    // The status chip: the newest round with a verdict; a newer round is published, so "latest checked".
+    expect(html).toMatch(new RegExp(`>latest checked round ${specimen.round}</span> · <span [^>]*>MATCH</span>`));
     expect(html).toContain(`aria-label="Round ${specimen.round}: MATCH"`);
     expect(html).toContain(`aria-label="Round ${specimen.round + 1}: NOT CHECKED"`);
     expect(html).toContain("1 round, recomputed by the validator itself");

@@ -11,14 +11,18 @@ import { asOfParts, isStale, provenanceLine, STALE_MS, staleNote } from "@/lib/f
 import { statusText } from "@/lib/words";
 
 describe("statusText", () => {
-  it("names the network, the subnet, the round and the verdict", () => {
-    expect(statusText(135, "MATCH")).toBe("Live on testnet · netuid 697 · round 135 · MATCH");
-    expect(statusText(9, "MISMATCH")).toBe("Live on testnet · netuid 697 · round 9 · MISMATCH");
+  it("names the network, the subnet, the latest round and the verdict (F7: never a bare \"round N\" beside the receipt's)", () => {
+    expect(statusText(135, "MATCH")).toBe("Live on testnet · netuid 697 · latest round 135 · MATCH");
+    expect(statusText(9, "MISMATCH")).toBe("Live on testnet · netuid 697 · latest round 9 · MISMATCH");
   });
 
   it("says not checked when there is no current verdict", () => {
-    expect(statusText(135, null)).toBe("Live on testnet · netuid 697 · round 135 · not checked");
-    expect(statusText(135, "NOT CHECKED")).toBe("Live on testnet · netuid 697 · round 135 · not checked");
+    expect(statusText(135, null)).toBe("Live on testnet · netuid 697 · latest round 135 · not checked");
+    expect(statusText(135, "NOT CHECKED")).toBe("Live on testnet · netuid 697 · latest round 135 · not checked");
+  });
+
+  it("says latest checked round when a newer round is published but not checked yet", () => {
+    expect(statusText(148, "MATCH", false)).toBe("Live on testnet · netuid 697 · latest checked round 148 · MATCH");
   });
 });
 
@@ -103,13 +107,13 @@ describe("shell components", () => {
     const status = h(StatusChip, { round: 135, word: "MATCH", href: "/rounds/135", fetchedAt: null });
     const out = html(h(PageHead, { title: "Leaderboard", status }));
     expect(out).toMatch(/<h1[^>]*>Leaderboard<\/h1>/);
-    expect(text(out)).toContain("round 135 · MATCH");
+    expect(text(out)).toContain("latest round 135 · MATCH");
   });
 
   it("StatusChip links to its round and carries the check time in its text", () => {
     const out = html(h(StatusChip, { round: 135, word: null, href: "/rounds/135", fetchedAt: "2026-12-13T16:39:00Z" }));
     expect(out).toMatch(/^<a [^>]*href="\/rounds\/135"/);
-    expect(text(out)).toContain("Live on testnet · netuid 697 · round 135 · not checked, checked 2026-12-13 16:39 UTC");
+    expect(text(out)).toContain("Live on testnet · netuid 697 · latest round 135 · not checked, checked 2026-12-13 16:39 UTC");
     expect(out).not.toContain("aria-live");
   });
 
@@ -174,5 +178,17 @@ describe("the repository links (F5: the repository is public, so they never depe
   it("config no longer exports repoPublic", async () => {
     const config = await import("@/lib/config");
     expect("repoPublic" in config).toBe(false);
+  });
+});
+
+describe("the site's title (F16: the same line as the home H1)", () => {
+  it("is \"every score has a receipt\" in the page title, the Open Graph image and its alt text", async () => {
+    const { readFileSync } = await import("node:fs");
+    const layout = readFileSync("app/layout.tsx", "utf8");
+    const og = readFileSync("app/opengraph-image.tsx", "utf8");
+    expect(layout).toContain('default: "Ledgerline: every score has a receipt"');
+    expect(og).toContain('alt = "Ledgerline: every score has a receipt.');
+    expect(og).toContain("Every score has a receipt.");
+    expect(layout + og).not.toMatch(/every extraction has a receipt/i);
   });
 });

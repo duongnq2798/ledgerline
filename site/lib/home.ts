@@ -19,7 +19,7 @@ export interface HomeFigure {
 
 export interface HomeLive {
   /** The status chip: the newest round with a verdict, else the newest round as "not checked". */
-  chip: { round: number; word: StampWord | null; fetchedAt: string | null } | null;
+  chip: { round: number; word: StampWord | null; fetchedAt: string | null; newest: boolean } | null;
   newestRound: number | null;
   /** Rounds whose check carries a verdict for the log's current bytes. */
   verdicts: number;
@@ -99,9 +99,9 @@ export function homeLive({
 
   const verdict = stamps.find((x) => x.basis === "verdict");
   const chip = verdict
-    ? { round: verdict.round, word: verdict.stamp.word, fetchedAt: verdict.fetchedAt }
+    ? { round: verdict.round, word: verdict.stamp.word, fetchedAt: verdict.fetchedAt, newest: verdict.round === newest?.round }
     : newest
-      ? { round: newest.round, word: null, fetchedAt: stamps[0]?.fetchedAt ?? null }
+      ? { round: newest.round, word: null, fetchedAt: stamps[0]?.fetchedAt ?? null, newest: true }
       : null;
 
   const times = sources.map((x) => x.fetchedAt).sort();
