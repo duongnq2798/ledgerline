@@ -54,7 +54,7 @@ describe("fleetSentence (F2: home says the miners are the team's own demo fleet)
     expect(fleet).toHaveLength(10);
     expect(fleetSentence(roles, fleet)).toBe(
       "All 10 miners are our own demo fleet: two honest VLMs, vlm and vlm-b; four copies of vlm (two exact, one perturbed, one noisy); " +
-        "and four floor miners, whose answers are no better than the validator's OCR baseline. " +
+        "and four floor miners. " +
         "We attacked our own subnet to show the defences on chain.",
     );
   });
@@ -68,20 +68,21 @@ describe("fleetSentence (F2: home says the miners are the team's own demo fleet)
     const r = { a: "honest VLM", b: "exact copy", c: "floor: random" };
     expect(fleetSentence(r, ["a", "b", "c"])).toBe(
       "All 3 miners are our own demo fleet: one honest VLM, vlm; one copy of vlm (one exact); " +
-        "and one floor miner, whose answers are no better than the validator's OCR baseline. " +
+        "and one floor miner. " +
         "We attacked our own subnet to show the defences on chain.",
     );
   });
 });
 
 describe("shareLegend and shareMoral (F3: the share bars' words and their meaning)", () => {
-  it("introduces operator, vlm-b and noisy, with the copy count from the story", () => {
+  it("introduces operator, vlm-b, noisy and floor, with the copy count from the story", () => {
     const copies = shareStory.before.rows.filter((r) => r.role.endsWith("copy")).length;
     expect(copies).toBe(4);
     expect(shareLegend(shareStory)).toEqual([
       ["operator", "vlm, the honest VLM, and its four copies, all run by one operator, whether linked to vlm or not"],
       ["vlm-b", "an independent honest VLM"],
       ["noisy", "the copy that changes some of its answers, so only the LLR link on shared rare mistakes can catch it"],
+      ["floor", "the four floor miners, whose answers are no better than the validator's OCR baseline"],
     ]);
   });
 

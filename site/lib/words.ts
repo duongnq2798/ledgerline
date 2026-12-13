@@ -7,6 +7,7 @@ import type { ShareSide, ShareStory, Specimen, SpecimenField } from "./content";
 import type { Leaderboard, LeaderboardRow } from "./parse";
 import type { StampWord } from "./verdict";
 import type { GatewayState, RoundStamp } from "./vps";
+import type { ReceiptVerdict } from "@/components/Receipt";
 
 /** What weights_status means, in the validator's words. */
 export function weightsMeaning(status: string, anyWeight: boolean): string {
@@ -117,10 +118,21 @@ export function glyphFor(word: CellWord): string {
   }
 }
 
-/** The MATCH strip's title: how many rounds carry a verdict for their current log. */
-export function selfCheckTitle(verdicts: number): string {
+/** The MATCH strip's title (F3, F5): the latest rounds it shows, and how many of them carry a
+ * verdict for their current log. "Each" only when all of them do. */
+export function selfCheckTitle(verdicts: number, total: number): string {
   if (verdicts <= 0) return "The validator's self-check";
-  return `${verdicts} round${verdicts === 1 ? "" : "s"}, recomputed by the validator itself`;
+  if (verdicts >= total)
+    return total === 1 ? "The latest round, recomputed by the validator itself" : `The latest ${total} rounds, each recomputed by the validator itself`;
+  return `${verdicts} of the latest ${total} round${total === 1 ? "" : "s"}, recomputed by the validator itself`;
+}
+
+/** The strip's caption: its first and last round, from the cells (oldest first). */
+export function roundRange(cells: readonly MatchCell[]): string | null {
+  const a = cells[0]?.round;
+  const b = cells.at(-1)?.round;
+  if (a === undefined || b === undefined) return null;
+  return a === b ? `Round ${a}` : `Rounds ${a}–${b}`;
 }
 
 /** Field paths in the order a reader meets them on a commercial invoice or receipt (top of the
@@ -182,12 +194,29 @@ export function shareSentence(story: ShareStory): string {
   return `${lead}, the operator's total share ${move(b.operatorShare, a.operatorShare)}, and vlm-b's ${move(b.vlmBShare, a.vlmBShare)}.`;
 }
 
-/** How many copies share the honest VLM miner's cluster in one side of the share story; null when
- * the side has no honest VLM row. */
-export function copiesInCluster(side: ShareSide): number | null {
+/** The exact-copy row's evidence (F19): who sits in the honest VLM's cluster, by role, so the
+ * perturbed copy is named and not counted as exact. Null without an honest VLM in a cluster. */
+export function exactCopyEvidence(side: ShareSide): string | null {
   const vlm = side.rows.find((r) => r.role === "honest VLM");
   if (!vlm || vlm.cluster === null) return null;
-  return side.rows.filter((r) => r !== vlm && r.cluster === vlm.cluster && r.role.endsWith("copy")).length;
+  const mates = side.rows.filter((r) => r !== vlm && r.cluster === vlm.cluster && r.role.endsWith("copy"));
+  const exact = mates.filter((r) => r.role === "exact copy").length;
+  const others = [...new Set(mates.filter((r) => r.role !== "exact copy").map((r) => r.role))].map((role) => {
+    const n = mates.filter((r) => r.role === role).length;
+    return n === 1 ? `the ${role}` : `${countWord(n)} ${role.replace(/copy$/, "copies")}`;
+  });
+  const parts = [...(exact > 0 ? [`its ${plural(exact, "exact copy", "exact copies")}`] : []), ...others];
+  if (parts.length === 0) return null;
+  const who = parts.length === 1 ? `vlm and ${parts[0]}` : `vlm, ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+  return `${who} form one cluster (round ${side.round}), though each copier has its own coldkey.`;
+}
+
+/** The rounds the gaming section's committed evidence comes from: "published rounds 132–135". */
+export function evidenceRounds(story: ShareStory, more: readonly number[] = []): string {
+  const all = [story.before.round, story.after.round, ...more];
+  const a = Math.min(...all);
+  const b = Math.max(...all);
+  return a === b ? `published round ${a}` : `published rounds ${a}–${b}`;
 }
 
 /** Floor miners (baseline, random, prior, oversize answers) that get no share. */
@@ -205,12 +234,32 @@ export function floorsInOneCluster(side: ShareSide): number | null {
   return c !== null && floors.every((r) => r.cluster === c) ? floors.length : null;
 }
 
-/** The receipt's one-line summary of what the miner got wrong, counted from the fields. */
-export function wrongFieldsText(fields: readonly SpecimenField[]): string {
+/** What the miner got wrong, as a phrase inside a sentence: "one field partly wrong". */
+export function fieldsPhrase(fields: readonly SpecimenField[]): string {
   const wrong = fields.filter((f) => f.score < 1);
-  if (wrong.length === 0) return "Every field matches the truth.";
-  if (wrong.length === 1) return wrong[0]!.score > 0 ? "One field is partly wrong." : "One field is wrong.";
-  return `${wrong.length} fields are wrong or partly wrong.`;
+  if (wrong.length === 0) return "every field right";
+  if (wrong.length === 1) return wrong[0]!.score > 0 ? "one field partly wrong" : "one field wrong";
+  return `${wrong.length} fields wrong or partly wrong`;
+}
+
+/** The hero's explainer (F1, F2): the receipt is from the specimen round; the stamp is about the
+ * round's replay, not the miner's answer; the table is one miner's reading of one document. The
+ * stamp sentence follows the verdict, and is left out when no stamp is pressed. */
+export function receiptExplainer(s: Specimen, verdict: ReceiptVerdict): string {
+  const intro =
+    `The receipt is from the specimen round (${s.round}): one document, what miner ${s.miner.uid} (one of the competing models) ` +
+    "read from it, and the truth the validator generated it from.";
+  const table = `how one miner read this one document (document score ${s.docScore.toFixed(3)}, ${fieldsPhrase(s.fields)})`;
+  if (verdict.kind === "none") return `${intro} The table is ${table}.`;
+  const stamp =
+    verdict.label !== undefined
+      ? `this site could not confirm round ${s.round}'s self-check`
+      : verdict.word === "MATCH"
+        ? `the validator replayed round ${s.round}'s published log and got the same scores and weights`
+        : verdict.word === "MISMATCH"
+          ? `the validator replayed round ${s.round}'s published log and at least one check failed`
+          : `round ${s.round}'s self-check has no verdict yet`;
+  return `${intro} The stamp means ${stamp}; the table is ${table}.`;
 }
 
 /** The path to revenue (docs/pitch.md), with the gateway's state read live: "live" only when its
@@ -229,6 +278,14 @@ const plural = (n: number, one: string, many: string) => `${countWord(n)} ${n ==
 /** A miner's short name from its committed role: "honest VLM-b" -> "vlm-b", "noisy copy" -> "noisy". */
 const shortName = (role: string) => role.replace(/^honest /, "").replace(/ copy$/, "").toLowerCase();
 
+/** True when the latest round's hotkeys are exactly the committed demo fleet: every hotkey has a
+ * role and every role is there. Null (the round unknown) is never the whole fleet. */
+export function isWholeFleet(roles: Readonly<Record<string, string>>, latest: readonly string[] | null): boolean {
+  if (latest === null) return false;
+  const set = new Set(latest);
+  return set.size === Object.keys(roles).length && latest.every((h) => Object.hasOwn(roles, h));
+}
+
 /** The home page's opening of "What stops gaming" (F2): the miners are the team's own demo fleet,
  * counted from the committed roles (content/roles.json). "All" only when the latest round's hotkeys
  * are exactly the fleet; with the round unknown, or a hotkey outside the fleet, it says the fleet's
@@ -241,12 +298,12 @@ export function fleetSentence(roles: Readonly<Record<string, string>>, latest: r
   const kinds = new Map<string, number>();
   for (const c of copies) kinds.set(c, (kinds.get(c) ?? 0) + 1);
   const original = honest.includes("vlm") ? "vlm" : "an honest VLM";
-  const exact = latest !== null && latest.length === all.length && latest.every((h) => h in roles);
+  const exact = isWholeFleet(roles, latest);
   const lead = exact ? `All ${all.length} miners are our own demo fleet` : `Our own demo fleet is ${all.length} miners`;
   const parts = [
     `${plural(honest.length, "honest VLM", "honest VLMs")}, ${honest.join(" and ")}`,
     `${plural(copies.length, "copy", "copies")} of ${original} (${[...kinds].map(([k, n]) => `${countWord(n)} ${k}`).join(", ")})`,
-    `and ${plural(floors, "floor miner", "floor miners")}, whose answers are no better than the validator's OCR baseline`,
+    `and ${plural(floors, "floor miner", "floor miners")}`,
   ];
   return `${lead}: ${parts.join("; ")}. We attacked our own subnet to show the defences on chain.`;
 }
@@ -262,6 +319,9 @@ export function shareLegend(story: ShareStory): [string, string][] {
   if (rows.some((r) => r.role === "honest VLM-b")) out.push(["vlm-b", "an independent honest VLM"]);
   if (rows.some((r) => r.role === "noisy copy"))
     out.push(["noisy", "the copy that changes some of its answers, so only the LLR link on shared rare mistakes can catch it"]);
+  const floors = rows.filter((r) => r.role.startsWith("floor")).length;
+  if (floors > 0)
+    out.push(["floor", `${floors === 1 ? "the floor miner, whose answers are" : `the ${countWord(floors)} floor miners, whose answers are`} no better than the validator's OCR baseline`]);
   return out;
 }
 
