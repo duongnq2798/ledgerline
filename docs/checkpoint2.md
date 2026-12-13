@@ -1,6 +1,29 @@
 # Ledgerline: Checkpoint #2 evidence
 
-Ledgerline is a Bittensor subnet for document extraction, running on testnet as **netuid 697**. Checkpoint #2 ("Working Prototype") runs from Dec 14 to Dec 22 (UTC+8). This file has three parts: a short state on 2026-12-13, the state on 2026-12-12, then the evidence first observed on 2026-12-10. The two older parts are kept as recorded.
+Ledgerline is a Bittensor subnet for document extraction, running on testnet as **netuid 697**. Checkpoint #2 ("Working Prototype") runs from Dec 14 to Dec 22 (UTC+8). This file has four parts: a short state on 2026-12-14 with the form text to submit, a short state on 2026-12-13, the state on 2026-12-12, then the evidence first observed on 2026-12-10. The three older parts are kept as recorded.
+
+## State on 2026-12-14
+
+Live reads from outside the VPS on 2026-12-14, 17:54:24 to 18:02:13 UTC, over the public HTTP endpoints only (no SSH, no chain transaction, no extraction call). Repository at `main` 8620149. Rows not listed here are as on 2026-12-13 below.
+
+| Item | Value | Source |
+|---|---|---|
+| Published rounds | 15 to 184, 170 rounds, no gap. The site's CDN copy of `rounds/index.json` is byte-identical to the validator's, and every one of the 170 logs fetched through the CDN gunzips to the sha256 listed in it | `https://ledgerline-subnet.vercel.app/data/rounds/index.json` and `http://77.216.230.5:8100/rounds/index.json` (17:54:24), the logs through the CDN (17:56:44 to 18:01:59) |
+| Self-check | Rounds 29 to 184 `MATCH` (156 rounds, no gap), each `check.json`'s `log_sha256` equal to the sha256 of the log file served now; rounds 15 to 28 have no `check.json` (404); no `MISMATCH`, no other verdict. Round 184: 27 ok, 3 skipped, 0 failed | `round-NNNNNN.check.json` under `http://77.216.230.5:8100/rounds/` (17:56:44 to 18:01:59) |
+| Links | Round 184 (`v4-syn-llr`, 10 miners) holds all three link kinds: `coldkey` (the floor miners), `identity` (`vlm` and its exact and perturbed copies, 400 of 400 shared documents identical) and `llr` (`noisy` with each member of `vlm`'s cluster, LLR 94.52 on 109 informative values, no identity link) | `clusters.links` in the round 184 log (18:02:13) |
+| Weights | Last set in round 183; `weights_status` `not_due` in round 184 | `leaderboard.json` (17:55:09) |
+| Gateway | `{"ok":true,"trusted_miners":2,"published_round":184,"budget_left_today":199}` | `http://77.216.230.5:8101/health` (17:55:10) |
+| Demo and pitch video | https://youtu.be/Be1WdSiw2XY (4:53); also on the site's home page, "Watch demo" | [demo-video.md](demo-video.md) |
+
+### Form text for Checkpoint #2 (≤300 chars)
+
+To submit before 2026-12-22 23:59 UTC+8. If you submit on a later day, refresh the round and MATCH counts from the files above, and recount.
+
+```text
+Ledgerline, testnet netuid 697: the validator generates invoices/receipts with exact JSON truth, scores 10 miners, pays linked copies one share (identity and LLR links, both live), publishes logs anyone can recompute. Rounds 15-184: 156 self-checked MATCH, 0 MISMATCH. ledgerline-subnet.vercel.app
+```
+
+297 characters (counted with Python `len`), from the 2026-12-14 reads.
 
 ## State on 2026-12-13
 
@@ -18,9 +41,9 @@ Live reads from outside the VPS on 2026-12-13, 13:25:26 to 13:38:21 UTC, over th
 | Demo and pitch video | https://youtu.be/Be1WdSiw2XY, 4:53, recorded on 2026-12-13 (round 135; the leaderboard and live line show round 177) | [demo-video.md](demo-video.md) |
 | Tests | Python: `1171 passed, 13 skipped in 210.20s` (Windows 10, 375c6c7, 13:34:54 to 13:38:28 UTC); site: 17 files, 204 tests passed (`npm test`) | local runs |
 
-### Form text for Checkpoint #2 (≤300 chars)
+### Form text for Checkpoint #2 (≤300 chars), 2026-12-13 version
 
-To submit before 2026-12-22. Refresh the round and MATCH counts from the files above on the day, and recount.
+Superseded by the form text under "State on 2026-12-14" above.
 
 ```text
 Ledgerline, testnet netuid 697: the validator generates invoices/receipts with exact JSON truth, scores 10 miners, pays linked copies one share (identity and LLR links, both live), publishes logs anyone can recompute. Rounds 15-175: 147 self-checked MATCH, 0 MISMATCH. ledgerline-subnet.vercel.app
