@@ -1,6 +1,31 @@
 # Ledgerline: Checkpoint #2 evidence
 
-Ledgerline is a Bittensor subnet for document extraction, running on testnet as **netuid 697**. Checkpoint #2 ("Working Prototype") runs from Dec 14 to Dec 22 (UTC+8). This file has two parts: the state on 2026-12-12, then the evidence first observed on 2026-12-10, kept as recorded.
+Ledgerline is a Bittensor subnet for document extraction, running on testnet as **netuid 697**. Checkpoint #2 ("Working Prototype") runs from Dec 14 to Dec 22 (UTC+8). This file has three parts: a short state on 2026-12-13, the state on 2026-12-12, then the evidence first observed on 2026-12-10. The two older parts are kept as recorded.
+
+## State on 2026-12-13
+
+Live reads from outside the VPS on 2026-12-13, 13:25:26 to 13:38:21 UTC, over the public HTTP endpoints and one public chain RPC endpoint only (no SSH, no chain transaction, no extraction call). Repository at `main` 375c6c7. The full judge view, with sources, is the README's [For judges](../README.md#for-judges) table.
+
+| Item | Value | Source |
+|---|---|---|
+| Published rounds | 15 to 175, 161 rounds, no gap. The site's CDN copy of `rounds/index.json` is byte-identical to the validator's, and all 161 logs match their sha256 in it | `https://ledgerline-subnet.vercel.app/data/rounds/index.json` (13:25:26), `http://77.216.230.5:8100/rounds/index.json` (13:25:34), the logs through the CDN (13:29:28 to 13:30:09) |
+| Self-check | Rounds 29 to 175 `MATCH` (147 rounds), each for the log's current bytes; rounds 15 to 28 never checked; no `MISMATCH`. Round 175: 27 ok, 3 skipped (`chain_log_hash`, `images`, `u16`: no vector planned that round), 0 failed | `round-NNNNNN.check.json` under `http://77.216.230.5:8100/rounds/` (13:30:09 to 13:32:47) |
+| Miners | 10 queried each round; 14 hotkeys registered (uid 0, the validator, and 3 excluded hotkeys are never queried). `noisy` (uid 13) joined in round 129 | round 175 log (`registered`, `exclude_hotkeys`, `miners`); [evidence/plan7/replay.md](evidence/plan7/replay.md) |
+| Weights | Last set in round 174: u16 31203 for each of uids 8, 9, 10, 11 and 13 (one cluster, the winner pool), 65535 for uid 12, 0 for the floor miners | round 174 log; `leaderboard.json` (13:25:35) |
+| Statistical link | `noisy` is in `vlm`'s cluster by `llr` links only, with no identity link, in every published round from 133 to 175; LLR 94.52 on 109 informative values in round 175 (τ 6.907756, at least 10 needed) | `clusters.links` in each log |
+| Gateway | `{"ok":true,"trusted_miners":2,"published_round":175,"budget_left_today":200}` | `http://77.216.230.5:8101/health` (13:26:00) |
+| Recompute on Windows | `uv run ledgerline verify --round 135` from a checkout at 375c6c7: note, `skip signatures`, `MATCH`, exit 0, 35.2 s | run at 13:36:54 |
+| Tests | Python: `1171 passed, 13 skipped in 210.20s` (Windows 10, 375c6c7, 13:34:54 to 13:38:28 UTC); site: 17 files, 204 tests passed (`npm test`) | local runs |
+
+### Form text for Checkpoint #2 (≤300 chars)
+
+To submit before 2026-12-22. Refresh the round and MATCH counts from the files above on the day, and recount.
+
+```text
+Ledgerline, testnet netuid 697: the validator generates invoices/receipts with exact JSON truth, scores 10 miners, pays linked copies one share (identity and LLR links, both live), publishes logs anyone can recompute. Rounds 15-175: 147 self-checked MATCH, 0 MISMATCH. ledgerline-subnet.vercel.app
+```
+
+297 characters (counted with Python `len`), from the 2026-12-13 reads.
 
 ## State on 2026-12-12
 
@@ -103,7 +128,9 @@ Live since 2026-12-11 (four user-approved gates), with the slow-reader guard dep
 | Supervisor start on VPS reboot | No change recorded |
 | TLS for miner endpoints | No change; miner ports are closed to outside addresses |
 
-### Form text (≤300 chars)
+### Form text (≤300 chars), 2026-12-12 version
+
+Superseded by the form text under "State on 2026-12-13" above.
 
 ```text
 Ledgerline, testnet netuid 697: the validator generates invoices and receipts with exact JSON truth, scores 9 miners, splits one share among copies and publishes logs anyone can recompute. Live: rounds 15-114, 86 self-checked MATCH, 0 MISMATCH; extraction API; ledgerline-subnet.vercel.app
