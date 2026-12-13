@@ -66,8 +66,8 @@ five hotkeys split 70.4% of the weight and the independent miner gets 29.6% (rou
 `weights.float`). In the simulator, 8 exact-copy hotkeys get 0.421 of the weight, the same as one
 hotkey; `v1-syn` gave 0.735 (`docs/sim/results.md`). All 10 queried miners are ours.
 
-Anyone can check a round with one command (needs uv; Linux, macOS or Windows, with signature and
-chain checks on Linux/macOS only):
+Anyone can check a round with one command (needs uv; Linux, macOS or Windows; signature checks
+on Linux/macOS, where adding `--chain` also runs the chain checks):
 
 ```bash
 uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify --round 135
@@ -200,11 +200,12 @@ Everything after Checkpoint #2 is a plan.
 - **Sim-to-real:** every scored document is synthetic; photo anchors not live.
 - **Miner diversity:** all miners are ours, on one shared VPS.
 - **Copy detection:** both rules fire live, but only against our own copiers: the identity rule
-  on three copiers, the statistical rule on the `noisy` copier from round 133. Copies of a
-  near-perfect miner with small perturbations (one typo per text field) are linked by neither
-  rule today (LLR 0.52 on the published logs, `docs/evidence/plan7/replay.md`). In the
-  simulator, two independent miners wrong on 0.5% of fields or less are identity-linked in every
-  window and split one share (`docs/sim/results.md`).
+  on three copiers, the statistical rule on the `noisy` copier from round 133. Replayed on the
+  published logs, a copy of `vlm` that changes one character in every text field is linked by
+  neither rule (LLR 0.52, `docs/evidence/plan7/replay.md`). In the simulator, copies of a
+  near-perfect miner escape too: at per-field error 0.002 they are never linked
+  (`docs/sim/results.md`). Also in the simulator, two independent miners wrong on 0.5% of fields
+  or less are identity-linked in every window and split one share (same file).
 - **Single validator:** it knows every future seed and could leak one to a miner, undetected
   today. Timeouts and latency are logged, not verifiable by recompute.
 - **Revenue:** neither rail built.
