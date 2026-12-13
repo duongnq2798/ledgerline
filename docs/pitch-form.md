@@ -8,6 +8,8 @@ most). Counts are Python `len` of the exact text in each block. Live figures (ro
 one, each `MATCH`; rounds 15 to 28 have none). Refresh the round and MATCH counts from those
 files before submitting, and recount.
 
+Demo & Pitch Video Link: https://youtu.be/Be1WdSiw2XY
+
 ## A. Mechanism first
 
 Leads with ground truth by construction and the live record; names the beachhead.
