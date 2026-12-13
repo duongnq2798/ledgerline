@@ -1,6 +1,8 @@
 # Ledgerline: go-to-market pitch
 
-Track 1 written summary. Live figures were read on 2026-12-12 at 09:33 UTC; every other number
+Track 1 written summary. Live figures were read on 2026-12-13 between 13:25 and 13:33 UTC from
+https://ledgerline-subnet.vercel.app/data/rounds/index.json, the round logs and
+`round-NNNNNN.check.json` files under it and on http://77.216.230.5:8100; every other number
 cites its repo file. "Plan" means not built. "Assumption" means not measured.
 
 ## 1. Summary and problem
@@ -53,12 +55,23 @@ Why open competition fits:
 - Buyers get a recomputable record; the only Vietnamese vendor accuracy figure we found is a
   marketing "up to 98%" (`GTM_MARKET_CHECK.md` §2).
 
-**Live now (read 09:33 UTC):** rounds 15 to 119 published (105, no gap). Rounds 29 to 119 carry
-the validator's self-check stamp `MATCH` (91), none `MISMATCH`; 15 to 28 were never checked.
-Identical copies of a miner, and copies that differ only in whitespace, case or row order, form
-one cluster and split one share. In the simulator, 8 exact-copy hotkeys get 0.421 of the
-weight, the same as one hotkey; `v1-syn` gave 0.735 (`docs/sim/results.md`). All 9 queried
-miners are ours.
+**Live now (read 2026-12-13, 13:25 to 13:33 UTC):** rounds 15 to 175 published (161, no gap).
+Rounds 29 to 175 carry the validator's self-check stamp `MATCH` (147), none `MISMATCH`; 15 to 28
+were never checked. Identical copies of a miner, and copies that differ only in whitespace, case
+or row order, form one cluster and split one share. A copy that changes values can still be
+caught by the statistical (LLR) link on shared rare mistakes: our `noisy` copier, which blanks a
+header field on about 20% of documents, is in the copied miner's cluster by that link alone in
+every published round from 133 to 175. In round 174, the newest with weights set, that cluster's
+five hotkeys split 70.4% of the weight and the independent miner gets 29.6% (round 174 log,
+`weights.float`). In the simulator, 8 exact-copy hotkeys get 0.421 of the weight, the same as one
+hotkey; `v1-syn` gave 0.735 (`docs/sim/results.md`). All 10 queried miners are ours.
+
+Anyone can check a round with one command (needs uv; Linux, macOS or Windows, with signature and
+chain checks on Linux/macOS only):
+
+```bash
+uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify --round 135
+```
 
 ## 3. Target customers
 
@@ -186,9 +199,12 @@ Everything after Checkpoint #2 is a plan.
 - **Demand:** no customer, interview or letter of intent.
 - **Sim-to-real:** every scored document is synthetic; photo anchors not live.
 - **Miner diversity:** all miners are ours, on one shared VPS.
-- **Copy detection:** the identity rule fires live; the statistical rule only in the simulator.
-  Copies of a near-perfect miner with small perturbations (one typo per text field) are linked
-  by neither rule today.
+- **Copy detection:** both rules fire live, but only against our own copiers: the identity rule
+  on three copiers, the statistical rule on the `noisy` copier from round 133. Copies of a
+  near-perfect miner with small perturbations (one typo per text field) are linked by neither
+  rule today (LLR 0.52 on the published logs, `docs/evidence/plan7/replay.md`). In the
+  simulator, two independent miners wrong on 0.5% of fields or less are identity-linked in every
+  window and split one share (`docs/sim/results.md`).
 - **Single validator:** it knows every future seed and could leak one to a miner, undetected
   today. Timeouts and latency are logged, not verifiable by recompute.
 - **Revenue:** neither rail built.
@@ -201,7 +217,7 @@ Everything after Checkpoint #2 is a plan.
 ## 10. Links
 
 - Site: https://ledgerline-subnet.vercel.app (`/leaderboard`, `/rounds`, `/verify`, `/try`)
-- Recompute recipe: https://ledgerline-subnet.vercel.app/verify
+- Recompute recipe and the one-line `ledgerline verify` command: https://ledgerline-subnet.vercel.app/verify
 - Repo: https://github.com/duongnq2798/ledgerline
 - Subnet: Bittensor testnet, netuid 697
 - Gateway (demo): http://77.216.230.5:8101
