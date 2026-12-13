@@ -120,12 +120,25 @@ export function Receipt({ specimen, verdict, max = 6 }: { specimen: Specimen; ve
         {/* The stamp sits where the document's signature goes; it is pressed after the check lines. */}
         {verdict.kind === "stamp" && (
           <div className={s.press}>
-            <Stamp round={round} word={verdict.word} label={verdict.label} sha={verdict.sha} href={`/rounds/${round}`} />
+            {/* F1: the stamp says what it is about (the round's replay); "recomputed" only for a
+                real verdict, never beside NOT CONFIRMED. */}
+            <Stamp
+              round={round}
+              word={verdict.word}
+              label={verdict.label}
+              sha={verdict.sha}
+              href={`/rounds/${round}`}
+              subject={verdict.label === undefined ? "recomputed" : undefined}
+            />
           </div>
         )}
       </div>
 
-      <ul className={s.lines} aria-label={`What recomputing round ${round} replays`}>
+      {/* F29: a visible caption, so the ticks read as the self-check's results, not as checks run now. */}
+      <p className={s.linesCap} id={`lines-${round}`}>
+        {matched ? `From the validator's self-check of round ${round}` : `What the validator's self-check of round ${round} replays`}
+      </p>
+      <ul className={s.lines} aria-labelledby={`lines-${round}`}>
         {lines.map((line, k) => (
           <li key={line} style={{ "--k": k } as CSSProperties}>
             <span className={matched ? s.okTag : s.dotTag} aria-hidden="true">
@@ -139,7 +152,7 @@ export function Receipt({ specimen, verdict, max = 6 }: { specimen: Specimen; ve
 
       <table className={s.table} role="table">
         <caption className="visually-hidden">
-          The first {shown.length} of the {specimen.fields.length} fields uid {miner.uid} returned for this document, beside the truth
+          The first {shown.length} of the {specimen.fields.length} fields miner {miner.uid} returned for this document, beside the truth
         </caption>
         <Head />
         <tbody>
@@ -166,7 +179,7 @@ export function Receipt({ specimen, verdict, max = 6 }: { specimen: Specimen; ve
       <figcaption className={s.foot}>
         <span className={s.footLine}>
           Document score <span className={s.figure}>{specimen.docScore.toFixed(3)}</span> · round {round}, document{" "}
-          {docIndex + 1} of {docCount} · miner uid {miner.uid} ({miner.role})
+          {docIndex + 1} of {docCount} · miner {miner.uid} ({miner.role})
         </span>
         <span className={s.footLine}>
           {specimen.imageMatchesLog
