@@ -363,9 +363,11 @@ describe("the home page with the VPS down", () => {
     expect(html).toContain(`Verify round ${specimen.round} on your machine`);
     expect(html).toContain(verifyCommand(specimen.round).replaceAll('"', "&quot;"));
     expect(html).toContain("Recorded run of this command, 2026-12-13 03:40 UTC, Linux.");
-    // The excerpt reaches the first chain check: a skip here, as the run without --chain prints it.
-    expect(html).toContain("  skip chain_validator: no chain read (ledgerline recompute --chain)");
-    expect(html).not.toContain("  ok   chain_validator");
+    // F13: the proof lines of the run without --chain; its chain skips are counted, not shown.
+    expect(html).toContain("  ok   rescore: 80 responses");
+    expect(html).toContain("  ok   weights_status: recomputed vector");
+    expect(html).not.toContain("chain_validator");
+    expect(html).toMatch(/…\d+ more lines…/);
     expect(html).not.toContain("--round 135 --chain");
     expect(html).toContain(`The ${floorsInOneCluster(shareStory.after)} floor miners share one coldkey</a> and form`);
     // The evidence that shows uids 3-6 on one coldkey (I4), not the round-36 preview with links off.

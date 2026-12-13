@@ -122,11 +122,8 @@ describe("the recorded runs (F4: each command beside its own output)", () => {
     expect(transcript.command).toBe(`${verifyCommand(transcript.round)} --chain`);
     expect(transcript.platform).toBe("Linux");
   });
-  it("captions a run under its own command, and under a command for another round", async () => {
-    const { quickTranscript, ownRunCaption, otherRoundCaption } = await import("@/lib/transcript");
+  it("captions a run under its own command", async () => {
+    const { quickTranscript, ownRunCaption } = await import("@/lib/transcript");
     expect(ownRunCaption(quickTranscript)).toBe("Recorded run of this command, 2026-12-13 03:40 UTC, Linux.");
-    expect(otherRoundCaption(quickTranscript)).toBe(
-      "Recorded run of round 135, 2026-12-13 03:40 UTC, Linux; yours prints its own numbers and should end the same way: MATCH.",
-    );
   });
 });

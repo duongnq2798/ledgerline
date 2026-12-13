@@ -5,7 +5,7 @@
  * command on the site sits beside its own output). */
 import raw from "@/content/verify-transcript.json";
 import rawQuick from "@/content/verify-transcript-nochain.json";
-import { EXCERPT_HEAD, transcriptView, type TranscriptView } from "./judge";
+import { transcriptView, type TranscriptView } from "./judge";
 
 export const transcriptSource: string = raw.text;
 export const transcript: TranscriptView = transcriptView(transcriptSource, "verify-transcript.json");
@@ -15,22 +15,12 @@ export const quickTranscript: TranscriptView = transcriptView(quickTranscriptSou
 
 const where = (t: TranscriptView) => `${t.time} UTC${t.platform ? `, ${t.platform}` : ""}`;
 
-/** The caption for a run shown under the very command it ran (home, the specimen round). */
+/** The caption for a run shown under the very command it ran (home and /verify, the specimen round). */
 export function ownRunCaption(t: TranscriptView): string {
   return `Recorded run of this command, ${where(t)}.`;
 }
 
-/** The caption for a run shown under a command for another round (/verify, the latest round), so
- * the recorded round visibly differs from the reader's. */
-export function otherRoundCaption(t: TranscriptView): string {
-  return `Recorded run of round ${t.round}, ${where(t)}; yours prints its own numbers and should end the same way: MATCH.`;
-}
-
-/** The text a CommandBlock shows for the run: the excerpt with its elided count. */
+/** The text a CommandBlock shows for the run: the chosen lines, each left-out run as its count. */
 export function transcriptText(t: TranscriptView = transcript): string {
-  const { lines, elided } = t.excerpt;
-  if (elided === 0) return lines.join("\n");
-  const head = lines.slice(0, EXCERPT_HEAD);
-  const tail = lines.slice(EXCERPT_HEAD);
-  return [...head, `…${elided} more check lines…`, ...tail].join("\n");
+  return t.excerpt.rows.map((r) => (typeof r === "string" ? r : `…${r.gap} more line${r.gap === 1 ? "" : "s"}…`)).join("\n");
 }
