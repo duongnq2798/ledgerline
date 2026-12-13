@@ -84,6 +84,15 @@ describe("transcriptExcerpt", () => {
     expect(v.excerpt.lines.at(-1)).toBe("MATCH");
     expect(v.excerpt.elided).toBeGreaterThan(20);
   });
+  it("captions the recorded run from its own meta lines (F8), with --chain only when the run used it", async () => {
+    const { transcriptCaption, transcript } = await import("@/lib/transcript");
+    expect(transcriptCaption(transcript)).toBe(
+      "A recorded run of round 135 with --chain, 2026-12-12 19:44 UTC. Yours prints its own numbers and should end the same way: MATCH.",
+    );
+    expect(transcriptCaption({ ...transcript, round: 9, command: "ledgerline verify --round 9" })).toBe(
+      "A recorded run of round 9, 2026-12-12 19:44 UTC. Yours prints its own numbers and should end the same way: MATCH.",
+    );
+  });
   it("refuses a transcript without a round or a final verdict", async () => {
     const { transcriptView } = await import("@/lib/judge");
     expect(() => transcriptView("ok\nMATCH\n")).toThrow(/round/);

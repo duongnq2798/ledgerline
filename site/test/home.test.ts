@@ -400,7 +400,12 @@ describe("the home page with the VPS up", () => {
     expect(html).toContain("the seed&#x27;s hash-chain commitment and the drand pulse the chain stores");
     expect(html).not.toContain("and the weights against the chain");
     expect(html).toContain(`Recompute round ${specimen.round + 1} yourself`);
-    expect(html).toContain("Output, round 135, 2026-12-12 19:44 UTC");
+    // F8: the recorded run under the newest round's command says which run it is, and what to expect.
+    expect(html).toContain(
+      "A recorded run of round 135 with --chain, 2026-12-12 19:44 UTC. Yours prints its own numbers and should end the same way: MATCH.",
+    );
+    // F22: the LLR threshold never breaks across lines.
+    expect(html).toMatch(/<code class="[^"]+">τ = ln 1000<\/code>/);
   });
 });
 

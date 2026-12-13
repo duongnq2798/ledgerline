@@ -7,6 +7,13 @@ import { EXCERPT_HEAD, transcriptView, type TranscriptView } from "./judge";
 export const transcriptSource: string = raw.text;
 export const transcript: TranscriptView = transcriptView(transcriptSource);
 
+/** The caption for the recorded run where it sits under a command for another round (the home
+ * page): which run it is, from its own meta lines, and what a reader's run should end with. */
+export function transcriptCaption(t: TranscriptView = transcript): string {
+  const chain = /\s--chain(\s|$)/.test(t.command) ? " with --chain" : "";
+  return `A recorded run of round ${t.round}${chain}, ${t.time} UTC. Yours prints its own numbers and should end the same way: MATCH.`;
+}
+
 /** The text a CommandBlock shows for the run: the excerpt with its elided count. */
 export function transcriptText(t: TranscriptView = transcript): string {
   const { lines, elided } = t.excerpt;

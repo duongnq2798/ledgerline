@@ -15,7 +15,7 @@ import { REPO_URL, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { roles, shareStory, specimen } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
-import { transcript, transcriptText } from "@/lib/transcript";
+import { transcript, transcriptCaption, transcriptText } from "@/lib/transcript";
 import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex, getStamp } from "@/lib/vps";
 import { copiesInCluster, fleetSentence, floorsAtZero, floorsInOneCluster, revenuePath, selfCheckTitle, wrongFieldsText } from "@/lib/words";
 import s from "./home.module.css";
@@ -155,7 +155,7 @@ export default async function Home() {
               </tr>
               <tr role="row">
                 <th scope="row" role="rowheader">Noisy copy</th>
-                <td role="cell" data-label="Defence">LLR link on shared rare mistakes, at <code>τ = ln 1000</code>.</td>
+                <td role="cell" data-label="Defence">LLR link on shared rare mistakes, at <code className={s.nowrap}>τ = ln 1000</code>.</td>
                 <td role="cell" data-label="Evidence">
                   <a href={doc("docs/evidence/plan7/replay.md")}>noisy linked from round {NOISY_LINKED_FROM}</a>, by that link alone.
                 </td>
@@ -238,7 +238,7 @@ export default async function Home() {
             copyLabel={live.newestRound === null ? "the verify command" : `the verify command for round ${live.newestRound}`}
           />
           <CommandBlock
-            caption={`Output, round ${transcript.round}, ${transcript.time} UTC`}
+            caption={transcriptCaption()}
             text={transcriptText()}
             copyLabel={`the output of round ${transcript.round}`}
             kind="output"
