@@ -12,7 +12,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { StatusChip } from "@/components/StatusChip";
 import { VpsDown } from "@/components/VpsDown";
 import { REPO_URL, VIDEO_URL, vpsUrl } from "@/lib/config";
-import { shareStory, specimen } from "@/lib/content";
+import { roles, shareStory, specimen } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
 import { transcript, transcriptText } from "@/lib/transcript";
@@ -39,7 +39,7 @@ function NoRounds() {
 export default async function Home() {
   const [board, index, gateway] = await Promise.all([getLeaderboard(), getRoundIndex(), getGateway()]);
   const stamps = index.ok ? await getRecentStamps(index.data) : [];
-  const live = homeLive({ base: vpsUrl(), board, index, gateway, stamps });
+  const live = homeLive({ base: vpsUrl(), roles, board, index, gateway, stamps });
   // The specimen is committed data and renders either way; only its corner stamp is live.
   const entry = index.ok ? index.data.entries.find((e) => e.round === specimen.round) : undefined;
   const st = index.ok && entry ? (stamps.find((x) => x.round === specimen.round) ?? (await getStamp(index.data, specimen.round))) : null;

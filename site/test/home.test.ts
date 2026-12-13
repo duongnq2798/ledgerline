@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { pct } from "@/lib/board";
-import { parseShareStory, parseSpecimen, shareStory, specimen, type ShareStory } from "@/lib/content";
+import { parseShareStory, parseSpecimen, roles, shareStory, specimen, type ShareStory } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
 import type { Leaderboard, RoundIndex } from "@/lib/parse";
@@ -179,14 +179,15 @@ describe("homeLive (VPS down or partial)", () => {
   const base = "http://vps.test:8100";
 
   it("keeps nothing live when every read fails, and lists what is missing", () => {
-    const live = homeLive({ base, board: down("b"), index: down("i"), gateway: { state: "not-open" }, stamps: [] });
+    const live = homeLive({ base, roles: {}, board: down("b"), index: down("i"), gateway: { state: "not-open" }, stamps: [] });
     expect(live.chip).toBeNull();
     expect(live.newestRound).toBeNull();
     expect(live.cells).toEqual([]);
     expect(live.verdicts).toBe(0);
     expect(live.sources).toEqual([]);
     expect(live.fetchedAt).toBeNull();
-    expect(live.figures.map((f) => f.label)).toEqual(["Gateway"]);
+    // F11: a gateway that is not open is not an evidence figure.
+    expect(live.figures).toEqual([]);
     expect(live.missing.map((m) => m.url)).toEqual(["i", "b"]);
   });
 
@@ -207,7 +208,7 @@ describe("homeLive (VPS down or partial)", () => {
 
   it("takes the chip from the newest stamp with a verdict, and counts verdicts", () => {
     const stamps = [stamp(137, "NOT CHECKED", "none"), stamp(136, "MATCH"), stamp(135, "MATCH")];
-    const live = homeLive({ base, board, index, gateway: { state: "not-open" }, stamps });
+    const live = homeLive({ base, roles: {}, board, index, gateway: { state: "not-open" }, stamps });
     expect(live.chip).toEqual({ round: 136, word: "MATCH", fetchedAt: "2026-12-13T10:00:00Z" });
     expect(live.newestRound).toBe(137);
     expect(live.verdicts).toBe(2);
@@ -215,8 +216,7 @@ describe("homeLive (VPS down or partial)", () => {
     expect(live.figures.map((f) => [f.label, f.value])).toEqual([
       ["Latest published round", "137"],
       ["Miners scored", "1"],
-      ["Top skill", "0.9877"],
-      ["Gateway", "Not open yet"],
+      ["Top cluster skill", "0.9877"],
     ]);
     expect(live.sources.map((s) => s.label)).toEqual(["Latest round", "Miners and skill", "Self-check"]);
     expect(live.fetchedAt).toBe("2026-12-13T10:01:00Z");
@@ -224,18 +224,77 @@ describe("homeLive (VPS down or partial)", () => {
   });
 
   it("says not checked (word null) on the newest round when no stamp has a verdict", () => {
-    const live = homeLive({ base, board, index, gateway: { state: "not-open" }, stamps: [stamp(137, "NOT CHECKED", "unconfirmed")] });
+    const live = homeLive({ base, roles: {}, board, index, gateway: { state: "not-open" }, stamps: [stamp(137, "NOT CHECKED", "unconfirmed")] });
     expect(live.chip).toEqual({ round: 137, word: null, fetchedAt: null });
     expect(live.missing.map((m) => m.label)).toEqual(["Self-check"]);
   });
 
   it("lists a failing gateway as missing, with its reason", () => {
     const live = homeLive({
-      base, board, index, stamps: [],
+      base, roles: {}, board, index, stamps: [],
       gateway: { state: "unreachable", reason: "timeout", fetchedAt: "2026-12-13T10:00:00Z", stale: false, url: "http://gw.test" },
     });
     expect(live.missing).toEqual([{ label: "Gateway", url: "http://gw.test/health", reason: "timeout" }]);
-    expect(live.figures.at(-1)).toEqual({ label: "Gateway", value: "Not answering" });
+    expect(live.figures.map((f) => f.label)).not.toContain("Gateway");
+  });
+
+  it("shows the Gateway figure only when the gateway is open", () => {
+    const health = { budgetLeftToday: 42 } as never;
+    const live = homeLive({
+      base, roles: {}, board, index, stamps: [],
+      gateway: { state: "open", health, fetchedAt: "2026-12-13T10:02:00Z", url: "http://gw.test" },
+    });
+    expect(live.figures.at(-1)).toEqual({ label: "Gateway", value: "Open", note: "42 miner calls left today" });
+    expect(live.sources.map((x) => x.label)).toContain("Gateway");
+    expect(live.missing).toEqual([]);
+  });
+});
+
+describe("homeLive's top figure (F1: never name a copy as the top miner)", () => {
+  const base = "http://vps.test:8100";
+  const index: Live<RoundIndex> = { ok: false, url: "i", reason: "x" };
+  const hk = (role: string) => Object.entries(roles).find(([, r]) => r === role)![0];
+  const copies = Object.entries(roles).filter(([, r]) => r.endsWith("copy")).map(([h]) => h);
+  const row = (uid: number, hotkey: string, cluster: number | null, clusterSize: number | null, skill: number) => ({
+    uid, hotkey, coldkey: "", cluster, clusterSize, winnerPool: cluster === 1, skill, emaSyn: skill, rounds: 9,
+    medianLatencyS: 4, weightU16: 1, docs: 8, validDocs: 8, reasons: [] as [string, number][],
+  });
+  const boardOf = (rows: ReturnType<typeof row>[]): Live<Leaderboard> => ({
+    ok: true, url: "b", fetchedAt: "2026-12-13T10:00:00Z", data: { round: 150, weightsStatus: "set", weightsRound: 150, dropped: 0, rows },
+  });
+  const top = (b: Live<Leaderboard>, r: Record<string, string> = roles) =>
+    homeLive({ base, roles: r, board: b, index, gateway: { state: "not-open" }, stamps: [] }).figures.find((f) => f.label.startsWith("Top"));
+  // The live shape: an exact copy leads the rows, the honest VLM is the cluster's fourth row.
+  const live = boardOf([
+    row(8, copies[0]!, 1, 5, 0.97221), row(9, copies[1]!, 1, 5, 0.97221), row(10, copies[2]!, 1, 5, 0.97221),
+    row(11, hk("honest VLM"), 1, 5, 0.97219), row(13, copies[3]!, 1, 5, 0.9611),
+    row(12, hk("honest VLM-b"), 3, 1, 0.93), row(3, hk("floor: baseline"), 2, 1, 0),
+  ]);
+
+  it("labels the value by cluster and names the honest member, counted from the data", () => {
+    expect(roles[copies[0]!]).toMatch(/copy$/);
+    expect(top(live)).toEqual({ label: "Top cluster skill", value: "0.9722", note: "uid 11 honest VLM + 4 linked hotkeys" });
+  });
+
+  it("never prints a copy's uid", () => {
+    expect(top(live)!.note).not.toMatch(/uid (8|9|10|13)\b/);
+  });
+
+  it("counts hotkeys when no member has an honest role", () => {
+    const noHonest = Object.fromEntries(Object.entries(roles).filter(([, r]) => !r.startsWith("honest")));
+    expect(top(live, noHonest)).toEqual({ label: "Top cluster skill", value: "0.9722", note: "5 hotkeys in one cluster" });
+  });
+
+  it("names a lone honest miner without a linked count", () => {
+    expect(top(boardOf([row(12, hk("honest VLM-b"), 3, 1, 0.93)]))!.note).toBe("uid 12 honest VLM-b");
+  });
+
+  it("says one linked hotkey in the singular", () => {
+    expect(top(boardOf([row(8, copies[0]!, 1, 2, 0.9), row(11, hk("honest VLM"), 1, 2, 0.9)]))!.note).toBe("uid 11 honest VLM + 1 linked hotkey");
+  });
+
+  it("does not name a lone copy either", () => {
+    expect(top(boardOf([row(8, copies[0]!, null, null, 0.9)]))!.note).toBe("1 hotkey, not in a cluster");
   });
 });
 

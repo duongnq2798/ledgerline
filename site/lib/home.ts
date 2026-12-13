@@ -6,7 +6,7 @@
 import type { Source } from "@/components/Provenance";
 import type { ReceiptVerdict } from "@/components/Receipt";
 import { fixed4 } from "./format";
-import type { Leaderboard, RoundIndex } from "./parse";
+import type { Leaderboard, LeaderboardRow, RoundIndex } from "./parse";
 import type { StampWord } from "./verdict";
 import type { GatewayState, Live, RoundStamp } from "./vps";
 import { gatewayWord, type MatchCell, matchCells } from "./words";
@@ -31,14 +31,34 @@ export interface HomeLive {
   fetchedAt: string | null;
 }
 
+/** Who the top cluster is, without naming a copy as the top miner: rows[0] is often an exact copy
+ * (a cluster's members share its skill), so the note names the member whose committed role is an
+ * honest miner and counts the hotkeys linked to it. With no honest member it only counts. */
+export function topClusterNote(rows: readonly LeaderboardRow[], roles: Readonly<Record<string, string>>): string | null {
+  const top = rows[0];
+  if (!top) return null;
+  const members = top.cluster === null ? [top] : rows.filter((r) => r.cluster === top.cluster);
+  const honest = members.find((r) => roles[r.hotkey]?.startsWith("honest"));
+  if (honest) {
+    const others = members.length - 1;
+    const linked = others > 0 ? ` + ${others} linked hotkey${others === 1 ? "" : "s"}` : "";
+    return `uid ${honest.uid} ${roles[honest.hotkey]}${linked}`;
+  }
+  if (top.cluster === null) return "1 hotkey, not in a cluster";
+  return `${members.length} hotkey${members.length === 1 ? "" : "s"} in one cluster`;
+}
+
 export function homeLive({
   base,
+  roles,
   board,
   index,
   gateway,
   stamps,
 }: {
   base: string;
+  /** The committed hotkey -> role map (content/roles.json). */
+  roles: Readonly<Record<string, string>>;
   board: Live<Leaderboard>;
   index: Live<RoundIndex>;
   gateway: GatewayState;
@@ -57,7 +77,8 @@ export function homeLive({
   if (board.ok) {
     const top = board.data.rows[0];
     figures.push({ label: "Miners scored", value: String(board.data.rows.length), note: `in round ${board.data.round}` });
-    if (top) figures.push({ label: "Top skill", value: fixed4(top.skill), note: `uid ${top.uid}` });
+    const note = topClusterNote(board.data.rows, roles);
+    if (top && note) figures.push({ label: "Top cluster skill", value: fixed4(top.skill), note });
     sources.push({ label: "Miners and skill", url: board.url, fetchedAt: board.fetchedAt });
   } else missing.push({ label: "Miners and skill", url: board.url, reason: board.reason });
 
@@ -67,12 +88,13 @@ export function homeLive({
     else missing.push({ label: "Self-check", url: `${base}/rounds/`, reason: "the check files could not be read" });
   }
 
+  // The gateway is an evidence figure only when it is open; "not open yet" is said once, in the
+  // path to revenue. A gateway that should answer and does not is still listed as missing.
   if (gateway.state === "open") {
     figures.push({ label: "Gateway", value: gatewayWord(gateway), note: `${gateway.health.budgetLeftToday} miner calls left today` });
     sources.push({ label: "Gateway", url: `${gateway.url}/health`, fetchedAt: gateway.fetchedAt });
-  } else {
-    figures.push({ label: "Gateway", value: gatewayWord(gateway) });
-    if (gateway.state !== "not-open") missing.push({ label: "Gateway", url: `${gateway.url}/health`, reason: gateway.reason });
+  } else if (gateway.state !== "not-open") {
+    missing.push({ label: "Gateway", url: `${gateway.url}/health`, reason: gateway.reason });
   }
 
   const verdict = stamps.find((x) => x.basis === "verdict");
