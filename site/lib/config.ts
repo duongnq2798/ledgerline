@@ -4,8 +4,13 @@ export const NETWORK = "test";
 export const NETUID = 697;
 export const REPO_URL = "https://github.com/duongnq2798/ledgerline";
 export const VPS_DEFAULT = "http://77.216.230.5:8100";
-/** The demo video. Empty: the home page shows no video button. */
-export const VIDEO_URL: string = "";
+/** The demo and pitch video (4:53, recorded 2026-12-13), served by this site from public/video
+ * (a web encode of the captioned cut). Empty: the home page shows no video button. */
+export const VIDEO_FILE: string = "/video/ledgerline-demo.mp4";
+export const VIDEO_POSTER = "/video/ledgerline-demo-poster.jpg";
+export const VIDEO_LENGTH = "4:53";
+/** The same video on YouTube, offered as a second place to watch it. */
+export const VIDEO_URL = "https://youtu.be/Be1WdSiw2XY";
 
 function base(value: string | undefined, fallback: string): string {
   const v = (value ?? fallback).trim().replace(/\/+$/, "");
