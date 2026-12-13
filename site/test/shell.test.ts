@@ -201,3 +201,11 @@ describe("the header at phone widths (F6: the wordmark is never hidden, so the m
     for (const r of rules) expect(r).not.toMatch(/clip-path|display:\s*none|visibility:\s*hidden|width:\s*1px/);
   });
 });
+
+describe("chipParts (the chip never leaves its verdict alone on a line)", () => {
+  it("keeps the round and the verdict in one part", async () => {
+    const { chipParts } = await import("@/components/StatusChip");
+    expect(chipParts(statusText(150, "MATCH"))).toEqual(["Live on testnet", "netuid 697", "latest round 150 · MATCH"]);
+    expect(chipParts("a")).toEqual(["a"]);
+  });
+});

@@ -257,7 +257,7 @@ export function shareLegend(story: ShareStory): [string, string][] {
   const rows = story.before.rows;
   const copies = rows.filter((r) => r.role.endsWith("copy")).length;
   const out: [string, string][] = [
-    ["operator", `vlm, the honest VLM, and its ${plural(copies, "copy", "copies")}: one operator's hotkeys, linked to vlm or not`],
+    ["operator", `vlm, the honest VLM, and its ${plural(copies, "copy", "copies")}, all run by one operator, whether linked to vlm or not`],
   ];
   if (rows.some((r) => r.role === "honest VLM-b")) out.push(["vlm-b", "an independent honest VLM"]);
   if (rows.some((r) => r.role === "noisy copy"))

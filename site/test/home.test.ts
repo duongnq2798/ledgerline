@@ -392,7 +392,7 @@ describe("the home page with the VPS up", () => {
     expect(html).toMatch(stampLink);
     expect(html.match(/aria-hidden="true">ok<\/span>/g)).toHaveLength(4);
     // The status chip: the newest round with a verdict; a newer round is published, so "latest checked".
-    expect(html).toMatch(new RegExp(`>latest checked round ${specimen.round}</span> · <span [^>]*>MATCH</span>`));
+    expect(html).toMatch(new RegExp(`> · </span>latest checked round ${specimen.round} · MATCH</span>`));
     expect(html).toContain(`aria-label="Round ${specimen.round}: MATCH"`);
     expect(html).toContain(`aria-label="Round ${specimen.round + 1}: NOT CHECKED"`);
     expect(html).toContain("1 round, recomputed by the validator itself");

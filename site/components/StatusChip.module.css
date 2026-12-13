@@ -22,8 +22,26 @@
   border-color: var(--paper);
 }
 
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.8em; /* " · " in the mono face: the same spacing as the separator inside the last part */
+  min-width: 0;
+  overflow: hidden;
+}
+
 .part {
+  position: relative;
   white-space: nowrap;
+}
+
+/* The separator sits centred in the gap before a part; at the start of a line it falls left of
+   the box and is clipped. */
+.part + .part::before {
+  content: "·" / "";
+  position: absolute;
+  left: -1.2em;
+  color: var(--paper-2);
 }
 
 .mark {

@@ -79,7 +79,7 @@ describe("shareLegend and shareMoral (F3: the share bars' words and their meanin
     const copies = shareStory.before.rows.filter((r) => r.role.endsWith("copy")).length;
     expect(copies).toBe(4);
     expect(shareLegend(shareStory)).toEqual([
-      ["operator", "vlm, the honest VLM, and its four copies: one operator's hotkeys, linked to vlm or not"],
+      ["operator", "vlm, the honest VLM, and its four copies, all run by one operator, whether linked to vlm or not"],
       ["vlm-b", "an independent honest VLM"],
       ["noisy", "the copy that changes some of its answers, so only the LLR link on shared rare mistakes can catch it"],
     ]);
