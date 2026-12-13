@@ -35,25 +35,6 @@ export default async function VerifyPage() {
           round, checks every file against its sha256, and recomputes it on your machine.
         </PageHead>
 
-        <section className="section" aria-labelledby="requirements">
-          <SectionHead id="requirements" title="Requirements" />
-          <ul className={s.list}>
-            <li className="measure">
-              <strong>uv.</strong> <a href={UV_INSTALL}>Install uv</a>; the command runs through uvx,
-              and <code className={s.flag}>--python 3.12</code> makes uv fetch Python 3.12 if you do not have it.
-            </li>
-            <li className="measure">
-              <strong>Linux or macOS</strong> for the signature checks and{" "}
-              <code className={s.flag}>--chain</code>: the <code>chain</code> extra installs bittensor there.
-            </li>
-            <li className="measure">
-              <strong>On Windows</strong> the extra installs nothing, so verify sets{" "}
-              <code className={s.flag}>--skip-signatures</code> itself and prints a note saying the
-              signatures were taken from the log.
-            </li>
-          </ul>
-        </section>
-
         <section className="section" aria-labelledby="command">
           <SectionHead id="command" title="Command" />
           <CommandTabs
@@ -96,6 +77,27 @@ export default async function VerifyPage() {
           <p className="small muted measure">
             The code is at <a href={REPO_URL}>{REPO_URL.replace("https://", "")}</a>.
           </p>
+        </section>
+
+        <section className="section" aria-labelledby="requirements">
+          <SectionHead id="requirements" title="Requirements" />
+          <p className="measure">
+            Needs <a href={UV_INSTALL}>uv</a>; <code className={s.flag}>--python 3.12</code> fetches Python 3.12 if needed.
+          </p>
+          <details className={s.manual}>
+            <summary>Linux, macOS and Windows</summary>
+            <ul className={s.list}>
+              <li className="measure">
+                <strong>Linux or macOS</strong> for the signature checks and{" "}
+                <code className={s.flag}>--chain</code>: the <code>chain</code> extra installs bittensor there.
+              </li>
+              <li className="measure">
+                <strong>On Windows</strong> the extra installs nothing, so verify sets{" "}
+                <code className={s.flag}>--skip-signatures</code> itself and prints a note saying the
+                signatures were taken from the log.
+              </li>
+            </ul>
+          </details>
         </section>
 
         <section className="section" aria-labelledby="output">

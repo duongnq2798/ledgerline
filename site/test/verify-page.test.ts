@@ -101,10 +101,10 @@ describe("transcriptExcerpt", () => {
 });
 
 describe("verify page order", () => {
-  it("puts Requirements before Command, then output, steps, stamps, late logs, manual download", async () => {
+  it("puts the command directly under the lede, then Requirements, output, steps, stamps, late logs, manual download (F31)", async () => {
     const { default: VerifyPage } = await import("@/app/verify/page");
     const html = renderToStaticMarkup(await VerifyPage());
-    const ids = ["requirements", "command", "output", "steps", "words", "late", "download"].map((id) => html.indexOf(`id="${id}"`));
+    const ids = ["command", "requirements", "output", "steps", "words", "late", "download"].map((id) => html.indexOf(`id="${id}"`));
     expect(ids.every((i) => i >= 0)).toBe(true);
     expect([...ids].sort((a, b) => a - b)).toEqual(ids);
   });
@@ -121,9 +121,11 @@ describe("verify page order", () => {
     // --chain claims only what runs for a concrete round (I1): no weights, no log commitment.
     expect(html).toContain("the seed&#x27;s hash-chain commitment and the drand pulse the chain stores");
     expect(html).not.toMatch(/weights against the chain|validator&#x27;s\s+commitment/);
-    // Requirements (R15): uv fetches Python 3.12; Windows falls back to --skip-signatures.
-    expect(html).toContain("makes uv fetch Python 3.12");
-    expect(html).toMatch(/On Windows<\/strong> the extra installs nothing/);
+    // Requirements (R15), compact (F31): one line for uv, the OS notes behind a disclosure.
+    expect(html).toMatch(/Needs <a href="https:\/\/docs\.astral\.sh\/uv\/getting-started\/installation\/">uv<\/a>; <code[^>]*>--python 3\.12<\/code> fetches Python 3\.12 if needed\./);
+    const req = html.slice(html.indexOf('id="requirements"'), html.indexOf('id="output"'));
+    expect(req).toMatch(/<details[^>]*><summary>Linux, macOS and Windows<\/summary>/);
+    expect(req).toMatch(/On Windows<\/strong> the extra installs nothing/);
     expect(html).toContain("<details");
     expect(html).not.toContain("—");
     // F5: the repository is public; the code link never depends on an env variable.
