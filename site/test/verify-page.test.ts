@@ -63,8 +63,8 @@ describe("transcriptExcerpt", () => {
       "round: 9",
       "exit: 0",
     ]);
-    expect(x.lines).toEqual(["downloaded round 9", "round 9 formula f", "  ok   a", "  ok   e", "  ok   f", "  ok   g", "MATCH"]);
-    expect(x.elided).toBe(3);
+    expect(x.lines).toEqual(["downloaded round 9", "round 9 formula f", "  ok   a", "  ok   b", "  ok   e", "  ok   f", "  ok   g", "MATCH"]);
+    expect(x.elided).toBe(2);
     expect(x.lines.at(-1)).toBe("MATCH");
   });
   it("elides nothing when the text is short", async () => {
@@ -84,15 +84,6 @@ describe("transcriptExcerpt", () => {
     expect(v.excerpt.lines.at(-1)).toBe("MATCH");
     expect(v.excerpt.elided).toBeGreaterThan(20);
   });
-  it("captions the recorded run from its own meta lines (F8), with --chain only when the run used it", async () => {
-    const { transcriptCaption, transcript } = await import("@/lib/transcript");
-    expect(transcriptCaption(transcript)).toBe(
-      "A recorded run of round 135 with --chain, 2026-12-12 19:44 UTC. Yours prints its own numbers and should end the same way: MATCH.",
-    );
-    expect(transcriptCaption({ ...transcript, round: 9, command: "ledgerline verify --round 9" })).toBe(
-      "A recorded run of round 9, 2026-12-12 19:44 UTC. Yours prints its own numbers and should end the same way: MATCH.",
-    );
-  });
   it("refuses a transcript without a round or a final verdict", async () => {
     const { transcriptView } = await import("@/lib/judge");
     expect(() => transcriptView("ok\nMATCH\n")).toThrow(/round/);
@@ -101,10 +92,11 @@ describe("transcriptExcerpt", () => {
 });
 
 describe("verify page order", () => {
-  it("puts the command directly under the lede, then Requirements, output, steps, stamps, late logs, manual download (F31)", async () => {
+  it("puts the command and its output directly under the lede, then Requirements, steps, stamps, late logs, manual download (F31, F4)", async () => {
     const { default: VerifyPage } = await import("@/app/verify/page");
     const html = renderToStaticMarkup(await VerifyPage());
-    const ids = ["command", "requirements", "output", "steps", "words", "late", "download"].map((id) => html.indexOf(`id="${id}"`));
+    expect(html).not.toContain('id="output"');
+    const ids = ["command", "requirements", "steps", "words", "late", "download"].map((id) => html.indexOf(`id="${id}"`));
     expect(ids.every((i) => i >= 0)).toBe(true);
     expect([...ids].sort((a, b) => a - b)).toEqual(ids);
   });
@@ -115,7 +107,22 @@ describe("verify page order", () => {
     expect(html).toContain(verifyCommand(8).replaceAll('"', "&quot;"));
     expect(html).toContain(`${verifyCommand(8)} --chain`.replaceAll('"', "&quot;"));
     expect(html).toContain('type="radio"');
-    expect(html).toContain("Output, round 135, 2026-12-12 19:44 UTC");
+    // F27: tab names say what each command is and where it runs.
+    expect(html).toMatch(/<label[^>]*>Quick check \(any OS\)<\/label>/);
+    expect(html).toMatch(/<label[^>]*>Full chain check \(Linux\/macOS\)<\/label>/);
+    // F4: each tab panel holds its own command and the recorded run of that kind of command.
+    const panels = html.split('data-tab="').slice(3);
+    expect(panels).toHaveLength(2);
+    const [quick, chain] = panels as [string, string];
+    expect(quick.startsWith("plain")).toBe(true);
+    expect(quick).toContain(verifyCommand(8).replaceAll('"', "&quot;") + "<");
+    expect(quick).toContain("skip chain_validator: no chain read");
+    expect(quick).not.toContain("--chain<");
+    expect(quick).toContain("Recorded run of round 135, 2026-12-13 03:40 UTC, Linux; yours prints its own numbers");
+    expect(chain.startsWith("chain")).toBe(true);
+    expect(chain).toContain(`${verifyCommand(8)} --chain`.replaceAll('"', "&quot;"));
+    expect(chain).toContain("ok   chain_validator: log: uid 0");
+    expect(chain).toContain("Recorded run of round 135, 2026-12-12 19:44 UTC, Linux; yours prints its own numbers");
     expect(html).toMatch(/more check lines/);
     expect(html).toContain("https://docs.astral.sh/uv/getting-started/installation/");
     // --chain claims only what runs for a concrete round (I1): no weights, no log commitment.

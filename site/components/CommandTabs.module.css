@@ -43,11 +43,14 @@
   min-width: 0;
 }
 
-/* The grid's children: two inputs, the labels, then the panels (4th and 5th). */
+/* The grid's children: two inputs, the labels, then the panels (4th and 5th). The selected tab is
+   filled with the text colour, like the primary button (ink on paper, AA in both themes: npm run
+   contrast), so the state never rests on a border alone (F27). */
 .radio[data-i="0"]:checked ~ .labels .label:nth-child(1) {
   border-color: var(--paper);
-  background: var(--ink-raised);
-  color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 500;
 }
 
 .radio[data-i="0"]:checked ~ .panel:nth-child(4) {
@@ -61,8 +64,9 @@
 
 .radio[data-i="1"]:checked ~ .labels .label:nth-child(2) {
   border-color: var(--paper);
-  background: var(--ink-raised);
-  color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 500;
 }
 
 .radio[data-i="1"]:checked ~ .panel:nth-child(5) {

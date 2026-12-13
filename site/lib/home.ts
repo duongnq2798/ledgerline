@@ -9,7 +9,7 @@ import { fixed4 } from "./format";
 import type { Leaderboard, LeaderboardRow, RoundIndex } from "./parse";
 import type { StampWord } from "./verdict";
 import type { GatewayState, Live, RoundStamp } from "./vps";
-import { gatewayWord, type MatchCell, matchCells } from "./words";
+import { gatewayWord, isWholeFleet, type MatchCell, matchCells } from "./words";
 
 export interface HomeFigure {
   label: string;
@@ -70,13 +70,15 @@ export function homeLive({
   const newest = index.ok ? index.data.entries.at(-1) : undefined;
 
   if (index.ok) {
-    if (newest) figures.push({ label: "Latest published round", value: String(newest.round), note: `end block ${newest.endBlock}` });
+    if (newest) figures.push({ label: "Latest round", value: String(newest.round), note: `published · end block ${newest.endBlock}` });
     sources.push({ label: "Latest round", url: index.url, fetchedAt: index.fetchedAt });
   } else missing.push({ label: "Latest round", url: index.url, reason: index.reason });
 
   if (board.ok) {
     const top = board.data.rows[0];
-    figures.push({ label: "Miners scored", value: String(board.data.rows.length), note: `in round ${board.data.round}` });
+    // F21: "all our demo fleet" only when the round's hotkeys are exactly the committed fleet.
+    const fleet = isWholeFleet(roles, board.data.rows.map((r) => r.hotkey)) ? " · all our demo fleet" : "";
+    figures.push({ label: "Miners scored", value: String(board.data.rows.length), note: `in round ${board.data.round}${fleet}` });
     const note = topClusterNote(board.data.rows, roles);
     if (top && note) figures.push({ label: "Top cluster skill", value: fixed4(top.skill), note });
     sources.push({ label: "Miners and skill", url: board.url, fetchedAt: board.fetchedAt });

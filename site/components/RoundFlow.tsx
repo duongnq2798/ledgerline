@@ -21,7 +21,7 @@ export function RoundFlow({ specimen, verdict }: { specimen: Specimen; verdict: 
     { label: "Scoring", value: `doc ${docIndex + 1}: ${docScore.toFixed(3)}`, caption: "Field by field: amounts exact, text by error rate." },
     { label: "Commit-reveal", value: "2 tempos", caption: "Weights go on chain hidden, revealed later." },
     { label: "Published log", value: `${flow.logSha256Prefix}…`, caption: "Every answer and score, after the reveal." },
-    { label: "Recompute", value: "ledgerline verify", caption: "Anyone replays the round from the log." },
+    { label: "Verify", value: "ledgerline verify", caption: "Anyone replays the round from the log." },
     { label: "Stamp", value: verdict ?? "self-check", caption: "The validator replays it too, and says MATCH or MISMATCH." },
   ];
   return (

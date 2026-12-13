@@ -12,7 +12,7 @@ import { VpsDown } from "@/components/VpsDown";
 import { dataUrl, REPO_URL, vpsUrl } from "@/lib/config";
 import { downloadRecipe, verifyCommand, windowFrom } from "@/lib/judge";
 import { BACKLOG } from "@/lib/verdict";
-import { transcript, transcriptText } from "@/lib/transcript";
+import { otherRoundCaption, quickTranscript, transcript, transcriptText } from "@/lib/transcript";
 import { getRoundIndex } from "@/lib/vps";
 import s from "./verify.module.css";
 
@@ -37,34 +37,57 @@ export default async function VerifyPage() {
 
         <section className="section" aria-labelledby="command">
           <SectionHead id="command" title="Command" />
+          {/* F4: each tab holds its command and the recorded run of that command; F27: the names
+              say what each check is and where it runs. CSS only, so they switch with scripts off. */}
           <CommandTabs
             name="verify-command"
-            label="Which command to show"
+            label="Which check to show"
             tabs={[
               {
                 id: "plain",
-                label: "Without chain",
+                label: "Quick check (any OS)",
                 panel: (
-                  <CommandBlock
-                    caption={round === null ? "The newest published round." : `Round ${round}, the newest in rounds/index.json.`}
-                    text={command}
-                    copyLabel="the verify command without chain"
-                  />
+                  <div className={s.pair}>
+                    <CommandBlock
+                      caption={round === null ? "The latest published round." : `The latest round (${round}), the newest in rounds/index.json.`}
+                      text={command}
+                      copyLabel="the quick verify command"
+                    />
+                    <CommandBlock
+                      caption={otherRoundCaption(quickTranscript)}
+                      text={transcriptText(quickTranscript)}
+                      copyLabel={`the output of the quick check of round ${quickTranscript.round}`}
+                      kind="output"
+                    />
+                  </div>
                 ),
               },
               {
                 id: "chain",
-                label: "With chain (Linux/macOS)",
+                label: "Full chain check (Linux/macOS)",
                 panel: (
-                  <CommandBlock
-                    caption="Also checks the validator's identity, the seed's hash-chain commitment and the drand pulse the chain stores (testnet, netuid 697)."
-                    text={`${command} --chain`}
-                    copyLabel="the verify command with chain"
-                  />
+                  <div className={s.pair}>
+                    <CommandBlock
+                      caption="Also checks the validator's identity, the seed's hash-chain commitment and the drand pulse the chain stores (testnet, netuid 697)."
+                      text={`${command} --chain`}
+                      copyLabel="the full chain verify command"
+                    />
+                    <CommandBlock
+                      caption={otherRoundCaption(transcript)}
+                      text={transcriptText(transcript)}
+                      copyLabel={`the output of the full chain check of round ${transcript.round}`}
+                      kind="output"
+                    />
+                  </div>
                 ),
               },
             ]}
           />
+          <p className="small muted measure">
+            {transcript.exit === quickTranscript.exit ? `Both are real runs, exit code ${transcript.exit}.` : "Both are real runs."} The first lines and the last few are shown; the lines between them
+            are more checks of the same form. The quick check prints <code>skip</code> for each chain check. On Windows a note
+            comes first and the signatures line is a skip.
+          </p>
           {index.ok ? (
             <p className="small muted measure">
               The files come through this site&apos;s CDN; the validator serves the same files at{" "}
@@ -98,22 +121,6 @@ export default async function VerifyPage() {
               </li>
             </ul>
           </details>
-        </section>
-
-        <section className="section" aria-labelledby="output">
-          <SectionHead id="output" title="Expected output" />
-          <CommandBlock
-            caption={`Output, round ${transcript.round}, ${transcript.time} UTC`}
-            text={transcriptText()}
-            copyLabel={`the output of round ${transcript.round}`}
-            kind="output"
-          />
-          <p className="small muted measure">
-            A real run of <code>{transcript.command}</code> on Linux, exit code {transcript.exit}. The
-            first lines and the last few are shown; the lines between them are more checks of the same
-            form. Your round may print different numbers; it should end the same way. On Windows a note
-            comes first and the signatures line is a skip.
-          </p>
         </section>
 
         <section className="section" aria-labelledby="steps">

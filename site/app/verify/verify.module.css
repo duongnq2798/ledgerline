@@ -1,3 +1,10 @@
+/* A tab's command and its recorded run, one under the other. */
+.pair {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
 .steps {
   display: grid;
   gap: 1.5rem;

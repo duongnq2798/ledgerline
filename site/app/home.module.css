@@ -29,7 +29,7 @@
 .explain {
   font-size: var(--text-sm);
   color: var(--paper-2);
-  max-width: 44ch;
+  max-width: 46ch;
 }
 
 .specimen {
@@ -175,6 +175,15 @@
   border-collapse: collapse;
   font-size: var(--text-sm);
   line-height: 1.5;
+}
+
+/* The table's caption is visible (F3): it names the rounds the evidence comes from. */
+.mechCaption {
+  caption-side: top;
+  padding-bottom: 0.5rem;
+  text-align: left;
+  font-size: var(--text-xs);
+  color: var(--paper-2);
 }
 
 .mechanism th,

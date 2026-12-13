@@ -52,7 +52,7 @@ for (const bg of ["ink", "ink-raised"]) {
   pairs.push(["rule-strong", bg, UI, "control border"]);
   pairs.push(["paper", bg, UI, "focus ring"]);
 }
-pairs.push(["ink", "paper", TEXT, "primary button label"]);
+pairs.push(["ink", "paper", TEXT, "primary button and selected tab label"]);
 
 let failed = 0;
 for (const [name, theme] of [["dark", dark], ["light", light]]) {

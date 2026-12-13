@@ -54,8 +54,9 @@ export interface TranscriptExcerpt { meta: string[]; lines: string[]; elided: nu
 
 /** The committed run (content/verify-transcript.json): `# ` lines at the top and the bottom are its
  * meta (command, capture time, round, exit); the rest is verbatim output. Keeps the first `head` and
- * last `tail` output lines and counts the lines between. */
-export const EXCERPT_HEAD = 3;
+ * last `tail` output lines and counts the lines between. Four head lines reach the first chain
+ * check, the one line where the quick run (skip) and the chain run (ok) visibly differ (F4). */
+export const EXCERPT_HEAD = 4;
 
 export function transcriptExcerpt(text: string, head = EXCERPT_HEAD, tail = 4): TranscriptExcerpt {
   const all = text.split("\n");
@@ -70,20 +71,28 @@ export function transcriptExcerpt(text: string, head = EXCERPT_HEAD, tail = 4): 
   return { meta, lines: [...body.slice(0, head), ...body.slice(body.length - tail)], elided: body.length - head - tail };
 }
 
-export interface TranscriptView { round: number; time: string; exit: number; command: string; excerpt: TranscriptExcerpt; }
+export interface TranscriptView {
+  round: number; time: string; exit: number; command: string;
+  /** The first item in the captured line's brackets ("Linux"), or null when there is none. */
+  platform: string | null;
+  excerpt: TranscriptExcerpt;
+}
 
 /** The transcript with its meta read out. Throws on a transcript that does not name its round, time
- * and exit, or does not end in MATCH: the page must never print an unlabelled or unfinished run. */
-export function transcriptView(text: string): TranscriptView {
+ * and exit, or does not end in MATCH: the page must never print an unlabelled or unfinished run.
+ * `file` names the committed file in the error. */
+export function transcriptView(text: string, file = "verify-transcript.json"): TranscriptView {
   const excerpt = transcriptExcerpt(text);
   const field = (name: string): string | undefined =>
     excerpt.meta.find((m) => m.startsWith(`${name}: `))?.slice(name.length + 2);
   const round = Number(field("round"));
-  if (!Number.isInteger(round) || round < 1) throw new Error("verify-transcript.json: no round line");
-  const captured = field("captured")?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}Z/);
-  if (!captured) throw new Error("verify-transcript.json: no captured time");
+  if (!Number.isInteger(round) || round < 1) throw new Error(`${file}: no round line`);
+  const capturedLine = field("captured");
+  const captured = capturedLine?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}Z/);
+  if (!captured) throw new Error(`${file}: no captured time`);
   const exit = Number(field("exit"));
-  if (!Number.isInteger(exit)) throw new Error("verify-transcript.json: no exit line");
-  if (excerpt.lines.at(-1) !== "MATCH") throw new Error("verify-transcript.json: does not end in MATCH");
-  return { round, time: `${captured[1]} ${captured[2]}`, exit, command: field("command") ?? "", excerpt };
+  if (!Number.isInteger(exit)) throw new Error(`${file}: no exit line`);
+  if (excerpt.lines.at(-1) !== "MATCH") throw new Error(`${file}: does not end in MATCH`);
+  const platform = capturedLine?.match(/\(([^,)]+)/)?.[1]?.trim() || null;
+  return { round, time: `${captured[1]} ${captured[2]}`, exit, command: field("command") ?? "", platform, excerpt };
 }
