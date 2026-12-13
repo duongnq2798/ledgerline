@@ -15,6 +15,7 @@ Live reads from outside the VPS on 2026-12-13, 13:25:26 to 13:38:21 UTC, over th
 | Statistical link | `noisy` is in `vlm`'s cluster by `llr` links only, with no identity link, in every published round from 133 to 175; LLR 94.52 on 109 informative values in round 175 (τ 6.907756, at least 10 needed) | `clusters.links` in each log |
 | Gateway | `{"ok":true,"trusted_miners":2,"published_round":175,"budget_left_today":200}` | `http://77.216.230.5:8101/health` (13:26:00) |
 | Recompute on Windows | `uv run ledgerline verify --round 135` from a checkout at 375c6c7: note, `skip signatures`, `MATCH`, exit 0, 35.2 s | run at 13:36:54 |
+| Demo and pitch video | https://youtu.be/Be1WdSiw2XY, 4:53, recorded on 2026-12-13 (round 135; the leaderboard and live line show round 177) | [demo-video.md](demo-video.md) |
 | Tests | Python: `1171 passed, 13 skipped in 210.20s` (Windows 10, 375c6c7, 13:34:54 to 13:38:28 UTC); site: 17 files, 204 tests passed (`npm test`) | local runs |
 
 ### Form text for Checkpoint #2 (≤300 chars)
