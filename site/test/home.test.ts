@@ -11,6 +11,8 @@ import {
   receiptRows, revenuePath, shareMoral, shareSentence,
 } from "@/lib/words";
 
+/** The page's text with the tags taken out: a command shown as flag groups (F14) reads whole. */
+const shown = (html: string) => html.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"');
 const file = (n: string): any => JSON.parse(readFileSync(`content/${n}`, "utf8"));
 
 const stamp = (round: number, word: RoundStamp["stamp"]["word"], basis: RoundStamp["basis"] = "verdict"): RoundStamp => ({
@@ -361,7 +363,7 @@ describe("the home page with the VPS down", () => {
     expect(html).toContain(`Round ${specimen.round}&#x27;s self-check is not shown`);
     // F4: the specimen round's command, beside the recorded run of exactly that command.
     expect(html).toContain(`Verify round ${specimen.round} on your machine`);
-    expect(html).toContain(verifyCommand(specimen.round).replaceAll('"', "&quot;"));
+    expect(shown(html)).toContain(verifyCommand(specimen.round));
     expect(html).toContain("Recorded run of this command, 2026-12-13 03:40 UTC, Linux.");
     // F13: the proof lines of the run without --chain; its chain skips are counted, not shown.
     expect(html).toContain("  ok   rescore: 80 responses");
@@ -432,8 +434,8 @@ describe("the home page with the VPS up", () => {
     expect(html).toContain("1 of the latest 2 rounds, recomputed by the validator itself");
     expect(html).toContain(`Rounds ${specimen.round}–${specimen.round + 1}, oldest first`);
     // F4: home shows the specimen round's command only; the latest round's is on /verify.
-    expect(html).toContain(verifyCommand(specimen.round).replaceAll('"', "&quot;"));
-    expect(html).not.toContain(verifyCommand(specimen.round + 1).replaceAll('"', "&quot;"));
+    expect(shown(html)).toContain(verifyCommand(specimen.round));
+    expect(shown(html)).not.toContain(verifyCommand(specimen.round + 1));
     expect(html).toContain("the seed&#x27;s hash-chain commitment and the drand pulse the chain stores");
     expect(html).not.toContain("and the weights against the chain");
     expect(html).toContain(`Verify the latest round (${specimen.round + 1}) yourself`);

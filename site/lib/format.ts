@@ -74,3 +74,43 @@ export function asOfParts(
   if (age === null) return { head: `${head}${end}`, tail: "" };
   return { head, tail: `(${age.stale ? "stale: " : ""}${age.text})${end}` };
 }
+
+/** A one-line shell command split into the groups it may wrap between on a narrow screen (F14):
+ * each flag with its value (`--round 135`; a flag followed by another flag stands alone), and the
+ * runs of plain words between (`ledgerline verify`). Spaces inside double quotes do not split.
+ * Joined with single spaces the groups are the command byte for byte; text that would not be
+ * (several lines, doubled spaces, an open quote, empty) gives null and is shown as it is. */
+export function commandSegments(text: string): string[] | null {
+  if (text === "" || text.includes("\n")) return null;
+  const tokens: string[] = [];
+  let cur = "";
+  let quoted = false;
+  for (const ch of text) {
+    if (ch === '"') quoted = !quoted;
+    if (ch === " " && !quoted) {
+      if (cur === "") return null;
+      tokens.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  if (quoted || cur === "") return null;
+  tokens.push(cur);
+  const groups: string[][] = [];
+  let flagOpen = false; // the last group is a flag still waiting for its value
+  for (const t of tokens) {
+    const last = groups.at(-1);
+    if (t.startsWith("-")) {
+      groups.push([t]);
+      flagOpen = true;
+    } else if (last && flagOpen) {
+      last.push(t);
+      flagOpen = false;
+    } else if (last && !last[0]!.startsWith("-")) last.push(t);
+    else {
+      groups.push([t]);
+      flagOpen = false;
+    }
+  }
+  const out = groups.map((g) => g.join(" "));
+  return out.join(" ") === text ? out : null;
+}
