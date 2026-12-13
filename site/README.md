@@ -33,7 +33,6 @@ All server-side; nothing is sent to the browser.
 |---|---|---|
 | `LEDGERLINE_VPS_URL` | `http://77.216.230.5:8100` | The validator's public files (serve-public) |
 | `LEDGERLINE_GATEWAY_URL` | empty | The gateway; empty shows "not open yet" and fetches nothing |
-| `LEDGERLINE_REPO_PUBLIC` | unset | `1` shows the GitHub links |
 
 ## Data and caching
 

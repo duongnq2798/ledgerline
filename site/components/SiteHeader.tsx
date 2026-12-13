@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { REPO_URL, repoPublic } from "@/lib/config";
+import { REPO_URL } from "@/lib/config";
 import { Mark } from "./Mark";
 import s from "./SiteHeader.module.css";
 
@@ -47,13 +47,11 @@ export function SiteHeader({ current }: { current: Section }) {
                 </Link>
               </li>
             ))}
-            {repoPublic() && (
-              <li>
-                <a className={s.icon} href={REPO_URL} aria-label="GitHub repository">
-                  <GitHubMark />
-                </a>
-              </li>
-            )}
+            <li>
+              <a className={s.icon} href={REPO_URL} aria-label="GitHub repository">
+                <GitHubMark />
+              </a>
+            </li>
           </ul>
         </nav>
       </div>

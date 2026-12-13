@@ -295,6 +295,8 @@ describe("the home page with the VPS down", () => {
     expect(html).not.toContain(`>Round ${specimen.round}</span>`);
     expect(html).not.toMatch(/>sha256 [0-9a-f]{8}</);
     expect(html).not.toContain("Live on testnet");
+    // F5: the GitHub and README links never depend on an env variable.
+    expect(html).toContain('href="https://github.com/duongnq2798/ledgerline#readme">README</a>');
   });
 });
 

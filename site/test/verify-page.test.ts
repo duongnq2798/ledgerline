@@ -117,6 +117,9 @@ describe("verify page order", () => {
     expect(html).toMatch(/On Windows<\/strong> the extra installs nothing/);
     expect(html).toContain("<details");
     expect(html).not.toContain("—");
+    // F5: the repository is public; the code link never depends on an env variable.
+    expect(html).toContain('The code is at <a href="https://github.com/duongnq2798/ledgerline">github.com/duongnq2798/ledgerline</a>.');
+    expect(html).not.toContain("not public yet");
   });
 });
 

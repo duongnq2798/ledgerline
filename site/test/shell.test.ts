@@ -154,3 +154,25 @@ describe("shell components", () => {
     expect(cmd).not.toContain("Copy the output");
   });
 });
+
+describe("the repository links (F5: the repository is public, so they never depend on an env variable)", () => {
+  it("header and footer link GitHub, the README and the licence with no LEDGERLINE_REPO_PUBLIC set", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("LEDGERLINE_REPO_PUBLIC", "");
+    const { SiteHeader } = await import("@/components/SiteHeader");
+    const { SiteFooter } = await import("@/components/SiteFooter");
+    const { REPO_URL } = await import("@/lib/config");
+    const head = renderToStaticMarkup(h(SiteHeader, { current: "home" }));
+    const foot = renderToStaticMarkup(h(SiteFooter));
+    vi.unstubAllEnvs();
+    expect(head).toContain(`href="${REPO_URL}" aria-label="GitHub repository"`);
+    expect(foot).toContain(`<a href="${REPO_URL}">GitHub</a>`);
+    expect(foot).toContain(`<a href="${REPO_URL}#readme">README</a>`);
+    expect(foot).toContain(`<a href="${REPO_URL}/blob/main/LICENSE">MIT License</a>`);
+  });
+
+  it("config no longer exports repoPublic", async () => {
+    const config = await import("@/lib/config");
+    expect("repoPublic" in config).toBe(false);
+  });
+});

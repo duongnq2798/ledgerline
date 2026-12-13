@@ -10,7 +10,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SortableBoard } from "@/components/SortableBoard";
 import { VpsDown } from "@/components/VpsDown";
 import { boardView } from "@/lib/board";
-import { REPO_URL, repoPublic } from "@/lib/config";
+import { REPO_URL } from "@/lib/config";
 import { roles, shareStory } from "@/lib/content";
 import { getLeaderboard } from "@/lib/vps";
 import { weightsCaption } from "@/lib/words";
@@ -41,7 +41,7 @@ export default async function LeaderboardPage() {
           <div className={s.story}>
             <ShareBar story={shareStory} />
             <p className={`small measure ${s.storyLink}`}>
-              {repoPublic() ? <a href={`${REPO_URL}/blob/main/${REPLAY}`}>Link check and the recompute of round 133</a> : <>Link check and the recompute of round 133: <code>{REPLAY}</code> in the repository (not public yet)</>}
+              <a href={`${REPO_URL}/blob/main/${REPLAY}`}>Link check and the recompute of round 133</a>
               . Round {shareStory.after.round} has <Link href={`/rounds/${shareStory.after.round}`}>its own page</Link>, with its self-check.
             </p>
           </div>

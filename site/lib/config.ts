@@ -25,11 +25,6 @@ export function gatewayUrl(): string {
   return base(process.env.LEDGERLINE_GATEWAY_URL, "");
 }
 
-/** The GitHub link is shown only once the repository is public. */
-export function repoPublic(): boolean {
-  return process.env.LEDGERLINE_REPO_PUBLIC === "1";
-}
-
 /** Absolute base for the Open Graph image URL: the production domain on Vercel (the variable
  * Vercel sets), localhost elsewhere. */
 export function siteOrigin(): URL {

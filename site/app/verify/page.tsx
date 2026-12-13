@@ -9,7 +9,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StampWordTag } from "@/components/Stamp";
 import { VpsDown } from "@/components/VpsDown";
-import { dataUrl, REPO_URL, repoPublic, vpsUrl } from "@/lib/config";
+import { dataUrl, REPO_URL, vpsUrl } from "@/lib/config";
 import { downloadRecipe, verifyCommand, windowFrom } from "@/lib/judge";
 import { BACKLOG } from "@/lib/verdict";
 import { transcript, transcriptText } from "@/lib/transcript";
@@ -94,13 +94,7 @@ export default async function VerifyPage() {
             <VpsDown url={index.url} reason={index.reason} />
           )}
           <p className="small muted measure">
-            {repoPublic() ? (
-              <>
-                The code is at <a href={REPO_URL}>{REPO_URL.replace("https://", "")}</a>.
-              </>
-            ) : (
-              <>The repository is not public yet; until it is, the validator&apos;s self-check runs these commands on each newly published round (the newest {BACKLOG} at any time).</>
-            )}
+            The code is at <a href={REPO_URL}>{REPO_URL.replace("https://", "")}</a>.
           </p>
         </section>
 

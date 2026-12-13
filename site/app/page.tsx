@@ -11,7 +11,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StatusChip } from "@/components/StatusChip";
 import { VpsDown } from "@/components/VpsDown";
-import { REPO_URL, repoPublic, VIDEO_URL, vpsUrl } from "@/lib/config";
+import { REPO_URL, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { shareStory, specimen } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
@@ -44,7 +44,6 @@ export default async function Home() {
   const entry = index.ok ? index.data.entries.find((e) => e.round === specimen.round) : undefined;
   const st = index.ok && entry ? (stamps.find((x) => x.round === specimen.round) ?? (await getStamp(index.data, specimen.round))) : null;
   const verdict = receiptVerdictFor(specimen.round, index, st);
-  const pub = repoPublic();
   const copies = copiesInCluster(shareStory.before);
   const floors = floorsAtZero(shareStory.after);
   const floorCluster = floorsInOneCluster(shareStory.after);
@@ -64,11 +63,9 @@ export default async function Home() {
               <Link className={s.primary} href="/verify">
                 Recompute a round
               </Link>
-              {pub && (
-                <a className={s.secondary} href={REPO_URL}>
-                  GitHub
-                </a>
-              )}
+              <a className={s.secondary} href={REPO_URL}>
+                GitHub
+              </a>
             </div>
             {live.chip && (
               <div className={s.chip}>
@@ -257,25 +254,19 @@ export default async function Home() {
             {live.newestRound === null ? "Recompute a round yourself" : `Recompute round ${live.newestRound} yourself`}{" "}
             <span aria-hidden="true">→</span>
           </Link>
-          {(pub || VIDEO_URL !== "") && (
           <div className={s.actions}>
-            {pub && (
-              <>
-                <a className={s.secondary} href={REPO_URL}>
-                  GitHub
-                </a>
-                <a className={s.secondary} href={`${REPO_URL}#readme`}>
-                  README
-                </a>
-              </>
-            )}
+            <a className={s.secondary} href={REPO_URL}>
+              GitHub
+            </a>
+            <a className={s.secondary} href={`${REPO_URL}#readme`}>
+              README
+            </a>
             {VIDEO_URL !== "" && (
               <a className={s.secondary} href={VIDEO_URL}>
                 Demo video
               </a>
             )}
           </div>
-          )}
         </section>
       </main>
       <SiteFooter />
