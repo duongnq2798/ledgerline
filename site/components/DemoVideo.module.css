@@ -1,0 +1,112 @@
+/* "Watch demo" and its modal. The button itself takes the hero's secondary pill (home.module.css). */
+.glyph {
+  margin-right: 0.5rem;
+  color: var(--verified);
+}
+
+.dialog {
+  /* As wide as fits, but never so wide that the 16:9 player outgrows the window's height. */
+  width: min(64rem, calc(100vw - 2rem), calc((100dvh - 11rem) * 16 / 9));
+  min-width: min(20rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0.875rem;
+  background: var(--ink-raised);
+  color: var(--paper);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.45);
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 82%, transparent);
+  backdrop-filter: blur(3px);
+}
+
+.panel {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1rem 1.25rem 1.125rem;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.sub {
+  margin: 0.25rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--paper-2);
+}
+
+.close {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color var(--quick);
+}
+
+.close:hover {
+  border-color: var(--paper);
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.5rem;
+  background: #000;
+}
+
+.foot {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--paper-2);
+}
+
+.foot a {
+  color: var(--paper);
+  text-underline-offset: 0.2em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    animation: rise 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .dialog[open]::backdrop {
+    animation: dim 260ms ease-out;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.985);
+  }
+}
+
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+}

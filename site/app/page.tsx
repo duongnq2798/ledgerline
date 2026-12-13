@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CommandBlock } from "@/components/CommandBlock";
+import { DemoVideo } from "@/components/DemoVideo";
 import n from "@/components/Notice.module.css";
 import { Glossary, Term } from "@/components/Glossary";
 import { MatchStrip } from "@/components/MatchStrip";
@@ -12,7 +13,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StatusChip } from "@/components/StatusChip";
 import { VpsDown } from "@/components/VpsDown";
-import { REPO_URL, VIDEO_URL, vpsUrl } from "@/lib/config";
+import { REPO_URL, VIDEO_FILE, VIDEO_LENGTH, VIDEO_POSTER, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { roles, shareStory, specimen } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
@@ -77,6 +78,9 @@ export default async function Home() {
               <Link className={s.primary} href="/verify">
                 Verify a round
               </Link>
+              {VIDEO_FILE !== "" && (
+                <DemoVideo className={s.secondary} src={VIDEO_FILE} poster={VIDEO_POSTER} length={VIDEO_LENGTH} youtube={VIDEO_URL} />
+              )}
               <a className={s.secondary} href={REPO_URL}>
                 GitHub
               </a>
@@ -302,11 +306,9 @@ export default async function Home() {
             <a className={s.secondary} href={`${REPO_URL}#readme`}>
               README
             </a>
-            {VIDEO_URL !== "" && (
-              <a className={s.secondary} href={VIDEO_URL}>
-                Demo video
-              </a>
-            )}
+            <a className={s.secondary} href={VIDEO_URL}>
+              Demo on YouTube
+            </a>
           </div>
         </section>
       </main>
