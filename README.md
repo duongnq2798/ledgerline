@@ -84,8 +84,10 @@ joined yet. Raw evidence: [docs/checkpoint2.md](docs/checkpoint2.md).
    - hard links: a shared coldkey, or canonically identical answers on ≥ 90% of ≥ 20 shared
      documents;
    - statistical links: the same rare wrong values, scored as a log-likelihood ratio. A pair
-     links at LLR ≥ τ = 6.907756 with ≥ 10 informative documents. τ is the ln 1000 floor: the
-     simulator's 99.9th-percentile honest-pair LLR (q = −10.89 in
+     links at LLR ≥ τ = 6.907756 with ≥ 10 informative values: fields where both give the same
+     wrong value on the same document and that value is rare among the other miners (estimated
+     share ≤ 0.5). They are counted per field, so one document can add several. τ is the
+     ln 1000 floor: the simulator's 99.9th-percentile honest-pair LLR (q = −10.89 in
      `ledgerline/score/calibration.json`) is below it, so the floor applies. A shared IP adds
      ln 10 but can never link a pair on its own.
 

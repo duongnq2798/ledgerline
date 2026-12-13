@@ -684,7 +684,7 @@ leaderboard http 404
 
 ### Preview
 
-The deciding check comes before the switch. With only a few hard-link groups live, rarity estimates are coarse, so the preview must show no statistical link on the live fleet. It was run three times, each with HEAD code. Besides the what-if, each run prints an LLR preview with the coldkey links turned off, which stops on any `llr` link between miners that are not real copies. **No LLR link appeared in any run**, so the stop rule did not trigger. The highest pair LLR is 2.303, the IP bonus alone, with 0 informative documents, far below `tau` 6.907756.
+The deciding check comes before the switch. With only a few hard-link groups live, rarity estimates are coarse, so the preview must show no statistical link on the live fleet. It was run three times, each with HEAD code. Besides the what-if, each run prints an LLR preview with the coldkey links turned off, which stops on any `llr` link between miners that are not real copies. **No LLR link appeared in any run**, so the stop rule did not trigger. The highest pair LLR is 2.303, the IP bonus alone, with 0 informative values (shared rare wrong values, counted per field), far below `tau` 6.907756.
 
 **1. Latest published round (36, before D1; run with `--skip-signatures`).** The old `m-vlm` and `m-vlm-b` are still in the rounds then, on the shared coldkey, so the what-if shows one big coldkey cluster; the new `ll-vlm` (5Fc21cpq) is alone:
 
