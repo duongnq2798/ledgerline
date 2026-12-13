@@ -12,11 +12,11 @@ The seed is not the validator's choice. It mixes a hash chain committed on chain
 
 Two tempos later the full log goes public: seed inputs, every signed answer, every field score, the clusters, the weights.
 ---
-Copies share one paycheck.
+Our copies share one paycheck.
 
-Our live test fleet: one miner, four copiers, each on its own coldkey. Three copy it, up to case and spacing: linked by identical answers. The fourth blanks a field at times: linked as it repeats the original's rare mistakes. Five hotkeys, one share.
+Live test fleet: one miner, four copiers, each on its own coldkey. Three copy it, up to case and spacing: linked by identical answers. The fourth blanks a field at times: linked as it repeats the original's rare mistakes. 5 hotkeys, 1 share.
 ---
-161 rounds published so far. After each one, the validator runs the same public recompute anyone can run.
+161 rounds published so far. After each recent one, the validator runs the same public recompute anyone can run.
 
 Every checked round, 147 of them, came back MATCH. 0 MISMATCH.
 

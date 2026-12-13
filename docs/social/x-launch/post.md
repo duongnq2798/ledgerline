@@ -38,15 +38,15 @@ Image: `flow-1600x900.png` (1600×900). Alt text: Five steps of a Ledgerline rou
 ## 4/6
 
 ```
-Copies share one paycheck.
+Our copies share one paycheck.
 
-Our live test fleet: one miner, four copiers, each on its own coldkey. Three copy it, up to case and spacing: linked by identical answers. The fourth blanks a field at times: linked as it repeats the original's rare mistakes. Five hotkeys, one share.
+Live test fleet: one miner, four copiers, each on its own coldkey. Three copy it, up to case and spacing: linked by identical answers. The fourth blanks a field at times: linked as it repeats the original's rare mistakes. 5 hotkeys, 1 share.
 ```
 
 ## 5/6
 
 ```
-161 rounds published so far. After each one, the validator runs the same public recompute anyone can run.
+161 rounds published so far. After each recent one, the validator runs the same public recompute anyone can run.
 
 Every checked round, 147 of them, came back MATCH. 0 MISMATCH.
 
@@ -68,7 +68,7 @@ Built solo for the 2026 Bittensor Global Hackathon, Track 1.
 ```
 
 ## Posting notes
-- X lengths (each URL counted as 23, the emoji as 2; limit 280): 1/6 268, 2/6 221, 3/6 252, 4/6 278, 5/6 224, 6/6 172. Recount after any edit.
+- X lengths (each URL counted as 23, the emoji as 2; limit 280): 1/6 268, 2/6 221, 3/6 252, 4/6 273, 5/6 231, 6/6 172. Recount after any edit.
 - Post 1/6 carries the stamp image; 3/6 the flow; 5/6 the terminal. Alt text is above (X allows 1,000 characters).
 - Hashtags: two only (#Bittensor #TAO) in the last post; X reach drops with hashtag blocks.
 - Optional tags (check the handles first; none were verified here): the hackathon host and HackQuest accounts, in the last post.
