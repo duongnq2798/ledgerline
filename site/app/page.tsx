@@ -210,7 +210,7 @@ export default async function Home() {
               </tr>
             </tbody>
           </table>
-          <p className={`measure small ${s.limit}`}>
+          <p id="limit" className={`measure small ${s.limit}`}>
             The limit. The live perturbed copy changes only letter case, spacing and Unicode form, which the comparison
             ignores, so it is linked as an exact copy (
             {`${PERTURBED_LINK.docs} of ${PERTURBED_LINK.docs} documents identical in round ${PERTURBED_LINK.round}`}). A copy

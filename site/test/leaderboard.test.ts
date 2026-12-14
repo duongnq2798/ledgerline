@@ -49,9 +49,10 @@ describe("boardView on the fixture", () => {
     expect(v.groups[0]!.members).toHaveLength(4);
   });
   it("labels each group with its cluster, members, share of emission and winner pool", () => {
-    expect(v.groups[0]!.label).toBe(`Cluster #2 · 4 members · ${pct(v.groups[0]!.share)} of emission · winner pool`);
+    expect(v.groups[0]!.label).toBe(`Cluster #1 · 4 members · ${pct(v.groups[0]!.share)} of emission · winner pool`);
     const single = v.groups.find((g) => g.cluster === 3)!;
-    expect(single.label).toBe(`Cluster #3 · 1 member · ${pct(single.share)} of emission`);
+    // numbered by displayed rank, not by the validator's cluster id
+    expect(single.label).toBe(`Cluster #2 · 1 member · ${pct(single.share)} of emission`);
   });
   it("mutes zero-skill zero-weight rows but keeps them", () => {
     const zero = v.rows.filter((m) => m.muted).map((m) => m.row.uid).sort();

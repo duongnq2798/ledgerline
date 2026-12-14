@@ -30,8 +30,10 @@ export default async function LeaderboardPage() {
       <main id="main" className="wrap">
         <PageHead title="Leaderboard">
           Every miner the validator scored in the latest published round, grouped by cluster. A cluster is a set of hotkeys linked
-          by a shared coldkey or by their answers. It is paid as one miner and its members split one share, so a copier adds
-          nothing; the <Term k="winner pool">winner pool</Term> goes to the top cluster. Skill is a miner&apos;s accuracy above the
+          by a shared coldkey or by their answers. It is paid as one miner and its members split one share. Copies that match
+          exactly, or that blank fields, are linked and split that share; a copy that adds typos to its answers is not linked,
+          a known open limit (<Link href="/#limit">see the limit</Link>). The{" "}
+          <Term k="winner pool">winner pool</Term> goes to the top cluster. Skill is a miner&apos;s accuracy above the
           validator&apos;s own OCR baseline, kept as an <Term k="EMA">EMA</Term>: 0 is no better than the baseline, 1 is every
           field right with answers inside 8 seconds.
         </PageHead>

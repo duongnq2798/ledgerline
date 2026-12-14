@@ -34,7 +34,7 @@ export function Stamp({
       </span>
       {subject && <span className="visually-hidden"> · </span>}
       <span className={s.word}>{label ?? word}</span>
-      <span className={s.sha}>sha256 {shortSha(sha)}</span>
+      <span className={s.sha}>log sha256 {shortSha(sha)}</span>
     </p>
   );
   return href ? (
