@@ -92,10 +92,12 @@ export interface BoardView {
   rows: BoardRow[]; // every row once, in the board's own order
 }
 
-function groupLabel(g: { cluster: number | null; rows: unknown[]; share: number | null; winnerPool: boolean }): string {
+/** `rank` is the group's place among the clusters in the displayed order (1 = highest share), not
+ * the validator's own cluster id, so the labels read #1, #2, #3 down the page. */
+function groupLabel(g: { cluster: number | null; rows: unknown[]; share: number | null; winnerPool: boolean }, rank: number): string {
   const n = g.rows.length;
   return [
-    g.cluster === null ? "No cluster" : `Cluster #${g.cluster}`,
+    g.cluster === null ? "No cluster" : `Cluster #${rank}`,
     `${n} member${n === 1 ? "" : "s"}`,
     g.share === null ? "no weight set" : `${pct(g.share)} of emission`,
     ...(g.winnerPool ? ["winner pool"] : []),
@@ -113,10 +115,11 @@ export function boardView(board: Leaderboard, roles: Readonly<Record<string, str
     muted: r.skill === 0 && (r.weightU16 ?? 0) === 0,
   });
   const byUid = new Map(board.rows.map((r) => [r.uid, make(r)]));
+  let rank = 0;
   const groups = groupByCluster(board.rows).map((g): BoardGroup => ({
     key: g.key,
     cluster: g.cluster,
-    label: groupLabel(g),
+    label: groupLabel(g, g.cluster === null ? 0 : ++rank),
     members: g.rows.map((r) => byUid.get(r.uid)!),
     share: g.share,
     winnerPool: g.winnerPool,

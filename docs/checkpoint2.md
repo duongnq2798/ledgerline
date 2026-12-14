@@ -4,7 +4,7 @@ Ledgerline is a Bittensor subnet for document extraction, running on testnet as 
 
 ## State on 2026-12-14
 
-Live reads from outside the VPS on 2026-12-14, 17:54:24 to 18:02:13 UTC, over the public HTTP endpoints only (no SSH, no chain transaction, no extraction call). Repository at `main` 8620149. Rows not listed here are as on 2026-12-13 below.
+Live reads from outside the VPS on 2026-12-13, 17:54:24 to 18:02:13 UTC (2026-12-14 in UTC+7, the date this section is named for), over the public HTTP endpoints only (no SSH, no chain transaction, no extraction call). Repository at `main` 8620149. Rows not listed here are as on 2026-12-13 below.
 
 | Item | Value | Source |
 |---|---|---|

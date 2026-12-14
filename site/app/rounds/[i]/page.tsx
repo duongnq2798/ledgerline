@@ -78,7 +78,7 @@ export default async function RoundPage({ params }: Props) {
               <p>{stamp.detail}.</p>
               <HashChain entry={entry} prev={prev} />
               <p className="muted small">
-                Each log records the sha256 of the one before it, and recompute checks that link.
+                Each log records the sha256 of the one before it, and recompute checks that link. The sha256 shown for a log is of its uncompressed JSON; the <code>log_sha256</code> in the check file is the hash of the <code>.json.gz</code> file as published, so the two differ by design.
                 <span className="line">
                   From {index.url}, <AsOf at={index.fetchedAt} />
                 </span>

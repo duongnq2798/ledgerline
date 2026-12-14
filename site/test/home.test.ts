@@ -447,7 +447,7 @@ describe("the home page with the VPS down", () => {
     expect(html.split("<summary>")[0]!.match(/role="rowheader"/g)).toHaveLength(6);
     // No stamp without a verdict, and no live chip.
     expect(html).not.toContain(`>Round ${specimen.round}</span>`);
-    expect(html).not.toMatch(/>sha256 [0-9a-f]{8}</);
+    expect(html).not.toMatch(/>log sha256 [0-9a-f]{8}</);
     expect(html).not.toContain("Live on testnet");
     // F5: the GitHub and README links never depend on an env variable.
     expect(html).toContain('href="https://github.com/duongnq2798/ledgerline#readme">README</a>');
@@ -479,7 +479,7 @@ describe("the home page with the VPS up", () => {
 
     // F1: the stamp says what it is about: ROUND 135 · RECOMPUTED · MATCH.
     const stampLink = new RegExp(
-      `<a [^>]*href="/rounds/${specimen.round}"><p [^>]*><span [^>]*>Round ${specimen.round} · recomputed</span><span class="visually-hidden"> · </span><span [^>]*>MATCH</span><span [^>]*>sha256 a2a1691f</span>`,
+      `<a [^>]*href="/rounds/${specimen.round}"><p [^>]*><span [^>]*>Round ${specimen.round} · recomputed</span><span class="visually-hidden"> · </span><span [^>]*>MATCH</span><span [^>]*>log sha256 a2a1691f</span>`,
     );
     expect(html).toMatch(stampLink);
     expect(html.match(/aria-hidden="true">ok<\/span>/g)).toHaveLength(4);

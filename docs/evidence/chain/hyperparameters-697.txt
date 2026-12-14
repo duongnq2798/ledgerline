@@ -1,0 +1,52 @@
+read 2026-12-14 08:33:27 UTC
+hyperparameters netuid 697
+                   epoch_consensus                     0             epoch consensus mechanism
+                             kappa                 32767  ≈ 0.5      consensus majority-stake threshold
+                   immunity_period                  5000  ≈ 16h 40m  prune-immunity window for new neurons
+               min_allowed_weights                     1             minimum weights per submission
+                 max_weights_limit                 65535  ≈ 1        cap on a single miner's weight
+                             tempo                   360  ≈ 1h 12m   blocks per consensus epoch
+                   weights_version                     0             minimum version key for set_weights
+                weights_rate_limit                   100  ≈ 20m      wait between weight submissions
+                   activity_cutoff                  5000  ≈ 16h 40m  no-weights window before inactive
+            activity_cutoff_factor                 13889             activity cutoff, per-mille of tempo
+              registration_allowed                  True             burn registration toggle
+          target_regs_per_interval                     2             historical registration-rate target
+                          min_burn                500000  = τ0.0005  burned-registration cost floor
+                          max_burn          100000000000  = τ100     burned-registration cost ceiling
+                    burn_half_life                   360  ≈ 1h 12m   shared burn/PoW decay half-life
+                burn_increase_mult  23242897532874035200  ≈ 1.26     shared burn/PoW bump multiplier
+                  bonds_moving_avg                900000  ≈ 0.9      bonds EMA smoothing factor
+                max_regs_per_block                     1             per-block registration cap
+                serving_rate_limit                    50  ≈ 10m      cooldown between axon and url updates
+                    max_validators                    64             top-stake validator permit cap
+              commit_reveal_period                     2             weight commit-to-reveal delay
+     commit_reveal_weights_enabled                  True             commit-reveal weights toggle
+                        alpha_high                 58982  ≈ 0.9      liquid-alpha smoothing upper bound
+                         alpha_low                 45875  ≈ 0.7      liquid-alpha smoothing lower bound
+              liquid_alpha_enabled                 False             per-weight bonds EMA (liquid alpha)
+           alpha_sigmoid_steepness                  1000             liquid-alpha sigmoid steepness
+                      yuma_version                     3             epoch consensus variant (2 or 3)
+                  subnet_is_active                  True             subnet started (staking + emissions)
+                 transfers_enabled                  True             stake transfers between coldkeys
+               bonds_reset_enabled                 False             bonds reset on metadata commit
+            user_liquidity_enabled                 False             legacy user-LP flag (always false)
+                 owner_cut_enabled                  True             owner cut on? (derived, read-only)
+                    owner_emission   3320329489486196244  ≈ 0.18     owner share of emission (slot 2)
+                validator_emission   7563207292111677685  ≈ 0.41     validator share of emission (slot 3)
+                    miner_emission   7563207292111677686  ≈ 0.41     miner share of emission (slot 4)
+       owner_cut_auto_lock_enabled                 False             auto-lock the owner's emission cut
+                 min_childkey_take                     0  ≈ 0        floor for childkey take
+             collateral_lock_share                     0  ≈ 0        registration price share locked
+            collateral_drain_ratio  18446744073709551616  ≈ 1        collateral released per α earned
+                     gamma_enabled                 False             gamma minting toggle
+                  adjustment_alpha                     0  ≈ 0        historical adjustment smoothing
+                     bonds_penalty                 65535  ≈ 1        penalty on out-of-consensus bonds
+                  max_allowed_uids                   256             neuron slot capacity before pruning
+                    max_difficulty   4611686018427387903             PoW registration difficulty ceiling
+  network_pow_registration_allowed                 False             PoW registration toggle
+         owner_immune_neuron_limit                     1             owner-designated prune-immune UIDs
+                               rho                    10             trust curve steepness
+                     yuma3_enabled                  True             yuma3 consensus variant toggle
+  help: --name kappa explains one parameter and how to set it
+   see: https://www.bittensor.com/docs/hyperparameters

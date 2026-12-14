@@ -8,14 +8,14 @@ export function HashChain({ entry, prev }: { entry: IndexEntry; prev: IndexEntry
   return (
     <ol className={s.chain} aria-label="Hash chain">
       <li className={s.link}>
-        <span className={s.label}>Round {entry.round} log, sha256</span>
+        <span className={s.label}>Round {entry.round} log, sha256 of the uncompressed log</span>
         <span className={s.hash}>{entry.sha256}</span>
       </li>
       <li className={s.link}>
         {prev ? (
           <>
             <span className={s.label}>
-              Round <Link href={`/rounds/${prev.round}`}>{prev.round}</Link> log, sha256
+              Round <Link href={`/rounds/${prev.round}`}>{prev.round}</Link> log, sha256 of the uncompressed log
             </span>
             <span className={s.hash}>{prev.sha256}</span>
           </>

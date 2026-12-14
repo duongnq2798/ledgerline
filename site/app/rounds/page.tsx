@@ -57,7 +57,7 @@ export default async function RoundsPage() {
                 <tr>
                   <th scope="col" className="n">Round</th>
                   <th scope="col" className="n">End block</th>
-                  <th scope="col">Log sha256</th>
+                  <th scope="col">Log sha256 (uncompressed)</th>
                   <th scope="col">Self-check</th>
                   <th scope="col">Raw log</th>
                 </tr>
