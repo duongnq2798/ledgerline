@@ -86,6 +86,32 @@ def cmd_miner(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_miner_check(args: argparse.Namespace) -> int:
+    """Score a running miner on a fresh round of generated documents (docs/mining.md)."""
+    from .config import wallet_settings
+    from .gen.render import Renderer
+    from .gen.round import render_round
+    from .minercheck import check_miner, mean_score, new_seed, parse_seed, report
+    from .protocol.auth import BtRequestSigner
+
+    try:
+        seed = parse_seed(args.seed) if args.seed else new_seed()
+    except ValueError as e:
+        raise ConfigError(str(e)) from None
+    if not 1 <= args.docs <= 32:
+        raise ConfigError("--docs must be in 1..32")
+    if not re.fullmatch(r"5[1-9A-HJ-NP-Za-km-z]{47}", args.miner_hotkey):
+        raise ConfigError("--miner-hotkey must be an ss58 address (5 + 47 base58 characters)")
+    signer = BtRequestSigner(_wallet(wallet_settings(os.environ)))
+    print(f"signing as {signer.hotkey}; rendering {args.docs} documents ...", flush=True)
+    with Renderer() as r:  # Playwright must be closed before run_queries starts its own loop
+        docs = render_round(seed, r, k=args.docs)
+    print(f"asking {args.url} ...", flush=True)
+    js = check_miner(args.url, args.miner_hotkey, docs, seed, signer)
+    print(report(docs, js, seed))
+    return 0 if mean_score(js) > 0 else 1
+
+
 def miner_server_limits(s) -> dict[str, int]:
     """uvicorn limits for a miner (reviews I7, N1): its port is public on chain. Excess
     connections get a 503 instead of growing memory; idle keep-alive connections close after
@@ -730,6 +756,14 @@ def build_parser() -> argparse.ArgumentParser:
     m = sub.add_parser("miner", help="run a miner (POST /extract)")
     m.add_argument("--backend", required=True, choices=BACKENDS)
     m.set_defaults(fn=cmd_miner)
+    mc = sub.add_parser("miner-check", help="score your running miner on generated documents, "
+                                            "as the validator would (nothing goes on chain)")
+    mc.add_argument("--url", required=True, help="the miner, e.g. http://127.0.0.1:8091")
+    mc.add_argument("--miner-hotkey", required=True, help="the miner's hotkey (ss58)")
+    mc.add_argument("--docs", type=int, default=8, help="documents to send (default 8, as a "
+                                                        "round)")
+    mc.add_argument("--seed", help="64 hex characters, to repeat a check (default: random)")
+    mc.set_defaults(fn=cmd_miner_check)
     v = sub.add_parser("validator", help="validator commands")
     vs = v.add_subparsers(dest="vcmd", required=True)
     vs.add_parser("init", help="create + commit the hash-chain anchor").set_defaults(
