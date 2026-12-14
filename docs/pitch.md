@@ -55,15 +55,17 @@ Why open competition fits:
 - Buyers get a recomputable record; the only Vietnamese vendor accuracy figure we found is a
   marketing "up to 98%" (`GTM_MARKET_CHECK.md` §2).
 
-**Live now (read 2026-12-13, 13:25 to 13:33 UTC):** rounds 15 to 175 published (161, no gap).
-Rounds 29 to 175 carry the validator's self-check stamp `MATCH` (147), none `MISMATCH`; 15 to 28
+**Live now (read 2026-12-14, 08:18 to 08:35 UTC; current figures on https://ledgerline-subnet.vercel.app/rounds):**
+rounds 15 to 213 published (199, no gap).
+Rounds 29 to 213 carry the validator's self-check stamp `MATCH` (185), none `MISMATCH`; 15 to 28
 were never checked. Identical copies of a miner, and copies that differ only in whitespace, case
 or row order, form one cluster and split one share. A copy that changes values can still be
 caught by the statistical (LLR) link on shared rare mistakes: our `noisy` copier, which blanks a
 header field on about 20% of documents, is in the copied miner's cluster by that link alone in
-every published round from 133 to 175. In round 174, the newest with weights set, that cluster's
-five hotkeys split 70.4% of the weight and the independent miner gets 29.6% (round 174 log,
-`weights.float`). In the simulator, 8 exact-copy hotkeys get 0.421 of the weight, the same as one
+every published round from 133 to 213. In round 213, the newest with weights set, that cluster's
+five hotkeys split 71.1% of the weight and the independent miner gets 28.9% (round 213 log,
+`weights.float`). A copy that changes one character in every text field is not linked by either
+rule; that is an open limit (`docs/mechanism.md`). In the simulator, 8 exact-copy hotkeys get 0.421 of the weight, the same as one
 hotkey; `v1-syn` gave 0.735 (`docs/sim/results.md`). All 10 queried miners are ours.
 
 Anyone can check a round with one command (needs uv; Linux, macOS or Windows; signature checks
@@ -184,7 +186,7 @@ Everything after Checkpoint #2 is a plan.
   truth. Waits on the photos; pool code, print PDF and guide exist.
 - **Jan 4–11:** second validator; gamma service and one testnet payment attempt; first
   interviews. Not started.
-- **Jan 12:** final submission.
+- **Jan 10 to 12:** final submission (the window closes 2027-01-12 15:59 UTC+8; we submit by Jan 11).
 - **Q1 2027:** 1–2 accounting firms and 1 forwarder as design partners, if they agree; card/USDC
   rail with a public buyback ledger.
 - **Q1–Q2 2027:** fund the mainnet lock, 220.65 TAO (about $32.8k on 2026-12-09;

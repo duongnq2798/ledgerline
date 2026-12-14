@@ -2,12 +2,28 @@
 
 | | |
 |---|---|
-| Status | Draft for user review (sections 1–4 approved in conversation on 2026-12-09) |
+| Status | Approved design of 2026-12-09. The live deployment differs where listed in "Deviations in the deployment" just below; the deployed mechanism is documented in [`docs/mechanism.md`](../../mechanism.md) |
 | Track | 2026 Bittensor Global Hackathon, Track 1 "Build a Subnet" |
 | Builder | Solo |
-| Deadlines | Checkpoint #2 (working prototype) 2026-12-22 22:59 UTC+7 · Final 2027-01-12 22:59 UTC+7 |
+| Deadlines | Checkpoint #2 (working prototype) 2026-12-22 · Final submission window 2027-01-10 16:00 to 2027-01-12 15:59 UTC+8 (from the organizers' Track 1 repo, 2026-12-14) |
 | Stack | Python 3.12, `bittensor==11.3.8` (no Axon/Dendrite; HTTP + `btauth/1` signed headers), FastAPI, httpx |
 | Evidence | `research/MECHANISM_THREAT_MODEL.md`, `REDTEAM_MECHANISM.md`, `PROTOCOL_ANTIGAMING_VERIFIED.md`, `DOC_AI_RESEARCH.md`, `GTM_MARKET_CHECK.md`, `SUBNET_ECONOMICS.md`, `PART4_GTM_ECONOMICS_DEMO.md` |
+
+
+## Deviations in the deployment (as of 2026-12-14)
+
+The design below is kept as written. The live subnet differs in these places:
+
+| Spec | Deployed | Why |
+|---|---|---|
+| §4: one round every 50 blocks (~10 min) | One round every 600 drand rounds, about 150 blocks (~30 min) | Generation, 10 miners and the self-check fit in the slot with margin on one shared VPS |
+| §4.2: K = 8 documents, 6 synthetic + 2 photo anchors | 8 synthetic documents (stratum `syn`); formula `v4-syn-llr` | The photo pool does not exist yet. `ledgerline/anchors/` builds the pool and print PDF; scheduling is not built |
+| §5 item 7 and §10: ANLS\* and field-F1 on the leaderboard | Not built | The leaderboard shows doc_acc, skill, share and latency |
+| §5 item 8: confidence (Brier) | Not built (V1) | `doc_score = doc_acc`, as the MVP line says |
+| §3.1: organic requests signed with the validator's hotkey | The gateway signs with its own unregistered hotkey, trusted lane only | Keeps the validator key off the internet-facing host; organic traffic only reaches our own miners today |
+| §3.4: a CPU budget overrun scores 0 | Logged as a flag, not a zero | Recompute must reproduce scores on other machines; CPU time is not reproducible |
+| §8, §6 item 8, §10: CORD realism check, hidden templates, honeypots, canaries, collateral, gamma | Not built (all V1) | Time; listed as open limits in `docs/mechanism.md` |
+| §6: identity / coldkey clusters | Built, plus a statistical (LLR) link, `v4-syn-llr`, live from round 133 | Added after red-teaming: blank-one-field copies escaped identity |
 
 Tags used throughout:
 

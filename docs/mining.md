@@ -30,8 +30,11 @@ How you are paid, in short (the full rules are in the [README](../README.md#how-
   on the same documents. A miner no better than the baseline gets weight 0.
 - Hotkeys that give the same rare wrong answers are grouped into one cluster, and a cluster is
   paid as one miner. Running several copies of one pipeline earns about what one hotkey earns.
-  Running the same model with the same prompt as our `vlm` miner may get you grouped with it;
-  your own model, prompt or pipeline is what gets paid separately.
+  **Do not copy our setup.** Our `vlm` miner runs `claude-haiku-5-5` and `vlm-b` runs `deepseek-flash`,
+  both with the prompt in this repo. The same model with the same prompt gives the same answers,
+  and identical answers on 90% of 20 or more shared documents put you in that miner's cluster,
+  where you split its share. Use a different model, or change the prompt or add your own
+  pre- or post-processing; that is what gets paid separately.
 
 ## 2. What you need
 
@@ -41,7 +44,8 @@ How you are paid, in short (the full rules are in the [README](../README.md#how-
 - **A vision model**, one of:
   - an OpenAI-compatible `/chat/completions` API that takes images (DeepSeek, OpenRouter, Together
     and similar). The URL must be `https://`;
-  - Claude through the Anthropic API (`claude-haiku-5-5` is what our `vlm` miner runs);
+  - Claude through the Anthropic API (pick a model other than `claude-haiku-5-5`, which our `vlm`
+    miner runs, or change the prompt);
   - a model on your own machine (vLLM, Ollama, llama.cpp server) on `http://127.0.0.1`. Plain
     `http://` is accepted only for loopback.
 
@@ -49,7 +53,8 @@ How you are paid, in short (the full rules are in the [README](../README.md#how-
   per call with hosted models ([deploy/README.md section 8](../deploy/README.md)).
 - **A little test TAO** for the registration burn: 0.0005 tTAO on 2026-12-14, plus fees. The burn
   rises x1.26 with each registration and halves every 360 blocks, so check it first (step 6). If
-  you cannot get test TAO, ask us in the hackathon Telegram group.
+  you cannot get test TAO, the hackathon admins hand it out on request in the hackathon Telegram
+  group; the faucet at https://taoswap.org/testnet-faucet also works.
 
 ## 3. Install
 
@@ -91,15 +96,16 @@ LEDGERLINE_PORT='8091'
 LEDGERLINE_ALLOWLIST='5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV,<your hotkey ss58>'
 
 # Pick ONE model block.
-# a) OpenAI-compatible API (DeepSeek shown):
+# a) OpenAI-compatible API (OpenRouter shown; any provider with image input works).
+#    Not deepseek-flash with our prompt: that is what our vlm-b runs (section 1).
 LEDGERLINE_VLM_PROVIDER='openai'
-LEDGERLINE_VLM_BASE_URL='https://api.deepseek.com'
-LEDGERLINE_VLM_MODEL='deepseek-flash'
+LEDGERLINE_VLM_BASE_URL='https://openrouter.ai/api/v1'
+LEDGERLINE_VLM_MODEL='<a vision model>'
 LEDGERLINE_VLM_API_KEY='<your key>'
 LEDGERLINE_VLM_REASONING_EFFORT='none'
-# b) Claude:
+# b) Claude (a model other than claude-haiku-5-5, which our vlm runs):
 # LEDGERLINE_VLM_PROVIDER='anthropic'
-# LEDGERLINE_VLM_MODEL='claude-haiku-5-5'
+# LEDGERLINE_VLM_MODEL='<a Claude model>'
 # LEDGERLINE_VLM_API_KEY='<your key>'
 # c) a local server (any non-empty key):
 # LEDGERLINE_VLM_BASE_URL='http://127.0.0.1:8000/v1'
