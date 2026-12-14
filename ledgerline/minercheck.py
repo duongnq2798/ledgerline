@@ -79,8 +79,8 @@ def report(docs: Sequence[RenderedDoc], js: Sequence[Judgement], seed: bytes) ->
         lines.append(f"{i:>3}  {d.plan.schema_id:<22} {d.plan.tier:<8} {j.score:>6.3f}  "
                      f"{j.latency_s:>6.2f}s  {what}")
     ok = sum(1 for j in js if j.valid)
-    lines += ["", f"mean doc_acc {mean_score(js):.3f} over {len(js)} documents "
-                  f"({ok} valid answers)"]
+    summary = f"mean doc_acc {mean_score(js):.3f} over {len(js)} documents ({ok} valid answers)"
+    lines += ["", summary]
     reasons = sorted({j.reason for j in js if j.reason})
     hints = [f"  {r}: {HINTS[r]}" for r in reasons if r in HINTS]
     if hints:

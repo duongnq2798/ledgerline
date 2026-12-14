@@ -69,7 +69,7 @@ def test_sender_not_allowlisted_is_reported_with_a_hint():
 
 
 def test_wrong_miner_hotkey_never_scores():
-    docs, js = run(Oracle(), asked_hk="not-the-miner")
+    _, js = run(Oracle(), asked_hk="not-the-miner")
     assert mean_score(js) == 0.0 and all(j.reason.startswith("http_4") for j in js)
 
 
