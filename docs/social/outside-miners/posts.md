@@ -30,7 +30,11 @@ Before posting, decide who answers questions and whether we hand out test TAO (t
 >
 > Guide (30 min): https://github.com/duongnq2798/ledgerline/blob/main/docs/mining.md
 
-## Bittensor Discord, testnet or builders channel (English, shorter)
+## Bittensor Discord: our own channel #t・ledgerline・697 only (English, shorter)
+
+The server's moderators allow recruiting only in the subnet's own channel. Never post this in
+other Bittensor channels or other subnets' channels. A longer, casual version was posted in
+#t・ledgerline・697 on 2026-12-15.
 
 > Testnet netuid 697 (Ledgerline) is open to outside miners. Document images to JSON, scored
 > against exact generated truth, every round recomputable from public logs. Today every miner is

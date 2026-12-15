@@ -74,6 +74,10 @@ is better than the API they already pay for.
   subnet does and how to check it; the reader decides.
 - No claims about other subnets we have not checked. Never "the only"; say what we do.
 - No emoji in posts under the founder's name. Casual, short, human.
+- Bittensor Discord (moderator rules, 2026-12-14): post only in our own channel #t・ledgerline・697,
+  never in other channels; keep it to mining and validating. No staking, buyback, revenue-share or
+  price talk there, never @everyone or @here (ping the subnet role), and nothing that implies OTF
+  endorsement. Staker-facing posts go on X or the dTAO community Discord.
 - Opentensor ran the hackathon; we never imply it endorses Ledgerline.
 
 ## 3. The 90 days
@@ -100,7 +104,7 @@ Closes: weaknesses 1 and 2.
 | 2.1 | Pilot with 1 accounting firm or forwarder | One month of their non-XML pages through the trusted lane; an accuracy report against their own entry; a MISA/Fast import sheet |
 | 2.2 | Paid rail | Card or USDC payment for pages works end to end; 50% to `stake-burn` on a public ledger page (testnet first) |
 | 2.3 | Self-serve API keys | Sign-up without a hand-issued key; 500 free pages a month |
-| 2.4 | Weekly public report | Every Monday: rounds, MATCH count, outside miners, synthetic vs photo accuracy, pages served. Posted to X, Discord and the site |
+| 2.4 | Weekly public report | Every Monday: rounds, MATCH count, outside miners, synthetic vs photo accuracy, pages served. Posted to X, #t・ledgerline・697 and the site |
 | 2.5 | Miner retention | Each outside miner asked once what would make them stay; answers logged |
 
 ### Phase 3: mainnet readiness (2027-02-13 to 2027-03-15)
@@ -133,11 +137,11 @@ Posts go out only with the founder's OK, one by one. Numbers are refreshed on th
 | When | Channel | Post | Source |
 |---|---|---|---|
 | Now | X (pinned) | Launch thread | posted 2026-12-15, `docs/social/x-launch/thread-premium.md` |
-| This week | Hackathon Telegram, Bittensor Discord, Vietnamese groups | Call for outside miners | `docs/social/outside-miners/posts.md` |
-| Each Monday | X, Discord | Weekly report (template below) | live logs |
-| First outside miner scores | X, Discord | "First outside miner" post (below) | round log |
+| This week | #t・ledgerline・697 (posted 2026-12-15), hackathon Telegram, Vietnamese groups | Call for outside miners | `docs/social/outside-miners/posts.md` |
+| Each Monday | X, #t・ledgerline・697 | Weekly report (template below) | live logs |
+| First outside miner scores | X, #t・ledgerline・697 | "First outside miner" post (below) | round log |
 | Photo anchors live | X thread | "Synthetic vs real" post (below) | leaderboard |
-| First paid page | X, Discord | "First receipt" post (below) | buyback ledger |
+| First paid page | X only, never the Bittensor Discord | "First receipt" post (below) | buyback ledger |
 
 ### Weekly report (template)
 
