@@ -163,7 +163,7 @@ Keep the miner running (tmux, systemd or supervisord). A new hotkey is safe from
 - The next round after `serve-axon` queries your miner (within about 30 minutes).
 - About 2.5 hours later the round is published. Your hotkey then appears in the round log
   (`http://77.216.230.5:8100/rounds/`) with a score for each of the 8 documents, and on the
-  leaderboard at <https://ledgerline-subnet.vercel.app/leaderboard>.
+  leaderboard at <https://ledgerlinesubnet.com/leaderboard>.
 - Recompute any round yourself, and check it against the chain, with one command:
 
   ```bash

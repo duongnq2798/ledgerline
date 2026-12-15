@@ -55,7 +55,7 @@ Why open competition fits:
 - Buyers get a recomputable record; the only Vietnamese vendor accuracy figure we found is a
   marketing "up to 98%" (`GTM_MARKET_CHECK.md` §2).
 
-**Live now (read 2026-12-14, 08:18 to 08:35 UTC; current figures on https://ledgerline-subnet.vercel.app/rounds):**
+**Live now (read 2026-12-14, 08:18 to 08:35 UTC; current figures on https://ledgerlinesubnet.com/rounds):**
 rounds 15 to 213 published (199, no gap).
 Rounds 29 to 213 carry the validator's self-check stamp `MATCH` (185), none `MISMATCH`; 15 to 28
 were never checked. Identical copies of a miner, and copies that differ only in whitespace, case
@@ -219,8 +219,8 @@ Everything after Checkpoint #2 is a plan.
 
 ## 10. Links
 
-- Site: https://ledgerline-subnet.vercel.app (`/leaderboard`, `/rounds`, `/verify`, `/try`)
-- Recompute recipe and the one-line `ledgerline verify` command: https://ledgerline-subnet.vercel.app/verify
+- Site: https://ledgerlinesubnet.com (`/leaderboard`, `/rounds`, `/verify`, `/try`)
+- Recompute recipe and the one-line `ledgerline verify` command: https://ledgerlinesubnet.com/verify
 - Repo: https://github.com/duongnq2798/ledgerline
 - Subnet: Bittensor testnet, netuid 697
 - Gateway (demo): http://77.216.230.5:8101

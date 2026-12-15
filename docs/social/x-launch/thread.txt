@@ -21,9 +21,9 @@ Live test fleet: one miner, four copiers, each on its own coldkey. Three copy it
 Every checked round, 223 of them, came back MATCH. 0 MISMATCH.
 
 The recipe is one copy-paste:
-https://ledgerline-subnet.vercel.app/verify
+https://ledgerlinesubnet.com/verify
 ---
-Live leaderboard and round pages: https://ledgerline-subnet.vercel.app
+Live leaderboard and round pages: https://ledgerlinesubnet.com
 Code (MIT): https://github.com/duongnq2798/ledgerline
 Demo (5 min): https://youtu.be/Be1WdSiw2XY
 

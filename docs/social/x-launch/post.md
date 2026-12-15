@@ -15,7 +15,7 @@ Ledgerline, testnet netuid 697: miners turn invoice and receipt images into JSON
 How it works, and how to check it:
 ```
 
-Image: `stamp-1600x900.png` (1600×900). Alt text: Dark card. Headline: Don't take the scores on trust. Recompute them. A green stamp reads MATCH, round 135, 29 checks OK. Stats: 237 rounds published, 223 of 223 checked rounds MATCH, 0 mismatch. Link: ledgerline-subnet.vercel.app/verify.
+Image: `stamp-1600x900.png` (1600×900). Alt text: Dark card. Headline: Don't take the scores on trust. Recompute them. A green stamp reads MATCH, round 135, 29 checks OK. Stats: 237 rounds published, 223 of 223 checked rounds MATCH, 0 mismatch. Link: ledgerlinesubnet.com/verify.
 
 ## 2/6
 
@@ -51,7 +51,7 @@ Live test fleet: one miner, four copiers, each on its own coldkey. Three copy it
 Every checked round, 223 of them, came back MATCH. 0 MISMATCH.
 
 The recipe is one copy-paste:
-https://ledgerline-subnet.vercel.app/verify
+https://ledgerlinesubnet.com/verify
 ```
 
 Image: `terminal-1600x900.png` (1600×900). Alt text: Excerpt of the ledgerline recompute output for round 135 on testnet netuid 697 (29 checks ok, 2 skipped, 0 failed): chain_link ok, chain_log_hash skipped, chain_drand ok, signatures ok (80 responses), images skipped, rescore, payout and u16 ok, ending in MATCH.
@@ -59,7 +59,7 @@ Image: `terminal-1600x900.png` (1600×900). Alt text: Excerpt of the ledgerline 
 ## 6/6
 
 ```
-Live leaderboard and round pages: https://ledgerline-subnet.vercel.app
+Live leaderboard and round pages: https://ledgerlinesubnet.com
 Code (MIT): https://github.com/duongnq2798/ledgerline
 Demo (5 min): https://youtu.be/Be1WdSiw2XY
 

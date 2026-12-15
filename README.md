@@ -27,7 +27,7 @@ Demo and pitch video (4:53): https://youtu.be/Be1WdSiw2XY
 | Incentive on chain | uid 12 0.289; uids 8, 9, 10, 11, 13 0.142 each; uid 0 dividends 1.0 ([metagraph read 2026-12-14 08:33 UTC](docs/evidence/chain/metagraph-697.txt), [hyperparameters](docs/evidence/chain/hyperparameters-697.txt)) |
 | Attacks, defences and the test for each | [docs/mechanism.md](docs/mechanism.md) |
 | Run it | `make install && make test`; `make e2e` plays honest miners against copiers and spam; `make verify` recomputes a live round |
-| Live state | https://ledgerline-subnet.vercel.app/rounds (always current; the table below is a dated snapshot) |
+| Live state | https://ledgerlinesubnet.com/rounds (always current; the table below is a dated snapshot) |
 
 ## Live
 
@@ -36,7 +36,7 @@ Read on 2026-12-14 between 08:18 and 08:35 UTC.
 | What | Where | State at that time |
 |---|---|---|
 | Subnet | Bittensor testnet, **netuid 697** | 14 registered hotkeys: 1 validator (uid 0), 10 miners queried each round, 3 excluded (a spare validator hotkey and two retired miner hotkeys) |
-| Public site | https://ledgerline-subnet.vercel.app (`/leaderboard`, `/rounds`, `/verify`, `/try`) | 200 on every page |
+| Public site | https://ledgerlinesubnet.com (`/leaderboard`, `/rounds`, `/verify`, `/try`) | 200 on every page |
 | Validator public files | http://77.216.230.5:8100 ([`leaderboard.json`](http://77.216.230.5:8100/leaderboard.json), [`rounds/index.json`](http://77.216.230.5:8100/rounds/index.json), [round pages](http://77.216.230.5:8100/rounds/index.html)) | rounds 15 to 213 published (199 rounds, no gap); newest round 213; weights set in round 213 |
 | Round files through the site's CDN | https://ledgerline-subnet.vercel.app/data/rounds/index.json | byte-identical to the validator's `rounds/index.json` |
 | Gateway | http://77.216.230.5:8101 (upload page; `POST /v1/extract` with an API key) | `/health`: `{"ok":true,"trusted_miners":2,"published_round":213,"budget_left_today":200}` |
@@ -167,7 +167,7 @@ uv fetch Python 3.12 if you do not have it. No checkout and no wallet:
 uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify --round 135
 ```
 
-This is the quick check on https://ledgerline-subnet.vercel.app/verify. Round 135 is the site's
+This is the quick check on https://ledgerlinesubnet.com/verify. Round 135 is the site's
 specimen round: weights set, `noisy` linked by `llr`, self-check `MATCH`. The site's "Full chain
 check (Linux/macOS)" tab is the same command with `--chain` at the end. Both tabs show a
 recorded run that ends in `MATCH`, exit 0.
@@ -196,7 +196,7 @@ uv sync --extra chain          # Linux/macOS; the chain extra is bittensor 11.3.
 ```
 
 Then run the recipe from a round's page on the site, for example
-https://ledgerline-subnet.vercel.app/rounds/135 ("Check it yourself"; `/verify` shows the same
+https://ledgerlinesubnet.com/rounds/135 ("Check it yourself"; `/verify` shows the same
 recipe for the newest round, refreshed about once a minute). This is its exact text for round
 135. The loop fetches the round, the published rounds before it back to round i − 49 (the
 mechanism window) and round i + 1 once that is published:
@@ -346,7 +346,7 @@ uv run ledgerline recompute --public <dir> --chain --netuid 697     # and agains
 
 ## Public site
 
-https://ledgerline-subnet.vercel.app is the public face of the subnet: the live leaderboard,
+https://ledgerlinesubnet.com is the public face of the subnet: the live leaderboard,
 every published round with the validator's self-check stamp, how to recompute a round yourself,
 and the extraction API. It reads only the files the validator already publishes on port 8100, about once a minute, and
 sends nothing to third parties. Code: `site/` (see `site/README.md`); evidence:

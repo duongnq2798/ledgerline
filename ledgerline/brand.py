@@ -10,7 +10,7 @@ import html
 from collections.abc import Sequence
 from typing import Any
 
-SITE_URL = "https://ledgerline-subnet.vercel.app"  # the public site; "" shows no link
+SITE_URL = "https://ledgerlinesubnet.com"  # the public site; "" shows no link
 SITE_LABEL = "Public site"
 
 TOKENS: dict[str, dict[str, str]] = {

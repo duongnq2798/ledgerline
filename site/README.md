@@ -64,5 +64,5 @@ Instrument Serif, Inter and JetBrains Mono: self-hosted by `next/font` at build 
 Graph image uses the woff files in `assets/fonts/` (SIL Open Font License 1.1, licence texts
 beside them), from the @fontsource packages.
 
-Production: https://ledgerline-subnet.vercel.app (deployed with `vercel deploy --prod` from
+Production: https://ledgerlinesubnet.com (deployed with `vercel deploy --prod` from
 `site/`; evidence in `docs/evidence/site/production.md`).
