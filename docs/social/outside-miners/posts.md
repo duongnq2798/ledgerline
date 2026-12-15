@@ -6,8 +6,8 @@ number is from 2026-12-14 (round 202); refresh them on the day you post.
 Links used:
 
 - guide: https://github.com/duongnq2798/ledgerline/blob/main/docs/mining.md
-- site: https://ledgerline-subnet.vercel.app
-- leaderboard: https://ledgerline-subnet.vercel.app/leaderboard
+- site: https://ledgerlinesubnet.com
+- leaderboard: https://ledgerlinesubnet.com/leaderboard
 
 Before posting, decide who answers questions and whether we hand out test TAO (the guide says
 "ask us in the hackathon Telegram group"). Registration burn was 0.0005 tTAO on 2026-12-14.

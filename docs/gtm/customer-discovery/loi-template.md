@@ -26,7 +26,7 @@ Ngày: [ngày/tháng/năm]
 
 **Bên A:** [Tên công ty], địa chỉ [thành phố], đại diện: [chức vụ].
 
-**Bên B:** [Họ tên], đại diện dự án Ledgerline (https://ledgerline-subnet.vercel.app).
+**Bên B:** [Họ tên], đại diện dự án Ledgerline (https://ledgerlinesubnet.com).
 
 1. **Mục đích.** Bên A bày tỏ ý định thử nghiệm dịch vụ đọc chứng từ của Ledgerline để chuyển
    [loại chứng từ, ví dụ: hóa đơn bán lẻ, hóa đơn nước ngoài / commercial invoice, packing list]
@@ -67,7 +67,7 @@ Date: [date]
 
 **Party A:** [Company name], [city], represented by [job title].
 
-**Party B:** [Full name], on behalf of the Ledgerline project (https://ledgerline-subnet.vercel.app).
+**Party B:** [Full name], on behalf of the Ledgerline project (https://ledgerlinesubnet.com).
 
 1. **Purpose.** Party A intends to trial Ledgerline's document-reading service to turn [document
    types] into structured data.
