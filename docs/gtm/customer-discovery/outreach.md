@@ -74,11 +74,11 @@ consent. Could you reply with a time next week?*
 ## 5. Follow-up (3–4 working days later, once)
 
 > Chào anh/chị, em nhắn lại về 15 phút trao đổi về nhập liệu chứng từ. Nếu tiện, đây là trang
-> dự án để anh/chị xem trước: https://ledgerline-subnet.vercel.app. Nếu hiện tại chưa phù hợp,
+> dự án để anh/chị xem trước: https://ledgerlinesubnet.com. Nếu hiện tại chưa phù hợp,
 > anh/chị cứ cho em biết, em không làm phiền thêm. Cảm ơn anh/chị!
 
 *Following up on the 15-minute chat. Here is the project page if useful:
-https://ledgerline-subnet.vercel.app. If now is not a good time, just say so and I won't follow
+https://ledgerlinesubnet.com. If now is not a good time, just say so and I won't follow
 up again.*
 
 ## 6. Thank-you after the call (same day)
