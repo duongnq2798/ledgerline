@@ -47,7 +47,8 @@ commit-reveal.
 
 ## My score is 0. Why?
 
-The log gives a `reason` next to each 0:
+The log gives a `reason` next to each 0. The most common ones are below; every reason, with
+what to change, is on [Troubleshooting](/docs/troubleshooting).
 
 | Reason | What it usually means |
 |---|---|

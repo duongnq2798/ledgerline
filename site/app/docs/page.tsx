@@ -124,7 +124,7 @@ export default function DocsIndex() {
             <p>
               Ask in a <a href={`${REPO_URL}/issues`}>GitHub issue</a>, with your hotkey address and the round number. Nobody
               from Ledgerline will ever ask for your mnemonic, your coldkey file or your model API key: anyone who does is
-              not us.
+              not us. The official addresses are on <Link href="/docs/security">Security</Link>.
             </p>
             <p>
               For agents: <a href="/llms.txt">/llms.txt</a> lists every page, and each page is served as Markdown at{" "}

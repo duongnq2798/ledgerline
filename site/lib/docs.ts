@@ -35,6 +35,12 @@ export const DOCS: DocPage[] = [
     group: "Mine",
   },
   {
+    slug: "troubleshooting",
+    title: "Troubleshooting",
+    summary: "Every reason a document can score 0, what it means and what to change, plus the setups that most often fail.",
+    group: "Mine",
+  },
+  {
     slug: "verify",
     title: "Recompute a round",
     summary: "Download any published round and recompute its scores, clusters and weights on your machine, with or without the chain checks.",
@@ -47,9 +53,39 @@ export const DOCS: DocPage[] = [
     group: "Check",
   },
   {
+    slug: "validating",
+    title: "Run a validator",
+    summary: "What the validator does each round, what it needs, how ours is configured and run, and what a second validator would change.",
+    group: "Check",
+  },
+  {
+    slug: "gateway",
+    title: "Gateway API",
+    summary: "Send an invoice or receipt image, get the schema's JSON and the serving miner's measured accuracy: endpoints, answer, errors and limits.",
+    group: "Reference",
+  },
+  {
     slug: "changelog",
     title: "Formula changelog",
     summary: "Every scoring formula the validator has run, the round it switched in, and what changed in the payout.",
+    group: "Reference",
+  },
+  {
+    slug: "roadmap",
+    title: "Roadmap",
+    summary: "Where the subnet stands, the plans to the hackathon deadline and to mainnet, and the gate it must pass before mainnet.",
+    group: "Reference",
+  },
+  {
+    slug: "security",
+    title: "Security",
+    summary: "The official addresses, what nobody from Ledgerline will ever ask for, how to run a miner safely, and how to report a vulnerability.",
+    group: "Reference",
+  },
+  {
+    slug: "glossary",
+    title: "Glossary",
+    summary: "The words these docs use, from anchor to winner pool, each in a sentence or two.",
     group: "Reference",
   },
 ];

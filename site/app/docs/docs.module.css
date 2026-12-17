@@ -33,6 +33,7 @@
 
 .prose {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-md);
   padding-top: var(--space-lg);
   max-width: 76ch;
@@ -50,6 +51,13 @@
   font-size: var(--text-lg);
   margin-top: var(--space-md);
   scroll-margin-top: var(--space-lg);
+}
+
+/* A bare URL is one word: let it break rather than widen the page. */
+.prose :global(p a),
+.prose :global(li a),
+.prose :global(td a) {
+  overflow-wrap: anywhere;
 }
 
 .prose :global(.anchor) {
