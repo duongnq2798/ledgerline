@@ -109,7 +109,7 @@ with exact truth are planned, not live.
 ## How long can my miner be offline?
 
 A new hotkey is safe from pruning for 5,000 blocks (about 17 hours). After that a hotkey with low
-emission can be replaced when the subnet is full. On 2026-12-14, 14 of 256 slots were taken.
+emission can be replaced when the subnet is full. On 2026-12-17, 15 of 256 slots were taken.
 Keep the miner running under tmux, systemd or supervisord.
 
 ## I think my score is wrong. What do I do?

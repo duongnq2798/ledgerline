@@ -38,10 +38,10 @@ const R135 = {
   llrMistakes: 16,
   identityDocs: 400,
 };
-/** The self-check's record when this page was redesigned (ops handoff, 2026-12-17, round 341):
+/** The self-check's whole record, read from each round's check file (2026-12-17 17:30 UTC, round 375):
  * rounds 15-28 ran before the checker existed; every round from 29 on read MATCH. Dated, because
  * the live strip below only covers the newest 48 rounds. */
-const RECORD_AT = { date: "17 December 2026", round: 341, checkedFrom: 29, firstRound: 15 };
+const RECORD_AT = { date: "17 December 2026", round: 375, checkedFrom: 29, firstRound: 15 };
 
 function view(run: Run): RunView {
   return {

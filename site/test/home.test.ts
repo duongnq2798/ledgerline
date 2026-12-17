@@ -380,7 +380,7 @@ describe("the home page with the VPS down", () => {
     expect(text).not.toContain("Rounds published");
     expect(text).not.toContain("Top skill");
     // The dated record says when it was read.
-    expect(text).toContain("The whole record, read 17 December 2026 at round 341");
+    expect(text).toContain("The whole record, read 17 December 2026 at round 375");
     // Limits at every width: the close's limits line is plain text.
     expect(text).toContain("Testnet only, netuid 697, unaudited.");
   });
