@@ -1,0 +1,120 @@
+{
+ "slug": "tensorplex",
+ "name": "Tensorplex (Dojo)",
+ "sn": 52,
+ "home": "https://www.tensorplex.ai/",
+ "docs": "https://docs.tensorplex.ai/tensorplex-docs",
+ "homePage": {
+  "url": "https://www.tensorplex.ai/",
+  "ok": true,
+  "status": 200,
+  "final": "https://www.tensorplex.ai/",
+  "title": "Tensorplex Labs: Building Infrastructure for Decentralised AI",
+  "description": "Tensorplex Labs is building applications, infrastructure and tools to supercharge AI development and use-cases using decentralised technologies.",
+  "framework": "Next.js",
+  "h1": [
+   "Building Infrastructure for Decentralised AI"
+  ],
+  "headings": [
+   "Research",
+   "Other products",
+   "Our Investors"
+  ],
+  "header": [],
+  "sidebar": [],
+  "footer": [],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": false
+  },
+  "words": 580
+ },
+ "docsPage": {
+  "url": "https://docs.tensorplex.ai/tensorplex-docs",
+  "ok": true,
+  "status": 200,
+  "final": "https://docs.tensorplex.ai/tensorplex-docs",
+  "title": "Introduction | Tensorplex Docs",
+  "description": "",
+  "framework": "GitBook (c9ae197)",
+  "h1": [
+   "Introduction"
+  ],
+  "headings": [],
+  "header": [
+   {
+    "t": "Tensorplex Docs",
+    "h": "https://docs.tensorplex.ai/tensorplex-docs"
+   }
+  ],
+  "sidebar": [
+   {
+    "t": "llms.txt",
+    "h": "https://docs.tensorplex.ai/tensorplex-docs/llms.txt"
+   },
+   {
+    "t": "Skip to content",
+    "h": "https://docs.tensorplex.ai/tensorplex-docs#gitbook-main-content"
+   },
+   {
+    "t": "Tensorplex Docs",
+    "h": "https://docs.tensorplex.ai/tensorplex-docs"
+   },
+   {
+    "t": "Tensorplex Docs",
+    "h": "https://docs.tensorplex.ai/tensorplex-docs"
+   },
+   {
+    "t": "Introduction",
+    "h": "https://docs.tensorplex.ai/tensorplex-docs"
+   },
+   {
+    "t": "Tensorplex Stake & Bridge: Deprecation Phase",
+    "h": "https://docs.tensorplex.ai/tensorplex-docs/tensorplex-stake-and-bridge-deprecation-phase"
+   },
+   {
+    "t": "Powered by GitBook",
+    "h": "https://www.gitbook.com/powered-by?utm_source=content&utm_medium=trademark&utm_campaign=KAjPbPDVPaqRFwnkaPtH&utm_content=site_GLSjx"
+   },
+   {
+    "t": "Next Tensorplex Stake & Bridge: Deprecation Phase",
+    "h": "https://docs.tensorplex.ai/tensorplex-docs/tensorplex-stake-and-bridge-deprecation-phase"
+   }
+  ],
+  "footer": [],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": true,
+   "apiRef": false,
+   "changelog": false,
+   "discord": false,
+   "github": false,
+   "darkToggle": true
+  },
+  "words": 105
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": true,
+   "bytes": 4633,
+   "urls": 0
+  },
+  "/sitemap.xml": {
+   "ok": true,
+   "bytes": 225,
+   "urls": 1
+  },
+  "/robots.txt": {
+   "ok": true,
+   "bytes": 211,
+   "urls": 0
+  }
+ }
+}

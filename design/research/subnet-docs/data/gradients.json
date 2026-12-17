@@ -1,0 +1,115 @@
+{
+ "slug": "gradients",
+ "name": "Gradients",
+ "sn": 56,
+ "home": "https://www.gradients.io/",
+ "docs": null,
+ "homePage": {
+  "url": "https://www.gradients.io/",
+  "ok": true,
+  "status": 200,
+  "final": "https://www.gradients.io/",
+  "title": "Gradients | Anyone Can Train AI",
+  "description": "Anyone Can Train AI on Bittensor. AI Training, Decentralized.",
+  "framework": "",
+  "h1": [
+   "INTELLIGENCE, SIMPLIFIED.",
+   "Explore Models made by the community."
+  ],
+  "headings": [
+   "Anyone can train AI on Bittensor.",
+   "Tune any model, with any dataset, on demand.",
+   "Glitch TRAINED ON GRADIENTS",
+   "Flux Glitch TRAINED ON GRADIENTS",
+   "Const TRAINED ON GRADIENTS",
+   "Glitch TRAINED ON GRADIENTS",
+   "Glitch TRAINED ON GRADIENTS",
+   "Cinematic TRAINED ON GRADIENTS",
+   "Glitch TRAINED ON GRADIENTS",
+   "Flux Glitch TRAINED ON GRADIENTS",
+   "Cinematic TRAINED ON GRADIENTS",
+   "Glitch TRAINED ON GRADIENTS",
+   "Const TRAINED ON GRADIENTS",
+   "Glitch TRAINED ON GRADIENTS",
+   "Glitch TRAINED ON GRADIENTS",
+   "Cinematic TRAINED ON GRADIENTS",
+   "Flux Glitch TRAINED ON GRADIENTS",
+   "Glitch TRAINED ON GRADIENTS",
+   "Glitch TRAINED ON GRADIENTS",
+   "Cinematic TRAINED ON GRADIENTS",
+   "Cinematic TRAINED ON GRADIENTS",
+   "Const TRAINED ON GRADIENTS",
+   "Clay TRAINED ON GRADIENTS",
+   "Const TRAINED ON GRADIENTS",
+   "Glitch TRAINED ON GRADIENTS",
+   "Glitch TRAINED ON GRADIENTS",
+   "Const TRAINED ON GRADIENTS",
+   "Cinematic TRAINED ON GRADIENTS",
+   "Glitch TRAINED ON GRADIENTS",
+   "Cinematic TRAINED ON GRADIENTS"
+  ],
+  "header": [],
+  "sidebar": [],
+  "footer": [
+   {
+    "t": "Login",
+    "h": "https://www.gradients.io/login"
+   },
+   {
+    "t": "Team",
+    "h": "https://www.gradients.io/team"
+   },
+   {
+    "t": "Why Gradients",
+    "h": "https://www.gradients.io/why-gradients"
+   },
+   {
+    "t": "Your Models",
+    "h": "https://www.gradients.io/app/my-models"
+   },
+   {
+    "t": "App Home",
+    "h": "https://www.gradients.io/app"
+   },
+   {
+    "t": "Research",
+    "h": "https://www.gradients.io/app/whitepapers"
+   },
+   {
+    "t": "Training On Demand",
+    "h": "https://www.gradients.io/app/on-demand"
+   },
+   {
+    "t": "API Dashboard",
+    "h": "https://www.gradients.io/app/api"
+   },
+   {
+    "t": "Gradients",
+    "h": "https://gradients.io/"
+   },
+   {
+    "t": "gradients.io",
+    "h": "https://www.gradients.io/"
+   },
+   {
+    "t": "Terms of Service",
+    "h": "https://www.gradients.io/terms"
+   },
+   {
+    "t": "Privacy Policy",
+    "h": "https://www.gradients.io/privacy"
+   }
+  ],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": false,
+   "github": false,
+   "darkToggle": true
+  },
+  "words": 667
+ }
+}

@@ -1,0 +1,205 @@
+# Lium docs, from llms.txt (204 entries)
+Welcome to Lium  <https://docs.lium.io/intro.md>
+Official Support and Scam Prevention  <https://docs.lium.io/security/official-support-and-scams.md>
+Export Control and Sanctions Policy  <https://docs.lium.io/security/export-compliance.md>
+Validators  <https://docs.lium.io/validators/index.md>
+Providers  <https://docs.lium.io/providers/index.md>
+Provider Quickstart  <https://docs.lium.io/providers/quickstart.md>
+Architecture  <https://docs.lium.io/providers/architecture.md>
+Rental Workload Privacy  <https://docs.lium.io/providers/rental-privacy.md>
+Provider Configuration  <https://docs.lium.io/providers/provider-configuration.md>
+Self-Hosted Provider Setup  <https://docs.lium.io/providers/self-hosted-provider.md>
+How providers earn  <https://docs.lium.io/providers/rewards/index.md>
+Rental fees  <https://docs.lium.io/providers/rewards/rental-fees.md>
+Idle pay and rented extra  <https://docs.lium.io/providers/rewards/idle-pay.md>
+Rewards calculator  <https://docs.lium.io/providers/rewards/calculator.md>
+Payouts  <https://docs.lium.io/providers/rewards/payouts.md>
+Penalties  <https://docs.lium.io/providers/rewards/penalties.md>
+Reserved rentals (30 days)  <https://docs.lium.io/providers/rewards/reserved-rentals.md>
+Provider referrals  <https://docs.lium.io/providers/rewards/referrals.md>
+FAQ  <https://docs.lium.io/providers/rewards/faq.md>
+Nodes  <https://docs.lium.io/providers/nodes/index.md>
+Node Quickstart  <https://docs.lium.io/providers/nodes/quickstart.md>
+Sysbox  <https://docs.lium.io/providers/nodes/sysbox.md>
+Docker Storage Setup  <https://docs.lium.io/providers/nodes/docker-storage.md>
+GPU Splitting  <https://docs.lium.io/providers/nodes/gpu-splitting.md>
+Confidential Virtual Machine (CVM)  <https://docs.lium.io/providers/nodes/cvm.md>
+GPU Power Cap  <https://docs.lium.io/providers/nodes/gpu-power-cap.md>
+GPU Profiling (ncu)  <https://docs.lium.io/providers/nodes/gpu-profiling.md>
+Provider portal overview  <https://docs.lium.io/providers/portal/overview.md>
+Authentication  <https://docs.lium.io/providers/portal/authentication.md>
+Connect Discord  <https://docs.lium.io/providers/portal/discord.md>
+Managing Nodes  <https://docs.lium.io/providers/portal/managing-nodes.md>
+Node Tier: Secure, FLEX and Spot  <https://docs.lium.io/providers/portal/node-tier.md>
+Monitoring Nodes  <https://docs.lium.io/providers/portal/monitoring.md>
+Default Jobs  <https://docs.lium.io/providers/portal/default-jobs.md>
+Earnings  <https://docs.lium.io/providers/portal/earnings.md>
+Machine Requests  <https://docs.lium.io/providers/portal/machine-requests.md>
+Provider API  <https://docs.lium.io/providers/portal/provider-api.md>
+Team  <https://docs.lium.io/providers/portal/team.md>
+Grafana Dashboards  <https://docs.lium.io/providers/grafana.md>
+Troubleshooting  <https://docs.lium.io/providers/troubleshooting.md>
+Renters  <https://docs.lium.io/pod-users/index.md>
+Quickstart  <https://docs.lium.io/pod-users/quickstart.md>
+SSH Keys  <https://docs.lium.io/pod-users/ssh-keys.md>
+Your first hour  <https://docs.lium.io/pod-users/first-hour.md>
+Signing up without an email  <https://docs.lium.io/pod-users/fingerprint-signup.md>
+Two-factor authentication  <https://docs.lium.io/pod-users/two-factor-auth.md>
+Renter FAQ  <https://docs.lium.io/pod-users/faq.md>
+Coming from another GPU cloud  <https://docs.lium.io/pod-users/migrate-from-another-cloud.md>
+Create a pod  <https://docs.lium.io/pod-users/create-pod.md>
+Node tiers (Secure, FLEX, Spot)  <https://docs.lium.io/pod-users/node-tiers.md>
+Before you rent 8 GPUs  <https://docs.lium.io/pod-users/multi-gpu-checks.md>
+GPU profiling with ncu  <https://docs.lium.io/pod-users/gpu-profiling.md>
+GPU clock lock  <https://docs.lium.io/pod-users/gpu-clock-lock.md>
+Templates  <https://docs.lium.io/pod-users/templates.md>
+Multi-node clusters  <https://docs.lium.io/pod-users/clusters.md>
+Reserved rentals (30 days)  <https://docs.lium.io/pod-users/reserved-rentals.md>
+Volumes  <https://docs.lium.io/pod-users/volumes.md>
+Encrypted local volumes  <https://docs.lium.io/pod-users/encrypted-volumes.md>
+Private models and datasets  <https://docs.lium.io/pod-users/private-models.md>
+Backups  <https://docs.lium.io/pod-users/backups.md>
+Restores  <https://docs.lium.io/pod-users/restores.md>
+Scheduled termination  <https://docs.lium.io/pod-users/scheduled-termination.md>
+Request a GPU that is sold out  <https://docs.lium.io/pod-users/machine-requests.md>
+Launch success and time to SSH  <https://docs.lium.io/pod-users/launch-reliability.md>
+Invoices  <https://docs.lium.io/pod-users/invoices.md>
+Refer & Earn  <https://docs.lium.io/pod-users/refer-and-earn.md>
+Provider maintenance on your pod  <https://docs.lium.io/pod-users/provider-maintenance.md>
+Billing  <https://docs.lium.io/pod-users/billing.md>
+Pay with SN51 gamma  <https://docs.lium.io/pod-users/pay-with-gamma.md>
+Pod statements  <https://docs.lium.io/pod-users/statements.md>
+Low balance warnings  <https://docs.lium.io/pod-users/balance-warnings.md>
+Broken pods  <https://docs.lium.io/pod-users/broken-pods.md>
+If your pod disappears  <https://docs.lium.io/pod-users/pod-disappeared.md>
+Discord support  <https://docs.lium.io/pod-users/discord-support.md>
+Workspaces  <https://docs.lium.io/pod-users/workspaces.md>
+Renter overview  <https://docs.lium.io/pod-users/overview.md>
+Pod Security  <https://docs.lium.io/pod-users/security.md>
+API Keys  <https://docs.lium.io/pod-users/api-keys.md>
+Screenshots for the Renters section  <https://docs.lium.io/pod-users/assets/_SCREENSHOTS.md>
+Developers  <https://docs.lium.io/developers/index.md>
+Give Claude Code a GPU in 60 seconds  <https://docs.lium.io/developers/claude-code-gpu.md>
+Use Lium with SkyPilot (SSH Node Pools)  <https://docs.lium.io/developers/skypilot.md>
+Quickstart by task  <https://docs.lium.io/developers/quickstart-by-task.md>
+What's live on lium.io  <https://docs.lium.io/developers/availability.md>
+AI Agents  <https://docs.lium.io/developers/agents.md>
+Scripting for agents  <https://docs.lium.io/developers/agent-scripting.md>
+Developer Quickstart  <https://docs.lium.io/developers/quickstart.md>
+API Authentication  <https://docs.lium.io/developers/authentication.md>
+API  <https://docs.lium.io/developers/api.md>
+Gamma payments for integrators  <https://docs.lium.io/developers/gamma-payments.md>
+Public Nodes Feed  <https://docs.lium.io/developers/public-nodes-feed.md>
+Public Stats Feed  <https://docs.lium.io/developers/public-stats-feed.md>
+Interconnect and download speed on GET /executors  <https://docs.lium.io/developers/executor-interconnect.md>
+Partners  <https://docs.lium.io/developers/partners.md>
+Pricing Pages and Price Feed  <https://docs.lium.io/developers/pricing-feed.md>
+Price Feed CSV  <https://docs.lium.io/developers/pricing-csv.md>
+Executor availability WebSocket  <https://docs.lium.io/developers/executor-availability-websocket.md>
+Workspaces API  <https://docs.lium.io/developers/workspaces-api.md>
+Account audit log  <https://docs.lium.io/developers/account-audit-log.md>
+Error codes  <https://docs.lium.io/developers/error-codes.md>
+SDK  <https://docs.lium.io/developers/sdk.md>
+SDK Examples  <https://docs.lium.io/developers/sdk/examples/index.md>
+Pod Lifecycle with Lium()  <https://docs.lium.io/developers/sdk/examples/pod-lifecycle.md>
+Train a Model on a Pod  <https://docs.lium.io/developers/sdk/examples/training-workflow.md>
+Custom Docker Template  <https://docs.lium.io/developers/sdk/examples/custom-template.md>
+Serverless functions with @lium.machine  <https://docs.lium.io/developers/sdk/examples/machine-functions.md>
+Remote Inference with @lium.machine  <https://docs.lium.io/developers/sdk/examples/machine-inference.md>
+Run a vLLM Server  <https://docs.lium.io/developers/sdk/examples/vllm.md>
+SDK Reference  <https://docs.lium.io/developers/sdk/reference/index.md>
+CLI Overview  <https://docs.lium.io/developers/cli/overview.md>
+Installation  <https://docs.lium.io/developers/cli/installation.md>
+Quick Start Guide  <https://docs.lium.io/developers/cli/quickstart.md>
+CLI Reference  <https://docs.lium.io/developers/cli/reference/index.md>
+`lium ls`  <https://docs.lium.io/developers/cli/reference/ls.md>
+`lium up`  <https://docs.lium.io/developers/cli/reference/up.md>
+`lium ps`  <https://docs.lium.io/developers/cli/reference/ps.md>
+`lium describe`  <https://docs.lium.io/developers/cli/reference/describe.md>
+`lium audit`  <https://docs.lium.io/developers/cli/reference/audit.md>
+`lium ssh`  <https://docs.lium.io/developers/cli/reference/ssh.md>
+`lium exec`  <https://docs.lium.io/developers/cli/reference/exec.md>
+`lium scp`  <https://docs.lium.io/developers/cli/reference/scp.md>
+`lium rsync`  <https://docs.lium.io/developers/cli/reference/rsync.md>
+`lium cp`  <https://docs.lium.io/developers/cli/reference/cp.md>
+`lium rm`  <https://docs.lium.io/developers/cli/reference/rm.md>
+`lium reboot`  <https://docs.lium.io/developers/cli/reference/reboot.md>
+`lium reset-gpu`  <https://docs.lium.io/developers/cli/reference/reset-gpu.md>
+`lium logs`  <https://docs.lium.io/developers/cli/reference/logs.md>
+`lium update`  <https://docs.lium.io/developers/cli/reference/update.md>
+`lium port-forward`  <https://docs.lium.io/developers/cli/reference/port-forward.md>
+`lium schedules`  <https://docs.lium.io/developers/cli/reference/schedules.md>
+`lium clusters`  <https://docs.lium.io/developers/cli/reference/clusters.md>
+`lium volumes`  <https://docs.lium.io/developers/cli/reference/volumes.md>
+`lium bk`  <https://docs.lium.io/developers/cli/reference/bk.md>
+`lium templates`  <https://docs.lium.io/developers/cli/reference/templates.md>
+`lium signup`  <https://docs.lium.io/developers/cli/reference/signup.md>
+`lium init`  <https://docs.lium.io/developers/cli/reference/init.md>
+`lium config`  <https://docs.lium.io/developers/cli/reference/config.md>
+`lium theme`  <https://docs.lium.io/developers/cli/reference/theme.md>
+`lium completion`  <https://docs.lium.io/developers/cli/reference/completion.md>
+`lium whoami`  <https://docs.lium.io/developers/cli/reference/whoami.md>
+`lium balance`  <https://docs.lium.io/developers/cli/reference/balance.md>
+`lium spend`  <https://docs.lium.io/developers/cli/reference/spend.md>
+`lium billing`  <https://docs.lium.io/developers/cli/reference/billing.md>
+`lium fund`  <https://docs.lium.io/developers/cli/reference/fund.md>
+`lium topup`  <https://docs.lium.io/developers/cli/reference/topup.md>
+`lium ssh-keys`  <https://docs.lium.io/developers/cli/reference/ssh-keys.md>
+`lium workspaces` and `lium keys`  <https://docs.lium.io/developers/cli/reference/workspaces.md>
+`lium mine`  <https://docs.lium.io/developers/cli/reference/mine.md>
+`lium gpu-splitting`  <https://docs.lium.io/developers/cli/reference/gpu-splitting.md>
+`lium provider`  <https://docs.lium.io/developers/cli/reference/provider.md>
+Lium MCP server: search and rent GPUs from Claude, ChatGPT and Codex  <https://docs.lium.io/developers/mcp.md>
+llms.txt  <https://docs.lium.io/developers/llms-txt.md>
+ApiKeysClient  <https://docs.lium.io/developers/sdk/reference/api_keys/api-keys-client.md>
+JobResult  <https://docs.lium.io/developers/sdk/reference/bounded_job/job-result.md>
+AlphaQuote  <https://docs.lium.io/developers/sdk/reference/client/alpha-quote.md>
+AlphaSubnet  <https://docs.lium.io/developers/sdk/reference/client/alpha-subnet.md>
+AlphaSubnets  <https://docs.lium.io/developers/sdk/reference/client/alpha-subnets.md>
+Lium  <https://docs.lium.io/developers/sdk/reference/client/lium.md>
+pod_ssh_command  <https://docs.lium.io/developers/sdk/reference/client/pod-ssh-command.md>
+Config  <https://docs.lium.io/developers/sdk/reference/config/config.md>
+machine  <https://docs.lium.io/developers/sdk/reference/decorators/machine.md>
+ClusterNotListedError  <https://docs.lium.io/developers/sdk/reference/exceptions/cluster-not-listed-error.md>
+LiumAuthError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-auth-error.md>
+LiumBudgetExceededError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-budget-exceeded-error.md>
+LiumError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-error.md>
+LiumGpuOperationError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-gpu-operation-error.md>
+LiumHostKeyError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-host-key-error.md>
+LiumInsufficientBalanceError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-insufficient-balance-error.md>
+LiumNotFoundError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-not-found-error.md>
+LiumPermissionError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-permission-error.md>
+LiumRateLimitError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-rate-limit-error.md>
+LiumRentOutcomeUnknownError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-rent-outcome-unknown-error.md>
+LiumScopeError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-scope-error.md>
+LiumServerError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-server-error.md>
+LiumSessionError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-session-error.md>
+LiumSSHError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-ssh-error.md>
+LiumTransferInterruptedError  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-transfer-interrupted-error.md>
+LiumTwoFactorRequired  <https://docs.lium.io/developers/sdk/reference/exceptions/lium-two-factor-required.md>
+OutputLimitExceeded  <https://docs.lium.io/developers/sdk/reference/exceptions/output-limit-exceeded.md>
+PodStartError  <https://docs.lium.io/developers/sdk/reference/exceptions/pod-start-error.md>
+RemoteExecutionError  <https://docs.lium.io/developers/sdk/reference/exceptions/remote-execution-error.md>
+Job  <https://docs.lium.io/developers/sdk/reference/jobs/job.md>
+ApiKeyInfo  <https://docs.lium.io/developers/sdk/reference/models/api-key-info.md>
+ApiKeyRefusal  <https://docs.lium.io/developers/sdk/reference/models/api-key-refusal.md>
+ApiKeyScope  <https://docs.lium.io/developers/sdk/reference/models/api-key-scope.md>
+BackupConfig  <https://docs.lium.io/developers/sdk/reference/models/backup-config.md>
+BackupLog  <https://docs.lium.io/developers/sdk/reference/models/backup-log.md>
+Cluster  <https://docs.lium.io/developers/sdk/reference/models/cluster.md>
+ClusterOffer  <https://docs.lium.io/developers/sdk/reference/models/cluster-offer.md>
+ExecutorInfo  <https://docs.lium.io/developers/sdk/reference/models/executor-info.md>
+GpuClockOutcome  <https://docs.lium.io/developers/sdk/reference/models/gpu-clock-outcome.md>
+GpuClockResult  <https://docs.lium.io/developers/sdk/reference/models/gpu-clock-result.md>
+GpuResetOutcome  <https://docs.lium.io/developers/sdk/reference/models/gpu-reset-outcome.md>
+GpuResetResult  <https://docs.lium.io/developers/sdk/reference/models/gpu-reset-result.md>
+GpuStats  <https://docs.lium.io/developers/sdk/reference/models/gpu-stats.md>
+JobQuote  <https://docs.lium.io/developers/sdk/reference/models/job-quote.md>
+JobQuoteLine  <https://docs.lium.io/developers/sdk/reference/models/job-quote-line.md>
+PodInfo  <https://docs.lium.io/developers/sdk/reference/models/pod-info.md>
+RentResult  <https://docs.lium.io/developers/sdk/reference/models/rent-result.md>
+RestoreLog  <https://docs.lium.io/developers/sdk/reference/models/restore-log.md>
+SSHKey  <https://docs.lium.io/developers/sdk/reference/models/ssh-key.md>
+Template  <https://docs.lium.io/developers/sdk/reference/models/template.md>
+VolumeInfo  <https://docs.lium.io/developers/sdk/reference/models/volume-info.md>
+ResultEncodingError  <https://docs.lium.io/developers/sdk/reference/result_codec/result-encoding-error.md>

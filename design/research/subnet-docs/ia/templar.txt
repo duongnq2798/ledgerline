@@ -1,0 +1,61 @@
+# Templar docs, from sidebar (60 entries)
+OVERVIEW  <https://docs.tplr.ai/>
+AGGREGATION SERVER  <https://docs.tplr.ai/aggregation-server/>
+COMMUNICATION SYSTEM  <https://docs.tplr.ai/communication-system/>
+CHAIN INTEGRATION  <https://docs.tplr.ai/communication-system/chain-integration/>
+CHECKPOINT MANAGEMENT  <https://docs.tplr.ai/communication-system/checkpoint-management/>
+DATA MANAGEMENT  <https://docs.tplr.ai/data-management/>
+R2 STORAGE  <https://docs.tplr.ai/data-management/r2-storage/>
+DEPLOYMENT  <https://docs.tplr.ai/deployment/>
+ANSIBLE DEPLOYMENT  <https://docs.tplr.ai/deployment/ansible-deployment/>
+DOCKER DEPLOYMENT  <https://docs.tplr.ai/deployment/docker-deployment/>
+LOCAL CHAIN SETUP  <https://docs.tplr.ai/deployment/local-chain-setup/>
+DEVELOPMENT GUIDE  <https://docs.tplr.ai/development-guide/>
+CI/CD PIPELINE  <https://docs.tplr.ai/development-guide/cicd-pipeline/>
+DEVELOPMENT ENVIRONMENT  <https://docs.tplr.ai/development-guide/development-environment/>
+TESTING  <https://docs.tplr.ai/development-guide/testing/>
+EVALUATOR  <https://docs.tplr.ai/evaluator/>
+INCENTIVE DESIGN  <https://docs.tplr.ai/incentive-design/>
+MINERS  <https://docs.tplr.ai/miners/>
+GRADIENT PROCESSING  <https://docs.tplr.ai/miners/gradient-processing/>
+MONITORING AND TELEMETRY  <https://docs.tplr.ai/monitoring-and-telemetry/>
+DASHBOARDS  <https://docs.tplr.ai/monitoring-and-telemetry/dashboards/>
+EXPERIMENT TRACKING  <https://docs.tplr.ai/monitoring-and-telemetry/experiment-tracking/>
+METRICS LOGGING  <https://docs.tplr.ai/monitoring-and-telemetry/metrics-logging/>
+TEMPLAR PAPER  <https://docs.tplr.ai/research/templar-paper/>
+SYSTEM ARCHITECTURE  <https://docs.tplr.ai/system-architecture/>
+VALIDATORS  <https://docs.tplr.ai/validators/>
+WEIGHT SETTING  <https://docs.tplr.ai/validators/weight-setting/>
+GitHub  <https://github.com/tplr-ai/templar>
+Discord  <https://discord.gg/N5xgygBJ9r>
+X  <https://x.com/tplr_ai>
+Overview  <https://docs.tplr.ai/#_top>
+What is Templar?  <https://docs.tplr.ai/#what-is-templar>
+System Architecture  <https://docs.tplr.ai/#system-architecture>
+High-Level Architecture  <https://docs.tplr.ai/#high-level-architecture>
+Gradient Exchange Workflow  <https://docs.tplr.ai/#gradient-exchange-workflow>
+Core Components  <https://docs.tplr.ai/#core-components>
+Miners  <https://docs.tplr.ai/#miners>
+Validators  <https://docs.tplr.ai/#validators>
+Communication System  <https://docs.tplr.ai/#communication-system>
+Gradient Compression  <https://docs.tplr.ai/#gradient-compression>
+Storage Architecture  <https://docs.tplr.ai/#storage-architecture>
+System Configuration  <https://docs.tplr.ai/#system-configuration>
+Incentive Mechanism  <https://docs.tplr.ai/#incentive-mechanism>
+Implementation Details  <https://docs.tplr.ai/#implementation-details>
+Related Pages  <https://docs.tplr.ai/#related-pages>
+OVERVIEW  <https://docs.tplr.ai/#_top>
+WHAT IS TEMPLAR?  <https://docs.tplr.ai/#what-is-templar>
+SYSTEM ARCHITECTURE  <https://docs.tplr.ai/#system-architecture>
+HIGH-LEVEL ARCHITECTURE  <https://docs.tplr.ai/#high-level-architecture>
+GRADIENT EXCHANGE WORKFLOW  <https://docs.tplr.ai/#gradient-exchange-workflow>
+CORE COMPONENTS  <https://docs.tplr.ai/#core-components>
+MINERS  <https://docs.tplr.ai/#miners>
+VALIDATORS  <https://docs.tplr.ai/#validators>
+COMMUNICATION SYSTEM  <https://docs.tplr.ai/#communication-system>
+GRADIENT COMPRESSION  <https://docs.tplr.ai/#gradient-compression>
+STORAGE ARCHITECTURE  <https://docs.tplr.ai/#storage-architecture>
+SYSTEM CONFIGURATION  <https://docs.tplr.ai/#system-configuration>
+INCENTIVE MECHANISM  <https://docs.tplr.ai/#incentive-mechanism>
+IMPLEMENTATION DETAILS  <https://docs.tplr.ai/#implementation-details>
+RELATED PAGES  <https://docs.tplr.ai/#related-pages>

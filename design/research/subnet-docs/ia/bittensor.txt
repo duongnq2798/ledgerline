@@ -1,0 +1,98 @@
+# Bittensor official docs (reference) docs, from llms.txt (97 entries)
+Bittensor Documentation  <https://www.bittensor.com/llms.mdx/docs/content.md>
+Quickstart  <https://www.bittensor.com/llms.mdx/docs/quickstart/content.md>
+The SDK  <https://www.bittensor.com/llms.mdx/docs/sdk/content.md>
+For agents  <https://www.bittensor.com/llms.mdx/docs/agents/content.md>
+The CLI  <https://www.bittensor.com/llms.mdx/docs/cli/content.md>
+The network  <https://www.bittensor.com/llms.mdx/docs/concepts/network/content.md>
+Emissions  <https://www.bittensor.com/llms.mdx/docs/concepts/emissions/content.md>
+Emission weights  <https://www.bittensor.com/llms.mdx/docs/concepts/emission-weights/content.md>
+Wallets and keys  <https://www.bittensor.com/llms.mdx/docs/concepts/wallets/content.md>
+Money  <https://www.bittensor.com/llms.mdx/docs/concepts/money/content.md>
+Beta tokens  <https://www.bittensor.com/llms.mdx/docs/concepts/beta-tokens/content.md>
+Staking and pools  <https://www.bittensor.com/llms.mdx/docs/concepts/staking-pools/content.md>
+The client  <https://www.bittensor.com/llms.mdx/docs/concepts/client/content.md>
+The transaction model  <https://www.bittensor.com/llms.mdx/docs/concepts/transactions/content.md>
+Chain consensus  <https://www.bittensor.com/llms.mdx/docs/concepts/chain-consensus/content.md>
+Advanced submission  <https://www.bittensor.com/llms.mdx/docs/concepts/advanced/content.md>
+Staking  <https://www.bittensor.com/llms.mdx/docs/guides/staking/content.md>
+Root Reborn  <https://www.bittensor.com/llms.mdx/docs/guides/root-reborn/content.md>
+Basket trading  <https://www.bittensor.com/llms.mdx/docs/guides/basket-trading/content.md>
+Basket trading for governance  <https://www.bittensor.com/llms.mdx/docs/guides/basket-trading-governance/content.md>
+Basket trading for stakers  <https://www.bittensor.com/llms.mdx/docs/guides/basket-trading-for-stakers/content.md>
+Conviction locks  <https://www.bittensor.com/llms.mdx/docs/guides/conviction/content.md>
+Mining  <https://www.bittensor.com/llms.mdx/docs/guides/mining/content.md>
+Registration burn  <https://www.bittensor.com/llms.mdx/docs/guides/mining/burn/content.md>
+Registration collateral  <https://www.bittensor.com/llms.mdx/docs/guides/mining/collateral/content.md>
+Validating  <https://www.bittensor.com/llms.mdx/docs/guides/validating/content.md>
+Null consensus  <https://www.bittensor.com/llms.mdx/docs/guides/null-consensus/content.md>
+Etao  <https://www.bittensor.com/llms.mdx/docs/guides/etao/content.md>
+Gamma  <https://www.bittensor.com/llms.mdx/docs/guides/gamma/content.md>
+Subnet services  <https://www.bittensor.com/llms.mdx/docs/guides/services/content.md>
+Running a subnet  <https://www.bittensor.com/llms.mdx/docs/guides/subnets/content.md>
+Run multiple mechanisms  <https://www.bittensor.com/llms.mdx/docs/guides/mechanisms/content.md>
+Multisig wallets  <https://www.bittensor.com/llms.mdx/docs/guides/multisig/content.md>
+Proxy accounts  <https://www.bittensor.com/llms.mdx/docs/guides/proxies/content.md>
+Protected accounts  <https://www.bittensor.com/llms.mdx/docs/guides/protected-accounts/content.md>
+Wallet crypto types  <https://www.bittensor.com/llms.mdx/docs/guides/wallet-crypto-types/content.md>
+Signed requests  <https://www.bittensor.com/llms.mdx/docs/guides/signed-requests/content.md>
+Signing with a browser extension  <https://www.bittensor.com/llms.mdx/docs/guides/extension-signing/content.md>
+Signing with a Ledger  <https://www.bittensor.com/llms.mdx/docs/guides/ledger/content.md>
+Signing with Polkadot Vault  <https://www.bittensor.com/llms.mdx/docs/guides/vault/content.md>
+EVM  <https://www.bittensor.com/llms.mdx/docs/guides/evm/content.md>
+Precompiles  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/content.md>
+BLS12-381 verification  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/bls12-381/content.md>
+Dispatch  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/dispatch/content.md>
+Extrinsic coverage  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/extrinsic-coverage/content.md>
+Balance transfer  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/balance-transfer/content.md>
+Staking V1  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/staking-v1/content.md>
+Metagraph  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/metagraph/content.md>
+Subnet  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/subnet/content.md>
+Neuron  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/neuron/content.md>
+Staking V2  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/staking-v2/content.md>
+UID lookup  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/uid-lookup/content.md>
+Storage query  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/storage-query/content.md>
+Alpha  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/alpha/content.md>
+Crowdloan  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/crowdloan/content.md>
+Leasing  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/leasing/content.md>
+Proxy  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/proxy/content.md>
+Address mapping  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/address-mapping/content.md>
+Voting power  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/voting-power/content.md>
+Account balance  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/account-balance/content.md>
+Scheduler  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/scheduler/content.md>
+Drand  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/drand/content.md>
+Timestamp  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/timestamp/content.md>
+Runtime configuration  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/runtime-configuration/content.md>
+Precompile registry  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/registry/content.md>
+Gamma  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompiles/gamma/content.md>
+Precompile design and lifecycle  <https://www.bittensor.com/llms.mdx/docs/guides/evm/precompile-design/content.md>
+Deploy a contract  <https://www.bittensor.com/llms.mdx/docs/guides/evm/deploy-a-contract/content.md>
+Read chain state  <https://www.bittensor.com/llms.mdx/docs/guides/evm/read-chain-state/content.md>
+Stake from the EVM  <https://www.bittensor.com/llms.mdx/docs/guides/evm/stake-from-evm/content.md>
+Subnet and neuron operations  <https://www.bittensor.com/llms.mdx/docs/guides/evm/subnet-and-neuron/content.md>
+Verify substrate keys  <https://www.bittensor.com/llms.mdx/docs/guides/evm/verify-keys/content.md>
+Local development  <https://www.bittensor.com/llms.mdx/docs/guides/local-development/content.md>
+Running a node  <https://www.bittensor.com/llms.mdx/docs/guides/running-a-node/content.md>
+Timelock  <https://www.bittensor.com/llms.mdx/docs/guides/timelock/content.md>
+Channel commitments and weight delegates  <https://www.bittensor.com/llms.mdx/docs/guides/channel-commitments/content.md>
+Migrating from v9/v10  <https://www.bittensor.com/llms.mdx/docs/migration/content.md>
+Releases  <https://www.bittensor.com/releases>
+Code  <https://www.bittensor.com/code>
+Transactions  <https://www.bittensor.com/llms.mdx/docs/tx/content.md>
+Queries  <https://www.bittensor.com/llms.mdx/docs/query/content.md>
+Errors  <https://www.bittensor.com/llms.mdx/docs/errors/content.md>
+Hyperparameters  <https://www.bittensor.com/llms.mdx/docs/hyperparameters/content.md>
+Contributing  <https://www.bittensor.com/llms.mdx/docs/internals/contributing/content.md>
+Repository layout  <https://www.bittensor.com/llms.mdx/docs/internals/repo-layout/content.md>
+Release process  <https://www.bittensor.com/llms.mdx/docs/internals/release-process/content.md>
+Yuma Consensus  <https://www.bittensor.com/llms.mdx/docs/internals/consensus/content.md>
+Transaction priority  <https://www.bittensor.com/llms.mdx/docs/internals/transaction-priority/content.md>
+Benchmarks and weights  <https://www.bittensor.com/llms.mdx/docs/internals/benchmarks-and-weights/content.md>
+Testing  <https://www.bittensor.com/llms.mdx/docs/internals/testing/content.md>
+Null consensus testnet validation  <https://www.bittensor.com/llms.mdx/docs/internals/null-consensus-testnet/content.md>
+Mainnet clone testing  <https://www.bittensor.com/llms.mdx/docs/internals/mainnet-clone/content.md>
+Python SDK tests  <https://www.bittensor.com/llms.mdx/docs/internals/sdk-tests/content.md>
+Eco-tests (indexer contract)  <https://www.bittensor.com/llms.mdx/docs/internals/eco-tests/content.md>
+WASM smart contracts  <https://www.bittensor.com/llms.mdx/docs/internals/wasm-contracts/content.md>
+Rust setup  <https://www.bittensor.com/llms.mdx/docs/internals/rust-setup/content.md>
+Repository scripts  <https://www.bittensor.com/llms.mdx/docs/internals/scripts/content.md>

@@ -1,0 +1,167 @@
+{
+ "slug": "ridges",
+ "name": "Ridges",
+ "sn": 62,
+ "home": "https://ridges.ai/",
+ "docs": "https://docs.ridges.ai/",
+ "homePage": {
+  "url": "https://ridges.ai/",
+  "ok": true,
+  "status": 503,
+  "final": "https://ridges.ai/",
+  "title": "503: SERVICE_UNAVAILABLE",
+  "description": "",
+  "framework": "",
+  "h1": [],
+  "headings": [],
+  "header": [],
+  "sidebar": [],
+  "footer": [],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": false,
+   "github": false,
+   "darkToggle": true
+  },
+  "words": 48
+ },
+ "docsPage": {
+  "url": "https://docs.ridges.ai/",
+  "ok": true,
+  "status": 200,
+  "final": "https://docs.ridges.ai/",
+  "title": "Welcome - Ridges Documentation",
+  "description": "",
+  "framework": "Mintlify",
+  "h1": [
+   "Welcome"
+  ],
+  "headings": [
+   "Documentation Index",
+   "On this page",
+   "Build software with Ridgeline",
+   "Competitions",
+   "How Ridges works",
+   "The Ridges Way",
+   "The Flow",
+   "Roadmap",
+   "Take part",
+   "Miner's Guide",
+   "Validator's Guide"
+  ],
+  "header": [
+   {
+    "t": "Ridges Documentation home page",
+    "h": "https://docs.ridges.ai/"
+   },
+   {
+    "t": "Discord",
+    "h": "https://discord.com/invite/WeDvTnYDad"
+   },
+   {
+    "t": "Ridges",
+    "h": "https://www.ridges.ai/"
+   },
+   {
+    "t": "Ridges",
+    "h": "https://www.ridges.ai/"
+   },
+   {
+    "t": "Ridges",
+    "h": "https://docs.ridges.ai/"
+   },
+   {
+    "t": "Subnet",
+    "h": "https://docs.ridges.ai/agents"
+   },
+   {
+    "t": "Ridgeline",
+    "h": "https://docs.ridges.ai/ridgeline/getting-started"
+   }
+  ],
+  "sidebar": [
+   {
+    "t": "Ridges Site",
+    "h": "https://www.ridges.ai/"
+   },
+   {
+    "t": "Discord",
+    "h": "https://discord.com/invite/WeDvTnYDad"
+   },
+   {
+    "t": "GitHub",
+    "h": "https://github.com/ridgesai/ridges"
+   },
+   {
+    "t": "Welcome",
+    "h": "https://docs.ridges.ai/"
+   },
+   {
+    "t": "The Ridges Way",
+    "h": "https://docs.ridges.ai/ridges/ridges-way"
+   },
+   {
+    "t": "Roadmap",
+    "h": "https://docs.ridges.ai/roadmap"
+   },
+   {
+    "t": "Read the code",
+    "h": "https://docs.ridges.ai/read-the-code"
+   },
+   {
+    "t": "The Flow",
+    "h": "https://docs.ridges.ai/flow"
+   },
+   {
+    "t": "Architecture",
+    "h": "https://docs.ridges.ai/ridges/architecture"
+   }
+  ],
+  "footer": [
+   {
+    "t": "x",
+    "h": "https://x.com/ridges_ai"
+   },
+   {
+    "t": "github",
+    "h": "https://github.com/ridgesai"
+   },
+   {
+    "t": "Powered by This documentation is built and hosted on Mintlify, a developer docum",
+    "h": "https://www.mintlify.com/?utm_campaign=poweredBy&utm_medium=referral&utm_source=ridgesai"
+   }
+  ],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 238
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": true,
+   "bytes": 3363,
+   "urls": 0
+  },
+  "/sitemap.xml": {
+   "ok": true,
+   "bytes": 5935,
+   "urls": 45
+  },
+  "/robots.txt": {
+   "ok": true,
+   "bytes": 170,
+   "urls": 0
+  }
+ }
+}

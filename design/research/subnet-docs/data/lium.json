@@ -1,0 +1,192 @@
+{
+ "slug": "lium",
+ "name": "Lium",
+ "sn": 51,
+ "home": "https://lium.io/",
+ "docs": "https://docs.lium.io/intro",
+ "homePage": {
+  "url": "https://lium.io/",
+  "ok": true,
+  "status": 200,
+  "final": "https://lium.io/",
+  "title": "Rent GPUs On Demand: H100, H200, B200, RTX 4090 and More | lium.io",
+  "description": "Agent-first compute on Lium: rent H100, B200, RTX 4090 and more GPU pods at marketplace prices. Deploy in seconds via browser or CLI. Billed per second.",
+  "framework": "Next.js",
+  "h1": [
+   ">> Give your AI agent a GPU in one command."
+  ],
+  "headings": [
+   "NVIDIA L40S",
+   "NVIDIA GeForce RTX 3090",
+   "NVIDIA B200",
+   "NVIDIA GeForce RTX 3090",
+   "NVIDIA GeForce RTX 4090",
+   "NVIDIA H200",
+   "NVIDIA H200",
+   "NVIDIA GeForce RTX 4090",
+   "NVIDIA GeForce RTX 5090",
+   "NVIDIA RTX 6000 Ada Generation",
+   "NVIDIA GeForce RTX 3090",
+   "NVIDIA GeForce RTX 3090",
+   "NVIDIA A100-SXM4-80GB",
+   "NVIDIA RTX PRO 2000 Blackwell",
+   "NVIDIA RTX PRO 2000 Blackwell",
+   "NVIDIA GeForce RTX 4090",
+   "NVIDIA GeForce RTX 4090",
+   "NVIDIA RTX 6000 Ada Generation",
+   "NVIDIA H200",
+   "NVIDIA GeForce RTX 5090",
+   "NVIDIA H200",
+   "NVIDIA GeForce RTX 5090",
+   "NVIDIA GeForce RTX 3090",
+   "NVIDIA GeForce RTX 3090"
+  ],
+  "header": [
+   {
+    "t": "Log in",
+    "h": "https://lium.io/login"
+   },
+   {
+    "t": "Register",
+    "h": "https://lium.io/register"
+   }
+  ],
+  "sidebar": [
+   {
+    "t": "Compare tiers",
+    "h": "https://docs.lium.io/pod-users/node-tiers"
+   }
+  ],
+  "footer": [],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": false
+  },
+  "words": 1971
+ },
+ "docsPage": {
+  "url": "https://docs.lium.io/intro",
+  "ok": true,
+  "status": 200,
+  "final": "https://docs.lium.io/intro",
+  "title": "Welcome to Lium | lium.io Docs",
+  "description": "Lium is a GPU rental marketplace. Providers list GPU machines; renters rent them by the second. Lium checks every machine's GPUs and scores their performance.",
+  "framework": "Docusaurus v3.10.2",
+  "h1": [
+   "Welcome to Lium"
+  ],
+  "headings": [
+   "Start here​",
+   "For AI agents​",
+   "Compliance​",
+   "Support​"
+  ],
+  "header": [],
+  "sidebar": [
+   {
+    "t": "Welcome to Lium",
+    "h": "https://docs.lium.io/intro"
+   },
+   {
+    "t": "Official Support and Scam Prevention",
+    "h": "https://docs.lium.io/security/official-support-and-scams"
+   },
+   {
+    "t": "Export Control and Sanctions Policy",
+    "h": "https://docs.lium.io/security/export-compliance"
+   },
+   {
+    "t": "Providers",
+    "h": "https://docs.lium.io/providers"
+   },
+   {
+    "t": "Validators",
+    "h": "https://docs.lium.io/validators"
+   },
+   {
+    "t": "Renters",
+    "h": "https://docs.lium.io/pod-users"
+   },
+   {
+    "t": "Developers",
+    "h": "https://docs.lium.io/developers"
+   },
+   {
+    "t": "Next Official Support and Scam Prevention",
+    "h": "https://docs.lium.io/security/official-support-and-scams"
+   }
+  ],
+  "footer": [
+   {
+    "t": "Getting Started",
+    "h": "https://docs.lium.io/intro"
+   },
+   {
+    "t": "Provider Guide",
+    "h": "https://docs.lium.io/providers"
+   },
+   {
+    "t": "Node Setup",
+    "h": "https://docs.lium.io/providers/nodes"
+   },
+   {
+    "t": "Discord",
+    "h": "https://discord.com/channels/799672011265015819/1291754566957928469"
+   },
+   {
+    "t": "GitHub",
+    "h": "https://github.com/Datura-ai/lium-io"
+   },
+   {
+    "t": "Lium Platform",
+    "h": "https://lium.io/"
+   },
+   {
+    "t": "Newsletter",
+    "h": "https://lium.beehiiv.com/subscribe"
+   },
+   {
+    "t": "Support",
+    "h": "mailto:support@lium.io"
+   },
+   {
+    "t": "mcp, skill, cli, headless signup",
+    "h": "https://docs.lium.io/developers/agents"
+   }
+  ],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": true,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 247
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": true,
+   "bytes": 41397,
+   "urls": 0
+  },
+  "/sitemap.xml": {
+   "ok": true,
+   "bytes": 33420,
+   "urls": 211
+  },
+  "/robots.txt": {
+   "ok": true,
+   "bytes": 560,
+   "urls": 0
+  }
+ }
+}

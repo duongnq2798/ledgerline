@@ -1,0 +1,16 @@
+[
+ {"slug":"chutes","name":"Chutes","sn":64,"home":"https://chutes.ai/","docs":"https://chutes.ai/docs/"},
+ {"slug":"targon","name":"Targon","sn":4,"home":"https://targon.com/","docs":"https://docs.targon.com/"},
+ {"slug":"templar","name":"Templar","sn":3,"home":"https://www.tplr.ai/","docs":"https://docs.tplr.ai/"},
+ {"slug":"lium","name":"Lium","sn":51,"home":"https://lium.io/","docs":"https://docs.lium.io/intro"},
+ {"slug":"vanta","name":"Vanta (Taoshi)","sn":8,"home":"https://www.taoshi.io/","docs":"https://docs.taoshi.io/"},
+ {"slug":"affine","name":"Affine","sn":120,"home":"https://affine.io/","docs":"https://docs.affine.io/"},
+ {"slug":"ridges","name":"Ridges","sn":62,"home":"https://ridges.ai/","docs":"https://docs.ridges.ai/"},
+ {"slug":"macrocosmos","name":"Macrocosmos (SN1, SN9, SN13, SN25, SN37)","sn":1,"home":"https://www.macrocosmos.ai/","docs":"https://docs.macrocosmos.ai/"},
+ {"slug":"bitmind","name":"BitMind","sn":34,"home":"https://bitmind.ai/","docs":"https://docs.bitmind.ai/"},
+ {"slug":"hippius","name":"Hippius","sn":75,"home":"https://hippius.com/","docs":"https://docs.hippius.com/"},
+ {"slug":"tensorplex","name":"Tensorplex (Dojo)","sn":52,"home":"https://www.tensorplex.ai/","docs":"https://docs.tensorplex.ai/tensorplex-docs"},
+ {"slug":"inferencelabs","name":"Inference Labs (Omron)","sn":2,"home":"https://inferencelabs.com/","docs":"https://docs.inferencelabs.com/"},
+ {"slug":"gradients","name":"Gradients","sn":56,"home":"https://www.gradients.io/","docs":null},
+ {"slug":"bittensor","name":"Bittensor official docs (reference)","sn":null,"home":"https://www.bittensor.com/","docs":"https://www.bittensor.com/docs"}
+]

@@ -1,0 +1,207 @@
+# Chutes docs, from llms.txt (206 entries)
+Audit records  <https://chutes.ai/docs/api-reference/audit/>
+API keys  <https://chutes.ai/docs/api-reference/authentication/>
+Chutes  <https://chutes.ai/docs/api-reference/chutes/>
+Model configuration  <https://chutes.ai/docs/api-reference/configguesser/>
+Encrypted requests  <https://chutes.ai/docs/api-reference/e2e-encryption/>
+Encrypted logs  <https://chutes.ai/docs/api-reference/encrypted-logs/>
+Service status  <https://chutes.ai/docs/api-reference/general/>
+OAuth  <https://chutes.ai/docs/api-reference/identity-provider/>
+Images  <https://chutes.ai/docs/api-reference/images/>
+Instances  <https://chutes.ai/docs/api-reference/instances/>
+Invocations  <https://chutes.ai/docs/api-reference/invocations/>
+Jobs  <https://chutes.ai/docs/api-reference/job/>
+Logos  <https://chutes.ai/docs/api-reference/logo/>
+Logs  <https://chutes.ai/docs/api-reference/logs/>
+Miner operations  <https://chutes.ai/docs/api-reference/miner/>
+Usage and payments  <https://chutes.ai/docs/api-reference/miscellaneous/>
+Model aliases  <https://chutes.ai/docs/api-reference/model-aliases/>
+Nodes  <https://chutes.ai/docs/api-reference/nodes/>
+Core API reference  <https://chutes.ai/docs/api-reference/overview/>
+Pricing  <https://chutes.ai/docs/api-reference/pricing/>
+Secrets  <https://chutes.ai/docs/api-reference/secret/>
+Servers  <https://chutes.ai/docs/api-reference/servers/>
+Accounts  <https://chutes.ai/docs/api-reference/users/>
+CLI accounts  <https://chutes.ai/docs/cli/account/>
+Build an image  <https://chutes.ai/docs/cli/build/>
+Deploy a chute  <https://chutes.ai/docs/cli/deploy/>
+Deployment troubleshooting  <https://chutes.ai/docs/cli/deployment-troubleshooting/>
+Manage chutes and keys  <https://chutes.ai/docs/cli/manage/>
+CLI commands  <https://chutes.ai/docs/cli/overview/>
+CLI troubleshooting  <https://chutes.ai/docs/cli/troubleshooting/>
+Connect your account to the CLI  <https://chutes.ai/docs/cli/website-account-update/>
+Chutes  <https://chutes.ai/docs/core-concepts/chutes/>
+Cords  <https://chutes.ai/docs/core-concepts/cords/>
+Runtime images  <https://chutes.ai/docs/core-concepts/images/>
+Jobs  <https://chutes.ai/docs/core-concepts/jobs/>
+Choose GPU hardware  <https://chutes.ai/docs/core-concepts/node-selection/>
+Encrypted inference and verification  <https://chutes.ai/docs/core-concepts/security-architecture/>
+Serving templates  <https://chutes.ai/docs/core-concepts/templates/>
+Create a custom endpoint  <https://chutes.ai/docs/deploying-chutes/first-chute/>
+Install the SDK  <https://chutes.ai/docs/deploying-chutes/installation/>
+Private deployments  <https://chutes.ai/docs/deploying-chutes/private-deployments/>
+Deploy a model  <https://chutes.ai/docs/deploying-chutes/quickstart/>
+Call a deployed chute  <https://chutes.ai/docs/deploying-chutes/running-a-chute/>
+Process audio  <https://chutes.ai/docs/examples/audio-processing/>
+Run a batch job  <https://chutes.ai/docs/examples/batch-processing/>
+Extend a text endpoint  <https://chutes.ai/docs/examples/custom-chute-complete/>
+Package application files  <https://chutes.ai/docs/examples/custom-images/>
+Run training as a job  <https://chutes.ai/docs/examples/custom-training/>
+Store and use embeddings  <https://chutes.ai/docs/examples/embeddings/>
+Build an image endpoint  <https://chutes.ai/docs/examples/image-generation/>
+Chat with your deployed model  <https://chutes.ai/docs/examples/llm-chat/>
+Call several models  <https://chutes.ai/docs/examples/multi-model-analysis/>
+Build a music endpoint  <https://chutes.ai/docs/examples/music-generation/>
+Semantic search  <https://chutes.ai/docs/examples/semantic-search/>
+Create a text endpoint  <https://chutes.ai/docs/examples/simple-text-analysis/>
+Create a streaming endpoint  <https://chutes.ai/docs/examples/streaming-responses/>
+Build a speech endpoint  <https://chutes.ai/docs/examples/text-to-speech/>
+Build a video endpoint  <https://chutes.ai/docs/examples/video-generation/>
+API keys and authentication  <https://chutes.ai/docs/getting-started/authentication/>
+Quickstart  <https://chutes.ai/docs/getting-started/first-api-request/>
+Deploy a tool-calling model  <https://chutes.ai/docs/guides/agents-and-tools/>
+Build an application  <https://chutes.ai/docs/guides/best-practices/>
+Control costs  <https://chutes.ai/docs/guides/cost-optimization/>
+Build a custom chute  <https://chutes.ai/docs/guides/custom-chutes/>
+Build a custom image  <https://chutes.ai/docs/guides/custom-images/>
+Create a reusable template  <https://chutes.ai/docs/guides/custom-templates/>
+Errors and retries  <https://chutes.ai/docs/guides/error-handling/>
+Deploy an audio model  <https://chutes.ai/docs/guides/modern-audio/>
+Tune a deployment  <https://chutes.ai/docs/guides/performance/>
+Release checklist  <https://chutes.ai/docs/guides/production-readiness/>
+Build a RAG application  <https://chutes.ai/docs/guides/rag-pipeline/>
+Deploy a reasoning model  <https://chutes.ai/docs/guides/reasoning-models/>
+Validate request inputs  <https://chutes.ai/docs/guides/schemas/>
+Application security  <https://chutes.ai/docs/guides/security/>
+Stream from a custom chute  <https://chutes.ai/docs/guides/streaming/>
+Choose a serving template  <https://chutes.ai/docs/guides/templates/>
+FAQ  <https://chutes.ai/docs/help/faq/>
+Troubleshooting  <https://chutes.ai/docs/help/troubleshooting/>
+Documentation  <https://chutes.ai/docs/>
+Audio  <https://chutes.ai/docs/inference/audio/>
+Chat completions  <https://chutes.ai/docs/inference/chat-completions/>
+Custom endpoints  <https://chutes.ai/docs/inference/custom-endpoints/>
+Embeddings  <https://chutes.ai/docs/inference/embeddings/>
+Image generation and editing  <https://chutes.ai/docs/inference/images/>
+Reasoning  <https://chutes.ai/docs/inference/reasoning/>
+Streaming  <https://chutes.ai/docs/inference/streaming/>
+Structured output  <https://chutes.ai/docs/inference/structured-output/>
+Tool calling  <https://chutes.ai/docs/inference/tool-calling/>
+Video generation  <https://chutes.ai/docs/inference/video/>
+Vision  <https://chutes.ai/docs/inference/vision/>
+Apps and libraries  <https://chutes.ai/docs/integrations/index/>
+JanitorAI  <https://chutes.ai/docs/integrations/janitorai/>
+SillyTavern  <https://chutes.ai/docs/integrations/sillytavern/>
+Vercel AI SDK  <https://chutes.ai/docs/integrations/vercel-ai-sdk/>
+Set up the control plane  <https://chutes.ai/docs/miner-resources/ansible/>
+Miner maintenance  <https://chutes.ai/docs/miner-resources/miner-maintenance/>
+Join the network  <https://chutes.ai/docs/miner-resources/overview/>
+Miner scoring  <https://chutes.ai/docs/miner-resources/scoring/>
+Historical model guides  <https://chutes.ai/docs/models/archive/>
+ArliAI QwQ 32B RpR v1 on Chutes  <https://chutes.ai/docs/models/arliai-qwq-32b-rpr-v1/>
+Using DeepSeek-V3.2 on Chutes  <https://chutes.ai/docs/models/chutes-deepseek-ai-deepseek-v3-2-tee/>
+Using Gemma 4 31B Turbo on Chutes  <https://chutes.ai/docs/models/chutes-google-gemma-4-31b-turbo-tee/>
+Using Kokoro on Chutes  <https://chutes.ai/docs/models/chutes-kokoro/>
+Using MiniMax M2.5 on Chutes  <https://chutes.ai/docs/models/chutes-minimaxai-minimax-m2-5-tee/>
+Using Kimi K2.6 on Chutes  <https://chutes.ai/docs/models/chutes-moonshotai-kimi-k2-6-tee/>
+Nemotron 3 Nano Omni 30B on Chutes  <https://chutes.ai/docs/models/chutes-nemotron-3-nano-omni-30b-tee/>
+Using Qwen3-235B-A22B-Thinking-2507 on Chutes  <https://chutes.ai/docs/models/chutes-qwen-qwen3-235b-a22b-thinking-2507-tee/>
+Using Qwen3-32B on Chutes  <https://chutes.ai/docs/models/chutes-qwen-qwen3-32b-tee/>
+Using Qwen3.5-397B-A17B on Chutes  <https://chutes.ai/docs/models/chutes-qwen-qwen3-5-397b-a17b-tee/>
+Using Qwen3.6-27B on Chutes  <https://chutes.ai/docs/models/chutes-qwen-qwen3-6-27b-tee/>
+Using Qwen3-Embedding-8B on Chutes  <https://chutes.ai/docs/models/chutes-qwen-qwen3-embedding-8b-tee/>
+Using Mistral-Nemo-Instruct-2407 on Chutes  <https://chutes.ai/docs/models/chutes-unsloth-mistral-nemo-instruct-2407-tee/>
+Using GLM-5.1 on Chutes  <https://chutes.ai/docs/models/chutes-zai-org-glm-5-1-tee/>
+Using GLM-5.2 on Chutes  <https://chutes.ai/docs/models/chutes-zai-org-glm-5-2-tee/>
+Using GLM-5 on Chutes  <https://chutes.ai/docs/models/chutes-zai-org-glm-5-tee/>
+DeepHermes 3 Mistral 24B Preview on Chutes  <https://chutes.ai/docs/models/deephermes-3-mistral-24b-preview/>
+DeepSeek R1 0528 TEE on Chutes  <https://chutes.ai/docs/models/deepseek-r1-0528-tee/>
+DeepSeek R1 0528 on Chutes  <https://chutes.ai/docs/models/deepseek-r1-0528/>
+DeepSeek R1 on Chutes  <https://chutes.ai/docs/models/deepseek-r1/>
+DeepSeek R1T Chimera on Chutes  <https://chutes.ai/docs/models/deepseek-r1t-chimera/>
+DeepSeek R1T2 Chimera on Chutes  <https://chutes.ai/docs/models/deepseek-r1t2-chimera/>
+DeepSeek V3 0324 on Chutes  <https://chutes.ai/docs/models/deepseek-v3-0324/>
+DeepSeek V3.1 Base on Chutes  <https://chutes.ai/docs/models/deepseek-v3-1-base/>
+DeepSeek V3.1 on Chutes  <https://chutes.ai/docs/models/deepseek-v3-1/>
+DiffRhythm 1.2 on Chutes  <https://chutes.ai/docs/models/diffrhythm-1-2/>
+Dolphin 3.0 Mistral 24B on Chutes  <https://chutes.ai/docs/models/dolphin-3-0-mistral-24b/>
+GLM-4.5 FP8 on Chutes  <https://chutes.ai/docs/models/glm-4-5-fp8/>
+GLM-4.6 on Chutes  <https://chutes.ai/docs/models/glm-4-6/>
+GLM-4.6V on Chutes  <https://chutes.ai/docs/models/glm-4-6v/>
+GLM 4.7 TEE on Chutes  <https://chutes.ai/docs/models/glm-4-7-tee/>
+Hermes 4 14B on Chutes  <https://chutes.ai/docs/models/hermes-4-14b/>
+Hermes 4 70B on Chutes  <https://chutes.ai/docs/models/hermes-4-70b/>
+Kimi Dev 72B on Chutes  <https://chutes.ai/docs/models/kimi-dev-72b/>
+Kimi K2 Thinking on Chutes  <https://chutes.ai/docs/models/kimi-k2-thinking/>
+MAI-DS-R1 FP8 on Chutes  <https://chutes.ai/docs/models/mai-ds-r1-fp8/>
+Meridian on Chutes  <https://chutes.ai/docs/models/meridian/>
+MiniMax M2.1 TEE on Chutes  <https://chutes.ai/docs/models/minimax-m2-1-tee/>
+Proxima on Chutes  <https://chutes.ai/docs/models/proxima/>
+Qwen Image Edit on Chutes  <https://chutes.ai/docs/models/qwen-image-edit/>
+Qwen3 14B on Chutes  <https://chutes.ai/docs/models/qwen3-14b/>
+Qwen3 235B Instruct 2507 TEE on Chutes  <https://chutes.ai/docs/models/qwen3-235b-a22b-instruct-2507-tee/>
+Qwen3 235B Instruct 2507 on Chutes  <https://chutes.ai/docs/models/qwen3-235b-a22b-instruct-2507/>
+Qwen3 235B A22B on Chutes  <https://chutes.ai/docs/models/qwen3-235b-a22b/>
+Qwen3 30B A3B on Chutes  <https://chutes.ai/docs/models/qwen3-30b-a3b/>
+Qwen3 Coder 480B Instruct FP8 on Chutes  <https://chutes.ai/docs/models/qwen3-coder-480b-a35b-instruct-fp8/>
+Shisa V2 Llama 3.3 70B on Chutes  <https://chutes.ai/docs/models/shisa-v2-llama3-3-70b/>
+Templar-I on Chutes  <https://chutes.ai/docs/models/templar-i/>
+TNG R1T Chimera on Chutes  <https://chutes.ai/docs/models/tng-r1t-chimera/>
+Tongyi DeepResearch 30B on Chutes  <https://chutes.ai/docs/models/tongyi-deepresearch-30b-a3b/>
+Using ACE-Step 1.5 XL Music Generator on Chutes  <https://chutes.ai/docs/models/vonkaiser-ace-step-15-music-generator/>
+AudioDojo  <https://chutes.ai/docs/models/vonkaiser-audiodojo/>
+Using DocuExtract on Chutes  <https://chutes.ai/docs/models/vonkaiser-docuextract/>
+GLM 4.7 Flash NVFP4 on Chutes  <https://chutes.ai/docs/models/vonkaiser-glm-4-7-flash-nvfp4-tee/>
+imageclassic  <https://chutes.ai/docs/models/vonkaiser-imageclassic/>
+Using LTX 2.3 Video on Chutes  <https://chutes.ai/docs/models/vonkaiser-ltx-23-video/>
+LTX 2.5 Video on Chutes  <https://chutes.ai/docs/models/vonkaiser-ltx-25-video/>
+Using NSFW Classifier on Chutes  <https://chutes.ai/docs/models/vonkaiser-nsfw-classifier/>
+Using Qwen-Image-2512 on Chutes  <https://chutes.ai/docs/models/vonkaiser-qwen-image-2512/>
+Qwen Image Edit 2511  <https://chutes.ai/docs/models/vonkaiser-qwen-image-edit-2511/>
+Using TurboWan2.2 I2V A14B on Chutes  <https://chutes.ai/docs/models/vonkaiser-turbowani2v/>
+Z-Image Turbo  <https://chutes.ai/docs/models/vonkaiser-z-image-turbo/>
+Whisper Large V3 on Chutes  <https://chutes.ai/docs/models/whisper-large-v3/>
+Zenith on Chutes  <https://chutes.ai/docs/models/zenith/>
+SDK reference  <https://chutes.ai/docs/sdk-reference/README/>
+Chute  <https://chutes.ai/docs/sdk-reference/chute/>
+Cord  <https://chutes.ai/docs/sdk-reference/cord/>
+Image  <https://chutes.ai/docs/sdk-reference/image/>
+Job  <https://chutes.ai/docs/sdk-reference/job/>
+NodeSelector  <https://chutes.ai/docs/sdk-reference/node-selector/>
+Template factories  <https://chutes.ai/docs/sdk-reference/templates/>
+Chutes SDK  <https://chutes.ai/docs/sdk/>
+Next.js sign-in  <https://chutes.ai/docs/sign-in-with-chutes/nextjs/>
+Sign in with Chutes  <https://chutes.ai/docs/sign-in-with-chutes/overview/>
+Diffusion template  <https://chutes.ai/docs/templates/diffusion/>
+SGLang template  <https://chutes.ai/docs/templates/sglang/>
+Embedding template  <https://chutes.ai/docs/templates/tei/>
+vLLM template  <https://chutes.ai/docs/templates/vllm/>
+Agent instructions  <https://chutes.ai/agents/any/>
+Aider  <https://chutes.ai/agents/aider/>
+Claude Code  <https://chutes.ai/agents/claude/>
+Cline  <https://chutes.ai/agents/cline/>
+Codex  <https://chutes.ai/agents/codex/>
+Connect a client  <https://chutes.ai/agents/connect/>
+Credentials  <https://chutes.ai/agents/credentials/>
+Crush  <https://chutes.ai/agents/crush/>
+Encrypted inference  <https://chutes.ai/agents/private/>
+Gemini CLI  <https://chutes.ai/agents/gemini-cli/>
+Goose  <https://chutes.ai/agents/goose/>
+Hermes  <https://chutes.ai/agents/hermes/>
+Hermes recipes  <https://chutes.ai/agents/hermes/recipes/>
+Kilo Code  <https://chutes.ai/agents/kilo-code/>
+LangChain  <https://chutes.ai/agents/langchain/>
+LiteLLM  <https://chutes.ai/agents/litellm/>
+Model routing  <https://chutes.ai/agents/routing/>
+OAuth scopes  <https://chutes.ai/agents/oauth/scopes/>
+OpenClaw  <https://chutes.ai/agents/openclaw/>
+OpenCode  <https://chutes.ai/agents/opencode/>
+Qwen Code  <https://chutes.ai/agents/qwen-code/>
+Sign in with Chutes  <https://chutes.ai/agents/oauth/>
+Vercel AI SDK  <https://chutes.ai/agents/vercel-ai-sdk/>
+Full documentation  <https://chutes.ai/llms-full.txt>
+Structured documentation index  <https://chutes.ai/docs.json>
+Core OpenAPI schema  <https://api.chutes.ai/openapi.json>
+Pricing  <https://chutes.ai/pricing/>
+Privacy policy  <https://chutes.ai/privacy/>
+Terms of service  <https://chutes.ai/terms/>

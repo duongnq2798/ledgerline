@@ -340,7 +340,7 @@ describe("the home page with the VPS down", () => {
     expect(html).toContain(">Check the validator&#x27;s math.</h1>");
     // The brief's main action is Run a miner: the first filled button.
     const firstPrimary = html.match(/<a class="[^"]*primary[^"]*" href="([^"]+)">([^<]+)<\/a>/);
-    expect(firstPrimary?.[1]).toBe("https://github.com/duongnq2798/ledgerline/blob/main/docs/mining.md");
+    expect(firstPrimary?.[1]).toBe("/docs/mining");
     expect(firstPrimary?.[2]).toBe("Run a miner");
 
     // The signature: the recorded run with --chain, its excerpt in the tool's words, the whole run's counts.

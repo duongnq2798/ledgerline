@@ -1,0 +1,654 @@
+{
+ "slug": "chutes",
+ "name": "Chutes",
+ "sn": 64,
+ "home": "https://chutes.ai/",
+ "docs": "https://chutes.ai/docs/",
+ "homePage": {
+  "url": "https://chutes.ai/",
+  "ok": true,
+  "status": 200,
+  "final": "https://chutes.ai/",
+  "title": "Open intelligence and confidential compute — Chutes",
+  "description": "Run open models, deploy containers and VMs in confidential compute, and build with agent sandboxes on Chutes.",
+  "framework": "",
+  "h1": [
+   "Build on open intelligence"
+  ],
+  "headings": [
+   "Open models Private requests",
+   "Confidential compute",
+   "Run and evaluate agents",
+   "Parallax",
+   "Start building"
+  ],
+  "header": [
+   {
+    "t": "chutes",
+    "h": "https://chutes.ai/"
+   },
+   {
+    "t": "Inference",
+    "h": "https://chutes.ai/inference/"
+   },
+   {
+    "t": "Models",
+    "h": "https://chutes.ai/models/"
+   },
+   {
+    "t": "Pricing",
+    "h": "https://chutes.ai/pricing/"
+   },
+   {
+    "t": "Compute",
+    "h": "https://chutes.ai/compute/"
+   },
+   {
+    "t": "Network",
+    "h": "https://chutes.ai/network/"
+   },
+   {
+    "t": "Stats",
+    "h": "https://chutes.ai/app/research/"
+   },
+   {
+    "t": "Docs",
+    "h": "https://chutes.ai/docs/"
+   },
+   {
+    "t": "Sign up ↗",
+    "h": "https://chutes.ai/create-account/?next=%2Faccount%2Faccess%2F"
+   },
+   {
+    "t": "Inference",
+    "h": "https://chutes.ai/inference/"
+   },
+   {
+    "t": "Models",
+    "h": "https://chutes.ai/models/"
+   },
+   {
+    "t": "Pricing",
+    "h": "https://chutes.ai/pricing/"
+   },
+   {
+    "t": "Compute",
+    "h": "https://chutes.ai/compute/"
+   },
+   {
+    "t": "Network",
+    "h": "https://chutes.ai/network/"
+   },
+   {
+    "t": "Stats",
+    "h": "https://chutes.ai/app/research/"
+   },
+   {
+    "t": "Docs",
+    "h": "https://chutes.ai/docs/"
+   },
+   {
+    "t": "Agents",
+    "h": "https://chutes.ai/agents/"
+   },
+   {
+    "t": "Your account",
+    "h": "https://chutes.ai/account/"
+   }
+  ],
+  "sidebar": [
+   {
+    "t": "Continue to inference ↗",
+    "h": "https://chutes.ai/inference/#request"
+   },
+   {
+    "t": "Continue to inference ↗",
+    "h": "https://chutes.ai/inference/#request-code"
+   },
+   {
+    "t": "Continue to inference ↗",
+    "h": "https://chutes.ai/inference/#start-building"
+   }
+  ],
+  "footer": [
+   {
+    "t": "Get API key ↗",
+    "h": "https://chutes.ai/account/access/"
+   },
+   {
+    "t": "Explore compute ↗",
+    "h": "https://chutes.ai/compute/"
+   },
+   {
+    "t": "support@chutes.ai ↗",
+    "h": "mailto:support@chutes.ai"
+   },
+   {
+    "t": "Team",
+    "h": "https://chutes.ai/team/"
+   },
+   {
+    "t": "News",
+    "h": "https://chutes.ai/news/"
+   },
+   {
+    "t": "Documentation",
+    "h": "https://chutes.ai/docs/"
+   },
+   {
+    "t": "Custom Chutes",
+    "h": "https://chutes.ai/custom-chutes/"
+   },
+   {
+    "t": "How to verify",
+    "h": "https://chutes.ai/verify/"
+   },
+   {
+    "t": "Agents",
+    "h": "https://chutes.ai/agents/"
+   },
+   {
+    "t": "Your account",
+    "h": "https://chutes.ai/account/"
+   },
+   {
+    "t": "How it works",
+    "h": "https://chutes.ai/network/"
+   },
+   {
+    "t": "Network stats",
+    "h": "https://chutes.ai/app/research/"
+   },
+   {
+    "t": "Utilization",
+    "h": "https://chutes.ai/app/research/utilization/"
+   },
+   {
+    "t": "Miner leaderboard",
+    "h": "https://chutes.ai/app/research/leaderboard/"
+   },
+   {
+    "t": "My miner",
+    "h": "https://chutes.ai/app/research/myminer/"
+   },
+   {
+    "t": "GPU inventory",
+    "h": "https://chutes.ai/app/research/inventory/"
+   },
+   {
+    "t": "Get support",
+    "h": "https://chutes.ai/help/"
+   },
+   {
+    "t": "Contact us",
+    "h": "https://chutes.ai/contact/"
+   },
+   {
+    "t": "Contact sales",
+    "h": "https://chutes.ai/sales-contact/"
+   },
+   {
+    "t": "Community",
+    "h": "https://chutes.ai/community/"
+   },
+   {
+    "t": "Status ↗",
+    "h": "https://status.chutes.ai/"
+   },
+   {
+    "t": "X / Twitter ↗",
+    "h": "https://twitter.com/chutes_ai"
+   },
+   {
+    "t": "GitHub ↗",
+    "h": "https://github.com/chutesai"
+   },
+   {
+    "t": "Discord ↗",
+    "h": "https://discord.gg/chutes"
+   },
+   {
+    "t": "Privacy",
+    "h": "https://chutes.ai/privacy/"
+   },
+   {
+    "t": "Terms",
+    "h": "https://chutes.ai/terms/"
+   },
+   {
+    "t": "DPA",
+    "h": "https://chutes.ai/dpa/"
+   },
+   {
+    "t": "Do Not Sell or Share My Personal Information",
+    "h": "https://chutes.ai/privacy/choices/"
+   },
+   {
+    "t": "Legal contact",
+    "h": "mailto:legal@chutes.ai"
+   },
+   {
+    "t": "Back to top ↑",
+    "h": "https://chutes.ai/#main"
+   }
+  ],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": true,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 560
+ },
+ "docsPage": {
+  "url": "https://chutes.ai/docs/",
+  "ok": true,
+  "status": 200,
+  "final": "https://chutes.ai/docs/",
+  "title": "Documentation — Chutes",
+  "description": "Make your first API request, connect an app or deploy your own chute.",
+  "framework": "",
+  "h1": [
+   "Documentation"
+  ],
+  "headings": [
+   "Get started",
+   "Use models",
+   "Image & audio workflows",
+   "Archive",
+   "Run your application",
+   "Help",
+   "On this page",
+   "Make your first request",
+   "Connect an app",
+   "Use model APIs",
+   "Deploy a chute",
+   "Reference",
+   "Get help",
+   "Docs for your agent",
+   "Start building"
+  ],
+  "header": [
+   {
+    "t": "chutes",
+    "h": "https://chutes.ai/"
+   },
+   {
+    "t": "Inference",
+    "h": "https://chutes.ai/inference/"
+   },
+   {
+    "t": "Models",
+    "h": "https://chutes.ai/models/"
+   },
+   {
+    "t": "Pricing",
+    "h": "https://chutes.ai/pricing/"
+   },
+   {
+    "t": "Compute",
+    "h": "https://chutes.ai/compute/"
+   },
+   {
+    "t": "Network",
+    "h": "https://chutes.ai/network/"
+   },
+   {
+    "t": "Stats",
+    "h": "https://chutes.ai/app/research/"
+   },
+   {
+    "t": "Docs",
+    "h": "https://chutes.ai/docs/"
+   },
+   {
+    "t": "Sign up ↗",
+    "h": "https://chutes.ai/create-account/?next=%2Faccount%2Faccess%2F"
+   },
+   {
+    "t": "Inference",
+    "h": "https://chutes.ai/inference/"
+   },
+   {
+    "t": "Models",
+    "h": "https://chutes.ai/models/"
+   },
+   {
+    "t": "Pricing",
+    "h": "https://chutes.ai/pricing/"
+   },
+   {
+    "t": "Compute",
+    "h": "https://chutes.ai/compute/"
+   },
+   {
+    "t": "Network",
+    "h": "https://chutes.ai/network/"
+   },
+   {
+    "t": "Stats",
+    "h": "https://chutes.ai/app/research/"
+   },
+   {
+    "t": "Docs",
+    "h": "https://chutes.ai/docs/"
+   },
+   {
+    "t": "Agents",
+    "h": "https://chutes.ai/agents/"
+   },
+   {
+    "t": "Your account",
+    "h": "https://chutes.ai/account/"
+   },
+   {
+    "t": "Download Markdown ↓",
+    "h": "https://chutes.ai/docs-text/index.md"
+   },
+   {
+    "t": "Get an API key",
+    "h": "https://chutes.ai/account/access/"
+   },
+   {
+    "t": "Make a request",
+    "h": "https://chutes.ai/docs/getting-started/first-api-request/"
+   },
+   {
+    "t": "Stream a response",
+    "h": "https://chutes.ai/docs/inference/streaming/"
+   }
+  ],
+  "sidebar": [
+   {
+    "t": "Documentation",
+    "h": "https://chutes.ai/docs/"
+   },
+   {
+    "t": "Quickstart",
+    "h": "https://chutes.ai/docs/getting-started/first-api-request/"
+   },
+   {
+    "t": "API keys and authentication",
+    "h": "https://chutes.ai/docs/getting-started/authentication/"
+   },
+   {
+    "t": "Chat completions",
+    "h": "https://chutes.ai/docs/inference/chat-completions/"
+   },
+   {
+    "t": "Streaming",
+    "h": "https://chutes.ai/docs/inference/streaming/"
+   },
+   {
+    "t": "Tool calling",
+    "h": "https://chutes.ai/docs/inference/tool-calling/"
+   },
+   {
+    "t": "Structured output",
+    "h": "https://chutes.ai/docs/inference/structured-output/"
+   },
+   {
+    "t": "Reasoning",
+    "h": "https://chutes.ai/docs/inference/reasoning/"
+   },
+   {
+    "t": "Vision",
+    "h": "https://chutes.ai/docs/inference/vision/"
+   },
+   {
+    "t": "Image generation and editing",
+    "h": "https://chutes.ai/docs/inference/images/"
+   },
+   {
+    "t": "Audio",
+    "h": "https://chutes.ai/docs/inference/audio/"
+   },
+   {
+    "t": "Video generation",
+    "h": "https://chutes.ai/docs/inference/video/"
+   },
+   {
+    "t": "Embeddings",
+    "h": "https://chutes.ai/docs/inference/embeddings/"
+   },
+   {
+    "t": "Custom endpoints",
+    "h": "https://chutes.ai/docs/inference/custom-endpoints/"
+   },
+   {
+    "t": "Z-Image Turbo",
+    "h": "https://chutes.ai/docs/models/vonkaiser-z-image-turbo/"
+   },
+   {
+    "t": "Qwen Image Edit 2511",
+    "h": "https://chutes.ai/docs/models/vonkaiser-qwen-image-edit-2511/"
+   },
+   {
+    "t": "imageclassic",
+    "h": "https://chutes.ai/docs/models/vonkaiser-imageclassic/"
+   },
+   {
+    "t": "AudioDojo",
+    "h": "https://chutes.ai/docs/models/vonkaiser-audiodojo/"
+   },
+   {
+    "t": "Historical model guides",
+    "h": "https://chutes.ai/docs/models/archive/"
+   },
+   {
+    "t": "Encrypted inference and verification",
+    "h": "https://chutes.ai/docs/core-concepts/security-architecture/"
+   },
+   {
+    "t": "Build an application",
+    "h": "https://chutes.ai/docs/guides/best-practices/"
+   },
+   {
+    "t": "Control costs",
+    "h": "https://chutes.ai/docs/guides/cost-optimization/"
+   },
+   {
+    "t": "Errors and retries",
+    "h": "https://chutes.ai/docs/guides/error-handling/"
+   },
+   {
+    "t": "Release checklist",
+    "h": "https://chutes.ai/docs/guides/production-readiness/"
+   },
+   {
+    "t": "Application security",
+    "h": "https://chutes.ai/docs/guides/security/"
+   },
+   {
+    "t": "FAQ",
+    "h": "https://chutes.ai/docs/help/faq/"
+   },
+   {
+    "t": "Troubleshooting",
+    "h": "https://chutes.ai/docs/help/troubleshooting/"
+   },
+   {
+    "t": "Make your first request",
+    "h": "https://chutes.ai/docs/#start-here"
+   },
+   {
+    "t": "Connect an app",
+    "h": "https://chutes.ai/docs/#build-applications"
+   },
+   {
+    "t": "Use model APIs",
+    "h": "https://chutes.ai/docs/#using-models"
+   },
+   {
+    "t": "Deploy a chute",
+    "h": "https://chutes.ai/docs/#deploying-chutes"
+   },
+   {
+    "t": "Reference",
+    "h": "https://chutes.ai/docs/#explore-the-docs"
+   },
+   {
+    "t": "Get help",
+    "h": "https://chutes.ai/docs/#need-help"
+   },
+   {
+    "t": "Docs for your agent",
+    "h": "https://chutes.ai/docs/#llm-ready-exports"
+   }
+  ],
+  "footer": [
+   {
+    "t": "Get API key ↗",
+    "h": "https://chutes.ai/account/access/"
+   },
+   {
+    "t": "Explore compute ↗",
+    "h": "https://chutes.ai/compute/"
+   },
+   {
+    "t": "support@chutes.ai ↗",
+    "h": "mailto:support@chutes.ai"
+   },
+   {
+    "t": "Team",
+    "h": "https://chutes.ai/team/"
+   },
+   {
+    "t": "News",
+    "h": "https://chutes.ai/news/"
+   },
+   {
+    "t": "Documentation",
+    "h": "https://chutes.ai/docs/"
+   },
+   {
+    "t": "Custom Chutes",
+    "h": "https://chutes.ai/custom-chutes/"
+   },
+   {
+    "t": "How to verify",
+    "h": "https://chutes.ai/verify/"
+   },
+   {
+    "t": "Agents",
+    "h": "https://chutes.ai/agents/"
+   },
+   {
+    "t": "Your account",
+    "h": "https://chutes.ai/account/"
+   },
+   {
+    "t": "How it works",
+    "h": "https://chutes.ai/network/"
+   },
+   {
+    "t": "Network stats",
+    "h": "https://chutes.ai/app/research/"
+   },
+   {
+    "t": "Utilization",
+    "h": "https://chutes.ai/app/research/utilization/"
+   },
+   {
+    "t": "Miner leaderboard",
+    "h": "https://chutes.ai/app/research/leaderboard/"
+   },
+   {
+    "t": "My miner",
+    "h": "https://chutes.ai/app/research/myminer/"
+   },
+   {
+    "t": "GPU inventory",
+    "h": "https://chutes.ai/app/research/inventory/"
+   },
+   {
+    "t": "Get support",
+    "h": "https://chutes.ai/help/"
+   },
+   {
+    "t": "Contact us",
+    "h": "https://chutes.ai/contact/"
+   },
+   {
+    "t": "Contact sales",
+    "h": "https://chutes.ai/sales-contact/"
+   },
+   {
+    "t": "Community",
+    "h": "https://chutes.ai/community/"
+   },
+   {
+    "t": "Status ↗",
+    "h": "https://status.chutes.ai/"
+   },
+   {
+    "t": "X / Twitter ↗",
+    "h": "https://twitter.com/chutes_ai"
+   },
+   {
+    "t": "GitHub ↗",
+    "h": "https://github.com/chutesai"
+   },
+   {
+    "t": "Discord ↗",
+    "h": "https://discord.gg/chutes"
+   },
+   {
+    "t": "Privacy",
+    "h": "https://chutes.ai/privacy/"
+   },
+   {
+    "t": "Terms",
+    "h": "https://chutes.ai/terms/"
+   },
+   {
+    "t": "DPA",
+    "h": "https://chutes.ai/dpa/"
+   },
+   {
+    "t": "Do Not Sell or Share My Personal Information",
+    "h": "https://chutes.ai/privacy/choices/"
+   },
+   {
+    "t": "Legal contact",
+    "h": "mailto:legal@chutes.ai"
+   },
+   {
+    "t": "Back to top ↑",
+    "h": "https://chutes.ai/docs/#main"
+   }
+  ],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": true,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 360
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": true,
+   "bytes": 29039,
+   "urls": 0
+  },
+  "/sitemap.xml": {
+   "ok": true,
+   "bytes": 20679,
+   "urls": 292
+  },
+  "/robots.txt": {
+   "ok": true,
+   "bytes": 62,
+   "urls": 0
+  }
+ }
+}

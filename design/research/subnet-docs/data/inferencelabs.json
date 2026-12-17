@@ -1,0 +1,151 @@
+{
+ "slug": "inferencelabs",
+ "name": "Inference Labs (Omron)",
+ "sn": 2,
+ "home": "https://inferencelabs.com/",
+ "docs": "https://docs.inferencelabs.com/",
+ "homePage": {
+  "url": "https://inferencelabs.com/",
+  "ok": true,
+  "status": 200,
+  "final": "https://inferencelabs.com/",
+  "title": "Inference Labs: Verifiable AI Through Proof of Inference",
+  "description": "Inference Labs builds Proof of Inference: cryptographic proof of which AI model produced a result, checkable by anyone without revealing the model or its data.",
+  "framework": "Framer 7bb0b94",
+  "h1": [
+   "Autonomy unbridled. Governed by math, not blind faith.",
+   "Unlock the future of Unbreakable AI."
+  ],
+  "headings": [
+   "Today’s autonomous systems lack verifiable certainty",
+   "We solve this with Proof of Inference",
+   "The foundation of Artificial General Intelligence",
+   "Coordinated intelligence, verified by cryptography",
+   "How unbreakable AI works",
+   "Auditable Autonomy across Industries",
+   "From Researchers to Enterprises, and everyone in between",
+   "Help shape the future of Autonomous Intelligence",
+   "Live updates"
+  ],
+  "header": [],
+  "sidebar": [],
+  "footer": [],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": false,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 852
+ },
+ "docsPage": {
+  "url": "https://docs.inferencelabs.com/",
+  "ok": true,
+  "status": 200,
+  "final": "https://docs.inferencelabs.com/",
+  "title": ">>> inference labs | Inference labs",
+  "description": "",
+  "framework": "GitBook (c9ae197)",
+  "h1": [
+   ">>> inference labs"
+  ],
+  "headings": [],
+  "header": [
+   {
+    "t": "Inference labs",
+    "h": "https://docs.inferencelabs.com/"
+   }
+  ],
+  "sidebar": [
+   {
+    "t": "llms.txt",
+    "h": "https://docs.inferencelabs.com/llms.txt"
+   },
+   {
+    "t": "Skip to content",
+    "h": "https://docs.inferencelabs.com/#gitbook-main-content"
+   },
+   {
+    "t": "Inference labs",
+    "h": "https://docs.inferencelabs.com/"
+   },
+   {
+    "t": "Inference labs",
+    "h": "https://docs.inferencelabs.com/"
+   },
+   {
+    "t": ">>> inference labs",
+    "h": "https://docs.inferencelabs.com/"
+   },
+   {
+    "t": "Litepaper",
+    "h": "https://docs.inferencelabs.com/litepaper"
+   },
+   {
+    "t": "Responsible & Ethical AI",
+    "h": "https://docs.inferencelabs.com/responsible-and-ethical-ai"
+   },
+   {
+    "t": "zk-ML",
+    "h": "https://docs.inferencelabs.com/zk-ml"
+   },
+   {
+    "t": "Glossary",
+    "h": "https://docs.inferencelabs.com/resources/glossary"
+   },
+   {
+    "t": "Privacy Policy",
+    "h": "https://docs.inferencelabs.com/resources/privacy-policy"
+   },
+   {
+    "t": "Terms of Service",
+    "h": "https://docs.inferencelabs.com/resources/terms-of-service"
+   },
+   {
+    "t": "Anti-Corruption & Ethics Policy",
+    "h": "https://docs.inferencelabs.com/resources/anti-corruption-and-ethics-policy"
+   },
+   {
+    "t": "Powered by GitBook",
+    "h": "https://www.gitbook.com/powered-by?utm_source=content&utm_medium=trademark&utm_campaign=SoO1zEbomlH0M8ATcTB2&utm_content=site_62h3l"
+   },
+   {
+    "t": "Next Litepaper",
+    "h": "https://docs.inferencelabs.com/litepaper"
+   }
+  ],
+  "footer": [],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": true,
+   "apiRef": false,
+   "changelog": false,
+   "discord": false,
+   "github": false,
+   "darkToggle": true
+  },
+  "words": 608
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": true,
+   "bytes": 1175,
+   "urls": 0
+  },
+  "/sitemap.xml": {
+   "ok": true,
+   "bytes": 213,
+   "urls": 1
+  },
+  "/robots.txt": {
+   "ok": true,
+   "bytes": 199,
+   "urls": 0
+  }
+ }
+}

@@ -32,7 +32,10 @@ export function SiteFooter() {
               <a href={`${REPO_URL}#readme`}>README</a>
             </li>
             <li>
-              <a href={MINING_URL}>Miner guide</a>
+              <Link href="/docs">Docs</Link>
+            </li>
+            <li>
+              <Link href={MINING_URL}>Miner guide</Link>
             </li>
             <li>
               <a href={`${dataUrl()}/rounds/index.json`}>Round files</a>
