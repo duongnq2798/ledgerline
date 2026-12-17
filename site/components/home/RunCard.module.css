@@ -1,0 +1,305 @@
+/* The run card: the signature of the working paper (design/v2/c). */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border-radius: var(--radius-entry);
+  background: var(--color-paper-2);
+  box-shadow: 0 0 0 1px var(--color-ink), var(--shadow-lift);
+  overflow: hidden;
+}
+
+.head {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.kind {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin-right: auto;
+  font-size: var(--fs-sm);
+  color: var(--color-on-ink-muted);
+}
+
+.kind b {
+  font-weight: 500;
+  color: var(--color-on-ink);
+}
+
+.cmd {
+  display: block;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--color-on-ink);
+  overflow-wrap: anywhere;
+}
+
+.ps {
+  color: var(--color-on-ink-muted);
+  user-select: none;
+}
+
+.ctl {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 40px;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--color-ink-line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-on-ink);
+  font: 500 var(--fs-sm) / 1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+/* A 44 px hit area around a 40 px control. */
+.ctl::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+
+.ctl:hover {
+  background: var(--color-ink-3);
+}
+
+.ctl:active {
+  transform: translateY(1px);
+}
+
+.ctl:focus-visible {
+  outline-color: var(--color-accent);
+}
+
+.ctl svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.ctl code {
+  font-size: var(--fs-sm);
+}
+
+.copyWord {
+  display: inline-block;
+  min-width: 4.5ch;
+}
+
+.sw {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--color-ink-line);
+  flex-shrink: 0;
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+
+.sw::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--color-on-ink);
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
+.ctl[aria-checked="true"] .sw {
+  background: var(--color-accent);
+}
+
+.ctl[aria-checked="true"] .sw::before {
+  transform: translateX(12px);
+  background: var(--color-ink);
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+}
+
+.out {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.out li {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr);
+  padding-block: var(--space-3xs);
+}
+
+.out li.round {
+  display: block;
+  padding-bottom: var(--space-xs);
+  color: var(--color-muted);
+}
+
+.mk,
+.nm {
+  font-weight: 500;
+}
+
+[data-mark="ok"] .mk {
+  color: var(--color-green-ink);
+}
+
+[data-mark="skip"] .mk {
+  color: var(--color-skip);
+}
+
+[data-mark="FAIL"] .mk {
+  color: var(--color-error);
+}
+
+.dt {
+  color: var(--color-ink-2);
+}
+
+[data-mark="skip"] .dt {
+  color: var(--color-muted);
+}
+
+.verdict {
+  position: absolute;
+  right: var(--space-lg);
+  bottom: var(--space-lg);
+  display: grid;
+  justify-items: end;
+  gap: var(--space-xs);
+}
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--space-lg);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  font: 600 var(--fs-xl) / 1 var(--serif);
+  letter-spacing: 0.02em;
+  transform: rotate(-2deg);
+}
+
+.stamp[data-word="MISMATCH"] {
+  background: var(--color-error);
+  color: var(--color-paper-2);
+}
+
+.exit {
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+}
+
+.exit code {
+  color: var(--color-ink);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-lg);
+  padding: var(--space-sm) var(--space-lg);
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-paper-2);
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+}
+
+.foot output {
+  color: var(--color-ink);
+  font-family: var(--mono);
+}
+
+/* The one reveal: the lines land in order, then the stamp presses. Hidden only once the page's
+   script has run (html.js), so without JavaScript the run is shown at rest. */
+:global(html.js) .out li,
+:global(html.js) .stamp {
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 35ms);
+}
+
+:global(html.js) .card[data-landed="false"] .out li {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: none;
+}
+
+:global(html.js) .card[data-landed="false"] .stamp {
+  opacity: 0;
+  transform: rotate(-2deg) scale(1.18);
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html.js) .card[data-landed="false"] .out li,
+  :global(html.js) .card[data-landed="false"] .stamp {
+    opacity: 1;
+    transform: none;
+  }
+
+  :global(html.js) .card[data-landed="false"] .stamp {
+    transform: rotate(-2deg);
+  }
+}
+
+@media (max-width: 40rem) {
+  .head,
+  .body,
+  .foot {
+    padding-inline: var(--space-md);
+  }
+
+  .top {
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .kind {
+    flex-basis: 100%;
+  }
+
+  .ctl {
+    padding: 0 var(--space-xs);
+  }
+
+  .out li {
+    grid-template-columns: 5ch minmax(0, 1fr);
+  }
+
+  .verdict {
+    position: static;
+    justify-items: start;
+    margin-top: var(--space-md);
+  }
+}

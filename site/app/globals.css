@@ -1,38 +1,119 @@
-/* Ledgerline "audit ledger" tokens (spec 2026-12-11 §4). ledgerline/brand.py holds the same
-   values for the VPS pages; tests/test_brand.py compares the two, and scripts/contrast.mjs
-   checks every text/background pair below in both themes. One declaration per line. */
+/* Ledgerline tokens, 2026-12-17 redesign: the auditor's working paper (design/v2/c, "Furrow").
+   One theme: manila paper, ink, a tangerine stamp. The legacy names keep their roles: --ink is the
+   ground, --paper the text. ledgerline/brand.py holds the same values for the VPS pages;
+   tests/test_brand.py compares the two, and scripts/contrast.mjs checks every text/background
+   pair. The light block repeats the values so a dark system setting still gets the paper.
+   One declaration per line. */
 :root {
-  color-scheme: dark;
-  --ink: #0E100F;
-  --ink-raised: #151816;
-  --paper: #ECE8DF;
-  --paper-2: rgba(236, 232, 223, 0.68);
-  --paper-3: rgba(236, 232, 223, 0.50);
-  --rule: rgba(236, 232, 223, 0.09);
-  --rule-strong: rgba(236, 232, 223, 0.42);
-  --verified: #7FD6A8;
-  --mismatch: #FF6B6B;
-  --pending: #E8B55B;
+  color-scheme: light;
+  --ink: #F5F1EA;
+  --ink-raised: #FFFDFA;
+  --paper: #14110F;
+  --paper-2: rgba(20, 17, 15, 0.74);
+  --paper-3: rgba(20, 17, 15, 0.66);
+  --rule: rgba(20, 17, 15, 0.12);
+  --rule-strong: rgba(20, 17, 15, 0.46);
+  --verified: #1F6A37;
+  --mismatch: #B42318;
+  --pending: #8A5A00;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --ink: #F6F3EC;
-    --ink-raised: #FFFFFF;
-    --paper: #151816;
-    --paper-2: rgba(21, 24, 22, 0.70);
-    --paper-3: rgba(21, 24, 22, 0.64);
-    --rule: rgba(21, 24, 22, 0.10);
-    --rule-strong: rgba(21, 24, 22, 0.50);
-    --verified: #1E7A4C;
+    --ink: #F5F1EA;
+    --ink-raised: #FFFDFA;
+    --paper: #14110F;
+    --paper-2: rgba(20, 17, 15, 0.74);
+    --paper-3: rgba(20, 17, 15, 0.66);
+    --rule: rgba(20, 17, 15, 0.12);
+    --rule-strong: rgba(20, 17, 15, 0.46);
+    --verified: #1F6A37;
     --mismatch: #B42318;
     --pending: #8A5A00;
   }
 }
 
+/* The working paper's own tokens (design/v2/c/tokens.css), in sRGB hex. */
 :root {
-  --serif: var(--font-display), ui-serif, Georgia, serif;
+  --color-paper: #F5F1EA;
+  --color-paper-2: #FFFDFA;
+  --color-paper-3: #E9E4D9;
+  --color-sheet: #FEFDFA;
+  --color-ink: #14110F;
+  --color-ink-2: #2C2825;
+  --color-ink-3: #272320;
+  --color-ink-line: #3B3734;
+  --color-muted: #58514C;
+  --color-skip: #5D5751;
+  --color-rule: #DBD7CE;
+  --color-grid: #E2DDD4;
+  --color-grid-strong: #D3CDC1;
+  --color-hatch: #C4BDB0;
+  --color-accent: #FC6B33;
+  --color-accent-ink: #14110F;
+  --color-accent-soft: #FED8C4;
+  --color-focus: #D84A00;
+  --color-accent-text: #A83A00;
+  --color-green: #246E3A;
+  --color-green-ink: #0B5D2A;
+  --color-green-soft: #D3EDD7;
+  --color-error: #BE2323;
+  --color-on-ink: #F2EEE6;
+  --color-on-ink-muted: #BBB7AF;
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5625rem;
+  --fs-2xl: 1.953rem;
+  --fs-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --fs-section: clamp(2rem, 2.5vw + 1rem, 3.5rem);
+  --fs-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem);
+  --fs-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --container: 1440px;
+  --gutter: 64px;
+  --gap-columns: 32px;
+  --section-gap-s: 120px;
+  --section-gap: 144px;
+  --radius-card: 10px;
+  --radius-entry: 14px;
+  --radius-pill: 6px;
+  --shadow-card: 0 1px 2px rgba(20, 17, 15, 0.08), 0 14px 28px -16px rgba(20, 17, 15, 0.28);
+  --shadow-lift: 0 1px 1px rgba(20, 17, 15, 0.1), 0 2px 4px -1px rgba(20, 17, 15, 0.1), 0 24px 44px -20px rgba(20, 17, 15, 0.42);
+}
+
+@media (max-width: 60rem) {
+  :root {
+    --gutter: 24px;
+    --section-gap-s: 80px;
+    --section-gap: 96px;
+  }
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --gutter: 16px;
+    --section-gap-s: 56px;
+    --section-gap: 72px;
+    --gap-columns: 16px;
+  }
+}
+
+:root {
+  --serif: var(--font-display), var(--font-ui), ui-sans-serif, sans-serif;
   --sans: var(--font-ui), system-ui, sans-serif;
   --mono: var(--font-mono), ui-monospace, Menlo, Consolas, monospace;
   --text-xs: 0.8125rem; /* 13 */
@@ -62,27 +143,28 @@ html {
 body {
   margin: 0;
   font-size: var(--text-md);
-  line-height: 1.6;
-  font-feature-settings: "cv11", "ss01";
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 500;
-  line-height: 1.15;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-synthesis: none;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
 h1 {
   font-size: var(--text-2xl);
-  letter-spacing: -0.015em;
 }
 
 h2 {
   font-size: var(--text-xl);
-  letter-spacing: -0.01em;
 }
 
 h3 {
@@ -107,8 +189,8 @@ a:hover {
 }
 
 ::selection {
-  background: var(--verified);
-  color: var(--ink);
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
 }
 
 /* The demo video modal keeps the page behind it still. */
@@ -117,7 +199,7 @@ html:has(dialog[open]) {
 }
 
 :focus-visible {
-  outline: 2px solid var(--paper);
+  outline: 2px solid var(--color-focus);
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -140,15 +222,20 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-.wrap {
-  width: min(72rem, 100% - 2rem);
+/* The working paper's page width: 1440 max, gutter by width (tokens above). */
+.container {
+  width: 100%;
+  max-width: var(--container);
   margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
-@media (min-width: 40rem) {
-  .wrap {
-    width: min(72rem, 100% - 3rem);
-  }
+/* The inner pages' column: the same left edge as the slab and the home page. */
+.wrap {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
 .section {
@@ -221,8 +308,8 @@ kbd {
   left: 1rem;
   top: -4rem;
   padding: 0.5rem 0.75rem;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--color-accent);
+  color: var(--color-ink);
   z-index: 10;
 }
 
@@ -237,4 +324,12 @@ kbd {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* The working paper's quad ruling (design/v2/c): an 8 px notebook grid. */
+.notebook {
+  background:
+    linear-gradient(var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px,
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px,
+    var(--color-paper-2);
 }

@@ -13,32 +13,21 @@ from typing import Any
 SITE_URL = "https://ledgerlinesubnet.com"  # the public site; "" shows no link
 SITE_LABEL = "Public site"
 
-TOKENS: dict[str, dict[str, str]] = {
-    "dark": {
-        "ink": "#0E100F",
-        "ink-raised": "#151816",
-        "paper": "#ECE8DF",
-        "paper-2": "rgba(236, 232, 223, 0.68)",
-        "paper-3": "rgba(236, 232, 223, 0.50)",
-        "rule": "rgba(236, 232, 223, 0.09)",
-        "rule-strong": "rgba(236, 232, 223, 0.42)",
-        "verified": "#7FD6A8",
-        "mismatch": "#FF6B6B",
-        "pending": "#E8B55B",
-    },
-    "light": {
-        "ink": "#F6F3EC",
-        "ink-raised": "#FFFFFF",
-        "paper": "#151816",
-        "paper-2": "rgba(21, 24, 22, 0.70)",
-        "paper-3": "rgba(21, 24, 22, 0.64)",
-        "rule": "rgba(21, 24, 22, 0.10)",
-        "rule-strong": "rgba(21, 24, 22, 0.50)",
-        "verified": "#1E7A4C",
-        "mismatch": "#B42318",
-        "pending": "#8A5A00",
-    },
+# One theme since the 2026-12-17 redesign (the auditor's working paper: manila ground, ink text);
+# "dark" and "light" are kept equal so a dark system setting still gets the paper.
+_PAPER: dict[str, str] = {
+    "ink": "#F5F1EA",
+    "ink-raised": "#FFFDFA",
+    "paper": "#14110F",
+    "paper-2": "rgba(20, 17, 15, 0.74)",
+    "paper-3": "rgba(20, 17, 15, 0.66)",
+    "rule": "rgba(20, 17, 15, 0.12)",
+    "rule-strong": "rgba(20, 17, 15, 0.46)",
+    "verified": "#1F6A37",
+    "mismatch": "#B42318",
+    "pending": "#8A5A00",
 }
+TOKENS: dict[str, dict[str, str]] = {"dark": dict(_PAPER), "light": dict(_PAPER)}
 
 _SERIF = 'ui-serif,"Iowan Old Style",Georgia,serif'
 _SANS = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
@@ -50,7 +39,7 @@ def _vars(theme: str) -> str:
 
 
 CSS = (
-    f":root{{color-scheme:dark;{_vars('dark')}}}"
+    f":root{{color-scheme:light;{_vars('dark')}}}"
     f"@media (prefers-color-scheme:light){{:root{{color-scheme:light;{_vars('light')}}}}}"
     "*{box-sizing:border-box}"
     "html{background:var(--ink);color:var(--paper)}"

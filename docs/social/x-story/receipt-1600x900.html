@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../x-launch/base.css">
+<style>
+.canvas{flex-direction:row;align-items:center;gap:96px;padding:0 120px}
+.left{flex:1;display:flex;flex-direction:column;height:100%;padding:96px 0}
+h1{font-family:var(--serif);font-weight:400;font-size:96px;line-height:1;letter-spacing:-.01em;margin-top:72px}
+h1 em{color:var(--ok);font-style:normal}
+.sub{font-family:var(--mono);font-size:24px;line-height:1.5;color:var(--paper-2);margin-top:40px;max-width:560px}
+.url{margin-top:auto}
+.receipt{position:relative;width:560px;background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:23px;padding:40px 40px 52px;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 14px) no-repeat,radial-gradient(circle 9px at 50% 100%,transparent 8px,#000 9px) bottom/22px 14px repeat-x;
+  transform:rotate(1.5deg)}
+.r-h{text-align:center;letter-spacing:.14em;font-size:20px;line-height:1.6}
+.r-h b{font-size:26px;letter-spacing:.2em}
+.hr{border-top:2px dashed rgba(14,16,15,.45);margin:22px 0}
+.row{display:flex;justify-content:space-between;line-height:1.75}
+.row span:last-child{font-variant-numeric:tabular-nums}
+.muted{color:rgba(14,16,15,.6)}
+.total{font-size:28px;font-weight:500}
+.r-f{text-align:center;font-size:18px;letter-spacing:.1em;color:rgba(14,16,15,.6);margin-top:8px}
+.rwrap{position:relative}
+.stamp{position:absolute;left:-150px;bottom:-30px;background:var(--ink);transform:rotate(-8deg)}
+.stamp .big{font-size:64px}
+.stamp .small{font-size:16px}
+</style></head><body><div class="canvas">
+<div class="left">
+<div class="label">Ledgerline · Bittensor testnet · netuid 697</div>
+<h1>Every score has a <em>receipt.</em></h1>
+<div class="sub">Week one, in numbers. Every round is published, then recomputed from the public logs.</div>
+<div class="url">ledgerlinesubnet.com/verify</div>
+</div>
+<div class="rwrap"><div class="receipt">
+<div class="r-h"><b>LEDGERLINE</b><br>SUBNET 697 · WEEK 1<br>DEC 9 — DEC 16, 2026</div>
+<div class="hr"></div>
+<div class="row"><span>Empty repo</span><span>Dec 9</span></div>
+<div class="row"><span>Rounds published</span><span>308</span></div>
+<div class="row"><span>Documents scored</span><span>2,464</span></div>
+<div class="row"><span>Rounds recomputed</span><span>294</span></div>
+<div class="row muted"><span>Not checked (pre-checker)</span><span>14</span></div>
+<div class="hr"></div>
+<div class="row total"><span>MISMATCH</span><span>0</span></div>
+<div class="row total"><span>Taken on trust</span><span>0</span></div>
+<div class="hr"></div>
+<div class="r-f">RECOMPUTE IT YOURSELF</div>
+</div>
+<div class="stamp"><span class="big">MATCH</span><span class="small">294 / 294 ROUNDS</span></div>
+</div>
+</div></body></html>

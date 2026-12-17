@@ -1,32 +1,55 @@
-.footer {
-  border-top: 1px solid var(--rule);
-  margin-top: 2rem;
-  padding-block: 1.5rem 2rem;
-  font-size: var(--text-sm);
-  color: var(--paper-2);
+/* The mast (design/v2/c): ink ground, the wordmark set large, links on a hairline. */
+.mast {
+  margin-top: var(--section-gap-s);
+  padding-block: var(--space-3xl) var(--space-xl);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
 }
 
-.rows {
-  display: grid;
-  gap: 0.75rem;
+.word {
+  max-width: none;
+  font: 600 clamp(4rem, 13vw, 12rem) / 0.9 var(--serif);
+  letter-spacing: -0.045em;
+  overflow-wrap: break-word;
 }
 
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
-  margin: 0;
-  padding: 0;
+  gap: var(--space-2xs) var(--space-xl);
+  margin: var(--space-2xl) 0 0;
+  padding: var(--space-lg) 0 0;
+  border-top: 1px solid var(--color-ink-line);
   list-style: none;
 }
 
 .links a {
   display: inline-flex;
   align-items: center;
-  min-height: 2rem;
-  color: var(--paper);
+  min-height: 44px;
+  color: var(--color-on-ink);
+  text-decoration: none;
+  transition: color var(--dur-short) var(--ease-out);
 }
 
-.credit {
-  max-width: 68ch;
+.links a:hover {
+  color: var(--color-accent);
+}
+
+.mast :focus-visible {
+  outline-color: var(--color-accent);
+}
+
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-xl);
+  margin-top: var(--space-xl);
+  font-size: var(--fs-sm);
+  color: var(--color-on-ink-muted);
+}
+
+.legal a {
+  color: var(--color-on-ink);
 }
