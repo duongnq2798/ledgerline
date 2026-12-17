@@ -1,0 +1,353 @@
+{
+ "slug": "templar",
+ "name": "Templar",
+ "sn": 3,
+ "home": "https://www.tplr.ai/",
+ "docs": "https://docs.tplr.ai/",
+ "homePage": {
+  "url": "https://www.tplr.ai/",
+  "ok": true,
+  "status": 200,
+  "final": "https://www.tplr.ai/",
+  "title": "Templar - Incentivized Internet-wide AI training",
+  "description": "Templar is a decentralized AI training network. Market-driven incentives for loss reduction, enabling permissionless distributed deep learning.",
+  "framework": "Next.js",
+  "h1": [
+   "TEMPLAR INCENTIVIZED INTERNET-WIDE AI TRAINING"
+  ],
+  "headings": [],
+  "header": [
+   {
+    "t": "TEMPLAR",
+    "h": "https://www.tplr.ai/"
+   }
+  ],
+  "sidebar": [],
+  "footer": [],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 11
+ },
+ "docsPage": {
+  "url": "https://docs.tplr.ai/",
+  "ok": true,
+  "status": 200,
+  "final": "https://docs.tplr.ai/",
+  "title": "Overview | TEMPLAR",
+  "description": "",
+  "framework": "Astro v5.8.0",
+  "h1": [
+   "Overview"
+  ],
+  "headings": [
+   "On this page",
+   "What is Templar?",
+   "System Architecture",
+   "Core Components",
+   "Storage Architecture",
+   "System Configuration",
+   "Incentive Mechanism",
+   "Implementation Details",
+   "Related Pages"
+  ],
+  "header": [
+   {
+    "t": "TEMPLAR",
+    "h": "https://docs.tplr.ai/"
+   },
+   {
+    "t": "GitHub",
+    "h": "https://github.com/tplr-ai/templar"
+   },
+   {
+    "t": "Discord",
+    "h": "https://discord.gg/N5xgygBJ9r"
+   },
+   {
+    "t": "X",
+    "h": "https://x.com/tplr_ai"
+   }
+  ],
+  "sidebar": [
+   {
+    "t": "OVERVIEW",
+    "h": "https://docs.tplr.ai/"
+   },
+   {
+    "t": "AGGREGATION SERVER",
+    "h": "https://docs.tplr.ai/aggregation-server/"
+   },
+   {
+    "t": "COMMUNICATION SYSTEM",
+    "h": "https://docs.tplr.ai/communication-system/"
+   },
+   {
+    "t": "CHAIN INTEGRATION",
+    "h": "https://docs.tplr.ai/communication-system/chain-integration/"
+   },
+   {
+    "t": "CHECKPOINT MANAGEMENT",
+    "h": "https://docs.tplr.ai/communication-system/checkpoint-management/"
+   },
+   {
+    "t": "DATA MANAGEMENT",
+    "h": "https://docs.tplr.ai/data-management/"
+   },
+   {
+    "t": "R2 STORAGE",
+    "h": "https://docs.tplr.ai/data-management/r2-storage/"
+   },
+   {
+    "t": "DEPLOYMENT",
+    "h": "https://docs.tplr.ai/deployment/"
+   },
+   {
+    "t": "ANSIBLE DEPLOYMENT",
+    "h": "https://docs.tplr.ai/deployment/ansible-deployment/"
+   },
+   {
+    "t": "DOCKER DEPLOYMENT",
+    "h": "https://docs.tplr.ai/deployment/docker-deployment/"
+   },
+   {
+    "t": "LOCAL CHAIN SETUP",
+    "h": "https://docs.tplr.ai/deployment/local-chain-setup/"
+   },
+   {
+    "t": "DEVELOPMENT GUIDE",
+    "h": "https://docs.tplr.ai/development-guide/"
+   },
+   {
+    "t": "CI/CD PIPELINE",
+    "h": "https://docs.tplr.ai/development-guide/cicd-pipeline/"
+   },
+   {
+    "t": "DEVELOPMENT ENVIRONMENT",
+    "h": "https://docs.tplr.ai/development-guide/development-environment/"
+   },
+   {
+    "t": "TESTING",
+    "h": "https://docs.tplr.ai/development-guide/testing/"
+   },
+   {
+    "t": "EVALUATOR",
+    "h": "https://docs.tplr.ai/evaluator/"
+   },
+   {
+    "t": "INCENTIVE DESIGN",
+    "h": "https://docs.tplr.ai/incentive-design/"
+   },
+   {
+    "t": "MINERS",
+    "h": "https://docs.tplr.ai/miners/"
+   },
+   {
+    "t": "GRADIENT PROCESSING",
+    "h": "https://docs.tplr.ai/miners/gradient-processing/"
+   },
+   {
+    "t": "MONITORING AND TELEMETRY",
+    "h": "https://docs.tplr.ai/monitoring-and-telemetry/"
+   },
+   {
+    "t": "DASHBOARDS",
+    "h": "https://docs.tplr.ai/monitoring-and-telemetry/dashboards/"
+   },
+   {
+    "t": "EXPERIMENT TRACKING",
+    "h": "https://docs.tplr.ai/monitoring-and-telemetry/experiment-tracking/"
+   },
+   {
+    "t": "METRICS LOGGING",
+    "h": "https://docs.tplr.ai/monitoring-and-telemetry/metrics-logging/"
+   },
+   {
+    "t": "TEMPLAR PAPER",
+    "h": "https://docs.tplr.ai/research/templar-paper/"
+   },
+   {
+    "t": "SYSTEM ARCHITECTURE",
+    "h": "https://docs.tplr.ai/system-architecture/"
+   },
+   {
+    "t": "VALIDATORS",
+    "h": "https://docs.tplr.ai/validators/"
+   },
+   {
+    "t": "WEIGHT SETTING",
+    "h": "https://docs.tplr.ai/validators/weight-setting/"
+   },
+   {
+    "t": "GitHub",
+    "h": "https://github.com/tplr-ai/templar"
+   },
+   {
+    "t": "Discord",
+    "h": "https://discord.gg/N5xgygBJ9r"
+   },
+   {
+    "t": "X",
+    "h": "https://x.com/tplr_ai"
+   },
+   {
+    "t": "Overview",
+    "h": "https://docs.tplr.ai/#_top"
+   },
+   {
+    "t": "What is Templar?",
+    "h": "https://docs.tplr.ai/#what-is-templar"
+   },
+   {
+    "t": "System Architecture",
+    "h": "https://docs.tplr.ai/#system-architecture"
+   },
+   {
+    "t": "High-Level Architecture",
+    "h": "https://docs.tplr.ai/#high-level-architecture"
+   },
+   {
+    "t": "Gradient Exchange Workflow",
+    "h": "https://docs.tplr.ai/#gradient-exchange-workflow"
+   },
+   {
+    "t": "Core Components",
+    "h": "https://docs.tplr.ai/#core-components"
+   },
+   {
+    "t": "Miners",
+    "h": "https://docs.tplr.ai/#miners"
+   },
+   {
+    "t": "Validators",
+    "h": "https://docs.tplr.ai/#validators"
+   },
+   {
+    "t": "Communication System",
+    "h": "https://docs.tplr.ai/#communication-system"
+   },
+   {
+    "t": "Gradient Compression",
+    "h": "https://docs.tplr.ai/#gradient-compression"
+   },
+   {
+    "t": "Storage Architecture",
+    "h": "https://docs.tplr.ai/#storage-architecture"
+   },
+   {
+    "t": "System Configuration",
+    "h": "https://docs.tplr.ai/#system-configuration"
+   },
+   {
+    "t": "Incentive Mechanism",
+    "h": "https://docs.tplr.ai/#incentive-mechanism"
+   },
+   {
+    "t": "Implementation Details",
+    "h": "https://docs.tplr.ai/#implementation-details"
+   },
+   {
+    "t": "Related Pages",
+    "h": "https://docs.tplr.ai/#related-pages"
+   },
+   {
+    "t": "OVERVIEW",
+    "h": "https://docs.tplr.ai/#_top"
+   },
+   {
+    "t": "WHAT IS TEMPLAR?",
+    "h": "https://docs.tplr.ai/#what-is-templar"
+   },
+   {
+    "t": "SYSTEM ARCHITECTURE",
+    "h": "https://docs.tplr.ai/#system-architecture"
+   },
+   {
+    "t": "HIGH-LEVEL ARCHITECTURE",
+    "h": "https://docs.tplr.ai/#high-level-architecture"
+   },
+   {
+    "t": "GRADIENT EXCHANGE WORKFLOW",
+    "h": "https://docs.tplr.ai/#gradient-exchange-workflow"
+   },
+   {
+    "t": "CORE COMPONENTS",
+    "h": "https://docs.tplr.ai/#core-components"
+   },
+   {
+    "t": "MINERS",
+    "h": "https://docs.tplr.ai/#miners"
+   },
+   {
+    "t": "VALIDATORS",
+    "h": "https://docs.tplr.ai/#validators"
+   },
+   {
+    "t": "COMMUNICATION SYSTEM",
+    "h": "https://docs.tplr.ai/#communication-system"
+   },
+   {
+    "t": "GRADIENT COMPRESSION",
+    "h": "https://docs.tplr.ai/#gradient-compression"
+   },
+   {
+    "t": "STORAGE ARCHITECTURE",
+    "h": "https://docs.tplr.ai/#storage-architecture"
+   },
+   {
+    "t": "SYSTEM CONFIGURATION",
+    "h": "https://docs.tplr.ai/#system-configuration"
+   },
+   {
+    "t": "INCENTIVE MECHANISM",
+    "h": "https://docs.tplr.ai/#incentive-mechanism"
+   },
+   {
+    "t": "IMPLEMENTATION DETAILS",
+    "h": "https://docs.tplr.ai/#implementation-details"
+   },
+   {
+    "t": "RELATED PAGES",
+    "h": "https://docs.tplr.ai/#related-pages"
+   }
+  ],
+  "footer": [
+   {
+    "t": "Next Aggregation Server",
+    "h": "https://docs.tplr.ai/aggregation-server/"
+   }
+  ],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 977
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": false,
+   "status": 404
+  },
+  "/sitemap.xml": {
+   "ok": false,
+   "status": 404
+  },
+  "/robots.txt": {
+   "ok": false,
+   "status": 404
+  }
+ }
+}

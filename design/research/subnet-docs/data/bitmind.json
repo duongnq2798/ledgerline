@@ -1,0 +1,380 @@
+{
+ "slug": "bitmind",
+ "name": "BitMind",
+ "sn": 34,
+ "home": "https://bitmind.ai/",
+ "docs": "https://docs.bitmind.ai/",
+ "homePage": {
+  "url": "https://bitmind.ai/",
+  "ok": true,
+  "status": 200,
+  "final": "https://bitmind.ai/",
+  "title": "BitMind - Leader in Deepfake Detection & AI Content Verification",
+  "description": "BitMind delivers the most accurate deepfake detection and AI content verification technology. Industry-leading accuracy, sub-second response times, and SOC 2 compliant security for enterprise fraud prevention and content authenticity.",
+  "framework": "Next.js",
+  "h1": [
+   "The trust layer for enterprises"
+  ],
+  "headings": [
+   "Detection at the speed of generation.",
+   "Advanced deepfake detection technology.",
+   "Detect Everything, Everywhere, Always.",
+   "Ready to deploy enterprise-grade AI detection?"
+  ],
+  "header": [
+   {
+    "t": "BitMind",
+    "h": "https://bitmind.ai/"
+   },
+   {
+    "t": "Detect Now",
+    "h": "https://bitmind.ai/detect"
+   },
+   {
+    "t": "Use Cases",
+    "h": "https://bitmind.ai/use-cases"
+   },
+   {
+    "t": "Developers",
+    "h": "https://bitmind.ai/developers"
+   },
+   {
+    "t": "Sign in",
+    "h": "https://app.bitmind.ai/"
+   },
+   {
+    "t": "Book a demo",
+    "h": "https://bitmind.ai/contact"
+   }
+  ],
+  "sidebar": [],
+  "footer": [
+   {
+    "t": "Applications",
+    "h": "https://bitmind.ai/product/applications"
+   },
+   {
+    "t": "API",
+    "h": "https://bitmind.ai/product/api"
+   },
+   {
+    "t": "Custom Solutions",
+    "h": "https://bitmind.ai/product/custom-solutions"
+   },
+   {
+    "t": "Integrations",
+    "h": "https://bitmind.ai/integrations"
+   },
+   {
+    "t": "Chrome Extension",
+    "h": "https://bitmind.ai/extension"
+   },
+   {
+    "t": "Mobile App",
+    "h": "https://bitmind.ai/mobile"
+   },
+   {
+    "t": "Use Cases",
+    "h": "https://bitmind.ai/use-cases"
+   },
+   {
+    "t": "Architecture",
+    "h": "https://bitmind.ai/architecture"
+   },
+   {
+    "t": "Developers",
+    "h": "https://bitmind.ai/developers"
+   },
+   {
+    "t": "Research",
+    "h": "https://bitmind.ai/research"
+   },
+   {
+    "t": "Blog",
+    "h": "https://bitmind.ai/blog"
+   },
+   {
+    "t": "Press",
+    "h": "https://bitmind.ai/press"
+   },
+   {
+    "t": "Podcasts",
+    "h": "https://bitmind.ai/podcasts"
+   },
+   {
+    "t": "FAQ",
+    "h": "https://bitmind.ai/faq"
+   },
+   {
+    "t": "Documentation",
+    "h": "https://docs.bitmind.ai/"
+   },
+   {
+    "t": "Contact",
+    "h": "https://bitmind.ai/contact"
+   },
+   {
+    "t": "Terms of Service",
+    "h": "https://bitmind.ai/terms"
+   },
+   {
+    "t": "Privacy Policy",
+    "h": "https://bitmind.ai/privacy"
+   },
+   {
+    "t": "Instagram",
+    "h": "https://instagram.com/bitmindlabs"
+   },
+   {
+    "t": "X",
+    "h": "https://x.com/bitmind"
+   },
+   {
+    "t": "Discord",
+    "h": "https://discord.gg/kKQR98CrUn"
+   },
+   {
+    "t": "GitHub",
+    "h": "https://github.com/BitMind-AI"
+   }
+  ],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": false
+  },
+  "words": 660
+ },
+ "docsPage": {
+  "url": "https://docs.bitmind.ai/",
+  "ok": true,
+  "status": 200,
+  "final": "https://docs.bitmind.ai/",
+  "title": "Introduction | BitMind Documentation",
+  "description": "",
+  "framework": "GitBook (c9ae197)",
+  "h1": [
+   "Introduction"
+  ],
+  "headings": [
+   "Documentation",
+   "Quick Start",
+   "Resources",
+   "Support"
+  ],
+  "header": [
+   {
+    "t": "BitMind Documentation",
+    "h": "https://docs.bitmind.ai/"
+   }
+  ],
+  "sidebar": [
+   {
+    "t": "llms.txt",
+    "h": "https://docs.bitmind.ai/llms.txt"
+   },
+   {
+    "t": "Skip to content",
+    "h": "https://docs.bitmind.ai/#gitbook-main-content"
+   },
+   {
+    "t": "BitMind Documentation",
+    "h": "https://docs.bitmind.ai/"
+   },
+   {
+    "t": "BitMind Documentation",
+    "h": "https://docs.bitmind.ai/"
+   },
+   {
+    "t": "Introduction",
+    "h": "https://docs.bitmind.ai/"
+   },
+   {
+    "t": "Detection API retirement",
+    "h": "https://docs.bitmind.ai/api-retirement"
+   },
+   {
+    "t": "BitMind Overview",
+    "h": "https://docs.bitmind.ai/bitmind-overview"
+   },
+   {
+    "t": "Architecture Summary",
+    "h": "https://docs.bitmind.ai/architecture-summary"
+   },
+   {
+    "t": "Getting Started",
+    "h": "https://docs.bitmind.ai/getting-started"
+   },
+   {
+    "t": "API Pricing",
+    "h": "https://docs.bitmind.ai/pricing"
+   },
+   {
+    "t": "API Reference",
+    "h": "https://docs.bitmind.ai/api-reference"
+   },
+   {
+    "t": "Support",
+    "h": "https://docs.bitmind.ai/support"
+   },
+   {
+    "t": "Powered by GitBook",
+    "h": "https://www.gitbook.com/powered-by?utm_source=content&utm_medium=trademark&utm_campaign=UPFjUCgKvg19LaOIWaLZ&utm_content=site_ybby6"
+   },
+   {
+    "t": "Documentation",
+    "h": "https://docs.bitmind.ai/#documentation"
+   },
+   {
+    "t": "BitMind Overview",
+    "h": "https://docs.bitmind.ai/#bitmind-overview"
+   },
+   {
+    "t": "Architecture Summary",
+    "h": "https://docs.bitmind.ai/#architecture-summary"
+   },
+   {
+    "t": "Getting Started",
+    "h": "https://docs.bitmind.ai/#getting-started"
+   },
+   {
+    "t": "API Reference",
+    "h": "https://docs.bitmind.ai/#api-reference"
+   },
+   {
+    "t": "API Pricing",
+    "h": "https://docs.bitmind.ai/#api-pricing"
+   },
+   {
+    "t": "Quick Start",
+    "h": "https://docs.bitmind.ai/#quick-start"
+   },
+   {
+    "t": "For Developers",
+    "h": "https://docs.bitmind.ai/#for-developers"
+   },
+   {
+    "t": "For Miners & Validators",
+    "h": "https://docs.bitmind.ai/#for-miners-and-validators"
+   },
+   {
+    "t": "Resources",
+    "h": "https://docs.bitmind.ai/#resources"
+   },
+   {
+    "t": "Support",
+    "h": "https://docs.bitmind.ai/#support"
+   },
+   {
+    "t": "Read the notice",
+    "h": "https://docs.bitmind.ai/api-retirement"
+   },
+   {
+    "t": "BitMind Overview",
+    "h": "https://docs.bitmind.ai/bitmind-overview"
+   },
+   {
+    "t": "Architecture Summary",
+    "h": "https://docs.bitmind.ai/architecture-summary"
+   },
+   {
+    "t": "Getting Started",
+    "h": "https://docs.bitmind.ai/getting-started"
+   },
+   {
+    "t": "API Pricing",
+    "h": "https://docs.bitmind.ai/pricing"
+   },
+   {
+    "t": "BitMind Overview",
+    "h": "https://docs.bitmind.ai/bitmind-overview"
+   },
+   {
+    "t": "Architecture Summary",
+    "h": "https://docs.bitmind.ai/architecture-summary"
+   },
+   {
+    "t": "bitmind-subnet repository",
+    "h": "https://github.com/BitMind-AI/bitmind-subnet"
+   },
+   {
+    "t": "Mining Guide",
+    "h": "https://github.com/BitMind-AI/bitmind-subnet/blob/main/docs/Mining.md"
+   },
+   {
+    "t": "Validator Guide",
+    "h": "https://github.com/BitMind-AI/bitmind-subnet/blob/main/docs/Validating.md"
+   },
+   {
+    "t": "app.bitmind.ai",
+    "h": "https://app.bitmind.ai/"
+   },
+   {
+    "t": "bitmind.ai",
+    "h": "https://bitmind.ai/"
+   },
+   {
+    "t": "Chrome Web Store",
+    "h": "https://chromewebstore.google.com/detail/ai-detector-bitmind/ejlhmbdnjjlifeeelpnlkkechnmojnhg"
+   },
+   {
+    "t": "iOS App Store",
+    "h": "https://apps.apple.com/us/app/ai-or-not-ai-detection/id6742792714"
+   },
+   {
+    "t": "Google Play Store",
+    "h": "https://play.google.com/store/apps/details?id=ai.bitmind.game"
+   },
+   {
+    "t": "github.com/BitMind-AI",
+    "h": "https://github.com/BitMind-AI"
+   },
+   {
+    "t": "hello@bitmind.ai",
+    "h": "mailto:hello@bitmind.ai"
+   },
+   {
+    "t": "discord.gg/bitmind",
+    "h": "https://discord.gg/bitmind"
+   },
+   {
+    "t": "Next Detection API retirement",
+    "h": "https://docs.bitmind.ai/api-retirement"
+   }
+  ],
+  "footer": [],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": true,
+   "apiRef": true,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 224
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": true,
+   "bytes": 1696,
+   "urls": 0
+  },
+  "/sitemap.xml": {
+   "ok": true,
+   "bytes": 206,
+   "urls": 1
+  },
+  "/robots.txt": {
+   "ok": true,
+   "bytes": 192,
+   "urls": 0
+  }
+ }
+}

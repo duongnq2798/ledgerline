@@ -1,0 +1,135 @@
+{
+ "slug": "bittensor",
+ "name": "Bittensor official docs (reference)",
+ "sn": null,
+ "home": "https://www.bittensor.com/",
+ "docs": "https://www.bittensor.com/docs",
+ "homePage": {
+  "url": "https://www.bittensor.com/",
+  "ok": true,
+  "status": 200,
+  "final": "https://www.bittensor.com/",
+  "title": "Bittensor — decentralized machine intelligence network",
+  "description": "Bittensor is an open network where subnets produce digital commodities — compute, inference, storage, prediction — and contributors earn TAO. Build with the Bittensor Python SDK and btcli.",
+  "framework": "Next.js",
+  "h1": [
+   "Bittensor — decentralized machine intelligence network"
+  ],
+  "headings": [],
+  "header": [],
+  "sidebar": [],
+  "footer": [],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": false
+  },
+  "words": 52
+ },
+ "docsPage": {
+  "url": "https://www.bittensor.com/docs",
+  "ok": true,
+  "status": 200,
+  "final": "https://www.bittensor.com/docs",
+  "title": "Bittensor Documentation — Bittensor Docs",
+  "description": "Do anything on the Bittensor chain with the Bittensor SDK and CLI.",
+  "framework": "Next.js",
+  "h1": [
+   "Bittensor Documentation"
+  ],
+  "headings": [
+   "WHERE TO GO",
+   "INSTALL",
+   "MACHINE-READABLE EVERYTHING"
+  ],
+  "header": [],
+  "sidebar": [
+   {
+    "t": "Bittensor Documentation",
+    "h": "https://www.bittensor.com/docs"
+   },
+   {
+    "t": "Quickstart",
+    "h": "https://www.bittensor.com/docs/quickstart"
+   },
+   {
+    "t": "The SDK",
+    "h": "https://www.bittensor.com/docs/sdk"
+   },
+   {
+    "t": "For agents",
+    "h": "https://www.bittensor.com/docs/agents"
+   },
+   {
+    "t": "The CLI",
+    "h": "https://www.bittensor.com/docs/cli"
+   },
+   {
+    "t": "Migrating from v9/v10",
+    "h": "https://www.bittensor.com/docs/migration"
+   },
+   {
+    "t": "Releases",
+    "h": "https://www.bittensor.com/releases"
+   },
+   {
+    "t": "Code",
+    "h": "https://www.bittensor.com/code"
+   },
+   {
+    "t": "Transactions",
+    "h": "https://www.bittensor.com/docs/tx"
+   },
+   {
+    "t": "Queries",
+    "h": "https://www.bittensor.com/docs/query"
+   },
+   {
+    "t": "Errors",
+    "h": "https://www.bittensor.com/docs/errors"
+   },
+   {
+    "t": "Hyperparameters",
+    "h": "https://www.bittensor.com/docs/hyperparameters"
+   },
+   {
+    "t": "Migrating from v9/v10",
+    "h": "https://www.bittensor.com/docs/migration"
+   }
+  ],
+  "footer": [],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 430
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": true,
+   "bytes": 20969,
+   "urls": 0
+  },
+  "/sitemap.xml": {
+   "ok": true,
+   "bytes": 136522,
+   "urls": 968
+  },
+  "/robots.txt": {
+   "ok": true,
+   "bytes": 87,
+   "urls": 0
+  }
+ }
+}

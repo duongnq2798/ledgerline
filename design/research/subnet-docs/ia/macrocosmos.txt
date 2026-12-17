@@ -1,0 +1,38 @@
+# Macrocosmos (SN1, SN9, SN13, SN25, SN37) docs, from llms.txt (37 entries)
+Release notes  <https://docs.macrocosmos.ai/release-notes.md>
+Support  <https://docs.macrocosmos.ai/support.md>
+Models and pricing  <https://docs.macrocosmos.ai/models.md>
+Cheatsheet  <https://docs.macrocosmos.ai/cheatsheet.md>
+Futures  <https://docs.macrocosmos.ai/concepts/futures.md>
+LoRA  <https://docs.macrocosmos.ai/concepts/lora.md>
+Loss functions  <https://docs.macrocosmos.ai/concepts/loss-functions.md>
+Optimizer and hyperparameters  <https://docs.macrocosmos.ai/concepts/optimizer.md>
+Sessions  <https://docs.macrocosmos.ai/concepts/sessions.md>
+Training data and loss functions  <https://docs.macrocosmos.ai/concepts/training-data.md>
+Set up with a coding agent  <https://docs.macrocosmos.ai/get-started.md>
+Credits and billing  <https://docs.macrocosmos.ai/guides/billing.md>
+Checkpoints and resuming  <https://docs.macrocosmos.ai/guides/checkpoints.md>
+Evaluating a run  <https://docs.macrocosmos.ai/guides/evaluation.md>
+Limits and errors  <https://docs.macrocosmos.ai/guides/limits-and-errors.md>
+Saving and downloading adapters  <https://docs.macrocosmos.ai/guides/saving-and-downloading.md>
+Using your adapter  <https://docs.macrocosmos.ai/guides/using-your-adapter.md>
+Overview  <https://docs.macrocosmos.ai/index.md>
+Migrating from Tinker  <https://docs.macrocosmos.ai/migrating-from-tinker.md>
+Quickstart  <https://docs.macrocosmos.ai/quickstart.md>
+Reinforcement learning  <https://docs.macrocosmos.ai/training/reinforcement-learning.md>
+Supervised fine-tuning  <https://docs.macrocosmos.ai/training/supervised-fine-tuning.md>
+PostTrainingClient  <https://docs.macrocosmos.ai/api/post-training-client.md>
+RestClient  <https://docs.macrocosmos.ai/api/rest-client.md>
+SamplingClient  <https://docs.macrocosmos.ai/api/sampling-client.md>
+TrainingClient  <https://docs.macrocosmos.ai/api/training-client.md>
+APIFuture  <https://docs.macrocosmos.ai/api/api-future.md>
+Errors  <https://docs.macrocosmos.ai/api/errors.md>
+Helpers  <https://docs.macrocosmos.ai/api/helpers.md>
+Types  <https://docs.macrocosmos.ai/api/types.md>
+Python SDK  <https://docs.macrocosmos.ai/api.md>
+mc auth  <https://docs.macrocosmos.ai/cli/auth.md>
+mc checkpoint  <https://docs.macrocosmos.ai/cli/checkpoints.md>
+CLI  <https://docs.macrocosmos.ai/cli.md>
+mc model  <https://docs.macrocosmos.ai/cli/models.md>
+Scripting  <https://docs.macrocosmos.ai/cli/scripting.md>
+Sessions and runs  <https://docs.macrocosmos.ai/cli/sessions-and-runs.md>

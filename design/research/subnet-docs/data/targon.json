@@ -1,0 +1,256 @@
+{
+ "slug": "targon",
+ "name": "Targon",
+ "sn": 4,
+ "home": "https://targon.com/",
+ "docs": "https://docs.targon.com/",
+ "homePage": {
+  "url": "https://targon.com/",
+  "ok": true,
+  "status": 200,
+  "final": "https://targon.com/",
+  "title": "Targon",
+  "description": "On-demand GPU virtual machines and bare metal for training and inference, with confidential computing when you need it.",
+  "framework": "Next.js",
+  "h1": [
+   "Deploy AI Compute Without Compromise"
+  ],
+  "headings": [
+   "GPU pricing",
+   "On-demand GPUs for Training & Inference Sandboxes for Code and Agents",
+   "Confidential VMs on Intel TDX Data Protected While in Use",
+   "CLI & SDKs for Developers Automate GPUs from Terminal to CI",
+   "Start Building on Targon"
+  ],
+  "header": [
+   {
+    "t": "Skip to content",
+    "h": "https://targon.com/#main"
+   },
+   {
+    "t": "Pricing",
+    "h": "https://targon.com/inventory"
+   },
+   {
+    "t": "Docs (opens in a new tab)",
+    "h": "https://docs.targon.com/"
+   },
+   {
+    "t": "Releases (opens in a new tab)",
+    "h": "https://www.manifold.inc/releases"
+   },
+   {
+    "t": "Stats (opens in a new tab)",
+    "h": "https://stats.targon.com/"
+   },
+   {
+    "t": "Log In",
+    "h": "https://targon.com/sign-in"
+   },
+   {
+    "t": "Deploy a GPU",
+    "h": "https://targon.com/inventory"
+   }
+  ],
+  "sidebar": [],
+  "footer": [
+   {
+    "t": "Virtual Machines",
+    "h": "https://targon.com/sign-in?redirect=%2Fvirtual-machines"
+   },
+   {
+    "t": "Bare Metal",
+    "h": "https://targon.com/sign-in?redirect=%2Fbare-metal"
+   },
+   {
+    "t": "Sandboxes",
+    "h": "https://targon.com/sign-in?redirect=%2Fsandboxes"
+   },
+   {
+    "t": "Reserved Capacity",
+    "h": "https://targon.com/contact"
+   },
+   {
+    "t": "Pricing",
+    "h": "https://targon.com/inventory"
+   },
+   {
+    "t": "Docs (opens in a new tab)",
+    "h": "https://docs.targon.com/"
+   },
+   {
+    "t": "Releases (opens in a new tab)",
+    "h": "https://www.manifold.inc/releases"
+   },
+   {
+    "t": "Intel TDX Whitepaper (opens in a new tab)",
+    "h": "https://www.manifold.inc/releases/intel-whitepaper"
+   },
+   {
+    "t": "Mission",
+    "h": "https://targon.com/mission"
+   },
+   {
+    "t": "Tower",
+    "h": "https://targon.com/tower"
+   },
+   {
+    "t": "Contact",
+    "h": "https://targon.com/contact"
+   },
+   {
+    "t": "Manifold (opens in a new tab)",
+    "h": "https://manifold.inc/"
+   },
+   {
+    "t": "Privacy",
+    "h": "https://targon.com/privacy"
+   },
+   {
+    "t": "Terms",
+    "h": "https://targon.com/terms"
+   },
+   {
+    "t": "Virtual Machines",
+    "h": "https://targon.com/sign-in?redirect=%2Fvirtual-machines"
+   },
+   {
+    "t": "Bare Metal",
+    "h": "https://targon.com/sign-in?redirect=%2Fbare-metal"
+   },
+   {
+    "t": "Sandboxes",
+    "h": "https://targon.com/sign-in?redirect=%2Fsandboxes"
+   },
+   {
+    "t": "Reserved Capacity",
+    "h": "https://targon.com/contact"
+   },
+   {
+    "t": "Pricing",
+    "h": "https://targon.com/inventory"
+   },
+   {
+    "t": "Docs (opens in a new tab)",
+    "h": "https://docs.targon.com/"
+   },
+   {
+    "t": "Releases (opens in a new tab)",
+    "h": "https://www.manifold.inc/releases"
+   },
+   {
+    "t": "Intel TDX Whitepaper (opens in a new tab)",
+    "h": "https://www.manifold.inc/releases/intel-whitepaper"
+   },
+   {
+    "t": "Mission",
+    "h": "https://targon.com/mission"
+   },
+   {
+    "t": "Tower",
+    "h": "https://targon.com/tower"
+   },
+   {
+    "t": "Contact",
+    "h": "https://targon.com/contact"
+   },
+   {
+    "t": "Manifold (opens in a new tab)",
+    "h": "https://manifold.inc/"
+   },
+   {
+    "t": "Privacy",
+    "h": "https://targon.com/privacy"
+   },
+   {
+    "t": "Terms",
+    "h": "https://targon.com/terms"
+   }
+  ],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 671
+ },
+ "docsPage": {
+  "url": "https://docs.targon.com/",
+  "ok": true,
+  "status": 200,
+  "final": "https://docs.targon.com/",
+  "title": "Build with Targon | Targon Documentation",
+  "description": "",
+  "framework": "Docusaurus v3.9.2",
+  "h1": [
+   "Build with Targon"
+  ],
+  "headings": [
+   "Get Started in Minutes",
+   "Guides"
+  ],
+  "header": [],
+  "sidebar": [
+   {
+    "t": "Welcome",
+    "h": "https://docs.targon.com/"
+   },
+   {
+    "t": "Sandboxes",
+    "h": "https://docs.targon.com/guides/sandboxes"
+   },
+   {
+    "t": "Virtual Machines",
+    "h": "https://docs.targon.com/guides/virtual-machines"
+   },
+   {
+    "t": "Bare Metal",
+    "h": "https://docs.targon.com/guides/bare-metal"
+   },
+   {
+    "t": "Compute Resources",
+    "h": "https://docs.targon.com/guides/compute-resources"
+   },
+   {
+    "t": "How to Pay",
+    "h": "https://docs.targon.com/guides/how-to-pay"
+   },
+   {
+    "t": "Sandboxes",
+    "h": "https://docs.targon.com/guides/sandboxes"
+   }
+  ],
+  "footer": [],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 150
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": false,
+   "status": 404
+  },
+  "/sitemap.xml": {
+   "ok": true,
+   "bytes": 4784,
+   "urls": 39
+  },
+  "/robots.txt": {
+   "ok": false,
+   "status": 404
+  }
+ }
+}

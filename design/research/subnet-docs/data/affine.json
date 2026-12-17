@@ -1,0 +1,173 @@
+{
+ "slug": "affine",
+ "name": "Affine",
+ "sn": 120,
+ "home": "https://affine.io/",
+ "docs": "https://docs.affine.io/",
+ "homePage": {
+  "url": "https://affine.io/",
+  "ok": true,
+  "status": 200,
+  "final": "https://affine.io/",
+  "title": "Affine — Open Recursive Intelligence",
+  "description": "Train an open model together on Bittensor. Explore Affine-I-9B, compare benchmarks and start mining on subnet 120.",
+  "framework": "",
+  "h1": [
+   "Open Recursive Intelligence"
+  ],
+  "headings": [
+   "Hyper-competitive agentic mega projects.",
+   "Affine-I-9B / At the 9B frontier.",
+   "Live",
+   "Benchmarks / Affine",
+   "Use Affine-I-9B"
+  ],
+  "header": [
+   {
+    "t": "Models",
+    "h": "https://affine.io/#models"
+   },
+   {
+    "t": "Live",
+    "h": "https://affine.io/#live"
+   },
+   {
+    "t": "Benchmarks",
+    "h": "https://affine.io/#benchmarks"
+   },
+   {
+    "t": "Developers",
+    "h": "https://affine.io/developers.html"
+   }
+  ],
+  "sidebar": [],
+  "footer": [
+   {
+    "t": "Quickstart",
+    "h": "https://affine.io/developers.html#start"
+   },
+   {
+    "t": "Local testing",
+    "h": "https://affine.io/developers.html#local"
+   },
+   {
+    "t": "Evaluation rules",
+    "h": "https://affine.io/developers.html#live"
+   },
+   {
+    "t": "Affine-I-9B release",
+    "h": "https://affine.io/affine-i-9b.html"
+   },
+   {
+    "t": "Technical report",
+    "h": "https://affine.io/paper.html"
+   },
+   {
+    "t": "Benchmark results",
+    "h": "https://affine.io/#comparison"
+   },
+   {
+    "t": "Training method",
+    "h": "https://affine.io/developers.html#training"
+   },
+   {
+    "t": "Evaluations ↗",
+    "h": "https://affine.io/public/evals.json"
+   },
+   {
+    "t": "Rollouts ↗",
+    "h": "https://affine.io/public/evals/rollouts/index.json"
+   },
+   {
+    "t": "Current model ↗",
+    "h": "https://affine.io/head.json"
+   },
+   {
+    "t": "GitHub ↗",
+    "h": "https://github.com/AffineFoundation/affine"
+   },
+   {
+    "t": "llms.txt ↗",
+    "h": "https://affine.io/llms.txt?raw=1"
+   },
+   {
+    "t": "mining.json ↗",
+    "h": "https://affine.io/mining.json"
+   },
+   {
+    "t": "EMAIL AFFINE ↗",
+    "h": "mailto:hello@affine.io"
+   },
+   {
+    "t": "SHARE ON TELEGRAM",
+    "h": "https://t.me/share/url?url=https%3A%2F%2Faffine.io%2F"
+   },
+   {
+    "t": "DISCORD",
+    "h": "https://discord.gg/bittensor"
+   },
+   {
+    "t": "X (TWITTER)",
+    "h": "https://x.com/affine_io"
+   }
+  ],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": false
+  },
+  "words": 985
+ },
+ "docsPage": {
+  "url": "https://docs.affine.io/",
+  "ok": true,
+  "status": 200,
+  "final": "https://docs.affine.io/",
+  "title": "Arbos",
+  "description": "",
+  "framework": "",
+  "h1": [
+   "Give your agent a home."
+  ],
+  "headings": [],
+  "header": [
+   {
+    "t": "ARBOS.LIFE",
+    "h": "https://docs.affine.io/"
+   }
+  ],
+  "sidebar": [],
+  "footer": [],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": false,
+   "github": false,
+   "darkToggle": false
+  },
+  "words": 52
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": false,
+   "status": 404
+  },
+  "/sitemap.xml": {
+   "ok": false,
+   "status": 404
+  },
+  "/robots.txt": {
+   "ok": true,
+   "bytes": 1248,
+   "urls": 0
+  }
+ }
+}

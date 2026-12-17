@@ -1,0 +1,161 @@
+{
+ "slug": "vanta",
+ "name": "Vanta (Taoshi)",
+ "sn": 8,
+ "home": "https://www.taoshi.io/",
+ "docs": "https://docs.taoshi.io/",
+ "homePage": {
+  "url": "https://www.taoshi.io/",
+  "ok": true,
+  "status": 200,
+  "final": "https://www.taoshi.io/",
+  "title": "Taoshi",
+  "description": "Taoshi platform",
+  "framework": "Next.js",
+  "h1": [
+   "Revolutionizing Financial Market Trading"
+  ],
+  "headings": [
+   "Taoshi's Vanta Network",
+   "Our Mission",
+   "Leading the Blockchain Revolution",
+   "In the News"
+  ],
+  "header": [
+   {
+    "t": "taoshi",
+    "h": "https://www.taoshi.io/"
+   },
+   {
+    "t": "Become a Trader",
+    "h": "https://www.taoshi.io/trader"
+   },
+   {
+    "t": "Theta",
+    "h": "https://www.taoshi.io/theta"
+   },
+   {
+    "t": "Vanta",
+    "h": "https://www.taoshi.io/vanta"
+   },
+   {
+    "t": "Dashboard",
+    "h": "https://dashboard.taoshi.io/"
+   }
+  ],
+  "sidebar": [],
+  "footer": [
+   {
+    "t": "taoshi",
+    "h": "https://www.taoshi.io/"
+   },
+   {
+    "t": "Vanta",
+    "h": "https://www.taoshi.io/vanta"
+   },
+   {
+    "t": "Dashboard",
+    "h": "https://dashboard.taoshi.io/"
+   },
+   {
+    "t": "Request Network",
+    "h": "https://request.taoshi.io/"
+   },
+   {
+    "t": "Github",
+    "h": "https://github.com/taoshidev"
+   },
+   {
+    "t": "Contact Us",
+    "h": "mailto:support@taoshi.io"
+   },
+   {
+    "t": "Newsroom",
+    "h": "https://www.taoshi.io/newsroom"
+   },
+   {
+    "t": "Jobs",
+    "h": "https://www.linkedin.com/company/taoshiio/jobs/"
+   },
+   {
+    "t": "Terms of Service",
+    "h": "https://www.vantatrading.io/terms-of-service.html"
+   },
+   {
+    "t": "Privacy Policy",
+    "h": "https://www.vantatrading.io/privacy-policy.html"
+   }
+  ],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": false
+  },
+  "words": 354
+ },
+ "docsPage": {
+  "url": "https://docs.taoshi.io/",
+  "ok": true,
+  "status": 200,
+  "final": "https://docs.taoshi.io/",
+  "title": "Taoshi Documentation | Taoshi Documentation",
+  "description": "Explore our guides and examples to integrate Taoshi's products.",
+  "framework": "Astro v5.6.0",
+  "h1": [
+   "Taoshi Documentation"
+  ],
+  "headings": [
+   "Learn more"
+  ],
+  "header": [
+   {
+    "t": "Taoshi Documentation",
+    "h": "https://docs.taoshi.io/"
+   },
+   {
+    "t": "GitHub",
+    "h": "https://github.com/taoshidev"
+   },
+   {
+    "t": "X",
+    "h": "https://twitter.com/taoshiio"
+   },
+   {
+    "t": "Discord",
+    "h": "https://discord.gg/"
+   }
+  ],
+  "sidebar": [],
+  "footer": [],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": true,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 103
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": false,
+   "status": 404
+  },
+  "/sitemap.xml": {
+   "ok": false,
+   "status": 404
+  },
+  "/robots.txt": {
+   "ok": false,
+   "status": 404
+  }
+ }
+}

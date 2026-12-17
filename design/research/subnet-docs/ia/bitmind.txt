@@ -1,0 +1,18 @@
+# BitMind docs, from llms.txt (17 entries)
+Introduction  <https://docs.bitmind.ai/readme.md>
+Detection API retirement  <https://docs.bitmind.ai/api-retirement.md>
+BitMind Overview  <https://docs.bitmind.ai/bitmind-overview.md>
+Architecture Summary  <https://docs.bitmind.ai/architecture-summary.md>
+Getting Started  <https://docs.bitmind.ai/getting-started.md>
+API Pricing  <https://docs.bitmind.ai/pricing.md>
+API Reference  <https://docs.bitmind.ai/api-reference.md>
+Authentication  <https://docs.bitmind.ai/api-reference/authentication.md>
+API  <https://docs.bitmind.ai/api-reference/api.md>
+Unified Detect  <https://docs.bitmind.ai/api-reference/api/v1-detect.md>
+Detect Image  <https://docs.bitmind.ai/api-reference/api/detect-image.md>
+Detect Video  <https://docs.bitmind.ai/api-reference/api/detect-video.md>
+Detect Text  <https://docs.bitmind.ai/api-reference/api/detect-text.md>
+Enterprise API  <https://docs.bitmind.ai/api-reference/enterprise-api.md>
+Enterprise Image  <https://docs.bitmind.ai/api-reference/enterprise-api/enterprise-image.md>
+Enterprise Video  <https://docs.bitmind.ai/api-reference/enterprise-api/enterprise-video.md>
+Support  <https://docs.bitmind.ai/support.md>

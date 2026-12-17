@@ -1,0 +1,397 @@
+{
+ "slug": "hippius",
+ "name": "Hippius",
+ "sn": 75,
+ "home": "https://hippius.com/",
+ "docs": "https://docs.hippius.com/",
+ "homePage": {
+  "url": "https://hippius.com/",
+  "ok": true,
+  "status": 200,
+  "final": "https://hippius.com/",
+  "title": "Hippius – Private, Distributed Cloud Storage and Compute",
+  "description": "Distributed cloud storage and compute in one account: end-to-end encrypted Drive, Object Storage with zero egress fees, confidential VMs and a model hub.",
+  "framework": "Next.js",
+  "h1": [
+   "Your cloud. Your key."
+  ],
+  "headings": [
+   "Built for autonomous agents. Private for people.",
+   "Build anything on Hippius Cloud.",
+   "The AI model hub that's also your container registry.",
+   "A drive that can’t read your files.",
+   "Get a lot more, for a lot less.",
+   "Solutions that shape your business.",
+   "Why Hippius?",
+   "How our storage prices compare to competitors",
+   "Start using Hippius today",
+   "DRIVE",
+   "NETWORK",
+   "CLOUD",
+   "RESOURCES",
+   "CONFIDENTIAL COMPUTE",
+   "HELP",
+   "HUB",
+   "COMPANY",
+   "LEGAL",
+   "SOCIAL"
+  ],
+  "header": [],
+  "sidebar": [],
+  "footer": [
+   {
+    "t": "OVERVIEW",
+    "h": "https://hippius.com/drive"
+   },
+   {
+    "t": "DESKTOP APP",
+    "h": "https://hippius.com/desktop-app"
+   },
+   {
+    "t": "MOBILE APP",
+    "h": "https://hippius.com/mobile-app"
+   },
+   {
+    "t": "WEB APP (OPENS IN A NEW TAB)",
+    "h": "https://drive.hippius.com/"
+   },
+   {
+    "t": "SCREEN RECORDING",
+    "h": "https://hippius.com/screen-recording"
+   },
+   {
+    "t": "DOCUMENT LINKS",
+    "h": "https://hippius.com/document-links"
+   },
+   {
+    "t": "ARION",
+    "h": "https://hippius.com/arion"
+   },
+   {
+    "t": "HIPSTATS",
+    "h": "https://hippius.com/hipstats"
+   },
+   {
+    "t": "ALPHANOMICS",
+    "h": "https://hippius.com/alphanomics"
+   },
+   {
+    "t": "OVERVIEW",
+    "h": "https://hippius.com/cloud"
+   },
+   {
+    "t": "OBJECT STORAGE",
+    "h": "https://hippius.com/s3-compatible"
+   },
+   {
+    "t": "CDN",
+    "h": "https://hippius.com/cdn"
+   },
+   {
+    "t": "DNS",
+    "h": "https://hippius.com/dns"
+   },
+   {
+    "t": "CONFIDENTIAL COMPUTE",
+    "h": "https://hippius.com/confidential-compute"
+   },
+   {
+    "t": "CONSOLE",
+    "h": "https://hippius.com/console"
+   },
+   {
+    "t": "DOCS (OPENS IN A NEW TAB)",
+    "h": "https://docs.hippius.com/"
+   },
+   {
+    "t": "API REFERENCE (OPENS IN A NEW TAB)",
+    "h": "https://docs.hippius.com/blockchain/api"
+   },
+   {
+    "t": "BLOG",
+    "h": "https://hippius.com/blog"
+   },
+   {
+    "t": "LLMS.TXT (OPENS IN A NEW TAB)",
+    "h": "https://hippius.com/llms.txt"
+   },
+   {
+    "t": "CONFIDENTIAL VMS",
+    "h": "https://hippius.com/confidential-compute"
+   },
+   {
+    "t": "MANAGED DATABASE",
+    "h": "https://hippius.com/databases"
+   },
+   {
+    "t": "MANAGED KUBERNETES",
+    "h": "https://hippius.com/kubernetes"
+   },
+   {
+    "t": "GITHUB ACTIONS RUNNERS",
+    "h": "https://hippius.com/runners"
+   },
+   {
+    "t": "CONFIDENTIAL SANDBOXES",
+    "h": "https://hippius.com/sandboxes"
+   },
+   {
+    "t": "SUPPORT",
+    "h": "https://console.hippius.com/dashboard/support"
+   },
+   {
+    "t": "CONTACT",
+    "h": "https://hippius.com/contact"
+   },
+   {
+    "t": "COMMUNITY (OPENS IN A NEW TAB)",
+    "h": "https://community.hippius.com/"
+   },
+   {
+    "t": "OVERVIEW",
+    "h": "https://hippius.com/hippius-hub"
+   },
+   {
+    "t": "BROWSE MODELS (OPENS IN A NEW TAB)",
+    "h": "https://hub.hippius.com/models"
+   },
+   {
+    "t": "WHY HIPPIUS",
+    "h": "https://hippius.com/why-hippius"
+   },
+   {
+    "t": "SECURITY & PRIVACY",
+    "h": "https://hippius.com/security"
+   },
+   {
+    "t": "BRAND KIT",
+    "h": "https://hippius.com/brand-kit"
+   },
+   {
+    "t": "TERMS & CONDITIONS",
+    "h": "https://hippius.com/terms-and-conditions"
+   },
+   {
+    "t": "PRIVACY POLICY",
+    "h": "https://hippius.com/privacy-policy"
+   },
+   {
+    "t": "ACCEPTABLE USE",
+    "h": "https://hippius.com/acceptable-use-policy"
+   },
+   {
+    "t": "REPORT ABUSE",
+    "h": "https://hippius.com/abuse"
+   },
+   {
+    "t": "LEGAL NOTICE",
+    "h": "https://hippius.com/legal-notice"
+   },
+   {
+    "t": "X (OPENS IN A NEW TAB)",
+    "h": "https://x.com/hippius_cloud"
+   },
+   {
+    "t": "DISCORD (OPENS IN A NEW TAB)",
+    "h": "https://discord.hippius.com/"
+   },
+   {
+    "t": "GITHUB (OPENS IN A NEW TAB)",
+    "h": "https://github.com/thenervelab"
+   },
+   {
+    "t": "LINKEDIN (OPENS IN A NEW TAB)",
+    "h": "https://www.linkedin.com/company/hippius"
+   },
+   {
+    "t": "Hippius",
+    "h": "https://hippius.com/"
+   },
+   {
+    "t": "EnglishEnglish",
+    "h": "https://hippius.com/"
+   },
+   {
+    "t": "FrançaisFrench",
+    "h": "https://hippius.com/fr"
+   },
+   {
+    "t": "DeutschGerman",
+    "h": "https://hippius.com/de"
+   },
+   {
+    "t": "EspañolSpanish",
+    "h": "https://hippius.com/es"
+   },
+   {
+    "t": "简体中文Simplified Chinese",
+    "h": "https://hippius.com/zh-cn"
+   },
+   {
+    "t": "Português (Brasil)Brazilian Portuguese",
+    "h": "https://hippius.com/pt-br"
+   },
+   {
+    "t": "ΕλληνικάGreek",
+    "h": "https://hippius.com/el"
+   },
+   {
+    "t": "PolskiPolish",
+    "h": "https://hippius.com/pl"
+   },
+   {
+    "t": "العربيةArabic",
+    "h": "https://hippius.com/ar"
+   }
+  ],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": true,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 1551
+ },
+ "docsPage": {
+  "url": "https://docs.hippius.com/",
+  "ok": true,
+  "status": 200,
+  "final": "https://docs.hippius.com/",
+  "title": "Hippius Docs - Learn, use, earn and develop with Hippius",
+  "description": "Hippius docs: Drive, Object Storage, CDN, Hub and Confidential Compute, one account and one balance.",
+  "framework": "Docusaurus v3.10.2",
+  "h1": [
+   "Everything you need to build on Hippius"
+  ],
+  "headings": [
+   "Find your way around Hippius",
+   "One account for everything",
+   "How Hippius stores your data"
+  ],
+  "header": [
+   {
+    "t": "What is Hippius? 3 min read",
+    "h": "https://docs.hippius.com/learn/intro"
+   },
+   {
+    "t": "Get started",
+    "h": "https://docs.hippius.com/learn/intro"
+   },
+   {
+    "t": "Open Console",
+    "h": "https://console.hippius.com/"
+   }
+  ],
+  "sidebar": [],
+  "footer": [
+   {
+    "t": "What is Hippius?",
+    "h": "https://docs.hippius.com/learn/intro"
+   },
+   {
+    "t": "Substrate & Staking",
+    "h": "https://docs.hippius.com/learn/substrate-staking"
+   },
+   {
+    "t": "Quickstart",
+    "h": "https://docs.hippius.com/use/quickstart"
+   },
+   {
+    "t": "Object Storage Advanced Usage",
+    "h": "https://docs.hippius.com/storage/s3/advanced"
+   },
+   {
+    "t": "Hipstats",
+    "h": "https://hipstats.com/"
+   },
+   {
+    "t": "Hippius Community",
+    "h": "https://community.hippius.com/"
+   },
+   {
+    "t": "llms.txt",
+    "h": "https://docs.hippius.com/llms.txt"
+   },
+   {
+    "t": "Storage Miners",
+    "h": "https://docs.hippius.com/earn/storage-miner"
+   },
+   {
+    "t": "Alphanomics",
+    "h": "https://hippius.com/alphanomics"
+   },
+   {
+    "t": "Hippius Chain",
+    "h": "https://docs.hippius.com/blockchain/intro"
+   },
+   {
+    "t": "API",
+    "h": "https://docs.hippius.com/blockchain/api"
+   },
+   {
+    "t": "Drive SDK and AI Agents",
+    "h": "https://docs.hippius.com/use/drive/agents"
+   },
+   {
+    "t": "Discord",
+    "h": "https://discord.hippius.com/"
+   },
+   {
+    "t": "X",
+    "h": "https://x.com/Hippius_cloud"
+   },
+   {
+    "t": "GitHub",
+    "h": "https://github.com/thenervelab/hippius-doc"
+   },
+   {
+    "t": "LinkedIn",
+    "h": "https://www.linkedin.com/company/hippius"
+   },
+   {
+    "t": "Terms and Conditions",
+    "h": "https://hippius.com/terms-and-conditions"
+   },
+   {
+    "t": "Privacy Policy",
+    "h": "https://hippius.com/privacy-policy"
+   },
+   {
+    "t": "Acceptable Use Policy",
+    "h": "https://hippius.com/acceptable-use-policy"
+   }
+  ],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": true,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 404
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": true,
+   "bytes": 19195,
+   "urls": 0
+  },
+  "/sitemap.xml": {
+   "ok": true,
+   "bytes": 24206,
+   "urls": 195
+  },
+  "/robots.txt": {
+   "ok": true,
+   "bytes": 249,
+   "urls": 0
+  }
+ }
+}

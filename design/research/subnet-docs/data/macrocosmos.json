@@ -1,0 +1,298 @@
+{
+ "slug": "macrocosmos",
+ "name": "Macrocosmos (SN1, SN9, SN13, SN25, SN37)",
+ "sn": 1,
+ "home": "https://www.macrocosmos.ai/",
+ "docs": "https://docs.macrocosmos.ai/",
+ "homePage": {
+  "url": "https://www.macrocosmos.ai/",
+  "ok": true,
+  "status": 200,
+  "final": "https://www.macrocosmos.ai/",
+  "title": "Liquid Training | Macrocosmos.ai",
+  "description": "Macrocosmos turns globally distributed, heterogeneous and unreliable compute into a cluster indistinguishable from a centralised one.",
+  "framework": "Next.js",
+  "h1": [
+   "LIQUID TRAINING, INTELLIGENCE, COMPUTE TRAINING INTELLIGENCE COMPUTE"
+  ],
+  "headings": [
+   "Turn globally distributed, heterogeneous and unreliable compute into a cluster indistinguishable from a centralised one.",
+   "Train anywhere, train everywhere.",
+   "Scattered GPUs aren't a cluster.We make them one.",
+   "Stay in control.Or leave the training to us.",
+   "More from Macrocosmos",
+   "GET THE LATEST UPDATES"
+  ],
+  "header": [
+   {
+    "t": "About Us",
+    "h": "https://www.macrocosmos.ai/about"
+   },
+   {
+    "t": "Products",
+    "h": "https://www.macrocosmos.ai/products"
+   },
+   {
+    "t": "Blog",
+    "h": "https://www.macrocosmos.ai/blog"
+   },
+   {
+    "t": "News",
+    "h": "https://www.macrocosmos.ai/news"
+   },
+   {
+    "t": "Research",
+    "h": "https://www.macrocosmos.ai/research"
+   },
+   {
+    "t": "Docs",
+    "h": "https://docs.macrocosmos.ai/"
+   },
+   {
+    "t": "Login",
+    "h": "https://platform.macrocosmos.ai/sign-in"
+   }
+  ],
+  "sidebar": [],
+  "footer": [
+   {
+    "t": "Home",
+    "h": "https://www.macrocosmos.ai/"
+   },
+   {
+    "t": "Team",
+    "h": "https://www.macrocosmos.ai/about#team"
+   },
+   {
+    "t": "Careers",
+    "h": "https://www.macrocosmos.ai/about#careers"
+   },
+   {
+    "t": "Shop",
+    "h": "https://shop.macrocosmos.ai/"
+   },
+   {
+    "t": "Docs",
+    "h": "https://docs.macrocosmos.ai/"
+   },
+   {
+    "t": "Apex",
+    "h": "https://apex.macrocosmos.ai/docs"
+   },
+   {
+    "t": "IOTA",
+    "h": "https://docs.macrocosmos.ai/"
+   },
+   {
+    "t": "Data Universe",
+    "h": "https://datauniverse.macrocosmos.ai/docs"
+   },
+   {
+    "t": "Github",
+    "h": "https://github.com/macrocosm-os"
+   },
+   {
+    "t": "Blog",
+    "h": "https://www.macrocosmos.ai/blog"
+   },
+   {
+    "t": "News",
+    "h": "https://www.macrocosmos.ai/news"
+   },
+   {
+    "t": "Papers",
+    "h": "https://www.macrocosmos.ai/research"
+   },
+   {
+    "t": "Substack",
+    "h": "https://macrocosmosai.substack.com/"
+   },
+   {
+    "t": "Email",
+    "h": "mailto:hello@macrocosmos.ai"
+   },
+   {
+    "t": "Terms of Use",
+    "h": "https://www.macrocosmos.ai/legal/terms"
+   },
+   {
+    "t": "Privacy Policy",
+    "h": "https://www.macrocosmos.ai/legal/privacy"
+   }
+  ],
+  "signals": {
+   "search": false,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": false,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": false
+  },
+  "words": 250
+ },
+ "docsPage": {
+  "url": "https://docs.macrocosmos.ai/",
+  "ok": true,
+  "status": 200,
+  "final": "https://docs.macrocosmos.ai/",
+  "title": "Overview | IOTA Docs | Macrocosmos",
+  "description": "Post-train open models with LoRA SFT and reinforcement learning with a Tinker-style SDK. Write your training loop, specify your environment, and let Macrocosmos handle the infrastructure.",
+  "framework": "Next.js",
+  "h1": [
+   "Overview"
+  ],
+  "headings": [
+   "What you can train Copy Anchor Link",
+   "How it works Copy Anchor Link"
+  ],
+  "header": [
+   {
+    "t": "IOTA docs",
+    "h": "https://docs.macrocosmos.ai/"
+   },
+   {
+    "t": "Platform",
+    "h": "https://docs.macrocosmos.ai/"
+   },
+   {
+    "t": "API",
+    "h": "https://docs.macrocosmos.ai/api/"
+   },
+   {
+    "t": "CLI",
+    "h": "https://docs.macrocosmos.ai/cli/"
+   },
+   {
+    "t": "GitHub",
+    "h": "https://github.com/macrocosm-os/macrocosmos-py"
+   }
+  ],
+  "sidebar": [
+   {
+    "t": "Overview",
+    "h": "https://docs.macrocosmos.ai/"
+   },
+   {
+    "t": "Quickstart",
+    "h": "https://docs.macrocosmos.ai/quickstart/"
+   },
+   {
+    "t": "Set up with a coding agent",
+    "h": "https://docs.macrocosmos.ai/get-started/"
+   },
+   {
+    "t": "Cheatsheet",
+    "h": "https://docs.macrocosmos.ai/cheatsheet/"
+   },
+   {
+    "t": "Migrating from Tinker",
+    "h": "https://docs.macrocosmos.ai/migrating-from-tinker/"
+   },
+   {
+    "t": "Macrocosmos Platform",
+    "h": "https://platform.macrocosmos.ai/"
+   },
+   {
+    "t": "drop-in replacement for Tinker",
+    "h": "https://docs.macrocosmos.ai/migrating-from-tinker/"
+   },
+   {
+    "t": "Set up with a coding agent",
+    "h": "https://docs.macrocosmos.ai/get-started/"
+   },
+   {
+    "t": "Quickstart Install the SDK and run a first training loop.",
+    "h": "https://docs.macrocosmos.ai/quickstart/"
+   },
+   {
+    "t": "Set up with a coding agent Let an agent install the SDK and run a first job for ",
+    "h": "https://docs.macrocosmos.ai/get-started/"
+   },
+   {
+    "t": "Models and pricing The base models available at launch.",
+    "h": "https://docs.macrocosmos.ai/models/"
+   },
+   {
+    "t": "Migrating from Tinker Port an existing script by changing one import.",
+    "h": "https://docs.macrocosmos.ai/migrating-from-tinker/"
+   },
+   {
+    "t": "API reference Every client, type and error in macrocosmos.post_training.",
+    "h": "https://docs.macrocosmos.ai/api/"
+   },
+   {
+    "t": "CLI Log in, list your runs and download adapters from the terminal.",
+    "h": "https://docs.macrocosmos.ai/cli/"
+   },
+   {
+    "t": "Cheatsheet Every call you need for a training loop, on one page.",
+    "h": "https://docs.macrocosmos.ai/cheatsheet/"
+   },
+   {
+    "t": "What you can train",
+    "h": "https://docs.macrocosmos.ai/#what-you-can-train"
+   },
+   {
+    "t": "Supervised fine-tuning",
+    "h": "https://docs.macrocosmos.ai/training/supervised-fine-tuning/"
+   },
+   {
+    "t": "Reinforcement learning",
+    "h": "https://docs.macrocosmos.ai/training/reinforcement-learning/"
+   },
+   {
+    "t": "launch models",
+    "h": "https://docs.macrocosmos.ai/models/"
+   },
+   {
+    "t": "How it works",
+    "h": "https://docs.macrocosmos.ai/#how-it-works"
+   },
+   {
+    "t": "Sessions",
+    "h": "https://docs.macrocosmos.ai/concepts/sessions/"
+   },
+   {
+    "t": "Quickstart Install the SDK, set your key, and run a reinforcement learning loop ",
+    "h": "https://docs.macrocosmos.ai/quickstart/"
+   },
+   {
+    "t": "What you can train",
+    "h": "https://docs.macrocosmos.ai/#what-you-can-train"
+   },
+   {
+    "t": "How it works",
+    "h": "https://docs.macrocosmos.ai/#how-it-works"
+   }
+  ],
+  "footer": [],
+  "signals": {
+   "search": true,
+   "editOnGithub": false,
+   "lastUpdated": false,
+   "apiRef": true,
+   "changelog": false,
+   "discord": true,
+   "github": true,
+   "darkToggle": true
+  },
+  "words": 488
+ },
+ "docsFiles": {
+  "/llms.txt": {
+   "ok": true,
+   "bytes": 6140,
+   "urls": 0
+  },
+  "/sitemap.xml": {
+   "ok": false,
+   "status": 200
+  },
+  "/robots.txt": {
+   "ok": false,
+   "status": 200
+  }
+ }
+}
