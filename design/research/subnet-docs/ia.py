@@ -13,7 +13,7 @@ def get(u: str) -> str:
         req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 research"})
         with urllib.request.urlopen(req, timeout=20) as r:
             return r.read().decode("utf-8", "replace")
-    except Exception:
+    except (OSError, ValueError):
         return ""
 
 
@@ -39,7 +39,7 @@ def main() -> None:
         t = get(urllib.parse.urljoin(base, "/llms.txt"))
         if t and "<html" not in t[:300].lower():
             src = "llms.txt"
-            for m in re.finditer(r"^\s*-\s*\[([^\]]+)\]\(([^)]+)\)(?::\s*(.*))?$", t, re.M):
+            for m in re.finditer(r"^\s*-\s*\[([^\]]+)\]\(([^)]+)\)(?::\s*(.*))?$", t, re.MULTILINE):
                 lines.append(f"{m.group(1)}  <{m.group(2)}>")
         if not lines:
             locs = sitemap(urllib.parse.urljoin(base, "/sitemap.xml"))
