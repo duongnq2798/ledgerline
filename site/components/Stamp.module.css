@@ -95,3 +95,12 @@
     transform: rotate(-6deg) scale(1);
   }
 }
+
+/* The working paper's stamp (design/v2/c): a MATCH is pressed in tangerine with ink type, the same
+   stamp the home page's run card ends on. The inline cell form keeps the green tick colour. */
+.stamp.MATCH {
+  background: var(--color-accent);
+  color: var(--color-ink);
+  border-color: var(--color-ink);
+  outline-color: var(--color-accent);
+}

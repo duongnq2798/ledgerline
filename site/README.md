@@ -11,7 +11,7 @@ third-party requests from a visitor's browser.
 npm ci
 npm test            # vitest: parsers, verdict rule, recipe, formatting, bounded fetch
 npm run typecheck   # tsc --noEmit
-npm run contrast    # WCAG contrast of every token pair, both themes
+npm run contrast    # WCAG contrast of every token pair
 npm run build       # works with the VPS down: pages then say so
 npm start           # http://localhost:3000
 node scripts/js-budget.mjs index 145   # JS shipped to / (gzip), after a build
@@ -60,9 +60,10 @@ only. Roll back with `vercel rollback` (or `vercel remove ledgerline-subnet` to 
 
 ## Fonts
 
-Instrument Serif, Inter and JetBrains Mono: self-hosted by `next/font` at build time. The Open
-Graph image uses the woff files in `assets/fonts/` (SIL Open Font License 1.1, licence texts
-beside them), from the @fontsource packages.
+Red Hat Display, Red Hat Text and Red Hat Mono (the 2026-12-17 redesign, `design/v2/c`):
+self-hosted by `next/font` at build time. The Open Graph image uses the woff files in
+`assets/fonts/` (SIL Open Font License 1.1, licence text beside them), from the @fontsource
+packages.
 
 Production: https://ledgerlinesubnet.com (deployed with `vercel deploy --prod` from
 `site/`; evidence in `docs/evidence/site/production.md`).

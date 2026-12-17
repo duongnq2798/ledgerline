@@ -1,0 +1,122 @@
+.wrap {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap-columns);
+  align-items: start;
+}
+
+.tabs {
+  grid-column: 1 / 5;
+  display: grid;
+  border-top: 1px solid var(--color-ink);
+}
+
+.tab {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-xs);
+  border: 0;
+  border-bottom: 1px solid var(--color-rule);
+  background: transparent;
+  color: var(--color-ink-2);
+  text-align: left;
+  font: 500 var(--fs-lg) / 1.25 var(--sans);
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+}
+
+.n {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-rule);
+  font: 500 var(--fs-sm) / 1 var(--mono);
+  color: var(--color-muted);
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+
+.tab:hover {
+  color: var(--color-ink);
+  background: var(--color-paper-3);
+}
+
+.tab:active {
+  transform: translateY(1px);
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.tab[aria-selected="true"] {
+  color: var(--color-ink);
+  background: var(--color-paper-2);
+}
+
+.tab[aria-selected="true"] .n {
+  background: var(--color-accent);
+  border-color: var(--color-ink);
+  color: var(--color-accent-ink);
+}
+
+/* Before hydration every panel shows, so the tabs are only a list of names. */
+.wrap[data-hydrated="false"] .tab[aria-selected="true"] {
+  background: transparent;
+}
+
+.panels {
+  grid-column: 6 / 13;
+  min-width: 0;
+}
+
+.wrap[data-hydrated="true"] .panels {
+  min-height: 25rem;
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.wrap[data-hydrated="false"] .panel + .panel {
+  margin-top: var(--space-2xl);
+}
+
+.panel:focus-visible {
+  outline-offset: 8px;
+}
+
+@media (max-width: 60rem) {
+  .tabs,
+  .panels {
+    grid-column: 1 / 13;
+  }
+
+  .tabs {
+    margin-bottom: var(--space-xl);
+  }
+
+  .tab {
+    min-height: 56px;
+  }
+
+  .wrap[data-hydrated="true"] .panels {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  .tab {
+    font-size: var(--fs-md);
+  }
+}

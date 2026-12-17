@@ -19,9 +19,9 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@fontsource/instrument-serif": "5.3.1",
-    "@fontsource/inter": "5.3.1",
-    "@fontsource/jetbrains-mono": "5.3.1",
+    "@fontsource/red-hat-display": "5.3.1",
+    "@fontsource/red-hat-mono": "5.3.1",
+    "@fontsource/red-hat-text": "5.3.1",
     "@types/node": "24.19.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

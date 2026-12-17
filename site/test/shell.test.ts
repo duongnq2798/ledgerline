@@ -215,14 +215,15 @@ describe("the repository links (F5: the repository is public, so they never depe
 });
 
 describe("the site's title (F16: the same line as the home H1)", () => {
-  it("is \"every score has a receipt\" in the page title, the Open Graph image and its alt text", async () => {
+  it("is \"check the validator's math\" in the page title, the Open Graph image and its alt text", async () => {
     const { readFileSync } = await import("node:fs");
     const layout = readFileSync("app/layout.tsx", "utf8");
     const og = readFileSync("app/opengraph-image.tsx", "utf8");
-    expect(layout).toContain('default: "Ledgerline: every score has a receipt"');
-    expect(og).toContain('alt = "Ledgerline: every score has a receipt.');
-    expect(og).toContain("Every score has a receipt.");
-    expect(layout + og).not.toMatch(/every extraction has a receipt/i);
+    const home = readFileSync("app/page.tsx", "utf8");
+    expect(layout).toContain(`default: "Ledgerline: check the validator's math"`);
+    expect(og).toContain(`alt = "Ledgerline: check the validator's math.`);
+    expect(og).toContain("Check the validator&apos;s math.");
+    expect(home).toContain("Check the validator&apos;s math.</h1>");
   });
 });
 

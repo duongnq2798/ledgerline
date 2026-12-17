@@ -314,7 +314,7 @@ describe("the committed data the home page renders without the VPS", () => {
 });
 
 describe("the home page with the VPS down", () => {
-  it("still renders the specimen and the share story, labelled with their rounds, and the down notice", async () => {
+  it("still renders the recorded run, the rules and the committed evidence, and says what is down", async () => {
     const { vi } = await import("vitest");
     vi.resetModules();
     const down = (url: string) => async () => ({ ok: false, url, reason: "fetch failed" });
@@ -324,185 +324,99 @@ describe("the home page with the VPS down", () => {
       getGateway: async () => ({ state: "not-open" }),
       getRecentStamps: async () => [],
       getStamp: async () => {
-        throw new Error("not called when the index is down");
+        throw new Error("not called");
       },
     }));
     const { renderToStaticMarkup } = await import("react-dom/server");
     const { default: Home } = await import("@/app/page");
     const html = renderToStaticMarkup(await Home());
     vi.doUnmock("@/lib/vps");
+    const text = shown(html);
 
-    expect(html).toContain(`alt="Commercial invoice, document ${specimen.docIndex + 1} of ${specimen.docCount} in round ${specimen.round}"`);
-    expect(html).toContain(`Document score <span`);
-    expect(html).toContain(`round ${specimen.round}, document ${specimen.docIndex + 1} of ${specimen.docCount}`);
-    expect(html).toContain("seller.address");
-    expect(html).toContain("partly wrong, score 0.90");
-    expect(html).toContain(`Round ${shareStory.before.round}, noisy not linked`);
-    // F3: the share story's after side is the specimen round, and is named so.
-    expect(shareStory.after.round).toBe(specimen.round);
-    expect(html).toContain(`The specimen round (${specimen.round}), noisy linked`);
-    // F17: the move is said once, as the lead line; the percentages are on the bars only.
-    expect(html).not.toContain(shareSentence(shareStory).replaceAll("'", "&#x27;"));
-    const moral = shareMoral(shareStory)!.replaceAll("'", "&#x27;");
-    expect(html).toMatch(new RegExp(`<p class="[^"]*moral[^"]*">${moral.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</p>`));
-    // F2: the fleet is the team's own (board down: no "All").
-    const fleet = `<p class="measure">${fleetSentence(roles, null).replaceAll("'", "&#x27;")}</p>`;
-    expect(html).toContain(fleet);
-    // F18: the legend (operator, vlm-b, noisy, floor) comes before every use of the names; then the
-    // fleet sentence, the moral, the bars, and the attack/defence table (F14: bars before table).
-    expect(html).toMatch(/<dt>operator<\/dt><dd>vlm, the honest VLM, and its four copies/);
-    const order = [
-      "<dt>operator</dt>", "<dt>floor</dt>", fleet, moral, `Round ${shareStory.before.round}, noisy not linked`,
-      `The specimen round (${specimen.round}), noisy linked`, "<th scope=\"col\" role=\"columnheader\">Attack</th>",
-    ].map((x) => html.indexOf(x));
-    expect(order.every((i) => i >= 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    // F14: section order: the strip, then what stops gaming, then how a round works.
-    const ids = ["receipt", "self-check", "gaming", "round", "market", "verify"].map((id) => html.indexOf(`id="${id}"`));
+    // The sections, in the order of the working paper.
+    const ids = ["h-hero", "h-rules", "h-board", "h-try", "h-record", "h-start", "h-evidence", "h-close"].map((id) => html.indexOf(`id="${id}"`));
     expect(ids.every((i) => i >= 0)).toBe(true);
     expect([...ids].sort((a, b) => a - b)).toEqual(ids);
-    // F6: one column name, also as the phone layout's cell label.
-    expect(html).toContain('role="columnheader">Evidence (published rounds)</th>');
-    expect(html.match(/data-label="Evidence \(published rounds\)"/g)).toHaveLength(4);
-    expect(html).not.toContain("Live evidence");
-    // F3: the committed evidence names its rounds.
-    expect(html).toContain(`the evidence from published rounds ${shareStory.before.round}–${shareStory.after.round}.</caption>`);
-    // F19: the perturbed copy is named, not counted as exact.
-    expect(html).toContain(exactCopyEvidence(shareStory.before)!);
-    // F20: the noisy evidence opens round 133's page first, and starts with a capital.
-    expect(html).toMatch(/<a href="\/rounds\/133">Noisy linked from round 133<\/a>, by that link\s+alone \(<a href="[^"]+replay\.md">replay notes<\/a>\)/);
-    // F7: the terms used on home, defined where they are used; LLR in words first.
-    for (const t of ["hotkey", "coldkey", "LLR link", "floor miner", "drand", "commit-reveal", "tempo"]) expect(html).toContain(`<dt>${t}</dt>`);
-    // Only terms the page's sections use: nothing in "What stops gaming" says uid.
-    expect(html).not.toContain("<dt>uid</dt>");
-    // ledgerline/score/llr.py is_linked: LLR >= tau and >= 10 informative values (shared rare wrong
-    // values, counted per field, llr.py pair_evidence), over the 50-round window (mechanism.py).
-    expect(html).toContain("linked when their shared rare mistakes are at least 1,000 times likelier from");
-    expect(html).toMatch(/τ = ln 1000<\/code>\), with at least 10 such mistakes in the last 50 rounds\./);
-    expect(html).toContain(
-      "likelier from copying than by chance, with at least 10 such mistakes in the last 50 rounds. LLR is the log-likelihood ratio",
-    );
-    expect(html).not.toContain("informative documents");
-    // F2: the identity rule's window; F3: correct answers count, so honest near-perfect miners link too.
-    expect(html).toContain(
-      "Identity rule: answers at least 90% identical on at least 20 shared documents in the last 50 rounds (8 documents a round).",
-    );
-    expect(html).toMatch(
-      /Correct answers count too, so two honest miners that are almost never wrong are linked as well and split one share: in the\s+simulator, in every window at a per-field error of 0\.5% or less, in 20% at 1%, never at 2%/,
-    );
-    expect(html).toContain('docs/sim/results.md#identity-false-links-between-independent-honest-miners"');
-    // F1: the payout rule, beside the bars.
-    expect(html).toContain(payoutSentence(shareStory)!.replaceAll("'", "&#x27;"));
-    // F5: the live perturbed copy is linked, and the limit says from where copies escape.
-    expect(html).toMatch(/The live perturbed copy changes only letter case, spacing and Unicode form, which the comparison\s+ignores/);
-    expect(html).toContain("so it is linked as an exact copy (400 of 400 documents identical in round 135)");
-    expect(html).toMatch(/changes a real value on more than 10% of documents escapes the identity rule/);
-    // Fix round 1: no "copies of a near-perfect miner escape both" (the noisy copy is linked, and at
-    // 0.5% error the simulator links some copies); the typo copy fails on tau, not on the floor.
-    const limit = html.slice(html.indexOf("The limit."), html.indexOf("Simulator results and replay"));
-    expect(limit).not.toMatch(/escape both\./);
-    expect(limit).toMatch(/vlm makes enough rare mistakes that the noisy copy, which blanks a field, is linked/);
-    expect(limit).toMatch(/each of vlm&#x27;s rare mistakes that a copy no longer repeats counts against the link/);
-    expect(limit).toMatch(/not linked \(LLR 0\.52 on 46 shared rare\s+mistakes, threshold 6\.91\)/);
-    expect(limit).toMatch(/copies of a miner that is almost never wrong can escape both rules: in the simulator, an operator\s+wrong on 0\.2% of fields is never linked to its copies, and at 0\.5% only some of them are/);
-    // Fix round 1: the home excerpt's gap markers are explained.
-    expect(html).toContain(gapNote("this run"));
-    expect(html).not.toContain("with small changes are often linked by neither rule");
-    // F4: the documents are generated.
-    expect(html).toMatch(/The documents are generated: each is rendered from known JSON, then kept clean or made to look scanned\s+or photographed/);
-    expect(html).toContain("No real photo is scored yet.");
-    expect(html).toContain("<summary>Terms in this section</summary>");
-    // F1, F2: the lede says what it is; the hero explains the stamp and the table.
-    expect(html).toContain("A Bittensor subnet for invoice and receipt extraction: miners compete on generated documents with known answers");
-    expect(html).toContain("can recompute every score.");
-    expect(html).toContain(receiptExplainer(specimen, { kind: "none", note: "" }).replaceAll("'", "&#x27;"));
-    expect(html).not.toContain("miner uid");
-    // F8: one verb for the visitor's action.
-    expect(html).toContain(">Verify a round</a>");
-    expect(html).not.toMatch(/Recompute (a )?round/);
-    expect(html).toContain("The validator&#x27;s public files are not reachable");
-    expect(html).toContain(`Round ${specimen.round}&#x27;s self-check is not shown`);
-    // F4: the specimen round's command, beside the recorded run of exactly that command.
-    expect(html).toContain(`Verify round ${specimen.round} on your machine`);
-    expect(shown(html)).toContain(verifyCommand(specimen.round));
-    expect(html).toContain("Recorded run of this command, 2026-12-13 03:40 UTC, Linux.");
-    // F13: the proof lines of the run without --chain; its chain skips are counted, not shown.
-    expect(html).toContain("  ok   rescore: 80 responses");
-    expect(html).toContain("  ok   weights_status: recomputed vector");
-    expect(html).not.toContain("chain_validator");
-    expect(html).toMatch(/…\d+ more lines…/);
-    expect(html).not.toContain("--round 135 --chain");
-    expect(html).toContain(`The ${floorsInOneCluster(shareStory.after)} floor miners share one coldkey</a> and form`);
-    // The evidence that shows uids 3-6 on one coldkey (I4), not the round-36 preview with links off.
-    expect(html).toContain('docs/evidence/plan3/task15-step2.txt">The ');
-    expect(html).not.toContain("task15-step1-preview");
-    expect(html).not.toContain("Not triggered live");
-    expect(html).toContain("Path to revenue: gateway (not open yet) → API keys (when the gateway opens)");
-    // The seed wording follows README §Seed: s_0 on chain, the pulse is what miners cannot predict.
-    expect(html).toContain("Anchor committed on chain; miners cannot predict the pulse.");
-    expect(html).not.toContain("nobody picks it");
-    expect(html).not.toContain("gateway (live)");
-    // The receipt table shows the first 6 rows; the rest are behind the disclosure.
-    expect(html).toContain(`<summary>All ${specimen.fields.length} fields</summary>`);
-    expect(html.split("<summary>")[0]!.match(/role="rowheader"/g)).toHaveLength(6);
-    // No stamp without a verdict, and no live chip.
-    expect(html).not.toContain(`>Round ${specimen.round}</span>`);
-    expect(html).not.toMatch(/>log sha256 [0-9a-f]{8}</);
-    expect(html).not.toContain("Live on testnet");
-    // F5: the GitHub and README links never depend on an env variable.
-    expect(html).toContain('href="https://github.com/duongnq2798/ledgerline#readme">README</a>');
+    expect(html).toContain(">Check the validator&#x27;s math.</h1>");
+    // The brief's main action is Run a miner: the first filled button.
+    const firstPrimary = html.match(/<a class="[^"]*primary[^"]*" href="([^"]+)">([^<]+)<\/a>/);
+    expect(firstPrimary?.[1]).toBe("https://github.com/duongnq2798/ledgerline/blob/main/docs/mining.md");
+    expect(firstPrimary?.[2]).toBe("Run a miner");
+
+    // The signature: the recorded run with --chain, its excerpt in the tool's words, the whole run's counts.
+    expect(text).toContain(`${verifyCommand(135)} --chain`);
+    expect(text).toContain("chain_link: H^i(s_i) = the committed s_0");
+    expect(text).toContain("31 checks: 29 ok, 2 skip, 0 FAIL");
+    expect(text).toContain("Recorded 2026-12-12 19:44 UTC, Linux.");
+    expect(html).toContain('role="switch" aria-checked="true"');
+
+    // A's field diff on the committed specimen, the one partly wrong field marked.
+    expect(text).toContain(`Round ${specimen.round}, document ${specimen.docIndex} of ${specimen.docCount}`);
+    expect(html).toContain("<mark>a</mark>");
+    expect(text).toContain("0.90");
+
+    // The rules: every number from the published round-135 log.
+    expect(text).toContain("27866d70f7a828e0…");
+    expect(text).toContain("llr 15.94, 16 rare mistakes");
+    expect(text).toContain("Answers at least 90% identical on at least 20 shared documents in the last 50 rounds.");
+    expect(html).toContain("τ = ln 1000</code>");
+    expect(text).toMatch(/not linked \(LLR 0\.52 on 46 shared rare mistakes, threshold 6\.91\)/);
+    expect(text).toContain("The live perturbed copy changes only letter case, spacing and Unicode form");
+
+    // The emission window: the committed share story.
+    expect(text).toContain(`operator ${pct(shareStory.before.operatorShare)}`);
+    expect(text).toContain("+9.7 points to vlm-b");
+
+    // The try window: the recorded gateway call, labelled as recorded.
+    expect(text).toContain("Recorded call · testnet");
+    expect(text).toContain("uid 11 honest VLM");
+    expect(text).toContain("no ground truth for an upload");
+    expect(text).toContain("Path to revenue: gateway (not open yet) → API keys (when the gateway opens)");
+    expect(text).toContain("No firm has agreed to a pilot yet.");
+
+    // Down: the notice in place of the board and the strip; no live chip, no live figure.
+    expect(html.match(/The validator&#x27;s public files are not reachable/g)).toHaveLength(2);
+    expect(text).not.toContain("Live on testnet");
+    expect(text).not.toContain("Rounds published");
+    expect(text).not.toContain("Top skill");
+    // The dated record says when it was read.
+    expect(text).toContain("The whole record, read 17 December 2026 at round 341");
+    // Limits at every width: the close's limits line is plain text.
+    expect(text).toContain("Testnet only, netuid 697, unaudited.");
   });
 });
 
 describe("the home page with the VPS up", () => {
-  it("stamps the receipt with its round's live verdict, linked to the round, and ticks the check lines", async () => {
+  it("shows the live chip, the strip and the published range; a down board stays a notice", async () => {
     const { vi } = await import("vitest");
     vi.resetModules();
     const at = "2026-12-13T10:00:00Z";
-    const sha = "a2a1691f".padEnd(64, "0");
     vi.doMock("@/lib/vps", () => ({
       getLeaderboard: async () => ({ ok: false, url: "http://vps.test/leaderboard.json", reason: "fetch failed" }),
       getRoundIndex: async () => ({
         ok: true, url: "http://vps.test/rounds/index.json", fetchedAt: at,
-        data: { entries: [{ round: specimen.round, endBlock: 1, sha256: sha }, { round: specimen.round + 1, endBlock: 2, sha256: "b".repeat(64) }], dropped: 0 },
+        data: { entries: [{ round: 135, endBlock: 1, sha256: "a".repeat(64) }, { round: 136, endBlock: 2, sha256: "b".repeat(64) }], dropped: 0 },
       }),
       getGateway: async () => ({ state: "not-open" }),
-      getRecentStamps: async () => [stamp(specimen.round + 1, "NOT CHECKED", "none"), stamp(specimen.round, "MATCH")],
+      getRecentStamps: async () => [stamp(136, "NOT CHECKED", "none"), stamp(135, "MATCH")],
       getStamp: async () => {
-        throw new Error("the recent stamps already hold the specimen's round");
+        throw new Error("not called");
       },
     }));
     const { renderToStaticMarkup } = await import("react-dom/server");
     const { default: Home } = await import("@/app/page");
     const html = renderToStaticMarkup(await Home());
     vi.doUnmock("@/lib/vps");
+    const text = shown(html);
 
-    // F1: the stamp says what it is about: ROUND 135 · RECOMPUTED · MATCH.
-    const stampLink = new RegExp(
-      `<a [^>]*href="/rounds/${specimen.round}"><p [^>]*><span [^>]*>Round ${specimen.round} · recomputed</span><span class="visually-hidden"> · </span><span [^>]*>MATCH</span><span [^>]*>log sha256 a2a1691f</span>`,
-    );
-    expect(html).toMatch(stampLink);
-    expect(html.match(/aria-hidden="true">ok<\/span>/g)).toHaveLength(4);
-    // F29: the four lines say where they come from.
-    expect(html).toContain(`>From the validator&#x27;s self-check of round ${specimen.round}</p>`);
-    expect(html).toContain(
-      `The stamp means the validator replayed round ${specimen.round}&#x27;s published log and got the same scores and weights; the table is how one miner read this one document (document score 0.997, one field partly wrong).`,
-    );
-    // The status chip: the newest round with a verdict; a newer round is published, so "latest checked".
-    expect(html).toMatch(new RegExp(`> · </span>latest checked round ${specimen.round} · MATCH</span>`));
-    expect(html).toContain(`aria-label="Round ${specimen.round}: MATCH"`);
-    expect(html).toContain(`aria-label="Round ${specimen.round + 1}: NOT CHECKED"`);
-    expect(html).toContain("1 of the latest 2 rounds, recomputed by the validator itself");
-    expect(html).toContain(`Rounds ${specimen.round}–${specimen.round + 1}, oldest first`);
-    // F4: home shows the specimen round's command only; the latest round's is on /verify.
-    expect(shown(html)).toContain(verifyCommand(specimen.round));
-    expect(shown(html)).not.toContain(verifyCommand(specimen.round + 1));
-    expect(html).toContain("the seed&#x27;s hash-chain commitment and the drand pulse the chain stores");
-    expect(html).not.toContain("and the weights against the chain");
-    expect(html).toContain(`Verify the latest round (${specimen.round + 1}) yourself`);
-    expect(html).toContain("Recorded run of this command, 2026-12-13 03:40 UTC, Linux.");
-    // F22: the LLR threshold never breaks across lines.
-    expect(html).toMatch(/<code class="[^"]+">τ = ln 1000<\/code>/);
+    expect(html).toMatch(/> · <\/span>latest checked round 135 · MATCH<\/span>/);
+    expect(html).toContain('aria-label="Round 135: MATCH"');
+    expect(html).toContain('aria-label="Round 136: NOT CHECKED"');
+    expect(text).toContain("MISMATCH in rounds 135–136");
+    expect(text).toContain("135 to 136");
+    expect(text).toContain("2 rounds, 8 documents each");
+    expect(text).toContain("Live: 1 MATCH of the newest 2 rounds.");
+    expect(html.match(/The validator&#x27;s public files are not reachable/g)).toHaveLength(1);
   });
 });
 
