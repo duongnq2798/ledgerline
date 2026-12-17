@@ -5,7 +5,8 @@ fresh documents every round, sends them to every miner and scores each answer ag
 truth it generated. Every score can be recomputed by anyone from the published logs.
 
 The subnet is on the Bittensor **testnet**: emissions are test TAO, which has no market value.
-You would be one of the first outside miners: today every miner on netuid 697 is ours.
+You would be one of the first outside miners: on 2026-12-17 one outside miner (uid 14) competed on
+netuid 697, next to our own ten.
 
 The guide takes about 30 minutes if you already have a vision-model API key. Your miner can be
 tested against the real scorer before you register or spend anything (step 5).
@@ -156,7 +157,7 @@ uv run btcli -n test tx serve-axon --netuid 697 --ip <your public IP> --port 809
 Check from another machine that the port answers: `curl http://<your public IP>:8091/health`.
 
 Keep the miner running (tmux, systemd or supervisord). A new hotkey is safe from pruning for
-5,000 blocks (about 17 hours); the subnet has 256 slots, and 14 were taken on 2026-12-14.
+5,000 blocks (about 17 hours); the subnet has 256 slots, and 15 were taken on 2026-12-17.
 
 ## 7. See your scores
 
