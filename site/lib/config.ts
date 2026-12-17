@@ -12,9 +12,9 @@ export const VIDEO_FILE: string = "/video/ledgerline-demo-v2.mp4";
 export const VIDEO_POSTER = "/video/ledgerline-demo-v2-poster.jpg";
 export const VIDEO_LENGTH = "4:42";
 export const VIDEO_RECORDED = "2026-12-17";
-/** The same video on YouTube, offered as a second place to watch it. Empty until this cut is
- * uploaded (the 2026-12-13 cut is https://youtu.be/Be1WdSiw2XY): the site then links the file. */
-export const VIDEO_URL: string = "";
+/** The same video on YouTube, offered as a second place to watch it (uploaded 2026-12-17; the
+ * 2026-12-13 cut is https://youtu.be/Be1WdSiw2XY). Empty: the site links the file instead. */
+export const VIDEO_URL: string = "https://youtu.be/90gdTK1DvFQ";
 /** Where "Demo video" links point: YouTube once the cut is there, else the file itself. */
 export const VIDEO_LINK = VIDEO_URL !== "" ? VIDEO_URL : VIDEO_FILE;
 

@@ -13,7 +13,7 @@ Live reads from outside the VPS on 2026-12-13, 17:54:24 to 18:02:13 UTC (2026-12
 | Links | Round 184 (`v4-syn-llr`, 10 miners) holds all three link kinds: `coldkey` (the floor miners), `identity` (`vlm` and its exact and perturbed copies, 400 of 400 shared documents identical) and `llr` (`noisy` with each member of `vlm`'s cluster, LLR 94.52 on 109 informative values, no identity link) | `clusters.links` in the round 184 log (18:02:13) |
 | Weights | Last set in round 183; `weights_status` `not_due` in round 184 | `leaderboard.json` (17:55:09) |
 | Gateway | `{"ok":true,"trusted_miners":2,"published_round":184,"budget_left_today":199}` | `http://77.216.230.5:8101/health` (17:55:10) |
-| Demo and pitch video | https://youtu.be/Be1WdSiw2XY (4:53); also on the site's home page, "Watch demo" | [demo-video.md](demo-video.md) |
+| Demo and pitch video | https://youtu.be/Be1WdSiw2XY (4:53); also on the site's home page, "Watch demo". Replaced on 2026-12-17 by https://youtu.be/90gdTK1DvFQ (4:42) | [demo-video.md](demo-video.md) |
 
 ### Form text for Checkpoint #2 (≤300 chars)
 
