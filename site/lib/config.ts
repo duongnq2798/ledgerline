@@ -6,13 +6,17 @@ export const REPO_URL = "https://github.com/duongnq2798/ledgerline";
 /** The miner guide: the site's main call to action (design/BRIEF.md, "Run a miner"). */
 export const MINING_URL = `${REPO_URL}/blob/main/docs/mining.md`;
 export const VPS_DEFAULT = "http://77.216.230.5:8100";
-/** The demo and pitch video (4:53, recorded 2026-12-13), served by this site from public/video
- * (a web encode of the captioned cut). Empty: the home page shows no video button. */
-export const VIDEO_FILE: string = "/video/ledgerline-demo.mp4";
-export const VIDEO_POSTER = "/video/ledgerline-demo-poster.jpg";
-export const VIDEO_LENGTH = "4:53";
-/** The same video on YouTube, offered as a second place to watch it. */
-export const VIDEO_URL = "https://youtu.be/Be1WdSiw2XY";
+/** The demo and pitch video (4:42, recorded 2026-12-17 on the redesigned site), served by this site
+ * from public/video (a web encode of the captioned cut). Empty: the home page shows no video button. */
+export const VIDEO_FILE: string = "/video/ledgerline-demo-v2.mp4";
+export const VIDEO_POSTER = "/video/ledgerline-demo-v2-poster.jpg";
+export const VIDEO_LENGTH = "4:42";
+export const VIDEO_RECORDED = "2026-12-17";
+/** The same video on YouTube, offered as a second place to watch it. Empty until this cut is
+ * uploaded (the 2026-12-13 cut is https://youtu.be/Be1WdSiw2XY): the site then links the file. */
+export const VIDEO_URL: string = "";
+/** Where "Demo video" links point: YouTube once the cut is there, else the file itself. */
+export const VIDEO_LINK = VIDEO_URL !== "" ? VIDEO_URL : VIDEO_FILE;
 
 function base(value: string | undefined, fallback: string): string {
   const v = (value ?? fallback).trim().replace(/\/+$/, "");

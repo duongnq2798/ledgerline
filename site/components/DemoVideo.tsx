@@ -23,7 +23,7 @@ function Cross() {
  * and starts it. The site serves the file itself and the player is the browser's own; nothing is
  * downloaded before the click (preload="none"), and closing the modal pauses it. A modified click
  * (new tab) and a page without JavaScript follow the link to the file. */
-export function DemoVideo({ src, poster, length, youtube, className }: { src: string; poster: string; length: string; youtube: string; className?: string }) {
+export function DemoVideo({ src, poster, length, recorded, youtube, className }: { src: string; poster: string; length: string; recorded: string; youtube: string; className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
 
@@ -63,7 +63,7 @@ export function DemoVideo({ src, poster, length, youtube, className }: { src: st
               <h2 id="demo-title" className={s.title}>
                 Ledgerline in {length}
               </h2>
-              <p className={s.sub}>Round 135 from receipt to recompute, then the pitch. Recorded on 2026-12-13.</p>
+              <p className={s.sub}>Round 135 recomputed, the live board, then the pitch. Recorded on {recorded}.</p>
             </div>
             <button type="button" className={s.close} onClick={hide} aria-label="Close the video">
               <Cross />
@@ -73,7 +73,13 @@ export function DemoVideo({ src, poster, length, youtube, className }: { src: st
             <a href={src}>Download the video</a>
           </video>
           <p className={s.foot}>
-            Captions are part of the video. <a href={src}>Open the video file</a> · <a href={youtube}>Watch on YouTube</a>
+            Captions are part of the video. <a href={src}>Open the video file</a>
+            {youtube !== "" && (
+              <>
+                {" · "}
+                <a href={youtube}>Watch on YouTube</a>
+              </>
+            )}
           </p>
         </div>
       </dialog>
