@@ -8,7 +8,7 @@ most). Counts are Python `len` of the exact text in each block. Live figures (ro
 one, each `MATCH` for the log's current bytes; rounds 15 to 28 have none). Refresh the round and MATCH counts from those
 files before submitting, and recount.
 
-Demo & Pitch Video Link: https://youtu.be/Be1WdSiw2XY
+Demo & Pitch Video Link: https://youtu.be/90gdTK1DvFQ
 
 ## A. Mechanism first
 
