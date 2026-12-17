@@ -12,7 +12,7 @@ import { RuleTabs } from "@/components/home/RuleTabs";
 import { RunCard, type RunView } from "@/components/home/RunCard";
 import recorded from "@/content/recorded-call.json";
 import { boardView, pct } from "@/lib/board";
-import { dataUrl, MINING_URL, REPO_URL, VIDEO_FILE, VIDEO_LENGTH, VIDEO_POSTER, VIDEO_URL, vpsUrl } from "@/lib/config";
+import { dataUrl, MINING_URL, REPO_URL, VIDEO_FILE, VIDEO_LENGTH, VIDEO_LINK, VIDEO_POSTER, VIDEO_RECORDED, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { roles, shareStory, specimen } from "@/lib/content";
 import { fixed4 } from "@/lib/format";
 import { homeLive } from "@/lib/home";
@@ -429,7 +429,7 @@ export default async function Home() {
                   Recompute a round
                 </Link>
                 {VIDEO_FILE !== "" && (
-                  <DemoVideo className={s.btn} src={VIDEO_FILE} poster={VIDEO_POSTER} length={VIDEO_LENGTH} youtube={VIDEO_URL} />
+                  <DemoVideo className={s.btn} src={VIDEO_FILE} poster={VIDEO_POSTER} length={VIDEO_LENGTH} recorded={VIDEO_RECORDED} youtube={VIDEO_URL} />
                 )}
               </div>
               {live.chip && (
@@ -1013,8 +1013,8 @@ export default async function Home() {
                     <b>{VIDEO_LENGTH}</b>
                   </td>
                   <td className={s.src}>
-                    <a className={s.tlink} href={VIDEO_URL}>
-                      YouTube
+                    <a className={s.tlink} href={VIDEO_LINK}>
+                      {VIDEO_URL !== "" ? "YouTube" : "Video file"}
                     </a>
                   </td>
                 </tr>

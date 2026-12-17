@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { dataUrl, MINING_URL, REPO_URL, VIDEO_URL } from "@/lib/config";
+import { dataUrl, MINING_URL, REPO_URL, VIDEO_LINK } from "@/lib/config";
 import s from "./SiteFooter.module.css";
 
 /** The mast (design/v2/c): the wordmark large on ink, the real links under it, then the credit and
@@ -38,7 +38,7 @@ export function SiteFooter() {
               <a href={`${dataUrl()}/rounds/index.json`}>Round files</a>
             </li>
             <li>
-              <a href={VIDEO_URL}>Demo video</a>
+              <a href={VIDEO_LINK}>Demo video</a>
             </li>
           </ul>
         </nav>
