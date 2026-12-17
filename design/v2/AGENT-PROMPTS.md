@@ -1,4 +1,4 @@
-# Concept-round agent prompts (design-playbook step 03), launched 2026-12-17
+# Concept-round agent prompts (design-playbook step 03), relaunched 2026-12-17 after playbook 098fa08
 
 If a concept folder (a, b, c) has no finished `index.html` + `shots/`, relaunch only that one:
 Agent tool, `general-purpose`, `run_in_background: true`, using
@@ -53,3 +53,17 @@ All three share these lines:
   on MISMATCH; cluster link; floor miners at 0); self-check record (313 rounds recomputed, 0 MISMATCH,
   rounds 15-28 not checked; links to /verify and a round page); evidence table, every row linked;
   CTA "Recompute a round" with "Run a miner" next to it; testnet/unaudited on a limits line.
+
+## Added for playbook 098fa08
+- Each prompt pastes the last registry rows (Atropyle, Standing) and says: the deal must not repeat
+  their accent family, display face, hero id or moment; deal again if it does.
+- Agents must not open the playbook's `examples/` folder or `design\v2-old\`.
+- Shots are named `shots\1440.png` and `shots\390.png`.
+- B also gets: keep section gaps even at 390 (the old round failed on one 479px gap).
+
+## Changed for playbook 7f1c78f
+- Concept C now runs Hallmark, not taste-skill: headless (answers from BRIEF.md), genre modern-minimal,
+  `--log E:/1Hackathon2026/design-playbook/hallmark/log.json` on every theme.mjs call, skip violet or a
+  registry/sibling repeat, `sloplint --render` until clean (max 3 rounds), copy 1440 and 375 renders to
+  shots/1440.png and shots/390.png, report the sloplint line instead of GATE. Same direction text.
+- The stopped taste-skill C of this round is in design/v2-old/c-taste-round2/.

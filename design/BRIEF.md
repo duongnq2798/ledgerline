@@ -90,6 +90,23 @@ JetBrains Mono; a rotated MATCH stamp as the signature; line "Every score has a 
 Critique on file: `.impeccable/critique/2026-12-12T16-46-50Z__site-app-page-tsx.md` (25/40).
 Concepts may keep or replace it; the receipt / MATCH idea is proven equity on X and Discord.
 
+## Trade cues for the free choices (playbook "Fixed and free")
+The look must come from this product's own trade, not from earlier projects. Real objects and rituals
+of this trade: the invoice and the till receipt (thermal paper, perforated edge, totals line), the
+auditor's stamp and tick marks, the round log as a dated record, the recompute verdict (MATCH /
+MISMATCH), the hash chain and the drand beacon pulse, the field-by-field diff of an answer against
+the truth. The incumbent site already uses a rotated MATCH stamp and the line "Every score has a
+receipt"; the X and Discord posts use the receipt card. A metaphor or signature interaction may be
+drawn from these (for example a stamp, a tear-off, a diff that resolves), as long as it is not a
+hold and not "ledger voice" (both taken in registry.md).
+
+## Clear of earlier projects (registry.md, last rows: Atropyle, Standing)
+- Accent families taken: gold ~#86590E, blue #1A4BE0 (about +/-30 degrees of hue each).
+- Display faces taken: Fraunces, Host Grotesk.
+- Hero ids taken: collage; "the thread drawn from real data".
+- Moments taken: iris-opens, letters-assemble, page transitions with a shared element.
+- Metaphors taken: a thread; the ledger voice. Signature interaction taken: hold (both projects).
+
 ## Kind for taste-skill
 - page type `software`, site-kind developer tool / protocol infrastructure, kind landing
 - radius `sharp`
