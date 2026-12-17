@@ -192,4 +192,4 @@ A `reason` next to a 0 score in the log says what went wrong: `connect` (port cl
 - All scored documents are generated. Real phone photos are not in the rounds yet.
 - Testnet: test TAO has no value, and the subnet can be reset.
 
-Questions or problems: read the [Miner FAQ](/docs/faq), then open an issue at <https://github.com/duongnq2798/ledgerline/issues> with your hotkey address and the round number.
+Questions or problems: read [Troubleshooting](/docs/troubleshooting) and the [Miner FAQ](/docs/faq), then open an issue at <https://github.com/duongnq2798/ledgerline/issues> with your hotkey address and the round number.
