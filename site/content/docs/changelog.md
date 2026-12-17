@@ -1,0 +1,61 @@
+# Formula changelog
+
+The validator's scoring and payout rules have an id, the **formula**. A formula is never edited:
+a change ships as a new id. Each round log names its `formula` and its mechanism constants, a
+switch is logged as `formula_change`, and `recompute` replays every round with that round's own
+formula. The full evidence for each switch, with the commands and their output, is in
+[docs/mechanism-deploy.md](https://github.com/duongnq2798/ledgerline/blob/main/docs/mechanism-deploy.md).
+
+| Formula | Live | What it pays |
+|---|---|---|
+| `v4-syn-llr` | Round 46 to now | One share per cluster. Clusters by coldkey, identical answers, **and shared rare mistakes** |
+| `v3-syn-hard` | Rounds 42 to 45 | One share per cluster. Clusters by coldkey and identical answers |
+| `v1-syn` | Up to round 41 | Each hotkey on its own skill. No clusters |
+| `v2-syn-photo` | Never run | Defined for photo anchors (70% generated, 30% photo documents). Waits for the photos |
+
+## v4-syn-llr: rare shared mistakes link copies
+
+Switched in at **round 46** on 2026-12-10 (end block 8632003), after the validator restarted at
+the end of round 45.
+
+- **Added:** the statistical link. Two hotkeys link when they repeat the same rare wrong values:
+  a log-likelihood ratio of at least τ = 6.907756 over at least 10 informative values. τ is the
+  ln 1000 floor; the simulator's 99.9th-percentile honest-pair LLR is below it.
+- **Why:** a copier could blank one header field on about 20% of documents and stay under the
+  90% identity bar. A blank is an abstention, never a wrong value, so it does not hide the copy.
+- **In the switch round:** `vlm-b` 0.213173, each of the four members of the `vlm` cluster
+  0.196707, the floor miners 0.
+- **First live link:** from round 133, the `noisy` miner is in `vlm`'s cluster by an `llr` link
+  and no identity link (LLR 11.87 on 11 informative values). Round 133 recomputes to `MATCH`.
+
+## v3-syn-hard: one share per cluster
+
+Switched in at **round 42** on 2026-12-10 (end block 8631403).
+
+- **Added:** clusters over the last 50 rounds, by two hard links: a shared coldkey, and
+  canonically identical answers on 90% or more of 20 or more shared documents. A cluster's
+  members split one share.
+- **Why:** under `v1-syn` a copy was paid like the original.
+- **In the switch round:** the four-member cluster {`vlm`, copy, copy, perturbed copy} split one
+  share, 0.204080 each; `vlm-b`, alone, got 0.183681.
+- **Before it:** the honest miners `vlm` and `vlm-b` shared the owner's coldkey with the floor
+  miners, which would have linked them all into one cluster. They were registered again under
+  their own coldkeys, and their old hotkeys are excluded from weights.
+
+## v1-syn: each hotkey on its own
+
+The launch formula. Skill above the OCR baseline, with no clusters. In round 36, every hotkey
+healthy, the original `vlm` and its two copies and one perturbed copy each got u16 65535: the
+operator of three copies earned three times the original's share. That is the problem
+`v3-syn-hard` fixed.
+
+## Planned, not built
+
+Each of these would ship as a new formula id:
+
+- **A harder document tier.** `vlm` now gets every field and row right on about 80% of
+  documents, which leaves little ranking signal and few mistakes for the LLR link to use.
+- **A near-identity rule that tolerates typos,** to link a copy that changes one character in
+  every text field, which no rule links today.
+- **`weights_version` tied to the formula id,** so the chain would refuse a validator still
+  running an old formula. Today `weights_version` is 0 and the version lives in the logs.

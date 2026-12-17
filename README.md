@@ -46,7 +46,7 @@ The miners are our own demo fleet on one VPS: two honest vision-model miners (`v
 `vlm-b` uid 12), four floor miners (OCR baseline, random, prior, oversize) and four copiers of
 `vlm`: two exact copies, one that perturbs whitespace and case, and `noisy` (uid 13, live since
 round 129), which blanks one header field on about 20% of documents. No third-party miner has
-joined yet; the guide for one is [docs/mining.md](docs/mining.md). Raw evidence: [docs/checkpoint2.md](docs/checkpoint2.md).
+joined yet; the guide for one is [ledgerlinesubnet.com/docs/mining](https://ledgerlinesubnet.com/docs/mining) (source: [site/content/docs/mining.md](site/content/docs/mining.md)). Raw evidence: [docs/checkpoint2.md](docs/checkpoint2.md).
 
 ## How it works
 

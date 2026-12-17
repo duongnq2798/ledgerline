@@ -1,0 +1,231 @@
+/* A docs page's head and its prose. The prose comes from Markdown, so its elements are styled
+   through :global under .prose. */
+.head {
+  display: grid;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.kicker {
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent-text);
+}
+
+.title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: var(--text-3xl);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-lg);
+  font-size: var(--text-sm);
+  color: var(--paper-2);
+}
+
+.prose {
+  display: grid;
+  gap: var(--space-md);
+  padding-top: var(--space-lg);
+  max-width: 76ch;
+}
+
+.prose :global(h2) {
+  font-size: var(--text-xl);
+  margin-top: var(--space-xl);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: var(--space-lg);
+}
+
+.prose :global(h3) {
+  font-size: var(--text-lg);
+  margin-top: var(--space-md);
+  scroll-margin-top: var(--space-lg);
+}
+
+.prose :global(.anchor) {
+  text-decoration: none;
+}
+
+.prose :global(.anchor:hover) {
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+}
+
+.prose :global(p),
+.prose :global(li) {
+  max-width: 68ch;
+}
+
+.prose :global(ul),
+.prose :global(ol) {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.prose :global(li > ul),
+.prose :global(li > ol) {
+  margin-top: var(--space-xs);
+}
+
+.prose :global(:not(pre) > code) {
+  padding: 0.05em 0.3em;
+  border-radius: 3px;
+  background: var(--color-paper-3);
+}
+
+.prose :global(blockquote) {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-left: 3px solid var(--color-accent);
+  background: var(--color-sheet);
+}
+
+.prose :global(blockquote p) {
+  max-width: none;
+}
+
+.prose :global(hr) {
+  width: 100%;
+  margin: var(--space-md) 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.prose :global(.table-scroll) {
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: var(--color-sheet);
+}
+
+.prose :global(table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.prose :global(th),
+.prose :global(td) {
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose :global(th) {
+  font-weight: 500;
+  background: var(--color-paper-3);
+  white-space: nowrap;
+}
+
+.prose :global(tr:last-child td) {
+  border-bottom: 0;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-top: var(--space-2xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--rule-strong);
+  font-size: var(--text-sm);
+}
+
+.pager {
+  display: grid;
+  gap: var(--space-3xs);
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.pager span {
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--paper-3);
+}
+
+.pager b {
+  font-weight: 500;
+}
+
+.next {
+  margin-left: auto;
+  text-align: right;
+}
+
+/* Start here: the role table. */
+.roles {
+  display: grid;
+  gap: var(--space-md);
+  margin: var(--space-lg) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .roles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.role {
+  display: grid;
+  gap: var(--space-xs);
+  align-content: start;
+  height: 100%;
+  padding: var(--space-lg);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-sheet);
+  text-decoration: none;
+  transition: border-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+}
+
+.role:hover {
+  border-color: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+
+.role b {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+
+.role span {
+  color: var(--paper-2);
+  font-size: var(--text-sm);
+}
+
+.role em {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  color: var(--color-accent-text);
+}
+
+.facts {
+  margin-top: var(--space-2xl);
+}
+
+.facts h2 {
+  font-size: var(--text-xl);
+  margin-bottom: var(--space-md);
+}

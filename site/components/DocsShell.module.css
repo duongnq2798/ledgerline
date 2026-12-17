@@ -1,0 +1,149 @@
+/* The docs frame: page list, page, "On this page". One column on phones, two from 60rem, three
+   from 80rem. */
+.shell {
+  display: grid;
+  gap: var(--space-lg);
+  padding-block: var(--space-lg) var(--space-2xl);
+}
+
+@media (min-width: 60rem) {
+  .shell {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+}
+
+@media (min-width: 80rem) {
+  .shell {
+    grid-template-columns: 14rem minmax(0, 1fr) 13rem;
+  }
+}
+
+.main {
+  min-width: 0;
+}
+
+.side ul,
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groups {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.groups ul {
+  display: grid;
+  gap: var(--space-3xs);
+  margin-top: var(--space-2xs);
+}
+
+.group {
+  display: block;
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--paper-3);
+}
+
+.side a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding-inline: var(--space-sm);
+  margin-inline: calc(-1 * var(--space-sm));
+  border-left: 2px solid transparent;
+  text-decoration: none;
+  font-size: var(--text-sm);
+  color: var(--paper-2);
+}
+
+.side a:hover {
+  color: var(--paper);
+}
+
+.side a[aria-current="page"] {
+  color: var(--paper);
+  font-weight: 500;
+  border-left-color: var(--color-accent);
+  background: var(--color-paper-2);
+}
+
+/* Phones: the list folds into a native disclosure. */
+.fold {
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-sm);
+}
+
+.fold summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.fold[open] {
+  padding-bottom: var(--space-sm);
+}
+
+.full {
+  display: none;
+}
+
+@media (min-width: 60rem) {
+  .fold {
+    display: none;
+  }
+
+  .full {
+    display: block;
+    position: sticky;
+    top: var(--space-lg);
+  }
+}
+
+.toc {
+  display: none;
+}
+
+@media (min-width: 80rem) {
+  .toc {
+    display: block;
+    position: sticky;
+    top: var(--space-lg);
+    align-self: start;
+    font-size: var(--text-sm);
+  }
+
+  .toc ul {
+    display: grid;
+    gap: var(--space-2xs);
+    border-left: 1px solid var(--rule);
+    padding-left: var(--space-sm);
+  }
+
+  .toc a {
+    color: var(--paper-2);
+    text-decoration: none;
+  }
+
+  .toc a:hover {
+    color: var(--paper);
+    text-decoration: underline;
+  }
+}
+
+.tocHead {
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--paper-3);
+  margin-bottom: var(--space-xs);
+}

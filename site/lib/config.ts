@@ -3,8 +3,9 @@
 export const NETWORK = "test";
 export const NETUID = 697;
 export const REPO_URL = "https://github.com/duongnq2798/ledgerline";
-/** The miner guide: the site's main call to action (design/BRIEF.md, "Run a miner"). */
-export const MINING_URL = `${REPO_URL}/blob/main/docs/mining.md`;
+/** The miner guide: the site's main call to action (design/BRIEF.md, "Run a miner"), on the site's
+ * own docs since 2026-12-17 (the GitHub copy, docs/mining.md, points here). */
+export const MINING_URL = "/docs/mining";
 export const VPS_DEFAULT = "http://77.216.230.5:8100";
 /** The demo and pitch video (4:42, recorded 2026-12-17 on the redesigned site), served by this site
  * from public/video (a web encode of the captioned cut). Empty: the home page shows no video button. */
