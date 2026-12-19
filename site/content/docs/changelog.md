@@ -32,7 +32,11 @@ section changes when it is.
   ranking signal and few mistakes for the LLR link to use.
 - **Measured before the switch:** on 48 generated documents (12 per tier), the OCR baseline's
   mean `doc_acc` is 0.087 on `hard`, against 0.422 `clean`, 0.289 `scan` and 0.334 `camera`.
-  How much it costs a strong miner is not measured yet.
+  On 2026-12-19 our `vlm` miner (uid 11) answered 24 hard documents through `miner-check`:
+  mean `doc_acc` 0.504, where it averages about 0.97 on the other tiers. The 3 pages that were
+  not turned scored 1.000 each; 3 of the 21 turned pages ran out of time in the miner (`http_500`
+  after about 18 s). On this sample, turned pages cost points, and the longer tables, stamps
+  and look-alike fields did not.
 - **Try it:** `ledgerline miner-check --tier hard` sends your miner hard documents only.
 
 ## v4-syn-llr: rare shared mistakes link copies
