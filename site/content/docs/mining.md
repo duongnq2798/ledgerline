@@ -18,7 +18,7 @@ tested against the real scorer before you register or spend anything (step 5).
 | Round interval | 150 blocks (about 30 minutes) |
 | Documents per round | 8, the same 8 for every miner |
 | Document types | `vn_einvoice.v1` (Vietnamese e-invoice), `commercial_invoice.v1`, `receipt.v1` |
-| Image tiers | `clean`, `scan`, `camera` (blur, skew, lighting); a fourth, `hard`, is built and not switched on ([changelog](/docs/changelog)) |
+| Image tiers | `clean`, `scan`, `camera` (blur, skew, lighting); a fourth, `hard`, switches on Monday 2026-12-21 (planned, [changelog](/docs/changelog)) |
 | Per-request timeout | 20 s, at most 2 requests in flight per miner |
 | Validator hotkey | `5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV` (uid 0, the subnet owner) |
 | Weights | set every tempo (360 blocks, about 72 minutes), commit-reveal |

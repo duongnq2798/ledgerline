@@ -12,7 +12,7 @@ What is live is described on the other pages. Plans move; this page changes when
 | Public gateway and API (trusted lane) | Live |
 | Outside miners | Open to anyone; one (uid 14) on the board since round 277; the [miner guide](/docs/mining) is ready |
 | Real phone photos in scoring (photo anchors) | Code built; no photos in the scored pool yet |
-| A harder document tier (`v5-hard-docs`) | Built 2026-12-19; not switched on |
+| A harder document tier (`v5-hard-docs`) | Built 2026-12-19; switch planned for 2026-12-21 |
 | A second validator | Not live |
 | Mainnet | Not registered |
 

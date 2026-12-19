@@ -8,7 +8,7 @@ formula. The full evidence for each switch, with the commands and their output, 
 
 | Formula | Live | What it pays |
 |---|---|---|
-| `v5-hard-docs` | Not yet: built 2026-12-19, not switched on | `v4-syn-llr`'s rule, over rounds that add a fourth document tier, `hard` |
+| `v5-hard-docs` | Not yet: built 2026-12-19, switch planned for Monday 2026-12-21 | `v4-syn-llr`'s rule, over rounds that add a fourth document tier, `hard` |
 | `v4-syn-llr` | Round 46 to now | One share per cluster. Clusters by coldkey, identical answers, **and shared rare mistakes** |
 | `v3-syn-hard` | Rounds 42 to 45 | One share per cluster. Clusters by coldkey and identical answers |
 | `v1-syn` | Up to round 41 | Each hotkey on its own skill. No clusters |
@@ -16,8 +16,9 @@ formula. The full evidence for each switch, with the commands and their output, 
 
 ## v5-hard-docs: a harder document tier (built, not live)
 
-Built on 2026-12-19. It is not switched on, so every live round is still `v4-syn-llr`; this
-section changes when it is.
+Built on 2026-12-19. The switch is planned for Monday 2026-12-21 (announced in the subnet's
+Discord channel on 2026-12-19). Until then every live round is still `v4-syn-llr`; this
+section changes when it switches.
 
 - **Added:** a fourth tier, `hard`. Rounds draw from 12 schema and tier pairs instead of 9, so
   about a quarter of the documents are hard. A hard page has 16 to 30 line items (12 to 22 on
