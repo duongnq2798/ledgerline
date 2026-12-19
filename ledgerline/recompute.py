@@ -43,7 +43,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .gen.round import RenderedDoc, build_truth, doc_id, plan_round, truth_sha256
+from .gen.round import RenderedDoc, build_truth, doc_id, plan_round, tiers_for, truth_sha256
 from .score.aggregate import (
     ScoreState,
     forget,
@@ -345,7 +345,10 @@ def _trust_logged_signature(reason: str) -> Verify:
 
 def _docs(lg: dict[str, Any], seed: bytes, rep: Report) -> dict[str, RenderedDoc]:
     docs, bad = {}, []
-    for p, d in zip(plan_round(seed, len(lg["docs"])), lg["docs"], strict=True):
+    # The tiers of the formula the round is logged under (never a what-if's): the documents
+    # the miners were sent.
+    tiers = tiers_for(lg["formula"])
+    for p, d in zip(plan_round(seed, len(lg["docs"]), tiers), lg["docs"], strict=True):
         truth = build_truth(p).truth
         did = doc_id(seed, p.doc_idx)
         if (did, p.schema_id, p.tier, truth_sha256(truth)) != (

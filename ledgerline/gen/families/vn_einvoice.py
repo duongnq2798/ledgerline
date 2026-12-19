@@ -4,6 +4,7 @@ from .. import vocab as V
 from ..doc import DocPlan, TruthDoc
 from ..entities import random_date, vn_address, vn_company, vn_person, vn_tax_id
 from ..fmt import format_amount, format_date, format_qty, qty_value
+from ..hard import distractors, line_count
 from ..lines import defect_delta, line_amount, pct
 from ..prng import Stream
 
@@ -49,7 +50,7 @@ def build(plan: DocPlan) -> TruthDoc:
     ls = S("lines")
     rows, vrows = [], []
     tax_total = 0
-    for _ in range(ls.randint(1, 15)):
+    for _ in range(line_count(ls, plan, 1, 15, 16, 30)):
         desc, unit, price = ls.choice(V.VN_EINVOICE_GOODS)
         q_milli = ls.randint(500, 80_000) if unit == "tấn" else ls.randint(1, 50) * 1000
         rate = ls.choice(_RATES) if mixed else main_rate
@@ -91,5 +92,6 @@ def build(plan: DocPlan) -> TruthDoc:
         "lines": vrows,
         "subtotal": fa(subtotal), "tax_total": fa(tax_total), "total": fa(total),
         "amount_style": amount_style, "date_style": date_style,
+        **distractors(plan, "vn", issue, date_style, days=(1, 10)),
     }
     return TruthDoc(plan=plan, truth=truth, view=view)

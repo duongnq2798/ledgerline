@@ -88,8 +88,8 @@ We list these because a judge will find them anyway.
   every row right on 318 of 400 documents (79.5%); `vlm-b` on 257 of 400 (64.2%). `vlm`'s mean
   document score is 0.982 and its skill in round 213 is 0.98149. Little ranking signal is left,
   and a near-perfect source makes few rare wrong values for the LLR link to use
-  ([sim/results.md](sim/results.md), "Limit: copies of a near-perfect miner"). The fix is a
-  harder document tier as a new formula id.
+  ([sim/results.md](sim/results.md), "Limit: copies of a near-perfect miner"). The fix, a
+  harder document tier, is built as `v5-hard-docs` and not switched on ([changelog](https://ledgerlinesubnet.com/docs/changelog)).
 - **Incumbency lock.** To take the 40% pool, a challenger needs strictly higher skill and a
   mean lead on the same documents above `max(0.01, 2 * SE)`. Against `vlm`'s 0.982 mean over
   rounds 164 to 213, a perfect challenger would lead by 0.018 (SE 0.0031, so the bar is 0.01).
@@ -265,6 +265,7 @@ not live.
 In order of effect on the mechanism:
 
 1. A harder document tier as a new formula id, to restore ranking signal and LLR evidence.
+   Built as `v5-hard-docs` (`ledgerline/gen/hard.py`, the `hard` tier); not switched on.
 2. A CER-tolerant near-identity rule as a new formula id, to link the typo copy (row 4). Then
    flip the xfail test.
 3. A second validator on its own host with its own anchor, then liquid alpha on.

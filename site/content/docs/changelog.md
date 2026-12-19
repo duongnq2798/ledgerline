@@ -8,10 +8,32 @@ formula. The full evidence for each switch, with the commands and their output, 
 
 | Formula | Live | What it pays |
 |---|---|---|
+| `v5-hard-docs` | Not yet: built 2026-12-19, not switched on | `v4-syn-llr`'s rule, over rounds that add a fourth document tier, `hard` |
 | `v4-syn-llr` | Round 46 to now | One share per cluster. Clusters by coldkey, identical answers, **and shared rare mistakes** |
 | `v3-syn-hard` | Rounds 42 to 45 | One share per cluster. Clusters by coldkey and identical answers |
 | `v1-syn` | Up to round 41 | Each hotkey on its own skill. No clusters |
 | `v2-syn-photo` | Never run | Defined for photo anchors (70% generated, 30% photo documents). Waits for the photos |
+
+## v5-hard-docs: a harder document tier (built, not live)
+
+Built on 2026-12-19. It is not switched on, so every live round is still `v4-syn-llr`; this
+section changes when it is.
+
+- **Added:** a fourth tier, `hard`. Rounds draw from 12 schema and tier pairs instead of 9, so
+  about a quarter of the documents are hard. A hard page has 16 to 30 line items (12 to 22 on
+  a receipt), and next to the real issue date and invoice number it prints a look-alike: a due
+  date, a return-by date or a signing date, and a buyer's PO or order number. Its image is
+  stamped (PAID, COPY, ĐÃ THANH TOÁN and others, over the amounts), folded, photographed, shrunk
+  to 60 to 80%, and in three cases out of five turned sideways or upside down.
+- **Unchanged:** the weight rule and every constant, τ included, are `v4-syn-llr`'s. The ground
+  truth fields keep their meaning: reading the due date as the issue date loses the field.
+  Rounds of earlier formulas plan exactly as they did, so they still recompute.
+- **Why:** `vlm` gets every field and row right on about 80% of documents, which leaves little
+  ranking signal and few mistakes for the LLR link to use.
+- **Measured before the switch:** on 48 generated documents (12 per tier), the OCR baseline's
+  mean `doc_acc` is 0.087 on `hard`, against 0.422 `clean`, 0.289 `scan` and 0.334 `camera`.
+  How much it costs a strong miner is not measured yet.
+- **Try it:** `ledgerline miner-check --tier hard` sends your miner hard documents only.
 
 ## v4-syn-llr: rare shared mistakes link copies
 
@@ -53,8 +75,6 @@ operator of three copies earned three times the original's share. That is the pr
 
 Each of these would ship as a new formula id:
 
-- **A harder document tier.** `vlm` now gets every field and row right on about 80% of
-  documents, which leaves little ranking signal and few mistakes for the LLR link to use.
 - **A near-identity rule that tolerates typos,** to link a copy that changes one character in
   every text field, which no rule links today.
 - **`weights_version` tied to the formula id,** so the chain would refuse a validator still

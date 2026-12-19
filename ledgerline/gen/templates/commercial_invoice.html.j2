@@ -13,11 +13,11 @@
   <tr><th>Invoice No.</th><td>{{ v.invoice_number }}</td><th>Date</th><td>{{ v.issue_date }}</td></tr>
   <tr><th>Incoterms</th><td>{{ v.incoterms }}</td><th>Currency</th><td>{{ v.currency }}</td></tr>
   <tr><th>Port of Loading</th><td>{{ v.port_of_loading }}</td><th>Port of Discharge</th><td>{{ v.port_of_discharge }}</td></tr>
-  <tr><th>Country of Origin</th><td>{{ v.country_of_origin }}</td><th></th><td></td></tr>
+  <tr><th>Country of Origin</th><td>{{ v.country_of_origin }}</td><th>{% if v.hard %}Due Date{% endif %}</th><td>{% if v.hard %}{{ v.other_date }}{% endif %}</td></tr>
 </table>
 <div class="party">
   <div><b>Consignee / Buyer</b></div>
-  <div class="name">{{ v.buyer_name }}</div>
+  <div class="name">{{ v.buyer_name }}</div>{% if v.hard %}<div>Buyer PO No.: {{ v.ref_no }}</div>{% endif %}
   <div>{{ v.buyer_address }}</div>
   {% if v.buyer_tax_id %}<div>{{ v.tax_label_buyer }}: {{ v.buyer_tax_id }}</div>{% endif %}
 </div>

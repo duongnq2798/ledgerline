@@ -14,6 +14,7 @@ from ..entities import (
     tax_label,
 )
 from ..fmt import format_amount, format_date, format_qty, qty_value
+from ..hard import distractors, line_count
 from ..lines import defect_delta, line_amount, pct
 from ..prng import Stream
 
@@ -55,7 +56,7 @@ def build(plan: DocPlan) -> TruthDoc:
 
     ls = S("lines")
     rows, vrows = [], []
-    for _ in range(ls.randint(1, 12)):
+    for _ in range(line_count(ls, plan, 1, 12, 16, 30)):
         desc, hs, unit, (lo, hi) = ls.choice(V.TRADE_GOODS)
         if unit == "kg":
             q_milli = ls.randint(50_000, 20_000_000)
@@ -107,5 +108,6 @@ def build(plan: DocPlan) -> TruthDoc:
         "subtotal": fa(subtotal), "tax_label_line": f"VAT ({rate}%)", "tax_total": fa(tax_total),
         "total": fa(total),
         "amount_style": amount_style, "date_style": date_style,
+        **distractors(plan, "ci", issue, date_style),
     }
     return TruthDoc(plan=plan, truth=truth, view=view)

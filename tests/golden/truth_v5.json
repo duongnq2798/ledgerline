@@ -1,0 +1,269 @@
+[
+ {
+  "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+  "docs": [
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "camera",
+    "variant": 0,
+    "defective": false,
+    "truth_sha256": "60bf85c07cb2e62debb9481fc6b0cdd095bae94f87119952f9afa057605b6484"
+   },
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "clean",
+    "variant": 2,
+    "defective": false,
+    "truth_sha256": "f474d0c067c2fcb649858f085194b10056c9f806ee98ce0728c261fefd697c6f"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "hard",
+    "variant": 0,
+    "defective": false,
+    "truth_sha256": "3cf1cb3905b9f0fd11bee777fd5322b027dca3c83e3bca168cbecdef2739d613"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "scan",
+    "variant": 0,
+    "defective": true,
+    "truth_sha256": "32527ff7f1eb0aac2b80f007cb13d64b0074c96f0505cc55f54f2e5698702761"
+   },
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "hard",
+    "variant": 1,
+    "defective": false,
+    "truth_sha256": "acefec3fecbc28bb25bb015abe8bae977089be011c3d02cef42190dce0cdd5b4"
+   },
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "camera",
+    "variant": 0,
+    "defective": false,
+    "truth_sha256": "44647b0b88a53ae86d453e7c4f5bcf7bf2831b068bdb777edf2f47d5be8eb9ec"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "clean",
+    "variant": 0,
+    "defective": false,
+    "truth_sha256": "86e8b34f2564a8cdd43b7c7de01550984959d083863b92b2ea12bb6ebecf6b58"
+   },
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "hard",
+    "variant": 1,
+    "defective": false,
+    "truth_sha256": "03865e30ea3598458ecd133592cf5ceca3745a350852bb14eb41dd1809952e61"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "camera",
+    "variant": 1,
+    "defective": true,
+    "truth_sha256": "3a153c285dec2ab7812788bd31e2fdf1b38b61d09be83d05cbd2b8e5eb313fc6"
+   },
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "scan",
+    "variant": 2,
+    "defective": false,
+    "truth_sha256": "cea5bc38ad88d9d773259361b0028baaf3895414ad3d42b982a28e9bd5178da9"
+   },
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "scan",
+    "variant": 1,
+    "defective": true,
+    "truth_sha256": "328c07826cfa3f1061c9d148bec8f90492b958c5cd3ad7d264f9c1437415f55a"
+   },
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "clean",
+    "variant": 2,
+    "defective": false,
+    "truth_sha256": "abda5a5084e88926373a58e592484246049d6ae6a79c1678bb0a4ad486b05805"
+   }
+  ]
+ },
+ {
+  "seed": "0101010101010101010101010101010101010101010101010101010101010101",
+  "docs": [
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "hard",
+    "variant": 0,
+    "defective": false,
+    "truth_sha256": "ce7333ed66234288e2c16cfb1477ac5da3baf298d0924e3d37fc14069640b4fb"
+   },
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "camera",
+    "variant": 1,
+    "defective": false,
+    "truth_sha256": "d925393c8e45a0e9cf6af6e97553576a2f09b7199442e20edb56a11df5294bfa"
+   },
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "hard",
+    "variant": 0,
+    "defective": false,
+    "truth_sha256": "52b0ce0e593ff374e9ada9a407a5ea32fe462663a2e2d3a8ea113040893b6462"
+   },
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "clean",
+    "variant": 1,
+    "defective": false,
+    "truth_sha256": "1a8fed6fe19b2d446b0940aa595165a79ef362ee1d29130ef02f7a104e64fbd8"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "clean",
+    "variant": 2,
+    "defective": false,
+    "truth_sha256": "3b66e609a52c1810daf7f70874e11796df3862a003849511e1b1ee513f6534cc"
+   },
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "scan",
+    "variant": 1,
+    "defective": true,
+    "truth_sha256": "59bf8d7948f6a62b21a48c947824a025fa5d3d90ee9701295d286e9d90fb5ec9"
+   },
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "camera",
+    "variant": 1,
+    "defective": false,
+    "truth_sha256": "b18fb02a3e1bb1dc1d6ad47b18b9630c133e1740e79ee220257b80f75d4496fa"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "camera",
+    "variant": 0,
+    "defective": false,
+    "truth_sha256": "b1b8ddfb7beba547ad429b07a1856d6d7af245c8f41568be5370205c04ff73ab"
+   },
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "scan",
+    "variant": 1,
+    "defective": false,
+    "truth_sha256": "00fcfafeb408e4117d12e9f0529462ffecabead06183f0814a8a66072ee8b3d0"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "hard",
+    "variant": 1,
+    "defective": true,
+    "truth_sha256": "0e26c6fdc759fd8867886d3d5187a422846fee2aa55787be692e6f73e98cb392"
+   },
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "clean",
+    "variant": 1,
+    "defective": false,
+    "truth_sha256": "8b6fe0e4da2ef816ef8d3074bf40e9859fbf81554a0a2a72ef3a6106c9643217"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "scan",
+    "variant": 1,
+    "defective": false,
+    "truth_sha256": "f6fe331e3bd80eda679f71bc71200c94b6fb46349d5b02d7f8cd8eb6c189157c"
+   }
+  ]
+ },
+ {
+  "seed": "0202020202020202020202020202020202020202020202020202020202020202",
+  "docs": [
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "hard",
+    "variant": 2,
+    "defective": false,
+    "truth_sha256": "c36e4fbff50169ab18982a2cb50c7f4f4793e1e57bb583d51fa1f801e9ffdb06"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "scan",
+    "variant": 0,
+    "defective": false,
+    "truth_sha256": "a8a6d21d74ba60299f420636fb2893ab0fde746a69074b79f61ff5348f1ad414"
+   },
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "camera",
+    "variant": 2,
+    "defective": false,
+    "truth_sha256": "93644eb4f806e65cfb724f8e7274b50ebe0e5307eb10cc25ff5cda9df3c74e88"
+   },
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "clean",
+    "variant": 2,
+    "defective": false,
+    "truth_sha256": "38ff1bcb65de5fa576999dde3a912ccc7fe1e738549ba07818e97c29ad125a81"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "camera",
+    "variant": 0,
+    "defective": false,
+    "truth_sha256": "6b7c43c5a64817f01cb511461a5de8ce8b00f3c2843e49a983a92a7152d56e35"
+   },
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "clean",
+    "variant": 0,
+    "defective": false,
+    "truth_sha256": "278476f3a7936a73387f4862d6fabae143ccb4676bc49040c0d30fb20e3e20a4"
+   },
+   {
+    "schema_id": "vn_einvoice.v1",
+    "tier": "scan",
+    "variant": 1,
+    "defective": false,
+    "truth_sha256": "8006113ba0cb0d0e490cc31577d85d98b269f28d0af33d3ffa89cfd71a649ffd"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "hard",
+    "variant": 2,
+    "defective": false,
+    "truth_sha256": "034111b34811c3e244d44a7b226728171abe180a8b07110c80e062a0f2650924"
+   },
+   {
+    "schema_id": "receipt.v1",
+    "tier": "clean",
+    "variant": 2,
+    "defective": false,
+    "truth_sha256": "73e451ee7b798f8bf1560ca2e069926ac4b0d4a4cb5688b1d47942d3dce56a8b"
+   },
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "scan",
+    "variant": 1,
+    "defective": false,
+    "truth_sha256": "0bb17cf1da023cde9864efa7f61e6d263ab549b5770570bdb7d339fe38e41e3f"
+   },
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "camera",
+    "variant": 1,
+    "defective": false,
+    "truth_sha256": "11610e787e34da4c90573479ae3f00c8b5c21852a948832115ddae13dc98e1fa"
+   },
+   {
+    "schema_id": "commercial_invoice.v1",
+    "tier": "hard",
+    "variant": 0,
+    "defective": false,
+    "truth_sha256": "5ac0b87c0531df23cc0f332a0936af7d875c289725ee58c59e4cf2bfe1d334f0"
+   }
+  ]
+ }
+]

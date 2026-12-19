@@ -26,6 +26,7 @@ from ledgerline.recompute import (
     recompute_round,
 )
 from ledgerline.score import payout
+from ledgerline.score.mechanism import mechanism
 from ledgerline.validator.chain import Commitment, Neuron, Pulse
 from ledgerline.validator.fakechain import FakeChain
 from ledgerline.validator.logs import publish_due, read_log, write_log
@@ -827,3 +828,26 @@ def test_recompute_chain_runs_in_a_clean_environment(tmp_path, monkeypatch, caps
     err = capsys.readouterr().err
     assert "LEDGERLINE_NETUID" in err and "chain read failed" not in err
     assert len(opened) == 3  # a config error never contacts the chain
+
+
+# -- v5-hard-docs: v4's weight rule over rounds with a fourth, hard tier ----------------------
+
+
+def test_v5_switch_sends_hard_documents_and_recomputes(tmp_path):
+    """After the switch a round draws from four tiers, hard included; the weight rule is v4's;
+    recompute plans every round from its logged formula, so each one still recomputes."""
+    pub = published(tmp_path, formula="v5-hard-docs")
+    logs = PublishedLogs(pub)
+    assert logs.get(1)["formula_change"] == {"from": "v1-syn", "to": "v5-hard-docs"}
+    v4 = mechanism("v4-syn-llr").to_dict()
+    assert {**logs.get(3)["mechanism"], "formula": "v4-syn-llr"} == v4
+    tiers = {d["tier"] for i in (1, 2, 3) for d in logs.get(i)["docs"]}
+    assert "hard" in tiers and tiers <= {"clean", "scan", "camera", "hard"}
+    for i in (1, 2, 3):
+        rep = recompute_round(logs, i, verify=verify)
+        assert rep.ok, "\n".join(rep.lines())
+
+
+def test_v4_rounds_never_draw_hard_documents(tmp_path):
+    logs = PublishedLogs(published(tmp_path, formula="v4-syn-llr"))
+    assert all(d["tier"] != "hard" for i in (1, 2, 3) for d in logs.get(i)["docs"])
