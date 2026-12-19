@@ -25,18 +25,33 @@
   {% else %}
   <div>Người mua không lấy hóa đơn</div>
   {% endif %}
-  <div>Đơn vị tiền tệ: {{ v.currency }}</div>
+  <div>Đơn vị tiền tệ: {{ v.currency }}</div>{% if v.hard %}<div>Số đơn đặt hàng: {{ v.ref_no }}</div>{% endif %}
 </div>
+{% if v.page1 %}<table class="items">
+  <thead><tr><th>STT</th><th>Tên hàng hóa, dịch vụ</th><th>Đơn vị tính</th><th>Số lượng</th><th>Đơn giá</th><th>Thuế suất</th><th>Thành tiền</th></tr></thead>
+  <tbody>
+  {% for r in v.page1 %}<tr><td>{{ r.no }}</td><td>{{ r.description }}</td><td>{{ r.unit }}</td><td class="num">{{ r.quantity }}</td><td class="num">{{ r.unit_price }}</td><td class="num">{{ r.tax_rate }}</td><td class="num">{{ r.amount }}</td></tr>
+  {% endfor %}<tr><td></td><td colspan="5"><i>{{ v.carried_label }}</i></td><td class="num"><i>{{ v.carried }}</i></td></tr>
+  </tbody>
+</table>
+<div class="sign">{{ v.page1_label }}</div>
+<div class="center title" style="margin-top:32px">HÓA ĐƠN GIÁ TRỊ GIA TĂNG <span style="font-size:16px">{{ v.page2_label }}</span></div>
 <table class="items">
+  <thead><tr><th>STT</th><th>Tên hàng hóa, dịch vụ</th><th>Đơn vị tính</th><th>Số lượng</th><th>Đơn giá</th><th>Thuế suất</th><th>Thành tiền</th></tr></thead>
+  <tbody>
+  <tr><td></td><td colspan="5"><i>{{ v.brought_label }}</i></td><td class="num"><i>{{ v.carried }}</i></td></tr>
+  {% for r in v.page2 %}<tr><td>{{ r.no }}</td><td>{{ r.description }}</td><td>{{ r.unit }}</td><td class="num">{{ r.quantity }}</td><td class="num">{{ r.unit_price }}</td><td class="num">{{ r.tax_rate }}</td><td class="num">{{ r.amount }}</td></tr>
+  {% endfor %}</tbody>
+</table>{% else %}<table class="items">
   <thead><tr><th>STT</th><th>Tên hàng hóa, dịch vụ</th><th>Đơn vị tính</th><th>Số lượng</th><th>Đơn giá</th><th>Thuế suất</th><th>Thành tiền</th></tr></thead>
   <tbody>
   {% for r in v.lines %}<tr><td>{{ loop.index }}</td><td>{{ r.description }}</td><td>{{ r.unit }}</td><td class="num">{{ r.quantity }}</td><td class="num">{{ r.unit_price }}</td><td class="num">{{ r.tax_rate }}</td><td class="num">{{ r.amount }}</td></tr>
   {% endfor %}</tbody>
-</table>
+</table>{% endif %}
 <table class="totals">
   <tr><th>Cộng tiền hàng</th><td>{{ v.subtotal }}</td></tr>
   <tr><th>Tiền thuế GTGT</th><td>{{ v.tax_total }}</td></tr>
   <tr class="grand"><th>Tổng tiền thanh toán</th><td>{{ v.total }}</td></tr>
 </table>
-<div class="sign">Người bán hàng<br>(Ký điện tử)</div>
+<div class="sign">Người bán hàng<br>(Ký điện tử){% if v.hard %}<br>Ký ngày: {{ v.other_date }}{% endif %}</div>
 </body></html>

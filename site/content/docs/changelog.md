@@ -8,10 +8,44 @@ formula. The full evidence for each switch, with the commands and their output, 
 
 | Formula | Live | What it pays |
 |---|---|---|
+| `v5-hard-docs` | Not yet: built 2026-12-19, not switched on | `v4-syn-llr`'s rule, over rounds that add a fourth document tier, `hard` |
 | `v4-syn-llr` | Round 46 to now | One share per cluster. Clusters by coldkey, identical answers, **and shared rare mistakes** |
 | `v3-syn-hard` | Rounds 42 to 45 | One share per cluster. Clusters by coldkey and identical answers |
 | `v1-syn` | Up to round 41 | Each hotkey on its own skill. No clusters |
 | `v2-syn-photo` | Never run | Defined for photo anchors (70% generated, 30% photo documents). Waits for the photos |
+
+## v5-hard-docs: a harder document tier (built, not live)
+
+Built on 2026-12-19. It is not switched on, so every live round is still `v4-syn-llr`; this
+section changes when it is.
+
+- **Added:** a fourth tier, `hard`. Rounds draw from 12 schema and tier pairs instead of 9, so
+  about a quarter of the documents are hard. A hard page has 16 to 30 line items (12 to 22 on
+  a receipt). About 2 descriptions in 5 run on with a specification over two lines. An invoice
+  table is split in two parts, as a two-page invoice, with "carried forward" and "brought
+  forward" lines that are not items; on a receipt about 3 rows in 10 print faint. Next to the
+  real issue date and invoice number the page prints a look-alike: a due, return-by or signing
+  date, and a buyer's PO or order number. Its image is stamped (PAID, COPY, ĐÃ THANH TOÁN and
+  others, over the amounts), folded, photographed and shrunk to 60 to 80%; one page in three is
+  turned, mostly a quarter turn, one in twelve upside down.
+- **Unchanged:** the weight rule and every constant, τ included, are `v4-syn-llr`'s. The ground
+  truth fields keep their meaning: reading the due date as the issue date loses the field.
+  Rounds of earlier formulas plan exactly as they did, so they still recompute.
+- **Why:** `vlm` gets every field and row right on about 80% of documents, which leaves little
+  ranking signal and few mistakes for the LLR link to use.
+- **Measured before the switch:** on 48 generated documents (12 per tier), the OCR baseline's
+  mean `doc_acc` is 0.087 on `hard`, against 0.422 `clean`, 0.289 `scan` and 0.334 `camera`.
+  Our `vlm` miner (uid 11) averages about 0.97 on the other tiers. On 2026-12-19 it answered
+  24 hard documents through `miner-check`, twice:
+  - first draft (3 pages in 5 turned, no split tables or long descriptions): mean 0.504. The 3
+    unturned pages scored 1.000 each, so turning was almost all of the difficulty.
+  - this version, same seed: mean **0.712**. The 16 unturned pages average 0.878 (one long
+    invoice ran out of time in the miner, `http_500` after 18 s; the other 15 average 0.937),
+    the 8 turned pages 0.380. With hard documents a quarter of a round, a miner like `vlm`
+    would average about 0.91 per round.
+  Turned pages still cost the most. A miner that straightens its pages before reading them
+  gains most of that back.
+- **Try it:** `ledgerline miner-check --tier hard` sends your miner hard documents only.
 
 ## v4-syn-llr: rare shared mistakes link copies
 
@@ -53,8 +87,6 @@ operator of three copies earned three times the original's share. That is the pr
 
 Each of these would ship as a new formula id:
 
-- **A harder document tier.** `vlm` now gets every field and row right on about 80% of
-  documents, which leaves little ranking signal and few mistakes for the LLR link to use.
 - **A near-identity rule that tolerates typos,** to link a copy that changes one character in
   every text field, which no rule links today.
 - **`weights_version` tied to the formula id,** so the chain would refuse a validator still

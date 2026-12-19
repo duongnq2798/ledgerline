@@ -502,6 +502,14 @@ cluster with an equal payout weight; E5 = `vlm` and `vlm-b` are never in one clu
 edited, the import fails with one clear message: restore it with
 `git checkout ledgerline/score/calibration.json`.
 
+`v5-hard-docs` keeps `v4-syn-llr`'s weight rule and τ and adds the `hard` document tier: from
+the switch round on, a round draws from four tiers. Before switching, run
+`ledgerline miner-check --tier hard` against each demo miner and check its latencies stay under
+the 20 s timeout (hard pages are longer). A `--what-if v5-hard-docs` preview of a `v4-syn-llr`
+round pays the same as the round did: the documents of a round are planned from its logged
+formula, never the what-if's. Switch with `LEDGERLINE_FORMULA='v5-hard-docs'` and a validator
+restart; roll back with `LEDGERLINE_FORMULA='v4-syn-llr'`.
+
 Roll back the formula: `LEDGERLINE_FORMULA='v1-syn'`, then restart the validator. This is
 logged as another `formula_change`. Before rolling back the code as well, switch the formula
 first and let one round complete (section 12): an older SHA cannot load a formula it does not

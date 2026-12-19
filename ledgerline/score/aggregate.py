@@ -20,6 +20,7 @@ FORMULAS: dict[str, dict[str, float]] = {
     "v2-syn-photo": {"syn": 0.7, "photo": 0.3},
     "v3-syn-hard": {"syn": 1.0},
     "v4-syn-llr": {"syn": 1.0},
+    "v5-hard-docs": {"syn": 1.0},
 }
 
 

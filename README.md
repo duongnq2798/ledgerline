@@ -79,7 +79,8 @@ joined: uid 14, on its own coldkey and server, on the board since round 277 (at 
    give that round's seed to a miner, which would regenerate the exact truth from the public
    code. Nothing detects such a leak until honeypot fields exist, and they are not built.
 2. **Documents.** The seed generates 8 documents across three schemas (`commercial_invoice.v1`,
-   `receipt.v1`, `vn_einvoice.v1`) and three tiers (`clean`, `scan`, `camera`), rendered by
+   `receipt.v1`, `vn_einvoice.v1`) and three tiers (`clean`, `scan`, `camera`; a fourth, `hard`, comes with `v5-hard-docs`, built
+   and not switched on), rendered by
    headless Chromium. About 10% are "defective": their arithmetic does not add up, and the truth
    says so. Every random draw comes from a SHAKE256 stream keyed by the seed and field path, so
    the same seed gives byte-identical truth on any OS (`tests/golden/truth_v1.json`).

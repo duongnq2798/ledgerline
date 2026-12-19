@@ -42,7 +42,7 @@ def miner(backend, allow=("tester",), hk="m1"):
 
 
 def run(backend, *, allow=("tester",), miner_hk="m1", asked_hk="m1", n=4):
-    docs = make_docs(SEED, n)
+    docs = make_docs(SEED, n=n)
     js = check_miner(URL, asked_hk, docs, SEED, KeyedSigner("tester"), verify=verify,
                      transport=miner(backend, allow, miner_hk))
     return docs, js
@@ -74,7 +74,7 @@ def test_wrong_miner_hotkey_never_scores():
 
 
 def test_nothing_listening_is_a_connect_failure():
-    docs = make_docs(SEED, 2)
+    docs = make_docs(SEED, n=2)
     js = check_miner("http://127.0.0.1:9", "m1", docs, SEED, KeyedSigner("tester"),
                      verify=verify, timeout_s=5.0)
     assert {j.reason for j in js} == {"connect"}
@@ -83,7 +83,7 @@ def test_nothing_listening_is_a_connect_failure():
 
 def test_url_must_be_http():
     with pytest.raises(ValueError):
-        check_miner("127.0.0.1:8091", "m1", make_docs(SEED, 1), SEED, KeyedSigner("tester"))
+        check_miner("127.0.0.1:8091", "m1", make_docs(SEED, n=1), SEED, KeyedSigner("tester"))
 
 
 def test_seed_parsing():

@@ -90,7 +90,7 @@ def cmd_miner_check(args: argparse.Namespace) -> int:
     """Score a running miner on a fresh round of generated documents (docs/mining.md)."""
     from .config import wallet_settings
     from .gen.render import Renderer
-    from .gen.round import render_round
+    from .gen.round import render_round, tiers_for
     from .minercheck import check_miner, mean_score, new_seed, parse_seed, report
     from .protocol.auth import BtRequestSigner
 
@@ -105,7 +105,8 @@ def cmd_miner_check(args: argparse.Namespace) -> int:
     signer = BtRequestSigner(_wallet(wallet_settings(os.environ)))
     print(f"signing as {signer.hotkey}; rendering {args.docs} documents ...", flush=True)
     with Renderer() as r:  # Playwright must be closed before run_queries starts its own loop
-        docs = render_round(seed, r, k=args.docs)
+        docs = render_round(seed, r, k=args.docs,
+                            tiers=(args.tier,) if args.tier else tiers_for(None))
     print(f"asking {args.url} ...", flush=True)
     js = check_miner(args.url, args.miner_hotkey, docs, seed, signer)
     print(report(docs, js, seed))
@@ -221,7 +222,7 @@ def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transpo
         baseline(warm.image, warm.plan.schema_id)  # first OCR call takes 10-20 s
         v.doc_meta = {"font_pack": font_pack_hash(), "ledgerline": __version__, "code_sha": sha,
                       "chromium": renderer.browser_version, "playwright": version("playwright")}
-        v.make_docs = lambda seed: render_round(seed, renderer)
+        v.make_docs = lambda seed, tiers: render_round(seed, renderer, tiers=tiers)
         v.baseline = baseline
         yield v
 
@@ -750,6 +751,9 @@ def _port(v: str) -> int:
     return n
 
 
+MINER_CHECK_TIERS = ("clean", "scan", "camera", "hard")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="ledgerline", description="Ledgerline subnet node")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -763,6 +767,9 @@ def build_parser() -> argparse.ArgumentParser:
     mc.add_argument("--docs", type=int, default=8, help="documents to send (default 8, as a "
                                                         "round)")
     mc.add_argument("--seed", help="64 hex characters, to repeat a check (default: random)")
+    # gen.augment.ALL_TIERS, spelled out so the parser does not import numpy and Pillow.
+    mc.add_argument("--tier", choices=MINER_CHECK_TIERS, help="only documents of this tier (default: "
+                    "all four, hard included)")
     mc.set_defaults(fn=cmd_miner_check)
     v = sub.add_parser("validator", help="validator commands")
     vs = v.add_subparsers(dest="vcmd", required=True)

@@ -55,6 +55,10 @@ MECHANISMS: dict[str, Mechanism] = {
     "v1-syn": Mechanism("v1-syn", clusters=False),
     "v3-syn-hard": Mechanism("v3-syn-hard", clusters=True),
     "v4-syn-llr": Mechanism("v4-syn-llr", clusters=True, llr_tau=calibrated_tau()),
+    # v4's weight rule unchanged, over harder rounds: a fourth document tier, hard
+    # (gen/round.py HARD_TIER_FORMULAS). tau is v4's: its honest-pair null already spans
+    # per-field error rates up to 0.40, more than the hard tier adds (docs/mechanism.md).
+    "v5-hard-docs": Mechanism("v5-hard-docs", clusters=True, llr_tau=calibrated_tau()),
 }
 
 

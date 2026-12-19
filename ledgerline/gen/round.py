@@ -8,7 +8,7 @@ from typing import Any
 
 from ..canon import canonical_json, sha256_hex
 from ..schemas import SCHEMA_IDS
-from .augment import TIERS, augment
+from .augment import ALL_TIERS, TIERS, augment
 from .doc import DocPlan, TruthDoc
 from .families import BUILDERS
 from .prng import Stream
@@ -16,10 +16,19 @@ from .render import page_width, render_html
 
 K_DEFAULT = 8
 DEFECT_RATE = 0.10
+# Formulas whose rounds draw from four tiers (clean, scan, camera, hard). Every other formula
+# draws from the first three, so rounds published before v5-hard-docs plan exactly as they did.
+HARD_TIER_FORMULAS = frozenset({"v5-hard-docs"})
 
 
-def plan_round(seed: bytes, k: int = K_DEFAULT) -> list[DocPlan]:
-    combos = Stream(seed, 0, "round/plan").shuffle([(f, t) for f in SCHEMA_IDS for t in TIERS])
+def tiers_for(formula: str | None) -> tuple[str, ...]:
+    """The tiers a round of `formula` draws from. None: the newest set (for local checks)."""
+    return ALL_TIERS if formula is None or formula in HARD_TIER_FORMULAS else TIERS
+
+
+def plan_round(seed: bytes, k: int = K_DEFAULT,
+               tiers: tuple[str, ...] = TIERS) -> list[DocPlan]:
+    combos = Stream(seed, 0, "round/plan").shuffle([(f, t) for f in SCHEMA_IDS for t in tiers])
     plans = []
     for i in range(k):
         family, tier = combos[i % len(combos)]
@@ -53,9 +62,10 @@ class RenderedDoc:
     stratum: str = "syn"
 
 
-def render_round(seed: bytes, renderer, k: int = K_DEFAULT) -> list[RenderedDoc]:
+def render_round(seed: bytes, renderer, k: int = K_DEFAULT,
+                 tiers: tuple[str, ...] = TIERS) -> list[RenderedDoc]:
     out = []
-    for plan in plan_round(seed, k):
+    for plan in plan_round(seed, k, tiers):
         td = build_truth(plan)
         png = renderer.render(render_html(td), page_width(td))
         image, mime = augment(png, plan.tier, Stream(seed, plan.doc_idx, "augment"))

@@ -26,7 +26,9 @@ The JSON shape of an answer. Three today: `vn_einvoice.v1`, `commercial_invoice.
 
 ### Tier
 
-How a generated document looks: `clean`, `scan` or `camera` (blur, skew, lighting).
+How a generated document looks: `clean`, `scan` or `camera` (blur, skew, lighting). A fourth,
+`hard` (longer, stamped, folded, often turned, with look-alike dates and numbers), comes with
+`v5-hard-docs`, which is built and not switched on.
 
 ### Truth
 

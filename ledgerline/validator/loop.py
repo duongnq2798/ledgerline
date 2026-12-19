@@ -25,7 +25,7 @@ import httpx
 
 from ..canon import canonical_json
 from ..config import ROUND_DELTA_ENV
-from ..gen.round import RenderedDoc
+from ..gen.round import RenderedDoc, tiers_for
 from ..protocol.auth import RequestSigner
 from ..protocol.models import build_request, to_body
 from ..protocol.signing import verify_response
@@ -336,7 +336,7 @@ class Validator:
     _hard_exit = staticmethod(os._exit)
 
     def __init__(self, cfg: ValidatorConfig, chain: Chain, signer: RequestSigner,
-                 make_docs: Callable[[bytes], list[RenderedDoc]],
+                 make_docs: Callable[[bytes, tuple[str, ...]], list[RenderedDoc]],
                  baseline: Callable[[bytes, str], dict[str, Any]], *,
                  verify: Verify = verify_response,
                  transport: httpx.AsyncBaseTransport | None = None,
@@ -462,7 +462,9 @@ class Validator:
         missed = list(range(work.last_round + 1, i))
         s_i = chain_value(self._x, i, self.anchor.n)
         seed = derive_seed(s_i, randomness)
-        docs = self.make_docs(seed)
+        # The round's documents come from the tiers of the formula it is logged under: after
+        # a switch, the new one (recompute plans them from the logged formula the same way).
+        docs = self.make_docs(seed, tiers_for(self.cfg.formula or work.score.formula))
         judgements, evidence = self._query_and_judge(seed, docs, snap)
         base_runs = [self._baseline(d) for d in docs]
         base = [j for j, _ in base_runs]
