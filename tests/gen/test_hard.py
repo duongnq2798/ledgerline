@@ -5,6 +5,7 @@ import io
 from collections import Counter
 
 import pytest
+from markupsafe import escape
 from PIL import Image
 
 from ledgerline.cli import MINER_CHECK_TIERS
@@ -96,3 +97,33 @@ def test_golden_truth_v5_unchanged():
                 "defective": p.defective, "truth_sha256": truth_sha256(build_truth(p).truth)}
                for p in plan_round(bytes.fromhex(entry["seed"]), 12, ALL_TIERS)]
         assert got == entry["docs"]
+
+
+def test_hard_tables_split_in_two_with_a_carried_forward_line():
+    for p in hard_plans():
+        td = build_truth(p)
+        v, rows = td.view, td.truth["line_items"]
+        if p.schema_id == "receipt.v1":
+            assert len(v["hard_lines"]) == len(rows)
+            continue
+        assert [r["no"] for r in v["page1"] + v["page2"]] == list(range(1, len(rows) + 1))
+        html = render_html(td)
+        assert html.count(v["carried"]) == 2  # carried forward, then brought forward
+        assert v["carried_label"] in html and v["brought_label"] in html
+
+
+def test_hard_descriptions_are_the_whole_printed_text():
+    plans = hard_plans()
+    longer = sum(any(len(r["description"]) > 45 for r in build_truth(p).truth["line_items"])
+                 for p in plans)
+    assert longer >= len(plans) // 2
+    for p in plans[:12]:
+        td = build_truth(p)
+        html = render_html(td)
+        assert all(escape(r["description"]) in html for r in td.truth["line_items"])
+
+
+def test_some_hard_receipt_rows_print_faint():
+    rows = [r for p in hard_plans() if p.schema_id == "receipt.v1"
+            for r in build_truth(p).view["hard_lines"]]
+    assert 0.15 < sum(r["faded"] for r in rows) / len(rows) < 0.45

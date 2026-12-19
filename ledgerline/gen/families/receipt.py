@@ -15,7 +15,7 @@ from ..entities import (
     vn_tax_id,
 )
 from ..fmt import format_amount, format_date, format_qty, qty_value
-from ..hard import distractors, is_hard, line_count
+from ..hard import distractors, faded, is_hard, line_count, long_desc
 from ..lines import defect_delta, line_amount, pct
 from ..prng import Stream
 
@@ -93,8 +93,9 @@ def build(plan: DocPlan) -> TruthDoc:
     fa = lambda v: format_amount(v, currency, amount_style)
     ls = S("lines")
     rows, vrows = [], []
-    for _ in range(line_count(ls, plan, 1, 8, 12, 22)):
+    for i in range(line_count(ls, plan, 1, 8, 12, 22)):
         desc, price = ls.choice(items)
+        desc = long_desc(plan, f"rc_{kind}", i, desc)
         q_milli = ls.randint(1, 20) * 1000 if kind == "saas" else ls.randint(1, 4) * 1000
         amt = line_amount(q_milli, price)
         rows.append({"description": desc, "quantity": qty_value(q_milli), "unit_price": price,
@@ -140,5 +141,8 @@ def build(plan: DocPlan) -> TruthDoc:
         "amount_style": amount_style, "date_style": date_style,
         **distractors(plan, "rc", issue, date_style),
         **(HARD_LABELS[kind] if is_hard(plan) else {}),
+        **({"hard_lines": [{**r, "faded": f} for r, f in
+                            zip(vrows, faded(plan, "rc", len(vrows)), strict=True)]}
+           if is_hard(plan) else {}),
     }
     return TruthDoc(plan=plan, truth=truth, view=view)

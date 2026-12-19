@@ -21,7 +21,7 @@
     "tier": "hard",
     "variant": 0,
     "defective": false,
-    "truth_sha256": "3cf1cb3905b9f0fd11bee777fd5322b027dca3c83e3bca168cbecdef2739d613"
+    "truth_sha256": "69940d06d863b4ea349acf3496073d0793cfe6b572b0ce961de7d6330777214c"
    },
    {
     "schema_id": "receipt.v1",
@@ -35,7 +35,7 @@
     "tier": "hard",
     "variant": 1,
     "defective": false,
-    "truth_sha256": "acefec3fecbc28bb25bb015abe8bae977089be011c3d02cef42190dce0cdd5b4"
+    "truth_sha256": "535a1b5ef41acf5cb29e1e10b33c4f24120d1f122229d41c6e207dbffb09bd7c"
    },
    {
     "schema_id": "vn_einvoice.v1",
@@ -56,7 +56,7 @@
     "tier": "hard",
     "variant": 1,
     "defective": false,
-    "truth_sha256": "03865e30ea3598458ecd133592cf5ceca3745a350852bb14eb41dd1809952e61"
+    "truth_sha256": "1d09acdb96a20e9ee1b67cee844e8e373e12533a0be673463edbbaf63611287e"
    },
    {
     "schema_id": "receipt.v1",
@@ -96,7 +96,7 @@
     "tier": "hard",
     "variant": 0,
     "defective": false,
-    "truth_sha256": "ce7333ed66234288e2c16cfb1477ac5da3baf298d0924e3d37fc14069640b4fb"
+    "truth_sha256": "49ce599092c70e6ac7c4f73bf49cdb1214c60dd10d746c8482757135f73c4475"
    },
    {
     "schema_id": "vn_einvoice.v1",
@@ -110,7 +110,7 @@
     "tier": "hard",
     "variant": 0,
     "defective": false,
-    "truth_sha256": "52b0ce0e593ff374e9ada9a407a5ea32fe462663a2e2d3a8ea113040893b6462"
+    "truth_sha256": "6a7ed5660efedb917d5e93357c235b54ddc4cc3b56ef72d15806c7d7cf534396"
    },
    {
     "schema_id": "vn_einvoice.v1",
@@ -159,7 +159,7 @@
     "tier": "hard",
     "variant": 1,
     "defective": true,
-    "truth_sha256": "0e26c6fdc759fd8867886d3d5187a422846fee2aa55787be692e6f73e98cb392"
+    "truth_sha256": "5643a9055754e935fdb0b1eb56837f1886804622da2d55f7985a70cd00443cf7"
    },
    {
     "schema_id": "commercial_invoice.v1",
@@ -185,7 +185,7 @@
     "tier": "hard",
     "variant": 2,
     "defective": false,
-    "truth_sha256": "c36e4fbff50169ab18982a2cb50c7f4f4793e1e57bb583d51fa1f801e9ffdb06"
+    "truth_sha256": "863ea20e2a2c1faf9e4249539d4b5325a5aa32993756d4bb7b6f75f5e10a21ad"
    },
    {
     "schema_id": "receipt.v1",
@@ -234,7 +234,7 @@
     "tier": "hard",
     "variant": 2,
     "defective": false,
-    "truth_sha256": "034111b34811c3e244d44a7b226728171abe180a8b07110c80e062a0f2650924"
+    "truth_sha256": "774ada8b487c69e75f96d4bd60cc664c2eebcf54c1656c2b0cd07cefe1453a9a"
    },
    {
     "schema_id": "receipt.v1",
@@ -262,7 +262,7 @@
     "tier": "hard",
     "variant": 0,
     "defective": false,
-    "truth_sha256": "5ac0b87c0531df23cc0f332a0936af7d875c289725ee58c59e4cf2bfe1d334f0"
+    "truth_sha256": "cce962d5379a87c6b7175528e464aa8fe76be292537be2805672e5e712433e4a"
    }
   ]
  }

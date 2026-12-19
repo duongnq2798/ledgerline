@@ -148,13 +148,16 @@ def _fold(img: Image.Image, s: Stream) -> Image.Image:
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
 
 
-_TURNS = (None, None, Image.Transpose.ROTATE_90, Image.Transpose.ROTATE_180,
-          Image.Transpose.ROTATE_270)
+# One page in three is turned: mostly a quarter turn, rarely upside down. Measured on
+# 2026-12-19, a VLM miner read every unturned hard page and about 0.43 of turned ones; more
+# turns would make the tier a test of one preprocessing step.
+_TURNS = (*(None,) * 8, Image.Transpose.ROTATE_90, Image.Transpose.ROTATE_90,
+          Image.Transpose.ROTATE_270, Image.Transpose.ROTATE_180)
 
 
 def _hard(img: Image.Image, s: Stream) -> Image.Image:
-    """A stamped, folded page, photographed (the camera tier), shrunk, and often turned: half
-    the pages are sideways or upside down, as phone uploads are."""
+    """A stamped, folded page, photographed (the camera tier), shrunk, and sometimes turned
+    sideways or upside down, as phone uploads are."""
     img = _fold(_stamp(img, s.child("stamp")), s.child("fold"))
     img = _camera(img, s.child("camera"))
     f = s.uniform(0.6, 0.8)

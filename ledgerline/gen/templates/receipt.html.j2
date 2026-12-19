@@ -9,10 +9,13 @@
 <div>{{ v.no_label }}: {{ v.invoice_number }}</div>
 <div>{{ v.date_label }}: {{ v.issue_date }}</div>{% if v.hard %}<div>{{ v.ref_label }}: {{ v.ref_no }}</div><div>{{ v.other_label }}: {{ v.other_date }}</div>{% endif %}
 <div class="dash"></div>
-<table class="rcpt">
+{% if v.hard_lines %}<table class="rcpt">
+{% for r in v.hard_lines %}<tr{% if r.faded %} style="color:#a3a3a3"{% endif %}><td colspan="3">{{ r.description }}</td></tr>
+<tr{% if r.faded %} style="color:#a3a3a3"{% endif %}><td class="num">{{ r.quantity }} x</td><td class="num">{{ r.unit_price }}</td><td class="num">{{ r.amount }}</td></tr>
+{% endfor %}</table>{% else %}<table class="rcpt">
 {% for r in v.lines %}<tr><td colspan="3">{{ r.description }}</td></tr>
 <tr><td class="num">{{ r.quantity }} x</td><td class="num">{{ r.unit_price }}</td><td class="num">{{ r.amount }}</td></tr>
-{% endfor %}</table>
+{% endfor %}</table>{% endif %}
 <div class="dash"></div>
 <table class="rcpt">
   <tr><td>{{ v.subtotal_label }}</td><td class="num">{{ v.subtotal }}</td></tr>
