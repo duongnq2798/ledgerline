@@ -50,7 +50,9 @@ export function SiteFooter() {
             Built for the 2026 Bittensor Global Hackathon, Track 1. <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT License</a>. No
             analytics, no cookies, no third-party requests.
           </p>
-          <p>Questions go to the subnet 697 channel on the Bittensor Discord.</p>
+          <p>
+            Questions go to <a href={`${REPO_URL}/issues`}>GitHub issues</a>.
+          </p>
         </div>
       </div>
     </footer>
