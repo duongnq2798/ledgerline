@@ -1,0 +1,90 @@
+read 2026-12-21 12:18:19 UTC
+metagraph netuid 697
+
+   owner_hotkey  5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV
+  owner_coldkey  5GCFE4A9mqrXCxinwGTrWrtppUCjaWkNoorKSTnQUR8J8J28
+  registered_at  8624548
+          block  8709272
+          tempo  360  ≈ 1h 12m
+      last_step  8709171  101 blocks ago
+
+pool & emission
+                   price  0.015547  τ per alpha (spot)
+            moving_price  0.000630
+                  tao_in  τ5.449934682
+                alpha_in  350.555886552Τ
+               alpha_out  84,691.046193374Τ
+                  volume  τ4.460925877
+         subnet_emission  τ0.000000000  per block
+         tao_in_emission  τ0.000000000  per block
+       alpha_in_emission  0.000000000Τ  per block
+      alpha_out_emission  1.000000000Τ  per block
+  pending_alpha_emission  65.485114943Τ  undistributed
+   pending_root_emission  τ0.000000000  undistributed
+
+registration
+      registration_allowed  True
+  pow_registration_allowed  False
+                      burn  500000  = τ0.000500000
+                  min_burn  500000  = τ0.000500000
+                  max_burn  100000000000  = τ100.000000000
+                difficulty  10000000
+            min_difficulty  10000000
+            max_difficulty  4611686018427387903
+           immunity_period  5000  ≈ 16h 40m
+       adjustment_interval  100  ≈ 20m
+          adjustment_alpha  0  ≈ 0
+  target_regs_per_interval  2
+        max_regs_per_block  1
+        serving_rate_limit  50  ≈ 10m
+
+weights & bonds
+                            rho  10
+                          kappa  32767  ≈ 0.5
+            min_allowed_weights  1
+              max_weights_limit  65535  ≈ 1
+                weights_version  0
+             weights_rate_limit  100  ≈ 20m
+                activity_cutoff  5000  ≈ 16h 40m
+                 max_validators  64
+  commit_reveal_weights_enabled  True
+           commit_reveal_period  2
+           liquid_alpha_enabled  False
+                     alpha_high  58982  ≈ 0.9
+                      alpha_low  45875  ≈ 0.7
+               bonds_moving_avg  900000  ≈ 0.9
+
+neurons 15/256
+├── uid 0   5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV  ✓ validator
+│   58,461.455823096Τ  emission 147.600824040Τ · incentive 0.000 · dividends 1.000 · updated 154b ago
+├── uid 12  5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C  ✓ validator  inactive
+│    7,753.819946240Τ  emission 41.365269133Τ · incentive 0.280 · dividends 0.000 · updated 78718b ago · 77.216.230.5:8092
+├── uid 14  5ERCDMWNsPvRKfmVk8Pk4xkuQ5EXmAynavpbmzHtakJw2Q1u  ✓ validator  inactive
+│    4,745.099373128Τ  emission 0.005680698Τ · incentive 0.000 · dividends 0.000 · updated 42810b ago · 161.97.168.109:8091
+├── uid 10  5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo  ✓ validator  inactive
+│    4,399.870627737Τ  emission 21.245974772Τ · incentive 0.144 · dividends 0.000 · updated 83147b ago · 77.216.230.5:8099
+├── uid 9   5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np  ✓ validator  inactive
+│    4,399.870627736Τ  emission 21.245974772Τ · incentive 0.144 · dividends 0.000 · updated 83264b ago · 77.216.230.5:8098
+├── uid 8   5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD  ✓ validator  inactive
+│    4,399.870627628Τ  emission 21.245974772Τ · incentive 0.144 · dividends 0.000 · updated 83404b ago · 77.216.230.5:8097
+├── uid 11  5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau  ✓ validator  inactive
+│    4,003.976248882Τ  emission 21.245974772Τ · incentive 0.144 · dividends 0.000 · updated 78826b ago · 77.216.230.5:8091
+├── uid 13  5Cg6JVvyt7PgjHfjqZKSJzGaLaFSwDEWmpbvTN73kVKbNmiu  ✓ validator  inactive
+│    3,088.640707678Τ  emission 21.245974772Τ · incentive 0.144 · dividends 0.000 · updated 64998b ago · 77.216.230.5:8102
+├── uid 1   5DPDpVmqoHo2jBR1nZSw6Xs4AU59iBrkgcQzYZ5AZNp6Hjm5  inactive
+│        0.000000000Τ  emission 0.000000000Τ · incentive 0.000 · dividends 0.000 · updated 84708b ago
+├── uid 2   5FRAKMocuC66E1BGnwRcQCmjm3X5GkAvvXkv9UrNvFDPPAy8  inactive
+│        0.000000000Τ  emission 0.000000000Τ · incentive 0.000 · dividends 0.000 · updated 84122b ago
+├── uid 3   5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq  inactive
+│        0.000000000Τ  emission 0.000000000Τ · incentive 0.000 · dividends 0.000 · updated 83980b ago · 77.216.230.5:8093
+├── uid 4   5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef  inactive
+│        0.000000000Τ  emission 0.000000000Τ · incentive 0.000 · dividends 0.000 · updated 83864b ago · 77.216.230.5:8094
+├── uid 5   5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ  inactive
+│        0.000000000Τ  emission 0.000000000Τ · incentive 0.000 · dividends 0.000 · updated 83747b ago · 77.216.230.5:8095
+├── uid 6   5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W  inactive
+│        0.000000000Τ  emission 0.000000000Τ · incentive 0.000 · dividends 0.000 · updated 83633b ago · 77.216.230.5:8096
+└── uid 7   5CkcW2mGcJwZco8MnZBbMJga2UqoDFnWkwLYLsPDcBjpjt2Z  inactive
+         0.000000000Τ  emission 0.000000000Τ · incentive 0.000 · dividends 0.000 · updated 83518b ago
+
+15 uids · 8 validator permits · 1 active
+  help: --json carries every per-uid field (trust, consensus, rank, axons); btcli subnets hyperparameters 697 explains each parameter
