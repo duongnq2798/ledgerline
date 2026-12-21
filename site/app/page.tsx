@@ -902,8 +902,9 @@ export default async function Home() {
               </li>
             </ol>
             <p className={s.note}>
-              Testnet, unaudited. Registering spends test TAO from your coldkey. Help: the subnet 697 channel on the Bittensor
-              Discord. <a className={s.tlink} href={MINING_URL}>The miner guide</a>
+              Testnet, unaudited. Registering spends test TAO from your coldkey. Help: open a{" "}
+              <a className={s.tlink} href={`${REPO_URL}/issues`}>GitHub issue</a>.{" "}
+              <a className={s.tlink} href={MINING_URL}>The miner guide</a>
             </p>
           </div>
         </section>

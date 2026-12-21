@@ -11,7 +11,7 @@ Ledgerline is only at these addresses. Anything else using the name is not us.
 | Code | `github.com/duongnq2798/ledgerline` |
 | Validator logs and gateway | `77.216.230.5`, ports 8100 (logs) and 8101 (gateway) |
 | Subnet | Bittensor testnet, netuid 697. Validator hotkey `5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV` |
-| Chat | The subnet's own channel on the Bittensor Discord |
+| Contact | [GitHub issues](https://github.com/duongnq2798/ledgerline/issues) and X [@duongngdev](https://x.com/duongngdev). Our testnet channel on the Bittensor Discord was removed in December 2026; anyone there who claims to speak for Ledgerline does not |
 
 ## Never share
 
