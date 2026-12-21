@@ -44,7 +44,8 @@ We list these because a judge will find them anyway.
   document score is 0.982 and its skill in round 213 is 0.98149. Little ranking signal is left,
   and a near-perfect source makes few rare wrong values for the LLR link to use
   ([sim/results.md](https://github.com/duongnq2798/ledgerline/blob/main/docs/sim/results.md), "Limit: copies of a near-perfect miner"). The fix, a
-  harder document tier, is built as `v5-hard-docs` and not switched on ([changelog](/docs/changelog)).
+  harder document tier, is live as `v5-hard-docs` since round 535 ([changelog](/docs/changelog));
+  how much signal it restores is still being measured.
 - **Incumbency lock.** To take the 40% pool, a challenger needs strictly higher skill and a
   mean lead on the same documents above `max(0.01, 2 * SE)`. Against `vlm`'s 0.982 mean over
   rounds 164 to 213, a perfect challenger would lead by 0.018 (SE 0.0031, so the bar is 0.01).
