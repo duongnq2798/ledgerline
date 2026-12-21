@@ -12,7 +12,7 @@ What is live is described on the other pages. Plans move; this page changes when
 | Public gateway and API (trusted lane) | Live |
 | Outside miners | Open to anyone; one (uid 14) on the board since round 277; the [miner guide](/docs/mining) is ready |
 | Real phone photos in scoring (photo anchors) | Code built; no photos in the scored pool yet |
-| A harder document tier (`v5-hard-docs`) | Built 2026-12-19; switch planned for 2026-12-21 |
+| A harder document tier (`v5-hard-docs`) | Live since round 535 (2026-12-20 UTC) |
 | A second validator | Not live |
 | Mainnet | Not registered |
 
@@ -59,7 +59,7 @@ stays on testnet, and we say so here.
 
 Each ships as a new formula id ([changelog](/docs/changelog)):
 
-1. A harder document tier, to restore ranking signal. Built as `v5-hard-docs`; not switched on.
+1. A harder document tier, to restore ranking signal. Live as `v5-hard-docs` since round 535.
 2. A near-identity rule that tolerates typos, to link the one copy no rule links today.
 3. A second validator on its own host with its own anchor, then liquid alpha on.
 4. `weights_version` tied to the formula id.

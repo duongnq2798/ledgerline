@@ -6,8 +6,9 @@ subnets. It takes about 10 minutes.
 
 Sources for every number below:
 
-- Code at this commit. The live formula id is `v4-syn-llr` (`ledgerline/score/mechanism.py`,
-  `MECHANISMS`). It has been the live formula since round 46 ([mechanism-deploy.md](mechanism-deploy.md)).
+- Code at this commit. The weight rule below is `v4-syn-llr`'s (`ledgerline/score/mechanism.py`,
+  `MECHANISMS`), live since round 46 ([mechanism-deploy.md](mechanism-deploy.md)). Since round 535
+  the live formula id is `v5-hard-docs`, which keeps that rule and adds the `hard` tier.
 - Published round logs, `https://ledgerline-subnet.vercel.app/data/rounds/`. At the read on
   2026-12-14, rounds 15 to 213 were published. Rounds 133 and 213 are quoted below.
 - Chain reads of netuid 697 on 2026-12-14 at 08:33 UTC:
@@ -89,7 +90,8 @@ We list these because a judge will find them anyway.
   document score is 0.982 and its skill in round 213 is 0.98149. Little ranking signal is left,
   and a near-perfect source makes few rare wrong values for the LLR link to use
   ([sim/results.md](sim/results.md), "Limit: copies of a near-perfect miner"). The fix, a
-  harder document tier, is built as `v5-hard-docs` and not switched on ([changelog](https://ledgerlinesubnet.com/docs/changelog)).
+  harder document tier, is live as `v5-hard-docs` since round 535 ([changelog](https://ledgerlinesubnet.com/docs/changelog));
+  how much signal it restores is still being measured.
 - **Incumbency lock.** To take the 40% pool, a challenger needs strictly higher skill and a
   mean lead on the same documents above `max(0.01, 2 * SE)`. Against `vlm`'s 0.982 mean over
   rounds 164 to 213, a perfect challenger would lead by 0.018 (SE 0.0031, so the bar is 0.01).
@@ -265,7 +267,7 @@ not live.
 In order of effect on the mechanism:
 
 1. A harder document tier as a new formula id, to restore ranking signal and LLR evidence.
-   Built as `v5-hard-docs` (`ledgerline/gen/hard.py`, the `hard` tier); not switched on.
+   Live as `v5-hard-docs` (`ledgerline/gen/hard.py`, the `hard` tier) since round 535.
 2. A CER-tolerant near-identity rule as a new formula id, to link the typo copy (row 4). Then
    flip the xfail test.
 3. A second validator on its own host with its own anchor, then liquid alpha on.

@@ -102,8 +102,8 @@ outside miner is scored and paid by the validator on generated documents.
 
 ## Are the documents real photos?
 
-Not yet. Every scored document is generated, in three tiers (`clean`, `scan`, `camera`). A
-fourth, `hard`, is built and not switched on ([changelog](/docs/changelog)). About
+Not yet. Every scored document is generated, in four tiers (`clean`, `scan`, `camera` and,
+since round 535, `hard`; [changelog](/docs/changelog)). About
 10% are "defective": their arithmetic does not add up, and the truth says so. Real phone photos
 with exact truth are planned, not live.
 

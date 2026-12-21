@@ -8,17 +8,19 @@ formula. The full evidence for each switch, with the commands and their output, 
 
 | Formula | Live | What it pays |
 |---|---|---|
-| `v5-hard-docs` | Not yet: built 2026-12-19, switch planned for Monday 2026-12-21 | `v4-syn-llr`'s rule, over rounds that add a fourth document tier, `hard` |
-| `v4-syn-llr` | Round 46 to now | One share per cluster. Clusters by coldkey, identical answers, **and shared rare mistakes** |
+| `v5-hard-docs` | Round 535 to now | `v4-syn-llr`'s rule, over rounds that add a fourth document tier, `hard` |
+| `v4-syn-llr` | Rounds 46 to 534 | One share per cluster. Clusters by coldkey, identical answers, **and shared rare mistakes** |
 | `v3-syn-hard` | Rounds 42 to 45 | One share per cluster. Clusters by coldkey and identical answers |
 | `v1-syn` | Up to round 41 | Each hotkey on its own skill. No clusters |
 | `v2-syn-photo` | Never run | Defined for photo anchors (70% generated, 30% photo documents). Waits for the photos |
 
-## v5-hard-docs: a harder document tier (built, not live)
+## v5-hard-docs: a harder document tier
 
-Built on 2026-12-19. The switch is planned for Monday 2026-12-21 (announced in the subnet's
-Discord channel on 2026-12-19). Until then every live round is still `v4-syn-llr`; this
-section changes when it switches.
+Switched in at **round 535** on 2026-12-20 at 22:48 UTC (end block 8705206), after the
+validator restarted at the end of round 534 (announced in the subnet's Discord channel on
+2026-12-19). Round 535 logs `formula_change` from `v4-syn-llr` to `v5-hard-docs`, draws 3 hard
+documents out of 8 and recomputes to `MATCH`. Round 537 is the first `v5-hard-docs` round that
+set weights.
 
 - **Added:** a fourth tier, `hard`. Rounds draw from 12 schema and tier pairs instead of 9, so
   about a quarter of the documents are hard. A hard page has 16 to 30 line items (12 to 22 on
@@ -46,6 +48,10 @@ section changes when it switches.
     would average about 0.91 per round.
   Turned pages still cost the most. A miner that straightens its pages before reading them
   gains most of that back.
+- **First live round (535):** `vlm` and its three copies average 0.933 over the round and
+  0.834 on its 3 hard documents (`noisy` 0.928 and 0.834); the slowest of them answered in
+  16.9 s, under the 20 s timeout. `vlm-b` averages 0.797, 0.460 on hard documents.
+  One round is a small sample.
 - **Try it:** `ledgerline miner-check --tier hard` sends your miner hard documents only.
 
 ## v4-syn-llr: rare shared mistakes link copies

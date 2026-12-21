@@ -14,7 +14,7 @@ the anchor).
    chain before round 1, and mixes it with the drand pulse the chain stores for the round:
    `seed_i = SHAKE256(s_i, pulse)`.
 2. **Documents.** The seed generates 8 documents with their exact JSON truth, rendered by
-   headless Chromium in three tiers (four under `v5-hard-docs`, which is not switched on).
+   headless Chromium in three tiers (four under `v5-hard-docs`, live since round 535).
 3. **Query.** It sends the same 8 documents to every miner, signed with its hotkey (`btauth/1`),
    with a 20 s timeout and at most 2 requests in flight per miner.
 4. **Score.** It scores each signed answer against the truth, updates each miner's moving
