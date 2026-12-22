@@ -70,7 +70,7 @@ def test_check_fixtures_are_what_run_check_writes(tmp_path, name):
     def runner(argv, **kw):
         return subprocess.CompletedProcess(argv, code, out, err)
 
-    got = sc.run_check(pub, 1, sc.recompute_argv(pub, 1, "test", 697), code_sha="f53fc05",
+    got = sc.run_check(pub, 1, sc.recompute_argv(pub, 1, "test", 697), code_sha=lambda: "f53fc05",
                        runner=runner, now=lambda: NOW)
     fix = FIX / "selfcheck"
     want = json.loads((fix / f"{name}.check.json").read_text(encoding="utf-8"))

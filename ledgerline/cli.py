@@ -513,7 +513,10 @@ def cmd_selfcheck(args: argparse.Namespace) -> int:
     from . import selfcheck as sc
 
     s = selfcheck_settings(os.environ)
-    sha = code_sha(s.code_sha_file)
+
+    def sha() -> str:  # read for every check: a deploy does not restart this process
+        return code_sha(s.code_sha_file)
+
     if args.once:
         todo = sc.due(s.public_dir, dt.datetime.now(dt.UTC))
         if todo:

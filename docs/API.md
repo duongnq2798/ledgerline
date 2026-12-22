@@ -123,3 +123,12 @@ Read-only files, the same bytes on the validator and through the site's CDN:
 
 `ledgerline verify` and `ledgerline recompute` read these
 ([DEVELOPMENT.md](DEVELOPMENT.md#verify-a-published-round)).
+
+**`tool.code_sha` in older check files is wrong.** It should name the commit that recomputed the
+round. The self-check read it once, when it started on 2026-12-12, so results it wrote after the
+next deploy (2026-12-13) still say `10acf68` although newer code ran. The verdicts are not
+affected: each check is a new process on the code deployed at that time. We did not rewrite the old
+files. To recompute a round, use the current `main`; `10acf68` does not know `v5-hard-docs`, which
+rounds from 535 on use. The commit the validator itself ran is `generator.code_sha` in the round
+log. Since the fix the commit is read for every check, and is `unknown` if a deploy happened during
+it.

@@ -198,12 +198,17 @@ def display_command(argv: Sequence[str]) -> list[str]:
 Runner = Callable[..., subprocess.CompletedProcess]
 
 
-def run_check(public: Path, i: int, argv: Sequence[str], *, code_sha: str,
+def run_check(public: Path, i: int, argv: Sequence[str], *, code_sha: Callable[[], str],
               runner: Runner = subprocess.run, timeout_s: float = TIMEOUT_S,
               now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC)) -> dict[str, Any]:
     """Run one recompute and store its result. The log's sha256 is taken before the run; if the
-    log changed during it, the result is stored for the old bytes and so shows as stale."""
+    log changed during it, the result is stored for the old bytes and so shows as stale.
+
+    `code_sha` is asked for every run, before and after it: the recompute is a new process and
+    runs the code installed at that moment, not the code this process started with. After a
+    deploy in between, nobody can say which of the two ran, so the result says "unknown"."""
     sha = log_sha256(public, i)
+    commit = code_sha()
     prev = read_check(public, i)
     attempts = (prev.get("attempts", 0) if prev and prev.get("log_sha256") == sha else 0) + 1
     t0 = time.monotonic()
@@ -215,6 +220,8 @@ def run_check(public: Path, i: int, argv: Sequence[str], *, code_sha: str,
         code, out, err, error = None, "", "", f"timed out after {timeout_s:g} s"
     except OSError as e:
         code, out, err, error = None, "", "", f"did not start: {type(e).__name__}"
+    if code_sha() != commit:
+        commit = "unknown"
     parsed = parse_output(code if code is not None else -1, out)
     if parsed["verdict"] is None and error is None:
         tail = (err.strip().splitlines() or ["(no output)"])[-1]
@@ -223,7 +230,7 @@ def run_check(public: Path, i: int, argv: Sequence[str], *, code_sha: str,
     result = {"version": VERSION, "round": i, "log_sha256": sha, "verdict": parsed["verdict"],
               "exit_code": code, "checked_at": now().strftime("%Y-%m-%dT%H:%M:%SZ"),
               "duration_s": round(time.monotonic() - t0, 1),
-              "tool": {"ledgerline": __version__, "code_sha": code_sha},
+              "tool": {"ledgerline": __version__, "code_sha": commit},
               "command": shown, "counts": parsed["counts"], "failed": parsed["failed"],
               "skipped": parsed["skipped"], "output": out.splitlines()[-MAX_OUTPUT_LINES:],
               "attempts": attempts, "error": error}
@@ -384,8 +391,8 @@ def write_pages(public: Path, public_url: str, network: str, netuid: int) -> int
     return written
 
 
-def run_forever(public: Path, *, public_url: str, network: str, netuid: int, code_sha: str,
-                poll_s: float = 60.0, runner: Runner = subprocess.run,
+def run_forever(public: Path, *, public_url: str, network: str, netuid: int,
+                code_sha: Callable[[], str], poll_s: float = 60.0, runner: Runner = subprocess.run,
                 sleep: Callable[[float], None] = time.sleep,
                 clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC),
                 max_passes: int | None = None) -> None:
