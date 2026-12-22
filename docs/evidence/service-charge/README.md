@@ -23,11 +23,11 @@ switched on. The bar stays as it is.
 - **The two miners made no mistake in common**, which is what the copy detector would react to.
 - `vlm`'s one miss is a time-out of its model API (receipt 11).
 
-Six `hard` receipts are a small sample. A second attempt needs new receipts (a new seed in
+Six `hard` receipts are a small sample. A second attempt needs new receipts (`--attempt 2` in
 `scripts/service_check.py`) and the same bar, and it will be recorded here next to this one.
 
 Sent on 2026-12-22 from 14:31 to 14:33 UTC, between two rounds, to miners running `66e75e4`.
 
 ```sh
-uv run python scripts/service_check.py score --answers docs/evidence/service-charge/answers-1.json --out report.json
+uv run python scripts/service_check.py score --attempt 1 --answers docs/evidence/service-charge/answers-1.json --out report.json
 ```

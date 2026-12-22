@@ -8,6 +8,9 @@ docs/superpowers/specs/2026-12-22-receipt-v2-design.md section 6): on 24 receipt
 service_charge and tax_total exact on at least 22, and at most 1 receipt has the same wrong tax
 from two miners. Shared wrong values are what the copy detector looks for, so a common mistake
 here could link two honest miners. An answer in null counts as exact only when the truth is null.
+
+`--attempt` picks the receipts. Attempt 1 was measured on 2026-12-22 and did not pass; every attempt
+is recorded in docs/evidence/service-charge.
 """
 
 from __future__ import annotations
@@ -32,15 +35,17 @@ MIN_EXACT = 22
 MAX_SHARED = 1
 
 
-def plan(n: int) -> list[TruthDoc]:
-    """n receipts with a charge, over the four tiers and three layouts in turn."""
+def plan(n: int, attempt: int = 1, tiers: tuple[str, ...] = ALL_TIERS) -> list[TruthDoc]:
+    """n receipts with a charge, over the tiers and three layouts in turn. Each attempt at the bar
+    has its own receipts: a miner changed after attempt 1 was changed knowing its receipts."""
     out: list[TruthDoc] = []
     for i in count():
         if len(out) == n:
             return out
-        seed = hashlib.sha256(f"ledgerline-service-check/1/{i}".encode()).digest()
+        seed = hashlib.sha256(f"ledgerline-service-check/{attempt}/{i}".encode()).digest()
         k = len(out)
-        td = build_truth(DocPlan(seed, 0, SCHEMA, ALL_TIERS[k % 4], k // 4 % 3, False))
+        td = build_truth(DocPlan(seed, 0, SCHEMA, tiers[k % len(tiers)],
+                                k // len(tiers) % 3, False))
         if td.truth["service_charge"] is not None:
             out.append(td)
     raise AssertionError("unreachable")
@@ -69,7 +74,7 @@ def cmd_bundle(a: argparse.Namespace) -> None:
     out, index = Path(a.out), []
     out.mkdir(parents=True, exist_ok=True)
     with Renderer() as r:
-        for i, td in enumerate(plan(N)):
+        for i, td in enumerate(plan(N, a.attempt)):
             img, mime = augment(r.render(render_html(td), page_width(td)), td.plan.tier,
                                 Stream(td.plan.seed, 0, "augment"))
             name = f"{i:03d}.{'png' if mime == 'image/png' else 'jpg'}"
@@ -81,7 +86,7 @@ def cmd_bundle(a: argparse.Namespace) -> None:
 
 
 def cmd_score(a: argparse.Namespace) -> int:
-    docs, answers, reasons = plan(N), {}, {}
+    docs, answers, reasons = plan(N, a.attempt), {}, {}
     for name, rs in json.loads(Path(a.answers).read_text("utf-8")).items():
         got = [parse_answer(rs[str(i)], str(i), len(td.truth["line_items"]), SCHEMA)
                for i, td in enumerate(docs)]
@@ -103,10 +108,12 @@ def main() -> int | None:
     sub = p.add_subparsers(required=True)
     c = sub.add_parser("bundle")
     c.add_argument("--out", required=True)
+    c.add_argument("--attempt", type=int, required=True)
     c.set_defaults(fn=cmd_bundle)
     c = sub.add_parser("score")
     c.add_argument("--answers", required=True)
     c.add_argument("--out", required=True)
+    c.add_argument("--attempt", type=int, required=True)
     c.set_defaults(fn=cmd_score)
     a = p.parse_args()
     return a.fn(a)

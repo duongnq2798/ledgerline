@@ -46,3 +46,12 @@ def test_the_check_needs_two_miners_to_pass():
     perfect = [td.truth for td in DOCS]
     assert sc.judge(DOCS, {})["pass"] is False
     assert sc.judge(DOCS, {"a": perfect})["pass"] is False
+
+
+def test_a_second_attempt_draws_new_receipts_and_the_first_stays_as_measured():
+    first, second = sc.plan(sc.N), sc.plan(sc.N, 2)
+    assert [t.truth for t in sc.plan(sc.N, 1)] == [t.truth for t in first]
+    assert first[3].truth["service_charge"] == 3616  # docs/evidence/service-charge, receipt 3
+    seen = {t.plan.seed for t in first}
+    assert len(second) == sc.N and not any(t.plan.seed in seen for t in second)
+    assert [t.plan.tier for t in second] == [t.plan.tier for t in first]
