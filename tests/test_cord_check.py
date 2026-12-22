@@ -66,3 +66,50 @@ def test_wrong_total_is_penalised_and_x100_is_detected():
 def test_service_charge_label():
     assert cc.service_charge({"sub_total": {"service_price": "17,850"}}) == 17850
     assert cc.service_charge({"sub_total": None}) is None
+
+
+# -- receipt.v2 and the declared scale (added 2026-12-22, before the validation split was opened)
+
+
+@pytest.mark.parametrize("currency,decimals,want", [
+    ("IDR", True, 0), ("VND", False, 0), ("USD", False, 2), (None, False, 0), (None, True, 2),
+    ("Rp", False, 0), ("Rp", True, 2)])
+def test_exponent_follows_the_answers_own_currency(currency, decimals, want):
+    parse = {"total": {"total_price": "45,000.00" if decimals else "45,000"}}
+    assert cc.exponent({"currency": currency}, parse) == want
+
+
+def test_declared_scale_turns_hundredths_into_rupiah_and_leaves_odd_amounts_wrong():
+    r = {"total": 4070000, "subtotal": 123, "line_items": [{"amount": 1300000}, "junk"]}
+    assert cc.at_scale(r, 2) == {"total": 40700, "subtotal": 123,
+                                 "line_items": [{"amount": 13000}, "junk"]}
+    assert cc.at_scale(r, 0) == r
+
+
+def test_v1_and_v2_answers_are_scored_on_the_same_fields():
+    truth, fields = cc.truth_from_cord(PARSE)
+    v1 = cc.score_one(truth, fields, truth, "receipt.v1")
+    v2 = cc.score_one(truth, fields, {**truth, "service_charge": 1}, "receipt.v2")
+    assert v1 == v2
+
+
+@pytest.mark.parametrize("label,given,want", [
+    ("1,000", 1000, "right"), ("1,000", None, "blank"), ("1,000", 5, "wrong"),
+    (None, 1000, "unlabelled"), (None, None, ""), ("a", 1000, "")])
+def test_service_charge_outcome(label, given, want):
+    parse = {"sub_total": {"service_price": label} if label else {}}
+    assert cc.service_outcome(parse, {"service_charge": given}) == want
+
+
+def test_an_answer_is_checked_against_the_schema_that_was_asked():
+    import base64
+    import json
+
+    def ans(schema_id):
+        body = {"request_id": "a" * 32, "schema_id": schema_id, "confidence": {},
+                "result": {"service_charge": 1}}
+        return {"request_id": "a" * 32, "sig_ok": True, "error": "",
+                "body_b64": base64.b64encode(json.dumps(body).encode()).decode()}
+
+    assert cc.parse_answer(ans("receipt.v2"), "0", 1, "receipt.v2") == ({"service_charge": 1}, "")
+    assert cc.parse_answer(ans("receipt.v2"), "0", 1, "receipt.v1")[0] is None

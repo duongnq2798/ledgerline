@@ -1,4 +1,4 @@
-"""Score miners on real receipts: the CORD v2 test split (100 photographed Indonesian receipts).
+"""Score miners on real receipts: CORD v2 (photographed Indonesian receipts, 100 per split).
 
 CORD is CC BY 4.0 (Park et al. 2019, https://huggingface.co/datasets/naver-clova-ix/cord-v2).
 The images are not in this repo. The steps are apart so that the answer key never reaches a miner:
@@ -22,6 +22,14 @@ What is scored (fixed before any answer was seen, 2026-12-22):
 
 Added after the answers were seen, and reported apart from the score: `tax_is_tax_plus_service`,
 the receipts where a wrong tax_total equals the labelled tax plus the labelled service charge.
+
+For the comparison of `receipt.v1` with `receipt.v2` on the validation split (`--schema`), fixed
+on 2026-12-22 before that split was opened:
+- The score that counts is `declared_scale`: the same labelled fields for both schemas, with every
+  amount read at the scale the answer's own currency gives (docs/mechanism.md). Without a
+  three-letter currency code, the scale is hundredths when the labels print two decimals and whole
+  units otherwise. `whole_rupiah` stays in the report, to compare with the first run.
+- `service_charge` is counted apart and never enters the score, since `receipt.v1` cannot give it.
 """
 
 from __future__ import annotations
@@ -103,15 +111,53 @@ def service_charge(parse: dict[str, Any]) -> int | None:
     return rupiah((parse.get("sub_total") or {}).get("service_price"))
 
 
+def service_outcome(parse: dict[str, Any], result: dict[str, Any]) -> str:
+    """right / blank / wrong against the label, "unlabelled" for a charge CORD has no label for,
+    "" when there is nothing to count (neither, or a label that is not one whole number)."""
+    label, given = (parse.get("sub_total") or {}).get("service_price"), result.get("service_charge")
+    if label is None:
+        return "" if given is None else "unlabelled"
+    want = rupiah(label)
+    if want is None:
+        return ""
+    return "blank" if given is None else "right" if given == want else "wrong"
+
+
+def exponent(result: dict[str, Any], parse: dict[str, Any]) -> int:
+    """The scale rule of docs/mechanism.md, from the answer's own currency."""
+    from ledgerline.schemas import CURRENCY_EXP
+
+    ccy = result.get("currency")
+    if isinstance(ccy, str) and re.fullmatch(r"[A-Za-z]{3}", ccy.strip()):
+        return CURRENCY_EXP.get(ccy.strip().upper(), 2)
+    total, sub = parse.get("total") or {}, parse.get("sub_total") or {}
+    labels = [total.get("total_price"), sub.get("subtotal_price"), sub.get("tax_price"),
+              *(m.get("price") for m in _as_list(parse.get("menu")) if isinstance(m, dict))]
+    return 2 if any(isinstance(x, str) and re.search(r"[.,]\d\d\s*$", x) for x in labels) else 0
+
+
 # --- scoring -------------------------------------------------------------------------------
+
+def _amount_places(out: dict[str, Any]) -> list[tuple[dict[str, Any], str]]:
+    return [(out, f) for f in (*AMOUNTS, "service_charge")] + [
+        (r, f) for r in out.get("line_items") or [] if isinstance(r, dict)
+        for f in ("amount", "unit_price")]
+
+
+def at_scale(result: dict[str, Any], exp: int) -> dict[str, Any]:
+    """The answer in whole rupiah. An amount that is not a whole number there stays as it is,
+    which no whole-rupiah label equals."""
+    out = json.loads(json.dumps(result))
+    for node, f in _amount_places(out):
+        if type(node.get(f)) is int and node[f] % 10**exp == 0:
+            node[f] //= 10**exp
+    return out
+
 
 def rescale(result: dict[str, Any], k: int = 100) -> dict[str, Any] | None:
     """Every amount divided by k, or None unless all of them are multiples of k."""
     out = json.loads(json.dumps(result))
-    places = [(out, f) for f in AMOUNTS] + [
-        (r, f) for r in out.get("line_items") or [] if isinstance(r, dict)
-        for f in ("amount", "unit_price")]
-    for node, f in places:
+    for node, f in _amount_places(out):
         v = node.get(f)
         if v is None:
             continue
@@ -122,14 +168,14 @@ def rescale(result: dict[str, Any], k: int = 100) -> dict[str, Any] | None:
 
 
 def score_one(truth: dict[str, Any], fields: tuple[str, ...],
-              result: dict[str, Any] | None) -> dict[str, Any]:
+              result: dict[str, Any] | None, schema: str = SCHEMA) -> dict[str, Any]:
     """Production comparators and weights over the labelled fields only. result None: no answer."""
     from ledgerline.schemas import get_schema
     from ledgerline.score.document import W_HEADER, W_ROWS
     from ledgerline.score.fields import field_value
     from ledgerline.score.lineitems import score_rows
 
-    spec = get_schema(SCHEMA)
+    spec = get_schema(schema)
     values: dict[str, float] = {}
     num = den = 0.0
     for f in spec.header:
@@ -149,7 +195,8 @@ def score_one(truth: dict[str, Any], fields: tuple[str, ...],
     return {"values": values, "header": header, "rows": rows, "acc": acc}
 
 
-def parse_answer(ans: dict[str, Any], doc_id: str, n_rows: int) -> tuple[Any, str]:
+def parse_answer(ans: dict[str, Any], doc_id: str, n_rows: int,
+                 schema: str = SCHEMA) -> tuple[Any, str]:
     """(result, "") or (None, reason): the validator's own gates on the raw body."""
     from ledgerline.protocol.caps import check_response
     from ledgerline.protocol.models import envelope_problem
@@ -162,8 +209,8 @@ def parse_answer(ans: dict[str, Any], doc_id: str, n_rows: int) -> tuple[Any, st
     cap = check_response(base64.b64decode(ans["body_b64"]), n_rows)
     if not cap.ok:
         return None, "cap:" + cap.reason
-    problem = envelope_problem(cap.obj, ans["request_id"], SCHEMA)
-    if not problem and validate(SCHEMA, cap.obj["result"]):
+    problem = envelope_problem(cap.obj, ans["request_id"], schema)
+    if not problem and validate(schema, cap.obj["result"]):
         problem = "schema"
     return (None, problem) if problem else (cap.obj["result"], "")
 
@@ -217,7 +264,7 @@ def cmd_ask(a: argparse.Namespace) -> None:
         reqs = []
         for d, img in docs:
             rid = rids[name, d["i"]] = new_request_id()
-            reqs.append((str(d["i"]), to_body(build_request(SCHEMA, img, d["mime"], rid,
+            reqs.append((str(d["i"]), to_body(build_request(a.schema, img, d["mime"], rid,
                                                             int(TIMEOUT_S * 1000)))))
         plan[hotkey] = (Target(-1, hotkey, "", url), reqs)
     replies = run_queries(plan, signer, per_miner=2, timeout=TIMEOUT_S)
@@ -243,8 +290,8 @@ def cmd_baseline(a: argparse.Namespace) -> None:
 
     b, out = BaselineBackend(), {}
     for d, img in _bundle(a.bundle, a.limit):
-        body = canonical_json({"request_id": "0" * 32, "schema_id": SCHEMA, "confidence": {},
-                               "result": b.extract_sync(img, SCHEMA)})
+        body = canonical_json({"request_id": "0" * 32, "schema_id": a.schema, "confidence": {},
+                               "result": b.extract_sync(img, a.schema)})
         out[str(d["i"])] = {"request_id": "0" * 32, "error": "", "latency_s": 0.0, "sig_ok": True,
                             "body_b64": base64.b64encode(body).decode()}
     Path(a.out).write_text(json.dumps({"baseline": out}), "utf-8")
@@ -271,25 +318,35 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def cmd_score(a: argparse.Namespace) -> None:
     parses = [json.loads(r["ground_truth"])["gt_parse"] for r in _load_cord(a.parquet)]
     truths = [truth_from_cord(p) for p in parses]
-    report: dict[str, Any] = {"scored": "whole rupiah, labelled fields only", "miners": {}}
+    report: dict[str, Any] = {"scored": "whole rupiah, labelled fields only",
+                              "schema": a.schema, "miners": {}}
     for path in a.answers:
         for name, answers in json.loads(Path(path).read_text("utf-8")).items():
             docs = []
             for key, ans in answers.items():
-                truth, fields = truths[int(key)]
-                result, reason = parse_answer(ans, key, len(truth.get("line_items") or ()))
+                (truth, fields), parse = truths[int(key)], parses[int(key)]
+                result, reason = parse_answer(ans, key, len(truth.get("line_items") or ()),
+                                              a.schema)
                 d = {"i": int(key), "reason": reason, "latency_s": round(ans["latency_s"], 2),
                      **score_one(truth, fields, result)}
+                scaled = at_scale(result, exponent(result, parse)) if result else None
+                d["declared"] = score_one(truth, fields, scaled)
+                d["service"] = service_outcome(parse, scaled) if scaled else ""
                 small = rescale(result) if result else None
                 if small is not None and score_one(truth, fields, small)["acc"] > (d["acc"] or 0):
                     d["x100"] = score_one(truth, fields, small)
-                service, tax = service_charge(parses[int(key)]), truth.get("tax_total")
+                service, tax = service_charge(parse), truth.get("tax_total")
                 if result and service and tax is not None and (
                         result.get("tax_total") == tax + service):
                     d["tax_plus_service"] = score_one(truth, fields, {**result, "tax_total": tax})
                 docs.append(d)
             alt = [{**d, **d["x100"]} if "x100" in d else d for d in docs]
-            report["miners"][name] = {"whole_rupiah": summarise(docs),
+            report["miners"][name] = {"declared_scale": summarise(
+                                          [{**d, **d["declared"]} for d in docs]),
+                                      "service_charge": {k: sum(d["service"] == k for d in docs)
+                                                         for k in ("right", "blank", "wrong",
+                                                                   "unlabelled")},
+                                      "whole_rupiah": summarise(docs),
                                       "x100_documents": sum("x100" in d for d in docs),
                                       "x100_allowed": summarise(alt),
                                       "tax_is_tax_plus_service": sum(
@@ -303,12 +360,12 @@ def cmd_score(a: argparse.Namespace) -> None:
 
 
 def cmd_synthetic(a: argparse.Namespace) -> None:
-    """Published rounds -> the same measure on `receipt.v1` documents, per tier."""
+    """Published rounds -> the same measure on their receipts, per tier."""
     import gzip
     import urllib.request
     from concurrent.futures import ThreadPoolExecutor
 
-    from ledgerline.gen.round import build_truth, doc_id, plan_round, tiers_for
+    from ledgerline.gen.round import build_truth, doc_id, families_for, plan_round, tiers_for
 
     def get(n: int) -> dict[str, Any]:
         req = urllib.request.Request(f"{a.base}/rounds/round-{n:06d}.json.gz",
@@ -323,11 +380,12 @@ def cmd_synthetic(a: argparse.Namespace) -> None:
         logs = list(ex.map(get, range(a.first, a.last + 1)))
     for lg in logs:
         seed = bytes.fromhex(lg["seed"])
-        plans = plan_round(seed, len(lg["docs"]), tiers_for(lg["formula"]))
+        plans = plan_round(seed, len(lg["docs"]), tiers_for(lg["formula"]),
+                           families_for(lg["formula"]))
         for plan, d in zip(plans, lg["docs"], strict=True):
             if doc_id(seed, plan.doc_idx) != d["doc_id"]:
                 raise SystemExit(f"round {lg['round']}: document ids do not match the seed")
-            if plan.schema_id != SCHEMA:
+            if not plan.schema_id.startswith("receipt."):
                 continue
             full = build_truth(plan).truth
             truth = {k: full[k] for k in (*HEADER, "line_items") if full.get(k) is not None}
@@ -359,6 +417,7 @@ def main() -> None:
         c = sub.add_parser(name)
         c.add_argument("--bundle", required=True)
         c.add_argument("--limit", type=int)
+        c.add_argument("--schema", default=SCHEMA, choices=("receipt.v1", "receipt.v2"))
         c.add_argument("--out", required=True)
         if name == "ask":
             c.add_argument("--miner", action="append", required=True, help="name,hotkey,url")
@@ -366,6 +425,7 @@ def main() -> None:
     c = sub.add_parser("score")
     c.add_argument("--parquet", required=True)
     c.add_argument("--answers", action="append", required=True)
+    c.add_argument("--schema", default=SCHEMA, choices=("receipt.v1", "receipt.v2"))
     c.add_argument("--out", required=True)
     c.set_defaults(fn=cmd_score)
     c = sub.add_parser("synthetic")
