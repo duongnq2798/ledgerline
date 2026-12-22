@@ -510,6 +510,13 @@ round pays the same as the round did: the documents of a round are planned from 
 formula, never the what-if's. Switch with `LEDGERLINE_FORMULA='v5-hard-docs'` and a validator
 restart; roll back with `LEDGERLINE_FORMULA='v4-syn-llr'`.
 
+`v6-service-charge` keeps `v5-hard-docs`'s rule and tiers and sends `receipt.v2` in place of
+`receipt.v1`. Order: merge to `main` (verifiers install from it), deploy the code, restart the
+miners and the gateway, redeploy the site, and only then set
+`LEDGERLINE_FORMULA='v6-service-charge'` and restart the validator. A miner on older code refuses
+`receipt.v2` and scores 0 on it. Before the switch, `scripts/service_check.py` must pass on both
+demo miners. Roll back with `LEDGERLINE_FORMULA='v5-hard-docs'`.
+
 Roll back the formula: `LEDGERLINE_FORMULA='v1-syn'`, then restart the validator. This is
 logged as another `formula_change`. Before rolling back the code as well, switch the formula
 first and let one round complete (section 12): an older SHA cannot load a formula it does not

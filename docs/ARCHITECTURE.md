@@ -59,7 +59,7 @@ The steps in detail:
    validator hotkey (`btauth/1`); answers are signed by the miner hotkey (sr25519). An unsigned
    or badly signed answer scores 0. Size, depth, row and string caps apply, with a 20 s timeout
    and at most 2 requests in flight per miner.
-4. **Score.** Per field: +1 exact (amounts are integers in minor units, no tolerance), −1 wrong,
+4. **Score.** Per field: +1 exact (amounts are integers in minor units, [scale](API.md#amounts), no tolerance), −1 wrong,
    −3 wrong on a critical field (`total`, `tax_total`, `seller.tax_id`, `invoice_number`,
    `issue_date`), 0 for a missing value, +1 for a correct null. Text fields score from the
    character error rate. Line items are matched with the Hungarian algorithm.
@@ -145,7 +145,7 @@ so `recompute` uses the same list. It is not set on the live validator.
 | `ledgerline/gen/` | Seed → documents: families (commercial invoice, receipt, Vietnamese e-invoice), Jinja templates, Chromium rendering, image tiers (`clean`, `scan`, `camera`, `hard`), all draws from a SHAKE256 stream |
 | `ledgerline/score/` | Field comparators, Hungarian line-item matching, `doc_acc`, EMA and skill, clusters (`clusters.py`, `llr.py`), payout, the SDK's u16 quantization, formula registry (`mechanism.py`, `aggregate.py`) |
 | `ledgerline/protocol/` | Wire models for `POST /extract`, `btauth/1` request signing, response signatures (`X-Ledgerline-Sig`), size, depth, row and string caps |
-| `ledgerline/schemas/` | The three output schemas every answer is validated against |
+| `ledgerline/schemas/` | The output schemas every answer is validated against |
 | `ledgerline/validator/` | The round loop, chain access, query, journaling, logs, state |
 | `ledgerline/miner/` | The miner HTTP app and its backends (vision model, OCR baseline, the demo floor and copy miners) |
 | `ledgerline/gateway/` | Upload page and API, limits, isolated image decoding, routing to trusted miners, measured accuracy |

@@ -21,6 +21,7 @@ FORMULAS: dict[str, dict[str, float]] = {
     "v3-syn-hard": {"syn": 1.0},
     "v4-syn-llr": {"syn": 1.0},
     "v5-hard-docs": {"syn": 1.0},
+    "v6-service-charge": {"syn": 1.0},
 }
 
 

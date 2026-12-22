@@ -31,7 +31,7 @@ _FONT_CHECK_JS = f"() => {_FACES}.every(f => document.fonts.check(f))"
 
 
 def page_width(td: TruthDoc) -> int:
-    if td.plan.schema_id == "receipt.v1" and not td.view.get("saas"):
+    if td.plan.schema_id.startswith("receipt.") and not td.view.get("saas"):
         return 576
     return 1240
 

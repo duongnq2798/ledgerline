@@ -28,6 +28,7 @@ NUM = re.compile(r"-?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|-?\d+(?:[.,]\d{1,2})?
 TOTAL = re.compile(r"\btotal\b|amount due|t\w?ng c\w?ng|t\w?ng ti\w?n thanh")
 SUBTOTAL = re.compile(r"subtotal|sub-total|t\w?m t\w?nh|c\w?ng ti\w?n h")
 TAX = re.compile(r"(?:\bvat|\btax|gtgt)\s*\(\s*\d+\s*%|ti\w?n thu\w? gtgt")
+SERVICE = re.compile(r"service charge|ph\w? ph\w?c v\w?")  # receipt.v2 only
 TAX_ID = re.compile(r"\b(?:tax code|tax id|vat id|uscc|uen|brn|registration no\.?|ein|mst|"
                     r"ma s\w? ?thu\w?)\s*:\s*([a-z0-9][a-z0-9\-]{5,24})")
 INV = (re.compile(r"invoice no\.?\s*:?\s*(#?[a-z0-9][a-z0-9/\-]*)"),
@@ -133,17 +134,21 @@ def _first(frows: list[str], pats: tuple[re.Pattern[str], ...]) -> str | None:
 def _build(frows: list[str], rows: list[str], schema_id: str, *, amounts: bool) -> dict[str, Any]:
     currency = _currency(rows, schema_id)
     exp = CURRENCY_EXP.get(currency or "", 0 if schema_id == "vn_einvoice.v1" else 2)
-    month_first = schema_id == "receipt.v1" and currency == "USD"
-    sub = tax = tot = None
+    month_first = schema_id.startswith("receipt.") and currency == "USD"
+    sub = svc = tax = tot = None
     if amounts:
         sub = next((a for r in frows if SUBTOTAL.search(r)
                     and (a := _amount(r, exp)) is not None), None)
+        if schema_id == "receipt.v2":
+            svc = next((a for r in frows if SERVICE.search(r)
+                        and (a := _amount(r, exp)) is not None), None)
         tax = next((a for r in frows if TAX.search(r)
                     and (a := _amount(r, exp)) is not None), None)
         tot = next((a for r in reversed(frows) if TOTAL.search(r)
                     and (a := _amount(r, exp)) is not None), None)
-    if sub is not None and tax is not None and tot is not None and sub + tax != tot:
-        sub = tax = tot = None  # amounts disagree: prefer null over confident wrong
+    parts = None if sub is None or tax is None else sub + (svc or 0) + tax
+    if parts is not None and tot is not None and parts != tot:
+        sub = svc = tax = tot = None  # amounts disagree: prefer null over confident wrong
     if tot == 0:
         tot = None
     if tax is not None and tot is not None and tax > tot:
@@ -154,8 +159,8 @@ def _build(frows: list[str], rows: list[str], schema_id: str, *, amounts: bool) 
         "issue_date": _date(frows, month_first),
         "currency": currency,
         "seller": {"tax_id": tax_id} if tax_id else None,
-        "subtotal": sub, "tax_total": tax, "total": tot,
-        "arithmetic_consistent": (True if None not in (sub, tax, tot) and sub + tax == tot
+        "subtotal": sub, "service_charge": svc, "tax_total": tax, "total": tot,
+        "arithmetic_consistent": (True if None not in (sub, tax, tot) and parts == tot
                                   else None),
     }
     return {k: v for k, v in out.items() if v is not None}

@@ -21,8 +21,9 @@ One answer's score, between 0 and 1: `0.65 × header + 0.35 × line-item F1`
 
 ### Schema
 
-The JSON shape of an answer. Three today: `vn_einvoice.v1`, `commercial_invoice.v1` and
-`receipt.v1`.
+The JSON shape of an answer. Rounds use three today: `vn_einvoice.v1`,
+`commercial_invoice.v1` and `receipt.v1`. `receipt.v2` adds a service charge; it is built and comes
+with `v6-service-charge`.
 
 ### Tier
 
@@ -32,7 +33,8 @@ How a generated document looks: `clean`, `scan`, `camera` (blur, skew, lighting)
 
 ### Truth
 
-The exact JSON the validator generated a document from. Amounts are integers in minor units.
+The exact JSON the validator generated a document from. Amounts are integers in
+[minor units](/docs/scoring#amounts).
 
 ## Rounds and the chain
 

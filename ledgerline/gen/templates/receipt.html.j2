@@ -18,7 +18,8 @@
 {% endfor %}</table>{% endif %}
 <div class="dash"></div>
 <table class="rcpt">
-  <tr><td>{{ v.subtotal_label }}</td><td class="num">{{ v.subtotal }}</td></tr>
+  <tr><td>{{ v.subtotal_label }}</td><td class="num">{{ v.subtotal }}</td></tr>{% if v.service %}
+  <tr><td>{{ v.service_label }}</td><td class="num">{{ v.service }}</td></tr>{% endif %}
   {% if v.tax_total is not none %}<tr><td>{{ v.tax_label_line }}</td><td class="num">{{ v.tax_total }}</td></tr>{% endif %}
   <tr class="grand"><td>{{ v.total_label }}</td><td class="num">{{ v.total }}</td></tr>
   {% if v.payment_method %}<tr><td>{{ v.payment_label }}</td><td class="num">{{ v.payment_method }}</td></tr>{% endif %}

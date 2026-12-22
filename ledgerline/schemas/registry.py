@@ -13,7 +13,15 @@ FieldType = Literal["amount", "quantity", "date", "id", "enum", "text", "bool"]
 INCOTERMS = ("EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP")
 PAYMENT_METHODS = ("cash", "card", "bank_transfer", "e_wallet")
 VN_TAX_RATES = ("0", "5", "8", "10", "KCT", "KKKNT")
-CURRENCY_EXP = {"VND": 0, "USD": 2, "EUR": 2, "SGD": 2}
+# Minor-unit exponent per currency; any currency not listed has 2. IDR is 0 here although ISO 4217
+# says 2: rupiah is priced and read in whole units.
+CURRENCY_EXP = {"VND": 0, "IDR": 0, "JPY": 0, "KRW": 0, "USD": 2, "EUR": 2, "SGD": 2}
+# The one scale rule for every amount (docs/API.md, Amounts): schema descriptions, miner prompt.
+AMOUNT_RULE = (
+    "Amounts are JSON integers in minor units, scaled by the document's currency: whole units for "
+    "VND, IDR, JPY and KRW; hundredths for every other currency. A printed \",00\" or \".00\" on a "
+    "whole-unit currency is dropped; other decimals are rounded half up. If the document prints no "
+    "currency, use hundredths when its amounts print two decimals, whole units otherwise.")
 MAX_ROWS = 200
 MAX_STR = 1024
 
@@ -54,6 +62,16 @@ _TOTALS = (
     FieldSpec("arithmetic_consistent", "bool"),
 )
 
+_RECEIPT_LINE = (
+    FieldSpec("description", "text"),
+    FieldSpec("quantity", "quantity"),
+    FieldSpec("unit_price", "amount"),
+    FieldSpec("amount", "amount"),
+)
+_RECEIPT_TOP = (
+    _DOC_ID + _party("seller") + (FieldSpec("payment_method", "enum", enum=PAYMENT_METHODS),)
+)
+
 _SCHEMAS: dict[str, SchemaSpec] = {
     "commercial_invoice.v1": SchemaSpec(
         "commercial_invoice.v1",
@@ -77,16 +95,14 @@ _SCHEMAS: dict[str, SchemaSpec] = {
     ),
     "receipt.v1": SchemaSpec(
         "receipt.v1",
-        header=_DOC_ID
-        + _party("seller")
-        + (FieldSpec("payment_method", "enum", enum=PAYMENT_METHODS),)
-        + _TOTALS,
-        line=(
-            FieldSpec("description", "text"),
-            FieldSpec("quantity", "quantity"),
-            FieldSpec("unit_price", "amount"),
-            FieldSpec("amount", "amount"),
-        ),
+        header=_RECEIPT_TOP + _TOTALS,
+        line=_RECEIPT_LINE,
+    ),
+    # receipt.v1 plus the charge a seller adds for service (formula v6-service-charge).
+    "receipt.v2": SchemaSpec(
+        "receipt.v2",
+        header=_RECEIPT_TOP + (_TOTALS[0], FieldSpec("service_charge", "amount"), *_TOTALS[1:]),
+        line=_RECEIPT_LINE,
     ),
     "vn_einvoice.v1": SchemaSpec(
         "vn_einvoice.v1",
@@ -106,7 +122,9 @@ _SCHEMAS: dict[str, SchemaSpec] = {
         ),
     ),
 }
-SCHEMA_IDS: tuple[str, ...] = tuple(_SCHEMAS)
+# Accepted on the wire, newest receipt first. Rounds draw from gen/round.py FAMILIES, not this.
+SCHEMA_IDS: tuple[str, ...] = ("commercial_invoice.v1", "receipt.v2", "receipt.v1",
+                               "vn_einvoice.v1")
 
 
 def get_schema(schema_id: str) -> SchemaSpec:
@@ -126,13 +144,20 @@ _TYPE_SCHEMA: dict[str, dict[str, Any]] = {
 _DESCRIPTIONS: dict[str, str] = {
     "country_of_origin": ('ISO 3166-1 alpha-2 code, e.g. "VN", even though the document prints '
                           "the country name."),
+    "currency": ("ISO 4217 three-letter code: Rp is IDR, đ is VND, € is EUR, a bare $ is USD "
+                 "unless the document names another dollar. null if the document prints none; "
+                 "never guess it."),
+    "service_charge": ("A charge for service that the seller adds to the bill, an added gratuity "
+                       "included; never part of tax_total. null if none is printed. A tip the "
+                       "customer writes in is not a service charge. In minor units, as every "
+                       "amount."),
     "invoice_number": 'Copy exactly as printed; a leading "#" is ignored by scoring.',
 }
 
 
 _TYPE_DESCRIPTIONS: dict[str, str] = {
-    "amount": ("JSON integer in the currency's minor units (VND: dong, exponent 0; "
-               "USD/EUR/SGD: cents, exponent 2). A float or a string invalidates the document."),
+    "amount": ("JSON integer in minor units: whole units for VND, IDR, JPY and KRW, hundredths "
+               "for every other currency. A float or a string invalidates the document."),
     "quantity": "JSON number with at most 3 decimals.",
     "date": "ISO date YYYY-MM-DD.",
     "id": "Copy as printed; scoring trims, uppercases and maps confusables (O/0, I/1).",

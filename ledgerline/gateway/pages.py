@@ -58,7 +58,7 @@ def upload_page(schema_ids: Sequence[str], miners: Sequence[Mapping[str, Any]],
         "<h2>API</h2><p>With an API key (free daily quota):</p><pre>"
         + esc('curl -H "Authorization: Bearer $KEY" -H "Content-Type: image/jpeg" \\\n'
               '  --data-binary @photo.jpg \\\n'
-              '  "http://HOST:8101/v1/extract?schema_id=receipt.v1"') + "</pre>"))
+              '  "http://HOST:8101/v1/extract?schema_id=receipt.v2"') + "</pre>"))
 
 
 def _accuracy(ctx: Mapping[str, Any]) -> str:

@@ -12,7 +12,29 @@ formula. The full evidence for each switch, with the commands and their output, 
 | `v4-syn-llr` | Rounds 46 to 534 | One share per cluster. Clusters by coldkey, identical answers, **and shared rare mistakes** |
 | `v3-syn-hard` | Rounds 42 to 45 | One share per cluster. Clusters by coldkey and identical answers |
 | `v1-syn` | Up to round 41 | Each hotkey on its own skill. No clusters |
+| `v6-service-charge` | Built, not live | `v5-hard-docs`'s rule and tiers; receipts are `receipt.v2`, which has a service charge |
 | `v2-syn-photo` | Never run | Defined for photo anchors (70% generated, 30% photo documents). Waits for the photos |
+
+## v6-service-charge: a service charge is not a tax (planned)
+
+Built on 2026-12-22 and **not live**: the validator still pays under `v5-hard-docs`. No switch
+round is set.
+
+- **Added:** the schema `receipt.v2`, which is `receipt.v1` plus one field, `service_charge`. Two
+  in five shop receipts print a charge between the subtotal and the tax, and the tax is charged on
+  both. That is a little under one document a round on average.
+- **Unchanged:** the weight rule, every constant and the four tiers. `receipt.v1` keeps its fields,
+  and rounds of earlier formulas plan exactly as they did, so they still recompute.
+- **Why:** on 100 real receipts, 8 of `vlm`'s 9 wrong taxes and 5 of `vlm-b`'s 8 were the tax plus
+  the service charge ([the check](https://github.com/duongnq2798/ledgerline/blob/main/docs/evidence/cord/README.md)).
+  `receipt.v1` has no place for that charge. On 5 receipts both miners gave the same wrong tax, and
+  shared rare mistakes are what the copy detector looks for.
+- **Miners must update before the switch.** Code without `receipt.v2` refuses it and scores 0 on
+  receipts, on average 2.7 documents of every 8. `ledgerline miner-check` from the current code already
+  sends `receipt.v2`.
+
+The same change writes down one [scale rule for amounts](/docs/scoring#amounts). It changes no
+generated document and no score.
 
 ## v5-hard-docs: a harder document tier
 

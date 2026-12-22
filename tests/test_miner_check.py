@@ -6,6 +6,7 @@ import httpx
 import pytest
 
 from ledgerline.cli import build_parser
+from ledgerline.config import ConfigError
 from ledgerline.miner.auth import Authorizer
 from ledgerline.miner.server import create_app
 from ledgerline.minercheck import check_miner, mean_score, parse_seed, report
@@ -96,3 +97,30 @@ def test_seed_parsing():
 def test_cli_arguments():
     a = build_parser().parse_args(["miner-check", "--url", URL, "--miner-hotkey", "5" + "a" * 47])
     assert (a.docs, a.seed, a.url) == (8, None, URL)
+
+
+def test_the_check_can_send_the_documents_of_the_live_formula():
+    from ledgerline.cli import check_draw
+    from ledgerline.gen.augment import ALL_TIERS, TIERS
+    from ledgerline.gen.round import FAMILIES, FAMILIES_V2
+
+    base = ["miner-check", "--url", URL, "--miner-hotkey", "5" + "a" * 47]
+    draw = lambda *more: check_draw(build_parser().parse_args(base + list(more)))
+    assert draw() == (ALL_TIERS, FAMILIES_V2)
+    assert draw("--formula", "v5-hard-docs") == (ALL_TIERS, FAMILIES)
+    assert draw("--formula", "v4-syn-llr") == (TIERS, FAMILIES)
+    assert draw("--formula", "v5-hard-docs", "--tier", "hard") == (("hard",), FAMILIES)
+    with pytest.raises(ConfigError):
+        draw("--formula", "v9-nope")
+
+
+def test_a_miner_that_does_not_know_the_schema_gets_a_hint():
+    docs = make_docs(SEED, n=2)
+
+    def old_miner(request):
+        return httpx.Response(422, json={"error": "bad_request"})
+
+    js = check_miner(URL, "m1", docs, SEED, KeyedSigner("tester"), verify=verify,
+                     transport=httpx.MockTransport(old_miner))
+    assert {j.reason for j in js} == {"http_422"}
+    assert "schema" in report(docs, js, SEED).split("usually mean:")[1]

@@ -21,8 +21,7 @@ from ledgerline.anchors.pool import (
     truth_commit,
 )
 from ledgerline.anchors.printing import photo_guide, print_pdf
-from ledgerline.gen.round import build_truth
-from ledgerline.schemas import SCHEMA_IDS
+from ledgerline.gen.round import FAMILIES, build_truth
 
 MASTER = bytes(range(32))  # a throwaway test seed
 
@@ -51,12 +50,12 @@ def _pages(pdf: bytes) -> int:
 def test_pool_is_spread_evenly_over_families_variants_and_cohorts():
     docs = plan_pool(MASTER, 40)
     fam = Counter(d.plan.schema_id for d in docs)
-    assert set(fam) == set(SCHEMA_IDS) and max(fam.values()) - min(fam.values()) <= 1
+    assert set(fam) == set(FAMILIES) and max(fam.values()) - min(fam.values()) <= 1
     combo = Counter((d.plan.schema_id, d.plan.variant) for d in docs)
     assert len(combo) == 9 and set(combo.values()) <= {4, 5}
     assert Counter(d.cohort for d in docs) == {c: COHORT_DOCS for c in range(5)}
     for c in range(5):  # every cohort mixes all families
-        assert {d.plan.schema_id for d in docs if d.cohort == c} == set(SCHEMA_IDS)
+        assert {d.plan.schema_id for d in docs if d.cohort == c} == set(FAMILIES)
     assert [d.page for d in docs] == list(range(1, 41))
     assert {d.plan.tier for d in docs} == {"clean"}
     assert len({d.doc_id for d in docs}) == 40 and len({d.plan.seed for d in docs}) == 40

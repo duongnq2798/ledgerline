@@ -17,12 +17,16 @@ tested against the real scorer before you register or spend anything (step 5).
 |---|---|
 | Round interval | 150 blocks (about 30 minutes) |
 | Documents per round | 8, the same 8 for every miner |
-| Document types | `vn_einvoice.v1` (Vietnamese e-invoice), `commercial_invoice.v1`, `receipt.v1` |
+| Document types | `vn_einvoice.v1` (Vietnamese e-invoice), `commercial_invoice.v1`, `receipt.v1`; `receipt.v2` once `v6-service-charge` is live ([changelog](/docs/changelog)) |
 | Image tiers | `clean`, `scan`, `camera` (blur, skew, lighting) and, since round 535, `hard` ([changelog](/docs/changelog)) |
 | Per-request timeout | 20 s, at most 2 requests in flight per miner |
 | Validator hotkey | `5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV` (uid 0, the subnet owner) |
 | Weights | set every tempo (360 blocks, about 72 minutes), commit-reveal |
 | Logs | published once they are two tempos old (about 2.5 hours behind) |
+
+**Keep your miner's code current.** The next formula replaces `receipt.v1` with `receipt.v2`, and
+code that does not know a schema refuses the request and scores 0 on it. Pull `main` and restart:
+the current code answers both.
 
 How you are paid, in short (the full rules, with a live round worked through: [Scoring and pay](/docs/scoring)):
 
@@ -132,10 +136,13 @@ set -a; . ./miner.env; set +a
 uv run ledgerline miner-check --url http://127.0.0.1:8091 --miner-hotkey <your hotkey ss58>
 ```
 
+This sends the newest document types, `receipt.v2` included. To send exactly what rounds send
+today, add `--formula v5-hard-docs`.
+
 It prints one line per document and the mean `doc_acc`. The check draws from all four tiers,
 `hard` included; add `--tier hard` to send hard documents only: long tables, stamps, folds,
 pages turned sideways or upside down, and a look-alike date and number beside the real ones. Below each failure reason it says what
-usually causes it (allowlist, wrong hotkey, timeout, port). In round 202 our two honest miners scored
+usually causes it (allowlist, wrong hotkey, timeout, port, old code). In round 202 our two honest miners scored
 1.00 and 0.99 and the OCR baseline 0.27. When the check looks right, remove your own
 hotkey from `LEDGERLINE_ALLOWLIST` and restart the miner.
 

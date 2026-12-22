@@ -18,8 +18,7 @@ from ..canon import canonical_json, sha256_hex
 from ..gen.doc import DocPlan
 from ..gen.prng import Stream
 from ..gen.render import page_width, render_html
-from ..gen.round import DEFECT_RATE, build_truth
-from ..schemas import SCHEMA_IDS
+from ..gen.round import DEFECT_RATE, FAMILIES, build_truth
 from ..validator.state import atomic_write
 from .printing import photo_guide, print_pdf
 
@@ -69,7 +68,7 @@ def plan_pool(master: bytes, n: int = POOL_DOCS) -> list[PoolDoc]:
     difficulty."""
     if not 1 <= n <= 1000:
         raise ValueError("a pool holds 1..1000 documents")
-    fams = Stream(master, 0, "anchors/families").shuffle(SCHEMA_IDS)
+    fams = Stream(master, 0, "anchors/families").shuffle(FAMILIES)
     variants = Stream(master, 0, "anchors/variants").shuffle(range(VARIANTS))
     out = []
     for k in range(n):

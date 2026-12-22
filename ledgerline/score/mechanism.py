@@ -59,6 +59,8 @@ MECHANISMS: dict[str, Mechanism] = {
     # (gen/round.py HARD_TIER_FORMULAS). tau is v4's: its honest-pair null already spans
     # per-field error rates up to 0.40, more than the hard tier adds (docs/mechanism.md).
     "v5-hard-docs": Mechanism("v5-hard-docs", clusters=True, llr_tau=calibrated_tau()),
+    # v5's rule and tiers; receipts are receipt.v2 (gen/round.py RECEIPT_V2_FORMULAS).
+    "v6-service-charge": Mechanism("v6-service-charge", clusters=True, llr_tau=calibrated_tau()),
 }
 
 

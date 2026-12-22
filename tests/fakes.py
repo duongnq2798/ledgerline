@@ -5,16 +5,23 @@ import hashlib
 import httpx
 
 from ledgerline.gen.augment import TIERS
-from ledgerline.gen.round import RenderedDoc, build_truth, doc_id, plan_round, truth_sha256
+from ledgerline.gen.round import (
+    FAMILIES,
+    RenderedDoc,
+    build_truth,
+    doc_id,
+    plan_round,
+    truth_sha256,
+)
 from ledgerline.protocol.auth import AuthFailed
 from ledgerline.protocol.signing import response_message
 
 TRUTH: dict[bytes, dict] = {}
 
 
-def make_docs(seed, tiers=TIERS, n=4):
+def make_docs(seed, tiers=TIERS, families=FAMILIES, n=4):
     out = []
-    for p in plan_round(seed, n, tiers):
+    for p in plan_round(seed, n, tiers, families):
         truth = build_truth(p).truth
         did = doc_id(seed, p.doc_idx)
         img = b"img/" + did.encode()

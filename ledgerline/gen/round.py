@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..canon import canonical_json, sha256_hex
-from ..schemas import SCHEMA_IDS
 from .augment import ALL_TIERS, TIERS, augment
 from .doc import DocPlan, TruthDoc
 from .families import BUILDERS
@@ -18,7 +17,14 @@ K_DEFAULT = 8
 DEFECT_RATE = 0.10
 # Formulas whose rounds draw from four tiers (clean, scan, camera, hard). Every other formula
 # draws from the first three, so rounds published before v5-hard-docs plan exactly as they did.
-HARD_TIER_FORMULAS = frozenset({"v5-hard-docs"})
+HARD_TIER_FORMULAS = frozenset({"v5-hard-docs", "v6-service-charge"})
+# The schemas a round draws from. plan_round and the photo pool (anchors/pool.py) shuffle these
+# tuples, so a change to one re-plans every round and pool already made from it: a new schema
+# means a new tuple and a new formula. SCHEMA_IDS (schemas/registry.py) is only what the wire
+# accepts.
+FAMILIES = ("commercial_invoice.v1", "receipt.v1", "vn_einvoice.v1")
+FAMILIES_V2 = ("commercial_invoice.v1", "receipt.v2", "vn_einvoice.v1")
+RECEIPT_V2_FORMULAS = frozenset({"v6-service-charge"})
 
 
 def tiers_for(formula: str | None) -> tuple[str, ...]:
@@ -26,9 +32,14 @@ def tiers_for(formula: str | None) -> tuple[str, ...]:
     return ALL_TIERS if formula is None or formula in HARD_TIER_FORMULAS else TIERS
 
 
-def plan_round(seed: bytes, k: int = K_DEFAULT,
-               tiers: tuple[str, ...] = TIERS) -> list[DocPlan]:
-    combos = Stream(seed, 0, "round/plan").shuffle([(f, t) for f in SCHEMA_IDS for t in tiers])
+def families_for(formula: str | None) -> tuple[str, ...]:
+    """The schemas a round of `formula` draws from. None: the newest set (for local checks)."""
+    return FAMILIES_V2 if formula is None or formula in RECEIPT_V2_FORMULAS else FAMILIES
+
+
+def plan_round(seed: bytes, k: int = K_DEFAULT, tiers: tuple[str, ...] = TIERS,
+               families: tuple[str, ...] = FAMILIES) -> list[DocPlan]:
+    combos = Stream(seed, 0, "round/plan").shuffle([(f, t) for f in families for t in tiers])
     plans = []
     for i in range(k):
         family, tier = combos[i % len(combos)]
@@ -62,10 +73,10 @@ class RenderedDoc:
     stratum: str = "syn"
 
 
-def render_round(seed: bytes, renderer, k: int = K_DEFAULT,
-                 tiers: tuple[str, ...] = TIERS) -> list[RenderedDoc]:
+def render_round(seed: bytes, renderer, k: int = K_DEFAULT, tiers: tuple[str, ...] = TIERS,
+                 families: tuple[str, ...] = FAMILIES) -> list[RenderedDoc]:
     out = []
-    for plan in plan_round(seed, k, tiers):
+    for plan in plan_round(seed, k, tiers, families):
         td = build_truth(plan)
         png = renderer.render(render_html(td), page_width(td))
         image, mime = augment(png, plan.tier, Stream(seed, plan.doc_idx, "augment"))

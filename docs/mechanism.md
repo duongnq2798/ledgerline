@@ -270,11 +270,14 @@ In order of effect on the mechanism:
 
 1. A harder document tier as a new formula id, to restore ranking signal and LLR evidence.
    Live as `v5-hard-docs` (`ledgerline/gen/hard.py`, the `hard` tier) since round 535.
-2. A CER-tolerant near-identity rule as a new formula id, to link the typo copy (row 4). Then
+2. A service charge field on receipts (`receipt.v2`), so that a charge is never read as tax and
+   two honest miners do not share that mistake. Built as `v6-service-charge`, not live
+   ([design](superpowers/specs/2026-12-22-receipt-v2-design.md)).
+3. A CER-tolerant near-identity rule as a new formula id, to link the typo copy (row 4). Then
    flip the xfail test.
-3. A second validator on its own host with its own anchor, then liquid alpha on.
-4. `weights_version` tied to the formula id (5.3).
-5. Photo anchors live, with their own stratum (`v2-syn-photo`).
+4. A second validator on its own host with its own anchor, then liquid alpha on.
+5. `weights_version` tied to the formula id (5.3).
+6. Photo anchors live, with their own stratum (`v2-syn-photo`).
 
 ## 7. Run it yourself
 

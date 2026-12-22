@@ -23,8 +23,8 @@ GOOD_CI = {
 }
 
 
-def test_three_schemas_registered():
-    assert SCHEMA_IDS == ("commercial_invoice.v1", "receipt.v1", "vn_einvoice.v1")
+def test_registered_schemas():
+    assert SCHEMA_IDS == ("commercial_invoice.v1", "receipt.v2", "receipt.v1", "vn_einvoice.v1")
     for sid in SCHEMA_IDS:
         spec = get_schema(sid)
         assert spec.schema_id == sid
@@ -118,3 +118,36 @@ def test_schema_documents_encodings():
     row = s["line_items"]["items"]["properties"]
     assert "minor units" in row["unit_price"]["description"]
     assert "3 decimals" in row["quantity"]["description"]
+
+
+def test_receipt_v2_is_v1_plus_a_service_charge():
+    v1, v2 = get_schema("receipt.v1"), get_schema("receipt.v2")
+    added = [f for f in v2.header if f not in v1.header]
+    assert [(f.path, f.type, f.critical) for f in added] == [("service_charge", "amount", False)]
+    assert tuple(f for f in v2.header if f.path != "service_charge") == v1.header
+    paths = [f.path for f in v2.header]
+    assert paths[paths.index("service_charge") - 1:][:3] == ["subtotal", "service_charge",
+                                                            "tax_total"]
+    assert v2.line == v1.line
+
+
+def test_service_charge_belongs_to_receipt_v2_only():
+    assert validate("receipt.v2", {"service_charge": 5000}) == []
+    assert validate("receipt.v2", {"service_charge": None}) == []
+    assert validate("receipt.v1", {"service_charge": 5000})
+    assert "tax" in json_schema("receipt.v2")["properties"]["service_charge"]["description"]
+
+
+def test_scale_rule_names_every_whole_unit_currency():
+    from ledgerline.schemas import AMOUNT_RULE, CURRENCY_EXP
+
+    whole = [c for c, e in CURRENCY_EXP.items() if e == 0]
+    assert whole == ["VND", "IDR", "JPY", "KRW"]
+    amount = json_schema("receipt.v1")["properties"]["total"]["description"]
+    for text in (AMOUNT_RULE, amount):
+        assert "whole units for VND, IDR, JPY and KRW" in text and "hundredths" in text
+
+
+def test_currency_is_described_as_a_code_and_never_a_guess():
+    desc = json_schema("receipt.v1")["properties"]["currency"]["description"]
+    assert "three-letter" in desc and "Rp is IDR" in desc and "null" in desc

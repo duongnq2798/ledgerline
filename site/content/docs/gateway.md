@@ -29,7 +29,7 @@ curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
 
 | Parameter | Values |
 |---|---|
-| `schema_id` | `vn_einvoice.v1` (Vietnamese e-invoice), `commercial_invoice.v1`, `receipt.v1` |
+| `schema_id` | `vn_einvoice.v1` (Vietnamese e-invoice), `commercial_invoice.v1`, `receipt.v2` (with `service_charge`), `receipt.v1` |
 | Body | A PNG or JPEG image, at most 10 MiB and 50 megapixels. HEIC is refused: convert to JPEG first |
 
 The image is decoded in a separate process with time, CPU and memory limits, its metadata (EXIF,
@@ -128,9 +128,9 @@ answered from its 30-minute memory; the other recorded answers took 3.98 and 8.6
 
 | Field | Meaning |
 |---|---|
-| `result` | The extracted JSON, in the schema's shape. Amounts are integers in minor units |
+| `result` | The extracted JSON, in the schema's shape. Amounts are integers in minor units, on [this scale](/docs/scoring#amounts) |
 | `served_by` | The miner that answered, and every miner tried before it |
-| `accuracy` | That miner's measured accuracy on **generated** documents of the same schema, from the published round logs. Nobody has the truth for your upload, so nobody can score this answer |
+| `accuracy` | That miner's measured accuracy on **generated** documents of the same schema, from the published round logs. Nobody has the truth for your upload, so nobody can score this answer. A schema with no document in the last 20 published rounds has no figures: that is `receipt.v2` until `v6-service-charge` is live, and `receipt.v1` some time after |
 | `upload` | What was received and what was sent to the miner |
 
 ## Errors
