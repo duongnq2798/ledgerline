@@ -27,6 +27,20 @@ answer gets a value between −3 and +1 (`ledgerline/score/fields.py`):
 Leaving a field blank costs nothing, while guessing wrong costs 1, or 3 on a critical field. When
 you are not sure of a critical value, null is the better answer.
 
+### Amounts
+
+Amounts are JSON integers in minor units, scaled by the document's currency:
+
+- whole units for VND, IDR, JPY and KRW; hundredths for every other currency (`$12.34` is 1234);
+- a printed ",00" or ".00" on a whole-unit currency is dropped, and other decimals are rounded
+  half up;
+- `currency` is the three-letter code (Rp is IDR), or null if the document prints none. Then the
+  amounts are in hundredths when the document prints two decimals, in whole units otherwise, and
+  nothing in the answer proves which: check `currency` before you use the amounts.
+
+**IDR departs from ISO 4217**, which gives it two decimals. Rupiah is priced in whole units, so we
+read it that way; multiply by 100 for software that follows ISO.
+
 ## 2. One document
 
 ```text

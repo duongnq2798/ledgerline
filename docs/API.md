@@ -7,8 +7,25 @@ Ledgerline has two HTTP interfaces:
 - **The gateway API**, `POST /v1/extract`: the product surface. You call it to turn an image of
   an invoice or receipt into JSON.
 
-Both carry the same three output schemas: `commercial_invoice.v1`, `receipt.v1` and
-`vn_einvoice.v1` (`ledgerline/schemas/`).
+Both carry the same output schemas: `commercial_invoice.v1`, `receipt.v1`, `receipt.v2` and
+`vn_einvoice.v1` (`ledgerline/schemas/`). `receipt.v2` is `receipt.v1` plus `service_charge`: a
+charge for service that the seller adds to the bill, never part of `tax_total`. Rounds send it once
+the formula `v6-service-charge` is live, which it is not yet; until then the gateway's answer for
+it carries no measured accuracy.
+
+### Amounts
+
+Amounts are JSON integers in minor units, scaled by the document's currency:
+
+- whole units for VND, IDR, JPY and KRW; hundredths for every other currency (`$12.34` is 1234);
+- a printed ",00" or ".00" on a whole-unit currency is dropped, and other decimals are rounded
+  half up;
+- `currency` is the three-letter code (Rp is IDR), or null if the document prints none. Then the
+  amounts are in hundredths when the document prints two decimals, in whole units otherwise, and
+  nothing in the answer proves which: check `currency` before you use the amounts.
+
+**IDR departs from ISO 4217**, which gives it two decimals. Rupiah is priced in whole units, so we
+read it that way; multiply by 100 for software that follows ISO.
 
 ## Miner protocol: `POST /extract`
 

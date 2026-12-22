@@ -59,7 +59,7 @@ The steps in detail:
    validator hotkey (`btauth/1`); answers are signed by the miner hotkey (sr25519). An unsigned
    or badly signed answer scores 0. Size, depth, row and string caps apply, with a 20 s timeout
    and at most 2 requests in flight per miner.
-4. **Score.** Per field: +1 exact (amounts are integers in minor units, no tolerance), −1 wrong,
+4. **Score.** Per field: +1 exact (amounts are integers in minor units, [scale](API.md#amounts), no tolerance), −1 wrong,
    −3 wrong on a critical field (`total`, `tax_total`, `seller.tax_id`, `invoice_number`,
    `issue_date`), 0 for a missing value, +1 for a correct null. Text fields score from the
    character error rate. Line items are matched with the Hungarian algorithm.

@@ -1,6 +1,6 @@
 # receipt.v2 and the currency scale rule: design
 
-Status: **approved by the owner on 2026-12-22 (approach A).** Not built or live yet.
+Status: **approved by the owner on 2026-12-22 (approach A).** Built on `feat/receipt-v2`, not live.
 
 Parent: `docs/superpowers/specs/2026-12-09-ledgerline-design.md` (schemas, scoring, formulas).
 Input: the check on 100 real receipts, `docs/evidence/cord/README.md`.
@@ -53,7 +53,8 @@ A is the only one that both keeps the old rounds exact and gives the buyer the n
 
 Text for the schema description of every amount, the miners' prompt and the docs:
 
-> Amounts are JSON integers. The scale comes from the document's currency: whole units for VND,
+> (Full text in the miners' prompt and the docs; one line on each amount field, to keep prompts
+> short.) Amounts are JSON integers. The scale comes from the document's currency: whole units for VND,
 > IDR, JPY and KRW; hundredths for every other currency. A printed ",00" or ".00" on a whole-unit
 > currency is dropped; other decimals are rounded half up. Give the currency as its three-letter
 > code: Rp is IDR, đ is VND, € is EUR, a bare $ is USD unless the document names another dollar. If
@@ -111,8 +112,9 @@ byte:
 | Online subscription | never | | |
 
 The line sits between subtotal and tax. Tax is charged on subtotal + service charge, as on 9 of the
-11 CORD receipts where both are printed and add up. That gives about 0.64 such documents a round,
-so roughly 32 in the 50-round window.
+11 CORD receipts where both are printed and add up. That gives about 0.85 such documents a round
+(8 x 1/3 x 0.8 x 0.4), so roughly 43 in the 50-round window. (Corrected while building: this said
+0.64 and 32.)
 
 ### 5.4 Everything that reads a schema
 
@@ -161,7 +163,7 @@ Each step marked **[yes]** needs the owner's explicit yes at that moment.
 6. Set `LEDGERLINE_FORMULA='v6-service-charge'` and restart the validator **[yes]**.
 
 **Miners that do not update** reject `receipt.v2` as an unknown schema and score 0 on receipts,
-about 2 documents in 8. Updating is a pull and a restart. The only outside miner, uid 14, has
+on average 2.7 documents in 8. Updating is a pull and a restart. The only outside miner, uid 14, has
 returned errors since round 549.
 
 **Date limit:** switch by 2027-01-08 or wait until after the results on 2027-01-23. A new formula
