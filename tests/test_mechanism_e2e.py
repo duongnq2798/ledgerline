@@ -851,3 +851,25 @@ def test_v5_switch_sends_hard_documents_and_recomputes(tmp_path):
 def test_v4_rounds_never_draw_hard_documents(tmp_path):
     logs = PublishedLogs(published(tmp_path, formula="v4-syn-llr"))
     assert all(d["tier"] != "hard" for i in (1, 2, 3) for d in logs.get(i)["docs"])
+
+
+# -- v6-service-charge: v5's rule and tiers, with receipt.v2 in place of receipt.v1 ------------
+
+
+def test_v6_switch_draws_receipt_v2_and_recomputes(tmp_path):
+    logs = PublishedLogs(published(tmp_path, formula="v6-service-charge"))
+    assert logs.get(1)["formula_change"] == {"from": "v1-syn", "to": "v6-service-charge"}
+    v5 = mechanism("v5-hard-docs").to_dict()
+    assert {**logs.get(3)["mechanism"], "formula": "v5-hard-docs"} == v5
+    docs = [d for i in (1, 2, 3) for d in logs.get(i)["docs"]]
+    assert {d["schema_id"] for d in docs} == {"commercial_invoice.v1", "receipt.v2",
+                                              "vn_einvoice.v1"}
+    assert "hard" in {d["tier"] for d in docs}
+    for i in (1, 2, 3):
+        rep = recompute_round(logs, i, verify=verify)
+        assert rep.ok, "\n".join(rep.lines())
+
+
+def test_v5_rounds_never_draw_receipt_v2(tmp_path):
+    logs = PublishedLogs(published(tmp_path, formula="v5-hard-docs"))
+    assert all(d["schema_id"] != "receipt.v2" for i in (1, 2, 3) for d in logs.get(i)["docs"])

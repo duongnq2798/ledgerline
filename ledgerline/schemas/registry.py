@@ -122,7 +122,9 @@ _SCHEMAS: dict[str, SchemaSpec] = {
         ),
     ),
 }
-SCHEMA_IDS: tuple[str, ...] = ("commercial_invoice.v1", "receipt.v1", "vn_einvoice.v1")
+# Accepted on the wire, newest receipt first. Rounds draw from gen/round.py FAMILIES, not this.
+SCHEMA_IDS: tuple[str, ...] = ("commercial_invoice.v1", "receipt.v2", "receipt.v1",
+                               "vn_einvoice.v1")
 
 
 def get_schema(schema_id: str) -> SchemaSpec:

@@ -23,8 +23,8 @@ GOOD_CI = {
 }
 
 
-def test_three_schemas_registered():
-    assert SCHEMA_IDS == ("commercial_invoice.v1", "receipt.v1", "vn_einvoice.v1")
+def test_registered_schemas():
+    assert SCHEMA_IDS == ("commercial_invoice.v1", "receipt.v2", "receipt.v1", "vn_einvoice.v1")
     for sid in SCHEMA_IDS:
         spec = get_schema(sid)
         assert spec.schema_id == sid

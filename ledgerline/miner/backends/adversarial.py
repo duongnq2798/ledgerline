@@ -66,6 +66,8 @@ PRIOR: dict[str, dict[str, Any]] = {
                               "arithmetic_consistent": True, "line_items": []},
     "receipt.v1": {"currency": "VND", "payment_method": "cash", "arithmetic_consistent": True,
                    "line_items": []},
+    "receipt.v2": {"currency": "VND", "payment_method": "cash", "arithmetic_consistent": True,
+                   "line_items": []},
     "vn_einvoice.v1": {"currency": "VND", "arithmetic_consistent": True, "line_items": []},
 }
 

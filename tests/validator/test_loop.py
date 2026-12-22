@@ -9,7 +9,14 @@ import pytest
 
 from ledgerline.canon import canonical_json
 from ledgerline.gen.augment import TIERS
-from ledgerline.gen.round import RenderedDoc, build_truth, doc_id, plan_round, truth_sha256
+from ledgerline.gen.round import (
+    FAMILIES,
+    RenderedDoc,
+    build_truth,
+    doc_id,
+    plan_round,
+    truth_sha256,
+)
 from ledgerline.protocol.signing import SIG_HEADER
 from ledgerline.score.aggregate import state_hash
 from ledgerline.validator import loop as loop_mod
@@ -20,9 +27,9 @@ from ledgerline.validator.loop import Validator, ValidatorConfig, init_validator
 from ledgerline.validator.randomness import DELTA, Anchor, verify_chain_value
 
 
-def fake_docs(seed, tiers=TIERS):
+def fake_docs(seed, tiers=TIERS, families=FAMILIES):
     out = []
-    for p in plan_round(seed, 3, tiers):
+    for p in plan_round(seed, 3, tiers, families):
         truth = build_truth(p).truth
         did = doc_id(seed, p.doc_idx)
         img = b"img/" + did.encode()
@@ -44,8 +51,8 @@ class Net:
         self.truth = {}
         self.hits = []
 
-    def make_docs(self, seed, tiers=TIERS):
-        docs = fake_docs(seed, tiers)
+    def make_docs(self, seed, tiers=TIERS, families=FAMILIES):
+        docs = fake_docs(seed, tiers, families)
         self.truth.update({d.image: d.truth for d in docs})
         return docs
 

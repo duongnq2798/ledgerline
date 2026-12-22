@@ -20,6 +20,12 @@ from ..lines import defect_delta, line_amount, pct
 from ..prng import Stream
 
 SCHEMA_ID = "receipt.v1"
+SCHEMA_ID_V2 = "receipt.v2"  # v1 plus service_charge
+SERVICE_RATE = 0.40  # share of receipt.v2 shop receipts that print a service charge
+SERVICE = {  # label and rates by receipt kind; subscriptions never charge for service
+    "vn": ("Phí phục vụ ({rate}%)", (5, 10)),
+    "en": ("Service charge ({rate}%)", (10, 15, 18, 20)),
+}
 PAY_LABEL = {
     "vi": {"cash": "Tiền mặt", "card": "Thẻ", "bank_transfer": "Chuyển khoản",
            "e_wallet": "Ví điện tử"},
@@ -104,8 +110,15 @@ def build(plan: DocPlan) -> TruthDoc:
                       "unit_price": fa(price), "amount": fa(amt)})
 
     subtotal = sum(r["amount"] for r in rows)
-    tax_total = pct(subtotal, rate) if rate else None
-    total = subtotal + (tax_total or 0)
+    service, service_label = None, None
+    if plan.schema_id == SCHEMA_ID_V2 and kind in SERVICE and (
+            S("service.shown").chance(SERVICE_RATE)):
+        label, rates = SERVICE[kind]
+        service_rate = S("service.rate").choice(rates)
+        service, service_label = pct(subtotal, service_rate), label.format(rate=service_rate)
+    taxed = subtotal + (service or 0)  # tax is charged on the service too
+    tax_total = pct(taxed, rate) if rate else None
+    total = taxed + (tax_total or 0)
     if plan.defective:
         total += defect_delta(S("defect"), total)
     pay = S("pay").choice(PAYMENT_METHODS) if S("pay.shown").chance(0.8) else None
@@ -119,6 +132,7 @@ def build(plan: DocPlan) -> TruthDoc:
         "seller": {"name": seller_name, "address": seller_address, "tax_id": seller_tax},
         "payment_method": pay,
         "subtotal": subtotal,
+        **({"service_charge": service} if plan.schema_id == SCHEMA_ID_V2 else {}),
         "tax_total": tax_total,
         "total": total,
         "arithmetic_consistent": not plan.defective,
@@ -132,6 +146,7 @@ def build(plan: DocPlan) -> TruthDoc:
         "date_label": L["date"], "issue_date": format_date(issue, date_style),
         "lines": vrows,
         "subtotal_label": L["subtotal"], "subtotal": fa(subtotal),
+        "service_label": service_label, "service": None if service is None else fa(service),
         "tax_label_line": L["tax"].format(rate=rate),
         "tax_total": None if tax_total is None else fa(tax_total),
         "total_label": L["total"], "total": fa(total),

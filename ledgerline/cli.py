@@ -90,7 +90,7 @@ def cmd_miner_check(args: argparse.Namespace) -> int:
     """Score a running miner on a fresh round of generated documents (docs/mining.md)."""
     from .config import wallet_settings
     from .gen.render import Renderer
-    from .gen.round import render_round, tiers_for
+    from .gen.round import families_for, render_round, tiers_for
     from .minercheck import check_miner, mean_score, new_seed, parse_seed, report
     from .protocol.auth import BtRequestSigner
 
@@ -106,7 +106,8 @@ def cmd_miner_check(args: argparse.Namespace) -> int:
     print(f"signing as {signer.hotkey}; rendering {args.docs} documents ...", flush=True)
     with Renderer() as r:  # Playwright must be closed before run_queries starts its own loop
         docs = render_round(seed, r, k=args.docs,
-                            tiers=(args.tier,) if args.tier else tiers_for(None))
+                            tiers=(args.tier,) if args.tier else tiers_for(None),
+                            families=families_for(None))
     print(f"asking {args.url} ...", flush=True)
     js = check_miner(args.url, args.miner_hotkey, docs, seed, signer)
     print(report(docs, js, seed))
@@ -222,7 +223,8 @@ def validator_session(cfg, chain, signer, *, baseline=None, verify=None, transpo
         baseline(warm.image, warm.plan.schema_id)  # first OCR call takes 10-20 s
         v.doc_meta = {"font_pack": font_pack_hash(), "ledgerline": __version__, "code_sha": sha,
                       "chromium": renderer.browser_version, "playwright": version("playwright")}
-        v.make_docs = lambda seed, tiers: render_round(seed, renderer, tiers=tiers)
+        v.make_docs = lambda seed, tiers, families: render_round(
+            seed, renderer, tiers=tiers, families=families)
         v.baseline = baseline
         yield v
 
