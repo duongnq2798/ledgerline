@@ -1,6 +1,6 @@
 # Real receipts: how the two honest miners read CORD v2 (2026-12-22)
 
-A second run on 100 other receipts is in [validation/](validation/README.md).
+A second run on 100 other receipts, before and after `receipt.v2`, is in [validation/](validation/README.md).
 
 Every document the validator scores is generated. This check asks how the same miners do on
 photographs of real receipts, scored with the production comparators.
