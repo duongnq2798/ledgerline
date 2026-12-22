@@ -45,13 +45,26 @@ upside down, 13 of these 24.
 
 On a turned page the model still reads most figures but not the labels beside them, and takes the
 line under the subtotal for the tax. With no service charge that guess is right, which is why live
-rounds hid it. This is a pattern found after the fact in 24 receipts; the next trial tests it.
+rounds hid it. This was a pattern found after the fact in 24 receipts; the trial below tests it.
 
 **The change made:** `ledgerline/miner/upright.py` turns such a page upright before the model sees
 it (`LEDGERLINE_VLM_UPRIGHT`, off by default). Checked without any model call on 72 generated pages
 and 33 real receipts: 105 of 105 upright pages were left alone, and 98 of the same 105 were put
-right after being turned. Of the 13 turned pages above it puts 12 right. Whether `vlm-b` then reads
-them better is not measured yet.
+right after being turned. Of the 13 turned pages above it puts 12 right.
+
+**Trial 2, the same 24 receipts turned upright first** ([answers](trial-2-upright.json), 24 calls,
+2026-12-22 16:23 UTC, the old prompt, the same rule for going forward):
+
+| Exact, of 24 | As they came | Upright first |
+|---|---|---|
+| `service_charge` and `tax_total` both | 9 | **17** |
+| `service_charge` | 9 | 17 |
+| `tax_total` | 13 | 20 |
+| `subtotal` and `total` both | 17 | 22 |
+
+Eight receipts were put right and none was made worse. On all 7 that are still wrong the model
+leaves `service_charge` empty, and on 4 of those it gives the charge as the tax. These are `hard`
+receipts only, and the ones the cause was found on, so this is not a pass: that takes attempt 2.
 
 ## How attempt 1 was sent
 
