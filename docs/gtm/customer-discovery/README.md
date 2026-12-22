@@ -2,7 +2,7 @@
 
 The README's judge table states the gap plainly: no paying customer, no design partner and no
 recorded customer interview. This kit is how we close the cheapest part of it before the final
-submission on 2027-01-12: real conversations with the two beachhead segments in
+submission on 2027-01-19: real conversations with the two beachhead segments in
 `docs/pitch.md` §3, written down so a judge can check what was asked and what was said.
 
 Written 2026-12-14. Nothing in it has been used yet; [evidence.md](evidence.md) is the log of
@@ -10,7 +10,7 @@ what actually happens.
 
 ## Goal
 
-By 2027-01-11:
+By 2027-01-17:
 
 - **5 interviews**: 3 accounting-service firms or tax agents, 2 forwarders or customs brokers.
 - **The deciding number** from each: the share of their monthly pages that have no XML. The
@@ -46,7 +46,7 @@ not something to publish about them.
 | Dec 18–23 | Follow up once where there was no reply. Hold the first calls |
 | Dec 24 – Jan 1 | Slow weeks (year end). Run any sample pages received; send results |
 | Jan 2–9 | Calls with the rest; ask the firms that saw results about a letter of intent |
-| Jan 10–11 | Fill [evidence.md](evidence.md); update the README judge table and `docs/pitch.md` §1, §3 and §9 with what was learned, including results that cut against the pitch |
+| Jan 16–17 | Fill [evidence.md](evidence.md); update the README judge table and `docs/pitch.md` §1, §3 and §9 with what was learned, including results that cut against the pitch |
 
 Year-end and quarter-end are the busiest weeks for accounting firms. Ask for the call early, keep
 it to 15 minutes, and offer a time outside their month-end close.

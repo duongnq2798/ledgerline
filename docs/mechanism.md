@@ -109,7 +109,9 @@ We list these because a judge will find them anyway.
 - **Public generator, no photo anchors.** Every scored document is synthetic (round 213: all 8
   documents have stratum `syn`). A miner tuned to the generator is not checked on real photos.
   The anchor code exists (`ledgerline/anchors/`); the photos and the `v2-syn-photo` mechanism
-  entry do not.
+  entry do not. A one-off check on 100 real receipts (2026-12-22, outside the live score) gives
+  `vlm` 0.869 and `vlm-b` 0.920, against 0.975 and 0.970 on generated receipts
+  ([evidence](evidence/cord/README.md)).
 - **Organic traffic is distinguishable.** The gateway signs with its own unregistered hotkey,
   and customer documents go only to our two trusted miners. Organic answers are not scored.
 - **Every miner gets the same documents.** See section 4.

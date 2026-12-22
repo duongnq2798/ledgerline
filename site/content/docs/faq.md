@@ -107,6 +107,11 @@ since round 535, `hard`; [changelog](/docs/changelog)). About
 10% are "defective": their arithmetic does not add up, and the truth says so. Real phone photos
 with exact truth are planned, not live.
 
+We did check our two honest miners once on 100 photographed receipts from a public dataset (CORD
+v2, Indonesia), on 2026-12-22. They read worse than on generated receipts: 0.869 and 0.920, against
+0.975 and 0.970 on the same fields. The method, the limits and the answers are in the
+[evidence folder](https://github.com/duongnq2798/ledgerline/blob/main/docs/evidence/cord/README.md).
+
 ## How long can my miner be offline?
 
 A new hotkey is safe from pruning for 5,000 blocks (about 17 hours). After that a hotkey with low

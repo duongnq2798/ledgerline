@@ -1,0 +1,5066 @@
+{
+ "scored": "whole rupiah, labelled fields only",
+ "miners": {
+  "vlm": {
+   "whole_rupiah": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.8686215767693183,
+    "acc_answered": 0.8686215767693183,
+    "rows_f1": 0.9090120285807817,
+    "rows_n": 81,
+    "exact": {
+     "total": {
+      "n": 95,
+      "right": 88,
+      "blank": 1,
+      "wrong": 6
+     },
+     "subtotal": {
+      "n": 64,
+      "right": 61,
+      "blank": 0,
+      "wrong": 3
+     },
+     "tax_total": {
+      "n": 40,
+      "right": 31,
+      "blank": 0,
+      "wrong": 9
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 79,
+      "blank": 3,
+      "wrong": 0
+     }
+    }
+   },
+   "x100_documents": 4,
+   "x100_allowed": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.9036632434359849,
+    "acc_answered": 0.9036632434359849,
+    "rows_f1": 0.9285593536836623,
+    "rows_n": 81,
+    "exact": {
+     "total": {
+      "n": 95,
+      "right": 92,
+      "blank": 1,
+      "wrong": 2
+     },
+     "subtotal": {
+      "n": 64,
+      "right": 63,
+      "blank": 0,
+      "wrong": 1
+     },
+     "tax_total": {
+      "n": 40,
+      "right": 32,
+      "blank": 0,
+      "wrong": 8
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 79,
+      "blank": 3,
+      "wrong": 0
+     }
+    }
+   },
+   "tax_is_tax_plus_service": 8,
+   "both_allowed": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.9591632434359849,
+    "acc_answered": 0.9591632434359849,
+    "rows_f1": 0.9285593536836623,
+    "rows_n": 81,
+    "exact": {
+     "total": {
+      "n": 95,
+      "right": 92,
+      "blank": 1,
+      "wrong": 2
+     },
+     "subtotal": {
+      "n": 64,
+      "right": 63,
+      "blank": 0,
+      "wrong": 1
+     },
+     "tax_total": {
+      "n": 40,
+      "right": 40,
+      "blank": 0,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 79,
+      "blank": 3,
+      "wrong": 0
+     }
+    }
+   },
+   "documents": [
+    {
+     "i": 0,
+     "reason": "",
+     "latency_s": 0.13,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8666666666666667,
+     "acc": 0.9533333333333334
+    },
+    {
+     "i": 1,
+     "reason": "",
+     "latency_s": 0.08,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 2,
+     "reason": "",
+     "latency_s": 0.05,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 3,
+     "reason": "",
+     "latency_s": 0.06,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 4,
+     "reason": "",
+     "latency_s": 0.06,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9682539682539683,
+     "acc": 0.9888888888888889
+    },
+    {
+     "i": 5,
+     "reason": "",
+     "latency_s": 4.09,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 6,
+     "reason": "",
+     "latency_s": 3.86,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9777777777777777,
+     "acc": 0.9922222222222222
+    },
+    {
+     "i": 7,
+     "reason": "",
+     "latency_s": 4.93,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 8,
+     "reason": "",
+     "latency_s": 3.23,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 9,
+     "reason": "",
+     "latency_s": 3.07,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 10,
+     "reason": "",
+     "latency_s": 1.62,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 11,
+     "reason": "",
+     "latency_s": 1.24,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8933333333333332,
+     "acc": 0.9626666666666666
+    },
+    {
+     "i": 12,
+     "reason": "",
+     "latency_s": 4.11,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 13,
+     "reason": "",
+     "latency_s": 3.34,
+     "values": {
+      "payment_method": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 14,
+     "reason": "",
+     "latency_s": 3.48,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 1.0,
+     "acc": 0.35,
+     "tax_plus_service": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 15,
+     "reason": "",
+     "latency_s": 3.83,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 16,
+     "reason": "",
+     "latency_s": 3.82,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 17,
+     "reason": "",
+     "latency_s": 4.53,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 18,
+     "reason": "",
+     "latency_s": 1.39,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.5961538461538461,
+     "acc": 0.8586538461538462
+    },
+    {
+     "i": 19,
+     "reason": "",
+     "latency_s": 3.2,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 20,
+     "reason": "",
+     "latency_s": 5.13,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 1.0,
+     "acc": 0.35,
+     "tax_plus_service": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 21,
+     "reason": "",
+     "latency_s": 3.35,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 22,
+     "reason": "",
+     "latency_s": 4.51,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 23,
+     "reason": "",
+     "latency_s": 1.29,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 24,
+     "reason": "",
+     "latency_s": 3.21,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 25,
+     "reason": "",
+     "latency_s": 1.51,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 26,
+     "reason": "",
+     "latency_s": 5.12,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 27,
+     "reason": "",
+     "latency_s": 2.68,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 0.8333333333333334,
+     "rows": 1.0,
+     "acc": 0.8916666666666667
+    },
+    {
+     "i": 28,
+     "reason": "",
+     "latency_s": 4.47,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 29,
+     "reason": "",
+     "latency_s": 6.23,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 30,
+     "reason": "",
+     "latency_s": 3.58,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 31,
+     "reason": "",
+     "latency_s": 5.03,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 1.0,
+     "acc": 0.35,
+     "tax_plus_service": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 32,
+     "reason": "",
+     "latency_s": 5.11,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 33,
+     "reason": "",
+     "latency_s": 2.91,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 1.0,
+     "acc": 0.35,
+     "tax_plus_service": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 34,
+     "reason": "",
+     "latency_s": 3.4,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 35,
+     "reason": "",
+     "latency_s": 4.13,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 36,
+     "reason": "",
+     "latency_s": 4.74,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 37,
+     "reason": "",
+     "latency_s": 2.54,
+     "values": {
+      "payment_method": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 38,
+     "reason": "",
+     "latency_s": 4.45,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 0.9925925925925926,
+     "acc": 0.3474074074074074,
+     "tax_plus_service": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9925925925925926,
+      "acc": 0.9974074074074074
+     }
+    },
+    {
+     "i": 39,
+     "reason": "",
+     "latency_s": 5.67,
+     "values": {
+      "payment_method": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.5,
+     "acc": 0.825
+    },
+    {
+     "i": 40,
+     "reason": "",
+     "latency_s": 4.52,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9863013698630136,
+     "acc": 0.9952054794520548
+    },
+    {
+     "i": 41,
+     "reason": "",
+     "latency_s": 4.84,
+     "values": {
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.5,
+     "acc": 0.175
+    },
+    {
+     "i": 42,
+     "reason": "",
+     "latency_s": 2.96,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9215686274509803,
+     "acc": 0.9725490196078431
+    },
+    {
+     "i": 43,
+     "reason": "",
+     "latency_s": 4.65,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": -1.0,
+      "tax_total": -3.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 44,
+     "reason": "",
+     "latency_s": 3.17,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 45,
+     "reason": "",
+     "latency_s": 3.7,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 46,
+     "reason": "",
+     "latency_s": 1.76,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 47,
+     "reason": "",
+     "latency_s": 3.84,
+     "values": {
+      "payment_method": 1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.6666666666666666,
+     "acc": 0.2333333333333333,
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 48,
+     "reason": "",
+     "latency_s": 1.53,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 49,
+     "reason": "",
+     "latency_s": 1.19,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.7555555555555555,
+     "acc": 0.9144444444444444
+    },
+    {
+     "i": 50,
+     "reason": "",
+     "latency_s": 3.86,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.0,
+     "acc": 0.65
+    },
+    {
+     "i": 51,
+     "reason": "",
+     "latency_s": 6.1,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9583333333333334,
+     "acc": 0.9854166666666666
+    },
+    {
+     "i": 52,
+     "reason": "",
+     "latency_s": 1.77,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 53,
+     "reason": "",
+     "latency_s": 3.64,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 1.0,
+     "acc": 0.35,
+     "tax_plus_service": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 54,
+     "reason": "",
+     "latency_s": 1.18,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 55,
+     "reason": "",
+     "latency_s": 1.3,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.6666666666666666,
+     "acc": 0.8833333333333333
+    },
+    {
+     "i": 56,
+     "reason": "",
+     "latency_s": 2.92,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 57,
+     "reason": "",
+     "latency_s": 1.13,
+     "values": {
+      "payment_method": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 58,
+     "reason": "",
+     "latency_s": 3.98,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 59,
+     "reason": "",
+     "latency_s": 8.08,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 1.0,
+     "acc": 0.35
+    },
+    {
+     "i": 60,
+     "reason": "",
+     "latency_s": 3.43,
+     "values": {
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9708614864864865,
+     "acc": 0.9898015202702704
+    },
+    {
+     "i": 61,
+     "reason": "",
+     "latency_s": 5.32,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8583333333333334,
+     "acc": 0.9504166666666667
+    },
+    {
+     "i": 62,
+     "reason": "",
+     "latency_s": 1.28,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 63,
+     "reason": "",
+     "latency_s": 4.14,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 64,
+     "reason": "",
+     "latency_s": 2.92,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 65,
+     "reason": "",
+     "latency_s": 1.46,
+     "values": {
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.5,
+     "acc": 0.175,
+     "x100": {
+      "values": {
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 66,
+     "reason": "",
+     "latency_s": 3.5,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9166666666666667,
+     "acc": 0.9708333333333334
+    },
+    {
+     "i": 67,
+     "reason": "",
+     "latency_s": 3.07,
+     "values": {
+      "payment_method": 1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.75,
+      "acc": 0.9125
+     }
+    },
+    {
+     "i": 68,
+     "reason": "",
+     "latency_s": 1.14,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 69,
+     "reason": "",
+     "latency_s": 4.13,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.6666666666666666,
+     "acc": 0.8833333333333333
+    },
+    {
+     "i": 70,
+     "reason": "",
+     "latency_s": 5.65,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 71,
+     "reason": "",
+     "latency_s": 4.03,
+     "values": {
+      "payment_method": 1.0,
+      "total": 0.0
+     },
+     "header": 0.3333333333333333,
+     "rows": 0.0,
+     "acc": 0.21666666666666667
+    },
+    {
+     "i": 72,
+     "reason": "",
+     "latency_s": 1.18,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 73,
+     "reason": "",
+     "latency_s": 3.48,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 74,
+     "reason": "",
+     "latency_s": 4.38,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "tax_plus_service": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 75,
+     "reason": "",
+     "latency_s": 3.9,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 76,
+     "reason": "",
+     "latency_s": 4.37,
+     "values": {
+      "payment_method": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 77,
+     "reason": "",
+     "latency_s": 1.87,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 78,
+     "reason": "",
+     "latency_s": 1.33,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 79,
+     "reason": "",
+     "latency_s": 3.65,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 80,
+     "reason": "",
+     "latency_s": 4.84,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 81,
+     "reason": "",
+     "latency_s": 4.02,
+     "values": {
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 82,
+     "reason": "",
+     "latency_s": 1.59,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 83,
+     "reason": "",
+     "latency_s": 2.9,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 0.8333333333333334,
+     "rows": 1.0,
+     "acc": 0.8916666666666667
+    },
+    {
+     "i": 84,
+     "reason": "",
+     "latency_s": 2.74,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 0.8333333333333334,
+     "rows": 1.0,
+     "acc": 0.8916666666666667
+    },
+    {
+     "i": 85,
+     "reason": "",
+     "latency_s": 6.53,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 86,
+     "reason": "",
+     "latency_s": 2.79,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 87,
+     "reason": "",
+     "latency_s": 1.24,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8787878787878788,
+     "acc": 0.9575757575757575
+    },
+    {
+     "i": 88,
+     "reason": "",
+     "latency_s": 1.4,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 89,
+     "reason": "",
+     "latency_s": 3.48,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 90,
+     "reason": "",
+     "latency_s": 1.23,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 91,
+     "reason": "",
+     "latency_s": 4.05,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 92,
+     "reason": "",
+     "latency_s": 3.76,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.75,
+     "acc": 0.9125
+    },
+    {
+     "i": 93,
+     "reason": "",
+     "latency_s": 2.12,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 94,
+     "reason": "",
+     "latency_s": 3.64,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 0.9777777777777777,
+     "acc": 0.3422222222222222,
+     "tax_plus_service": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9777777777777777,
+      "acc": 0.9922222222222222
+     }
+    },
+    {
+     "i": 95,
+     "reason": "",
+     "latency_s": 3.19,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 96,
+     "reason": "",
+     "latency_s": 4.8,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 97,
+     "reason": "",
+     "latency_s": 5.79,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8787878787878788,
+     "acc": 0.9575757575757575
+    },
+    {
+     "i": 98,
+     "reason": "",
+     "latency_s": 4.64,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9822222222222222,
+     "acc": 0.9937777777777778
+    },
+    {
+     "i": 99,
+     "reason": "",
+     "latency_s": 4.92,
+     "values": {
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    }
+   ]
+  },
+  "vlm-b": {
+   "whole_rupiah": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.9203203206937351,
+    "acc_answered": 0.9203203206937351,
+    "rows_f1": 0.9443985444811354,
+    "rows_n": 81,
+    "exact": {
+     "total": {
+      "n": 95,
+      "right": 93,
+      "blank": 0,
+      "wrong": 2
+     },
+     "subtotal": {
+      "n": 64,
+      "right": 63,
+      "blank": 0,
+      "wrong": 1
+     },
+     "tax_total": {
+      "n": 40,
+      "right": 32,
+      "blank": 0,
+      "wrong": 8
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 80,
+      "blank": 2,
+      "wrong": 0
+     }
+    }
+   },
+   "x100_documents": 1,
+   "x100_allowed": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.9294453206937352,
+    "acc_answered": 0.9294453206937352,
+    "rows_f1": 0.9536578037403945,
+    "rows_n": 81,
+    "exact": {
+     "total": {
+      "n": 95,
+      "right": 94,
+      "blank": 0,
+      "wrong": 1
+     },
+     "subtotal": {
+      "n": 64,
+      "right": 63,
+      "blank": 0,
+      "wrong": 1
+     },
+     "tax_total": {
+      "n": 40,
+      "right": 32,
+      "blank": 0,
+      "wrong": 8
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 80,
+      "blank": 2,
+      "wrong": 0
+     }
+    }
+   },
+   "tax_is_tax_plus_service": 5,
+   "both_allowed": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.9619453206937352,
+    "acc_answered": 0.9619453206937352,
+    "rows_f1": 0.9536578037403945,
+    "rows_n": 81,
+    "exact": {
+     "total": {
+      "n": 95,
+      "right": 94,
+      "blank": 0,
+      "wrong": 1
+     },
+     "subtotal": {
+      "n": 64,
+      "right": 63,
+      "blank": 0,
+      "wrong": 1
+     },
+     "tax_total": {
+      "n": 40,
+      "right": 37,
+      "blank": 0,
+      "wrong": 3
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 80,
+      "blank": 2,
+      "wrong": 0
+     }
+    }
+   },
+   "documents": [
+    {
+     "i": 0,
+     "reason": "",
+     "latency_s": 0.08,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8666666666666667,
+     "acc": 0.9533333333333334
+    },
+    {
+     "i": 1,
+     "reason": "",
+     "latency_s": 0.06,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 2,
+     "reason": "",
+     "latency_s": 0.06,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 3,
+     "reason": "",
+     "latency_s": 0.06,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 4,
+     "reason": "",
+     "latency_s": 0.07,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": -1.0,
+      "total": 1.0
+     },
+     "header": 0.5,
+     "rows": 1.0,
+     "acc": 0.675
+    },
+    {
+     "i": 5,
+     "reason": "",
+     "latency_s": 2.14,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 6,
+     "reason": "",
+     "latency_s": 2.2,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9777777777777777,
+     "acc": 0.9922222222222222
+    },
+    {
+     "i": 7,
+     "reason": "",
+     "latency_s": 1.78,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 8,
+     "reason": "",
+     "latency_s": 2.03,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 9,
+     "reason": "",
+     "latency_s": 2.18,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 10,
+     "reason": "",
+     "latency_s": 1.66,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 11,
+     "reason": "",
+     "latency_s": 1.99,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 12,
+     "reason": "",
+     "latency_s": 2.11,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 13,
+     "reason": "",
+     "latency_s": 1.85,
+     "values": {
+      "payment_method": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.75,
+     "acc": 0.9125
+    },
+    {
+     "i": 14,
+     "reason": "",
+     "latency_s": 2.07,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 1.0,
+     "acc": 0.35,
+     "tax_plus_service": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 15,
+     "reason": "",
+     "latency_s": 1.47,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 16,
+     "reason": "",
+     "latency_s": 2.25,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 17,
+     "reason": "",
+     "latency_s": 2.16,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 18,
+     "reason": "",
+     "latency_s": 1.55,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.5961538461538461,
+     "acc": 0.8586538461538462
+    },
+    {
+     "i": 19,
+     "reason": "",
+     "latency_s": 1.78,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 20,
+     "reason": "",
+     "latency_s": 1.95,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 1.0,
+     "acc": 0.35
+    },
+    {
+     "i": 21,
+     "reason": "",
+     "latency_s": 1.74,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 22,
+     "reason": "",
+     "latency_s": 1.63,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 23,
+     "reason": "",
+     "latency_s": 1.87,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 24,
+     "reason": "",
+     "latency_s": 1.73,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 25,
+     "reason": "",
+     "latency_s": 1.84,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 26,
+     "reason": "",
+     "latency_s": 1.43,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 27,
+     "reason": "",
+     "latency_s": 1.44,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 0.8333333333333334,
+     "rows": 1.0,
+     "acc": 0.8916666666666667
+    },
+    {
+     "i": 28,
+     "reason": "",
+     "latency_s": 1.97,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 29,
+     "reason": "",
+     "latency_s": 2.18,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 30,
+     "reason": "",
+     "latency_s": 1.95,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 31,
+     "reason": "",
+     "latency_s": 3.23,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 0.8,
+     "acc": 0.27999999999999997
+    },
+    {
+     "i": 32,
+     "reason": "",
+     "latency_s": 3.38,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 33,
+     "reason": "",
+     "latency_s": 1.67,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 0.8571428571428571,
+     "acc": 0.3,
+     "tax_plus_service": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.8571428571428571,
+      "acc": 0.95
+     }
+    },
+    {
+     "i": 34,
+     "reason": "",
+     "latency_s": 1.57,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 35,
+     "reason": "",
+     "latency_s": 1.81,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 36,
+     "reason": "",
+     "latency_s": 1.8,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 37,
+     "reason": "",
+     "latency_s": 1.32,
+     "values": {
+      "payment_method": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 38,
+     "reason": "",
+     "latency_s": 2.13,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 0.9925925925925926,
+     "acc": 0.3474074074074074,
+     "tax_plus_service": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9925925925925926,
+      "acc": 0.9974074074074074
+     }
+    },
+    {
+     "i": 39,
+     "reason": "",
+     "latency_s": 1.72,
+     "values": {
+      "payment_method": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.5,
+     "acc": 0.825
+    },
+    {
+     "i": 40,
+     "reason": "",
+     "latency_s": 1.41,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9794520547945206,
+     "acc": 0.9928082191780823
+    },
+    {
+     "i": 41,
+     "reason": "",
+     "latency_s": 1.81,
+     "values": {
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 42,
+     "reason": "",
+     "latency_s": 1.76,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9215686274509803,
+     "acc": 0.9725490196078431
+    },
+    {
+     "i": 43,
+     "reason": "",
+     "latency_s": 2.34,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 44,
+     "reason": "",
+     "latency_s": 1.97,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 45,
+     "reason": "",
+     "latency_s": 2.15,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 46,
+     "reason": "",
+     "latency_s": 2.3,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 47,
+     "reason": "",
+     "latency_s": 2.08,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.75,
+     "acc": 0.9125
+    },
+    {
+     "i": 48,
+     "reason": "",
+     "latency_s": 2.35,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 49,
+     "reason": "",
+     "latency_s": 1.33,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 50,
+     "reason": "",
+     "latency_s": 1.7,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.7647058823529411,
+     "acc": 0.9176470588235294
+    },
+    {
+     "i": 51,
+     "reason": "",
+     "latency_s": 1.88,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9583333333333334,
+     "acc": 0.9854166666666666
+    },
+    {
+     "i": 52,
+     "reason": "",
+     "latency_s": 1.71,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 53,
+     "reason": "",
+     "latency_s": 2.48,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 1.0,
+     "acc": 0.35,
+     "tax_plus_service": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 54,
+     "reason": "",
+     "latency_s": 1.89,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 55,
+     "reason": "",
+     "latency_s": 1.57,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 56,
+     "reason": "",
+     "latency_s": 2.13,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 57,
+     "reason": "",
+     "latency_s": 1.62,
+     "values": {
+      "payment_method": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 58,
+     "reason": "",
+     "latency_s": 1.78,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 59,
+     "reason": "",
+     "latency_s": 2.39,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 60,
+     "reason": "",
+     "latency_s": 1.45,
+     "values": {
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9708614864864865,
+     "acc": 0.9898015202702704
+    },
+    {
+     "i": 61,
+     "reason": "",
+     "latency_s": 2.24,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8,
+     "acc": 0.9299999999999999
+    },
+    {
+     "i": 62,
+     "reason": "",
+     "latency_s": 1.61,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 63,
+     "reason": "",
+     "latency_s": 1.31,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 64,
+     "reason": "",
+     "latency_s": 1.83,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 65,
+     "reason": "",
+     "latency_s": 1.61,
+     "values": {
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.75,
+     "acc": 0.9125
+    },
+    {
+     "i": 66,
+     "reason": "",
+     "latency_s": 1.52,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 67,
+     "reason": "",
+     "latency_s": 1.61,
+     "values": {
+      "payment_method": 1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.75,
+      "acc": 0.9125
+     }
+    },
+    {
+     "i": 68,
+     "reason": "",
+     "latency_s": 1.36,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 69,
+     "reason": "",
+     "latency_s": 1.88,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 70,
+     "reason": "",
+     "latency_s": 2.14,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 71,
+     "reason": "",
+     "latency_s": 1.41,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8666666666666667,
+     "acc": 0.9533333333333334
+    },
+    {
+     "i": 72,
+     "reason": "",
+     "latency_s": 1.72,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 73,
+     "reason": "",
+     "latency_s": 2.3,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 74,
+     "reason": "",
+     "latency_s": 1.92,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 75,
+     "reason": "",
+     "latency_s": 2.03,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8323401095330919,
+     "acc": 0.9413190383365821
+    },
+    {
+     "i": 76,
+     "reason": "",
+     "latency_s": 2.85,
+     "values": {
+      "payment_method": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 77,
+     "reason": "",
+     "latency_s": 1.75,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 78,
+     "reason": "",
+     "latency_s": 1.74,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 79,
+     "reason": "",
+     "latency_s": 1.47,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 80,
+     "reason": "",
+     "latency_s": 1.39,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 81,
+     "reason": "",
+     "latency_s": 1.8,
+     "values": {
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 82,
+     "reason": "",
+     "latency_s": 2.0,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 83,
+     "reason": "",
+     "latency_s": 1.66,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 84,
+     "reason": "",
+     "latency_s": 1.4,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 0.8333333333333334,
+     "rows": 1.0,
+     "acc": 0.8916666666666667
+    },
+    {
+     "i": 85,
+     "reason": "",
+     "latency_s": 2.71,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9878787878787879,
+     "acc": 0.9957575757575758
+    },
+    {
+     "i": 86,
+     "reason": "",
+     "latency_s": 1.37,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 87,
+     "reason": "",
+     "latency_s": 2.14,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8787878787878788,
+     "acc": 0.9575757575757575
+    },
+    {
+     "i": 88,
+     "reason": "",
+     "latency_s": 2.3,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 89,
+     "reason": "",
+     "latency_s": 1.94,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 90,
+     "reason": "",
+     "latency_s": 1.59,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 91,
+     "reason": "",
+     "latency_s": 1.82,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 92,
+     "reason": "",
+     "latency_s": 2.15,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8181818181818181,
+     "acc": 0.9363636363636363
+    },
+    {
+     "i": 93,
+     "reason": "",
+     "latency_s": 1.78,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 94,
+     "reason": "",
+     "latency_s": 1.87,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 0.9555555555555556,
+     "acc": 0.33444444444444443,
+     "tax_plus_service": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9555555555555556,
+      "acc": 0.9844444444444445
+     }
+    },
+    {
+     "i": 95,
+     "reason": "",
+     "latency_s": 1.83,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0
+    },
+    {
+     "i": 96,
+     "reason": "",
+     "latency_s": 1.61,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    },
+    {
+     "i": 97,
+     "reason": "",
+     "latency_s": 1.35,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9393939393939394,
+     "acc": 0.9787878787878788
+    },
+    {
+     "i": 98,
+     "reason": "",
+     "latency_s": 1.68,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": -3.0,
+      "total": 1.0
+     },
+     "header": 0.0,
+     "rows": 0.9822222222222222,
+     "acc": 0.34377777777777774
+    },
+    {
+     "i": 99,
+     "reason": "",
+     "latency_s": 2.21,
+     "values": {
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0
+    }
+   ]
+  },
+  "baseline": {
+   "whole_rupiah": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.0,
+    "acc_answered": 0.0,
+    "rows_f1": 0.0,
+    "rows_n": 81,
+    "exact": {
+     "total": {
+      "n": 95,
+      "right": 0,
+      "blank": 9,
+      "wrong": 86
+     },
+     "subtotal": {
+      "n": 64,
+      "right": 0,
+      "blank": 33,
+      "wrong": 31
+     },
+     "tax_total": {
+      "n": 40,
+      "right": 0,
+      "blank": 40,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 0,
+      "blank": 82,
+      "wrong": 0
+     }
+    }
+   },
+   "x100_documents": 72,
+   "x100_allowed": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.28731666666666666,
+    "acc_answered": 0.28731666666666666,
+    "rows_f1": 0.0,
+    "rows_n": 81,
+    "exact": {
+     "total": {
+      "n": 95,
+      "right": 69,
+      "blank": 9,
+      "wrong": 17
+     },
+     "subtotal": {
+      "n": 64,
+      "right": 24,
+      "blank": 33,
+      "wrong": 7
+     },
+     "tax_total": {
+      "n": 40,
+      "right": 0,
+      "blank": 40,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 0,
+      "blank": 82,
+      "wrong": 0
+     }
+    }
+   },
+   "tax_is_tax_plus_service": 0,
+   "both_allowed": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.28731666666666666,
+    "acc_answered": 0.28731666666666666,
+    "rows_f1": 0.0,
+    "rows_n": 81,
+    "exact": {
+     "total": {
+      "n": 95,
+      "right": 69,
+      "blank": 9,
+      "wrong": 17
+     },
+     "subtotal": {
+      "n": 64,
+      "right": 24,
+      "blank": 33,
+      "wrong": 7
+     },
+     "tax_total": {
+      "n": 40,
+      "right": 0,
+      "blank": 40,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 0,
+      "blank": 82,
+      "wrong": 0
+     }
+    }
+   },
+   "documents": [
+    {
+     "i": 0,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 1,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 2,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 3,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 4,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 5,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 6,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 7,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 8,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": null,
+      "acc": 0.3333333333333333
+     }
+    },
+    {
+     "i": 9,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 10,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 11,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 12,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0
+    },
+    {
+     "i": 13,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "tax_total": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 14,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 15,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 16,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": null,
+      "acc": 0.3333333333333333
+     }
+    },
+    {
+     "i": 17,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 18,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 19,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 20,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 21,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 22,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 23,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 24,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 25,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 26,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": null,
+      "acc": 0.75
+     }
+    },
+    {
+     "i": 27,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 28,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": 0.0,
+      "acc": 0.26
+     }
+    },
+    {
+     "i": 29,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": null,
+      "acc": 0.3333333333333333
+     }
+    },
+    {
+     "i": 30,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 31,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": 0.0,
+      "acc": 0.26
+     }
+    },
+    {
+     "i": 32,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 33,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": 0.0,
+      "acc": 0.26
+     }
+    },
+    {
+     "i": 34,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 35,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 36,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0
+    },
+    {
+     "i": 37,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 38,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 39,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 40,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 41,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 42,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 43,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 44,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 45,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 46,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": null,
+      "acc": 0.6666666666666666
+     }
+    },
+    {
+     "i": 47,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 48,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 49,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 50,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 51,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 52,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 53,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 54,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 55,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 56,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 0.0
+      },
+      "header": 0.16666666666666666,
+      "rows": 0.0,
+      "acc": 0.10833333333333334
+     }
+    },
+    {
+     "i": 57,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 58,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 59,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": 0.0,
+      "acc": 0.26
+     }
+    },
+    {
+     "i": 60,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.0,
+      "acc": 0.65
+     }
+    },
+    {
+     "i": 61,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 62,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 63,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": null,
+      "acc": 0.75
+     }
+    },
+    {
+     "i": 64,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 65,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "subtotal": 1.0,
+       "total": 0.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 66,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 67,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 68,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 69,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 70,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 0.0
+      },
+      "header": 0.2,
+      "rows": null,
+      "acc": 0.2
+     }
+    },
+    {
+     "i": 71,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 72,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 73,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 74,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": null,
+      "acc": 0.4
+     }
+    },
+    {
+     "i": 75,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6,
+      "rows": 0.0,
+      "acc": 0.39
+     }
+    },
+    {
+     "i": 76,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 77,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 78,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": null,
+      "acc": 0.6666666666666666
+     }
+    },
+    {
+     "i": 79,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 80,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0
+    },
+    {
+     "i": 81,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.0,
+      "acc": 0.65
+     }
+    },
+    {
+     "i": 82,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 83,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 84,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 85,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.16666666666666666,
+      "rows": 0.0,
+      "acc": 0.10833333333333334
+     }
+    },
+    {
+     "i": 86,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 87,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 88,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 89,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0
+    },
+    {
+     "i": 90,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 91,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 92,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 93,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 94,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 95,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0
+    },
+    {
+     "i": 96,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0
+    },
+    {
+     "i": 97,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 98,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": 0.0,
+      "acc": 0.26
+     }
+    },
+    {
+     "i": 99,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "x100": {
+      "values": {
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     }
+    }
+   ]
+  }
+ }
+}

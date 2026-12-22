@@ -1,0 +1,352 @@
+{
+ "rounds": [
+  535,
+  601
+ ],
+ "miners": {
+  "vlm": {
+   "all": {
+    "receipts": 173,
+    "answered": 173,
+    "acc": 0.9748177199192167,
+    "acc_answered": 0.9748177199192167,
+    "rows_f1": 0.9674120376442251,
+    "rows_n": 173,
+    "exact": {
+     "total": {
+      "n": 173,
+      "right": 170,
+      "blank": 0,
+      "wrong": 3
+     },
+     "subtotal": {
+      "n": 173,
+      "right": 171,
+      "blank": 0,
+      "wrong": 2
+     },
+     "tax_total": {
+      "n": 121,
+      "right": 120,
+      "blank": 0,
+      "wrong": 1
+     },
+     "payment_method": {
+      "n": 144,
+      "right": 142,
+      "blank": 2,
+      "wrong": 0
+     }
+    }
+   },
+   "camera": {
+    "receipts": 38,
+    "answered": 38,
+    "acc": 0.9950249202551834,
+    "acc_answered": 0.9950249202551834,
+    "rows_f1": 0.9857854864433812,
+    "rows_n": 38,
+    "exact": {
+     "total": {
+      "n": 38,
+      "right": 38,
+      "blank": 0,
+      "wrong": 0
+     },
+     "subtotal": {
+      "n": 38,
+      "right": 38,
+      "blank": 0,
+      "wrong": 0
+     },
+     "tax_total": {
+      "n": 27,
+      "right": 27,
+      "blank": 0,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 34,
+      "right": 34,
+      "blank": 0,
+      "wrong": 0
+     }
+    }
+   },
+   "clean": {
+    "receipts": 46,
+    "answered": 46,
+    "acc": 0.9961956521739131,
+    "acc_answered": 0.9961956521739131,
+    "rows_f1": 0.9891304347826086,
+    "rows_n": 46,
+    "exact": {
+     "total": {
+      "n": 46,
+      "right": 46,
+      "blank": 0,
+      "wrong": 0
+     },
+     "subtotal": {
+      "n": 46,
+      "right": 46,
+      "blank": 0,
+      "wrong": 0
+     },
+     "tax_total": {
+      "n": 31,
+      "right": 31,
+      "blank": 0,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 39,
+      "right": 39,
+      "blank": 0,
+      "wrong": 0
+     }
+    }
+   },
+   "hard": {
+    "receipts": 44,
+    "answered": 44,
+    "acc": 0.9163190170795524,
+    "acc_answered": 0.9163190170795524,
+    "rows_f1": 0.9156733821320547,
+    "rows_n": 44,
+    "exact": {
+     "total": {
+      "n": 44,
+      "right": 41,
+      "blank": 0,
+      "wrong": 3
+     },
+     "subtotal": {
+      "n": 44,
+      "right": 42,
+      "blank": 0,
+      "wrong": 2
+     },
+     "tax_total": {
+      "n": 29,
+      "right": 28,
+      "blank": 0,
+      "wrong": 1
+     },
+     "payment_method": {
+      "n": 36,
+      "right": 34,
+      "blank": 2,
+      "wrong": 0
+     }
+    }
+   },
+   "scan": {
+    "receipts": 45,
+    "answered": 45,
+    "acc": 0.9930995961072715,
+    "acc_answered": 0.9930995961072715,
+    "rows_f1": 0.9802845603064901,
+    "rows_n": 45,
+    "exact": {
+     "total": {
+      "n": 45,
+      "right": 45,
+      "blank": 0,
+      "wrong": 0
+     },
+     "subtotal": {
+      "n": 45,
+      "right": 45,
+      "blank": 0,
+      "wrong": 0
+     },
+     "tax_total": {
+      "n": 34,
+      "right": 34,
+      "blank": 0,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 35,
+      "right": 35,
+      "blank": 0,
+      "wrong": 0
+     }
+    }
+   }
+  },
+  "vlm-b": {
+   "all": {
+    "receipts": 173,
+    "answered": 173,
+    "acc": 0.9695043483898759,
+    "acc_answered": 0.9695043483898759,
+    "rows_f1": 0.9815731176126925,
+    "rows_n": 173,
+    "exact": {
+     "total": {
+      "n": 173,
+      "right": 169,
+      "blank": 0,
+      "wrong": 4
+     },
+     "subtotal": {
+      "n": 173,
+      "right": 168,
+      "blank": 1,
+      "wrong": 4
+     },
+     "tax_total": {
+      "n": 121,
+      "right": 121,
+      "blank": 0,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 144,
+      "right": 138,
+      "blank": 5,
+      "wrong": 1
+     }
+    }
+   },
+   "camera": {
+    "receipts": 38,
+    "answered": 38,
+    "acc": 0.9823745552692922,
+    "acc_answered": 0.9823745552692922,
+    "rows_f1": 0.9985137669348196,
+    "rows_n": 38,
+    "exact": {
+     "total": {
+      "n": 38,
+      "right": 37,
+      "blank": 0,
+      "wrong": 1
+     },
+     "subtotal": {
+      "n": 38,
+      "right": 38,
+      "blank": 0,
+      "wrong": 0
+     },
+     "tax_total": {
+      "n": 27,
+      "right": 27,
+      "blank": 0,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 34,
+      "right": 34,
+      "blank": 0,
+      "wrong": 0
+     }
+    }
+   },
+   "clean": {
+    "receipts": 46,
+    "answered": 46,
+    "acc": 1.0,
+    "acc_answered": 1.0,
+    "rows_f1": 1.0,
+    "rows_n": 46,
+    "exact": {
+     "total": {
+      "n": 46,
+      "right": 46,
+      "blank": 0,
+      "wrong": 0
+     },
+     "subtotal": {
+      "n": 46,
+      "right": 46,
+      "blank": 0,
+      "wrong": 0
+     },
+     "tax_total": {
+      "n": 31,
+      "right": 31,
+      "blank": 0,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 39,
+      "right": 39,
+      "blank": 0,
+      "wrong": 0
+     }
+    }
+   },
+   "hard": {
+    "receipts": 44,
+    "answered": 44,
+    "acc": 0.8958119948888984,
+    "acc_answered": 0.8958119948888984,
+    "rows_f1": 0.9302420633189303,
+    "rows_n": 44,
+    "exact": {
+     "total": {
+      "n": 44,
+      "right": 41,
+      "blank": 0,
+      "wrong": 3
+     },
+     "subtotal": {
+      "n": 44,
+      "right": 39,
+      "blank": 1,
+      "wrong": 4
+     },
+     "tax_total": {
+      "n": 29,
+      "right": 29,
+      "blank": 0,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 36,
+      "right": 30,
+      "blank": 5,
+      "wrong": 1
+     }
+    }
+   },
+   "scan": {
+    "receipts": 45,
+    "answered": 45,
+    "acc": 0.9995175865800866,
+    "acc_answered": 0.9995175865800866,
+    "rows_f1": 0.9986216759431045,
+    "rows_n": 45,
+    "exact": {
+     "total": {
+      "n": 45,
+      "right": 45,
+      "blank": 0,
+      "wrong": 0
+     },
+     "subtotal": {
+      "n": 45,
+      "right": 45,
+      "blank": 0,
+      "wrong": 0
+     },
+     "tax_total": {
+      "n": 34,
+      "right": 34,
+      "blank": 0,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 35,
+      "right": 35,
+      "blank": 0,
+      "wrong": 0
+     }
+    }
+   }
+  }
+ }
+}
