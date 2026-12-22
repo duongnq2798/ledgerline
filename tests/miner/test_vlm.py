@@ -1,5 +1,6 @@
 # tests/miner/test_vlm.py
 import asyncio
+import base64
 import json
 import time
 
@@ -273,3 +274,19 @@ def test_whitespace_content_triggers_repair_turn(blank):
     out = asyncio.run(VlmBackend(CFG, httpx.MockTransport(handler)).extract(JOB))
     assert out == {"total": 3} and len(calls) == 2
     assert "not a JSON object" in calls[1]["messages"][-1]["content"]
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_the_page_is_turned_upright_only_when_asked(monkeypatch, on):
+    from ledgerline.miner import upright
+
+    monkeypatch.setattr(upright, "upright", lambda image, mime: b"TURNED")
+    sent = []
+
+    def handler(req):
+        sent.append(json.loads(req.content)["messages"][1]["content"][1]["image_url"]["url"])
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    b = VlmBackend(VlmConfig("https://x.test", "m", "k", upright=on), httpx.MockTransport(handler))
+    asyncio.run(b.extract(Job("r", "receipt.v1", b"RAW", "image/png", 20.0)))
+    assert sent == ["data:image/png;base64," + base64.b64encode(b"TURNED" if on else b"RAW").decode()]

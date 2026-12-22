@@ -12,12 +12,13 @@ import base64
 import json
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import httpx
 
 from ...schemas import AMOUNT_RULE, get_schema, json_schema, validate
+from .. import upright
 from . import Job, MinerOutput
 
 RULES = """Rules:
@@ -56,6 +57,7 @@ class VlmConfig:
     # anthropic only: anthropic-workspace-id header, for a key not scoped to one workspace.
     # Not a secret, but kept out of repr/logs like the key.
     workspace_id: str | None = field(default=None, repr=False)
+    upright: bool = False  # turn sideways pages upright before the call (needs the ocr extra)
 
     def __repr__(self) -> str:  # never print the key
         return (f"VlmConfig(provider={self.provider!r}, base_url={self.base_url!r}, "
@@ -206,6 +208,9 @@ class VlmBase:
 
     async def extract(self, job: Job) -> MinerOutput:
         deadline = time.monotonic() + job.deadline_s - 1.0
+        if self.cfg.upright:
+            job = replace(job, image=await asyncio.to_thread(
+                upright.upright, job.image, job.mime))
         system = system_prompt(job.schema_id, self.cfg.prompt_variant)
         messages = [self._user_turn(job)]
         best: dict[str, Any] | None = None

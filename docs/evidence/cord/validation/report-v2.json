@@ -1,0 +1,8485 @@
+{
+ "scored": "whole rupiah, labelled fields only",
+ "schema": "receipt.v2",
+ "miners": {
+  "vlm": {
+   "declared_scale": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.8840684546175605,
+    "acc_answered": 0.8840684546175605,
+    "rows_f1": 0.9069409093484303,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 87,
+      "blank": 1,
+      "wrong": 10
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 60,
+      "blank": 0,
+      "wrong": 7
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 43,
+      "blank": 0,
+      "wrong": 3
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 78,
+      "blank": 2,
+      "wrong": 2
+     }
+    }
+   },
+   "service_charge": {
+    "right": 11,
+    "blank": 0,
+    "wrong": 2,
+    "unlabelled": 0
+   },
+   "whole_rupiah": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.8758184546175605,
+    "acc_answered": 0.8758184546175605,
+    "rows_f1": 0.9006909093484303,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 86,
+      "blank": 1,
+      "wrong": 11
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 60,
+      "blank": 0,
+      "wrong": 7
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 43,
+      "blank": 0,
+      "wrong": 3
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 78,
+      "blank": 2,
+      "wrong": 2
+     }
+    }
+   },
+   "x100_documents": 10,
+   "x100_allowed": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.9596446856781665,
+    "acc_answered": 0.9596446856781665,
+    "rows_f1": 0.9467964964696425,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 96,
+      "blank": 1,
+      "wrong": 1
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 65,
+      "blank": 0,
+      "wrong": 2
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 45,
+      "blank": 0,
+      "wrong": 1
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 78,
+      "blank": 2,
+      "wrong": 2
+     }
+    }
+   },
+   "tax_is_tax_plus_service": 0,
+   "both_allowed": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.9596446856781665,
+    "acc_answered": 0.9596446856781665,
+    "rows_f1": 0.9467964964696425,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 96,
+      "blank": 1,
+      "wrong": 1
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 65,
+      "blank": 0,
+      "wrong": 2
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 45,
+      "blank": 0,
+      "wrong": 1
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 78,
+      "blank": 2,
+      "wrong": 2
+     }
+    }
+   },
+   "documents": [
+    {
+     "i": 0,
+     "reason": "",
+     "latency_s": 6.86,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 1,
+     "reason": "",
+     "latency_s": 6.22,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 2,
+     "reason": "",
+     "latency_s": 3.88,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 3,
+     "reason": "",
+     "latency_s": 6.06,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 4,
+     "reason": "",
+     "latency_s": 4.86,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 5,
+     "reason": "",
+     "latency_s": 4.73,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 6,
+     "reason": "",
+     "latency_s": 4.38,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 7,
+     "reason": "",
+     "latency_s": 4.55,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.6666666666666666,
+     "acc": 0.8833333333333333,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.6666666666666666,
+      "acc": 0.8833333333333333
+     },
+     "service": ""
+    },
+    {
+     "i": 8,
+     "reason": "",
+     "latency_s": 5.9,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8,
+     "acc": 0.9299999999999999,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.8,
+      "acc": 0.9299999999999999
+     },
+     "service": ""
+    },
+    {
+     "i": 9,
+     "reason": "",
+     "latency_s": 4.23,
+     "values": {
+      "payment_method": 1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.6666666666666666,
+     "acc": 0.2333333333333333,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.6666666666666666,
+      "acc": 0.2333333333333333
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 10,
+     "reason": "",
+     "latency_s": 5.64,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 11,
+     "reason": "",
+     "latency_s": 4.22,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 12,
+     "reason": "",
+     "latency_s": 5.09,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 13,
+     "reason": "",
+     "latency_s": 4.65,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 14,
+     "reason": "",
+     "latency_s": 2.81,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": -3.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.5,
+     "acc": 0.175,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": -3.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.5,
+      "acc": 0.175
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 0.8333333333333334,
+      "rows": 1.0,
+      "acc": 0.8916666666666667
+     }
+    },
+    {
+     "i": 15,
+     "reason": "",
+     "latency_s": 4.44,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 16,
+     "reason": "",
+     "latency_s": 5.03,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.75,
+     "acc": 0.9125,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.75,
+      "acc": 0.9125
+     },
+     "service": ""
+    },
+    {
+     "i": 17,
+     "reason": "",
+     "latency_s": 2.18,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.5,
+     "acc": 0.175,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.5,
+      "acc": 0.175
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 18,
+     "reason": "",
+     "latency_s": 1.5,
+     "values": {
+      "payment_method": 1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.25,
+     "acc": 0.0875,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.25,
+      "acc": 0.0875
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.96875,
+      "acc": 0.9890625
+     }
+    },
+    {
+     "i": 19,
+     "reason": "",
+     "latency_s": 4.6,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 20,
+     "reason": "",
+     "latency_s": 3.87,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 21,
+     "reason": "",
+     "latency_s": 3.12,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9166666666666666,
+     "acc": 0.9708333333333333,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9166666666666666,
+      "acc": 0.9708333333333333
+     },
+     "service": "right"
+    },
+    {
+     "i": 22,
+     "reason": "",
+     "latency_s": 4.57,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 23,
+     "reason": "",
+     "latency_s": 2.95,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 24,
+     "reason": "",
+     "latency_s": 5.54,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 25,
+     "reason": "",
+     "latency_s": 6.46,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.6666666666666666,
+     "acc": 0.8833333333333333,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.6666666666666666,
+      "acc": 0.8833333333333333
+     },
+     "service": "right"
+    },
+    {
+     "i": 26,
+     "reason": "",
+     "latency_s": 3.6,
+     "values": {
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.5,
+     "acc": 0.825,
+     "declared": {
+      "values": {
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.5,
+      "acc": 0.825
+     },
+     "service": ""
+    },
+    {
+     "i": 27,
+     "reason": "",
+     "latency_s": 3.22,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 28,
+     "reason": "",
+     "latency_s": 1.73,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 29,
+     "reason": "",
+     "latency_s": 3.95,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.5681818181818181,
+     "acc": 0.8488636363636364,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.5681818181818181,
+      "acc": 0.8488636363636364
+     },
+     "service": ""
+    },
+    {
+     "i": 30,
+     "reason": "",
+     "latency_s": 1.76,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9184149184149184,
+     "acc": 0.9714452214452214,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9184149184149184,
+      "acc": 0.9714452214452214
+     },
+     "service": ""
+    },
+    {
+     "i": 31,
+     "reason": "",
+     "latency_s": 1.57,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8840579710144928,
+     "acc": 0.9594202898550726,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.8840579710144928,
+      "acc": 0.9594202898550726
+     },
+     "service": ""
+    },
+    {
+     "i": 32,
+     "reason": "",
+     "latency_s": 3.86,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.7333333333333334,
+     "acc": 0.9066666666666667,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.7333333333333334,
+      "acc": 0.9066666666666667
+     },
+     "service": ""
+    },
+    {
+     "i": 33,
+     "reason": "",
+     "latency_s": 1.74,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.6666666666666666,
+     "acc": 0.8833333333333333,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.6666666666666666,
+      "acc": 0.8833333333333333
+     },
+     "service": ""
+    },
+    {
+     "i": 34,
+     "reason": "",
+     "latency_s": 3.62,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 35,
+     "reason": "",
+     "latency_s": 4.27,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 36,
+     "reason": "",
+     "latency_s": 4.12,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 37,
+     "reason": "",
+     "latency_s": 2.99,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 38,
+     "reason": "",
+     "latency_s": 4.85,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.75,
+     "acc": 0.9125,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.75,
+      "acc": 0.9125
+     },
+     "service": ""
+    },
+    {
+     "i": 39,
+     "reason": "",
+     "latency_s": 4.04,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 40,
+     "reason": "",
+     "latency_s": 4.54,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 41,
+     "reason": "",
+     "latency_s": 8.11,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": -1.0,
+      "tax_total": -3.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.606060606060606,
+     "acc": 0.21212121212121207,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": -1.0,
+       "tax_total": -3.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.606060606060606,
+      "acc": 0.21212121212121207
+     },
+     "service": "wrong",
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9090909090909091,
+      "acc": 0.9681818181818183
+     }
+    },
+    {
+     "i": 42,
+     "reason": "",
+     "latency_s": 3.87,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 43,
+     "reason": "",
+     "latency_s": 3.71,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 44,
+     "reason": "",
+     "latency_s": 3.02,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 45,
+     "reason": "",
+     "latency_s": 5.57,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 46,
+     "reason": "",
+     "latency_s": 1.26,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 47,
+     "reason": "",
+     "latency_s": 3.67,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 48,
+     "reason": "",
+     "latency_s": 6.17,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 49,
+     "reason": "",
+     "latency_s": 5.48,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 50,
+     "reason": "",
+     "latency_s": 1.19,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8333333333333334,
+     "acc": 0.9416666666666667,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.8333333333333334,
+      "acc": 0.9416666666666667
+     },
+     "service": ""
+    },
+    {
+     "i": 51,
+     "reason": "",
+     "latency_s": 3.83,
+     "values": {
+      "payment_method": -1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 0.5,
+     "rows": 1.0,
+     "acc": 0.675,
+     "declared": {
+      "values": {
+       "payment_method": -1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 1.0,
+      "acc": 0.675
+     },
+     "service": ""
+    },
+    {
+     "i": 52,
+     "reason": "",
+     "latency_s": 3.59,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 53,
+     "reason": "",
+     "latency_s": 6.39,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 54,
+     "reason": "",
+     "latency_s": 3.96,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 55,
+     "reason": "",
+     "latency_s": 4.94,
+     "values": {
+      "payment_method": -1.0,
+      "total": 1.0
+     },
+     "header": 0.3333333333333333,
+     "rows": 1.0,
+     "acc": 0.5666666666666667,
+     "declared": {
+      "values": {
+       "payment_method": -1.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 1.0,
+      "acc": 0.5666666666666667
+     },
+     "service": ""
+    },
+    {
+     "i": 56,
+     "reason": "",
+     "latency_s": 3.99,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.875,
+     "acc": 0.95625,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.875,
+      "acc": 0.95625
+     },
+     "service": ""
+    },
+    {
+     "i": 57,
+     "reason": "",
+     "latency_s": 3.78,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 58,
+     "reason": "",
+     "latency_s": 1.38,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 59,
+     "reason": "",
+     "latency_s": 5.12,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9925925925925926,
+     "acc": 0.9974074074074074,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9925925925925926,
+      "acc": 0.9974074074074074
+     },
+     "service": "right"
+    },
+    {
+     "i": 60,
+     "reason": "",
+     "latency_s": 1.73,
+     "values": {
+      "payment_method": 1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.5555555555555556,
+     "acc": 0.19444444444444445,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.5555555555555556,
+      "acc": 0.19444444444444445
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.888888888888889,
+      "acc": 0.9611111111111111
+     }
+    },
+    {
+     "i": 61,
+     "reason": "",
+     "latency_s": 1.69,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 62,
+     "reason": "",
+     "latency_s": 3.86,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 63,
+     "reason": "",
+     "latency_s": 4.05,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 64,
+     "reason": "",
+     "latency_s": 4.71,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.873015873015873,
+     "acc": 0.9555555555555555,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.873015873015873,
+      "acc": 0.9555555555555555
+     },
+     "service": ""
+    },
+    {
+     "i": 65,
+     "reason": "",
+     "latency_s": 4.83,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 66,
+     "reason": "",
+     "latency_s": 4.64,
+     "values": {
+      "payment_method": 1.0,
+      "total": 0.0
+     },
+     "header": 0.3333333333333333,
+     "rows": 1.0,
+     "acc": 0.5666666666666667,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 0.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 1.0,
+      "acc": 0.5666666666666667
+     },
+     "service": ""
+    },
+    {
+     "i": 67,
+     "reason": "",
+     "latency_s": 4.59,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 68,
+     "reason": "",
+     "latency_s": 1.78,
+     "values": {
+      "payment_method": 1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.5,
+     "acc": 0.175,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.5,
+      "acc": 0.175
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 69,
+     "reason": "",
+     "latency_s": 4.72,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 70,
+     "reason": "",
+     "latency_s": 3.27,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 71,
+     "reason": "",
+     "latency_s": 4.62,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 72,
+     "reason": "",
+     "latency_s": 3.73,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 73,
+     "reason": "",
+     "latency_s": 2.23,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 74,
+     "reason": "",
+     "latency_s": 3.36,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 75,
+     "reason": "",
+     "latency_s": 4.71,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 76,
+     "reason": "",
+     "latency_s": 3.79,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 77,
+     "reason": "",
+     "latency_s": 3.41,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 78,
+     "reason": "",
+     "latency_s": 4.24,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9696969696969697,
+     "acc": 0.9893939393939394,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9696969696969697,
+      "acc": 0.9893939393939394
+     },
+     "service": "right"
+    },
+    {
+     "i": 79,
+     "reason": "",
+     "latency_s": 5.07,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 0.75,
+     "rows": 1.0,
+     "acc": 0.8375,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 1.0,
+      "acc": 0.8375
+     },
+     "service": ""
+    },
+    {
+     "i": 80,
+     "reason": "",
+     "latency_s": 3.4,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 81,
+     "reason": "",
+     "latency_s": 4.25,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 82,
+     "reason": "",
+     "latency_s": 4.26,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 83,
+     "reason": "",
+     "latency_s": 1.7,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 84,
+     "reason": "",
+     "latency_s": 4.39,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 85,
+     "reason": "",
+     "latency_s": 3.3,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 86,
+     "reason": "",
+     "latency_s": 1.66,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 87,
+     "reason": "",
+     "latency_s": 3.43,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 88,
+     "reason": "",
+     "latency_s": 5.41,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 89,
+     "reason": "",
+     "latency_s": 3.78,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.75,
+     "acc": 0.9125,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.75,
+      "acc": 0.9125
+     },
+     "service": ""
+    },
+    {
+     "i": 90,
+     "reason": "",
+     "latency_s": 3.7,
+     "values": {
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.5,
+     "acc": 0.175,
+     "declared": {
+      "values": {
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     }
+    },
+    {
+     "i": 91,
+     "reason": "",
+     "latency_s": 4.25,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 92,
+     "reason": "",
+     "latency_s": 6.22,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9487179487179487,
+     "acc": 0.9820512820512821,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9487179487179487,
+      "acc": 0.9820512820512821
+     },
+     "service": ""
+    },
+    {
+     "i": 93,
+     "reason": "",
+     "latency_s": 5.48,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 94,
+     "reason": "",
+     "latency_s": 5.34,
+     "values": {
+      "subtotal": -1.0,
+      "total": 1.0
+     },
+     "header": 0.3333333333333333,
+     "rows": 0.913978494623656,
+     "acc": 0.5365591397849463,
+     "declared": {
+      "values": {
+       "subtotal": -1.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.913978494623656,
+      "acc": 0.5365591397849463
+     },
+     "service": "wrong"
+    },
+    {
+     "i": 95,
+     "reason": "",
+     "latency_s": 4.05,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": -1.0,
+      "tax_total": -3.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 1.0,
+     "acc": 0.35,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": -1.0,
+       "tax_total": -3.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 1.0,
+      "acc": 0.35
+     },
+     "service": ""
+    },
+    {
+     "i": 96,
+     "reason": "",
+     "latency_s": 4.05,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 97,
+     "reason": "",
+     "latency_s": 5.66,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 98,
+     "reason": "",
+     "latency_s": 5.6,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 99,
+     "reason": "",
+     "latency_s": 1.56,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     }
+    }
+   ]
+  },
+  "vlm-b": {
+   "declared_scale": {
+    "receipts": 100,
+    "answered": 99,
+    "acc": 0.9381365047375464,
+    "acc_answered": 0.9476126310480266,
+    "rows_f1": 0.9397732312055229,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 96,
+      "blank": 1,
+      "wrong": 1
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 65,
+      "blank": 1,
+      "wrong": 1
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 39,
+      "blank": 7,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 77,
+      "blank": 3,
+      "wrong": 2
+     }
+    }
+   },
+   "service_charge": {
+    "right": 12,
+    "blank": 0,
+    "wrong": 0,
+    "unlabelled": 3
+   },
+   "whole_rupiah": {
+    "receipts": 100,
+    "answered": 99,
+    "acc": 0.9463865047375464,
+    "acc_answered": 0.9559459643813599,
+    "rows_f1": 0.9460232312055229,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 97,
+      "blank": 1,
+      "wrong": 0
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 65,
+      "blank": 1,
+      "wrong": 1
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 39,
+      "blank": 7,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 77,
+      "blank": 3,
+      "wrong": 2
+     }
+    }
+   },
+   "x100_documents": 0,
+   "x100_allowed": {
+    "receipts": 100,
+    "answered": 99,
+    "acc": 0.9463865047375464,
+    "acc_answered": 0.9559459643813599,
+    "rows_f1": 0.9460232312055229,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 97,
+      "blank": 1,
+      "wrong": 0
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 65,
+      "blank": 1,
+      "wrong": 1
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 39,
+      "blank": 7,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 77,
+      "blank": 3,
+      "wrong": 2
+     }
+    }
+   },
+   "tax_is_tax_plus_service": 0,
+   "both_allowed": {
+    "receipts": 100,
+    "answered": 99,
+    "acc": 0.9463865047375464,
+    "acc_answered": 0.9559459643813599,
+    "rows_f1": 0.9460232312055229,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 97,
+      "blank": 1,
+      "wrong": 0
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 65,
+      "blank": 1,
+      "wrong": 1
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 39,
+      "blank": 7,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 77,
+      "blank": 3,
+      "wrong": 2
+     }
+    }
+   },
+   "documents": [
+    {
+     "i": 0,
+     "reason": "",
+     "latency_s": 6.21,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 1,
+     "reason": "",
+     "latency_s": 6.16,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 2,
+     "reason": "",
+     "latency_s": 2.24,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": 1.0
+     },
+     "header": 0.3333333333333333,
+     "rows": 0.9285714285714286,
+     "acc": 0.5416666666666667,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.9285714285714286,
+      "acc": 0.5416666666666667
+     },
+     "service": ""
+    },
+    {
+     "i": 3,
+     "reason": "",
+     "latency_s": 2.95,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 0.0,
+      "total": 1.0
+     },
+     "header": 0.6666666666666666,
+     "rows": null,
+     "acc": 0.6666666666666666,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": null,
+      "acc": 0.6666666666666666
+     },
+     "service": ""
+    },
+    {
+     "i": 4,
+     "reason": "",
+     "latency_s": 3.97,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 5,
+     "reason": "",
+     "latency_s": 3.78,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8666666666666667,
+     "acc": 0.9533333333333334,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.8666666666666667,
+      "acc": 0.9533333333333334
+     },
+     "service": ""
+    },
+    {
+     "i": 6,
+     "reason": "",
+     "latency_s": 4.66,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8888888888888888,
+     "acc": 0.961111111111111,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.8888888888888888,
+      "acc": 0.961111111111111
+     },
+     "service": ""
+    },
+    {
+     "i": 7,
+     "reason": "",
+     "latency_s": 4.05,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.6666666666666666,
+     "acc": 0.8833333333333333,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.6666666666666666,
+      "acc": 0.8833333333333333
+     },
+     "service": ""
+    },
+    {
+     "i": 8,
+     "reason": "",
+     "latency_s": 3.8,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8,
+     "acc": 0.9299999999999999,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.8,
+      "acc": 0.9299999999999999
+     },
+     "service": ""
+    },
+    {
+     "i": 9,
+     "reason": "",
+     "latency_s": 3.39,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 10,
+     "reason": "",
+     "latency_s": 2.02,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 11,
+     "reason": "",
+     "latency_s": 2.26,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 12,
+     "reason": "",
+     "latency_s": 1.84,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 13,
+     "reason": "",
+     "latency_s": 2.76,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 14,
+     "reason": "",
+     "latency_s": 1.56,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 0.8333333333333334,
+     "rows": 1.0,
+     "acc": 0.8916666666666667,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 0.8333333333333334,
+      "rows": 1.0,
+      "acc": 0.8916666666666667
+     },
+     "service": ""
+    },
+    {
+     "i": 15,
+     "reason": "",
+     "latency_s": 3.04,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 16,
+     "reason": "",
+     "latency_s": 3.04,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.75,
+     "acc": 0.9125,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.75,
+      "acc": 0.9125
+     },
+     "service": ""
+    },
+    {
+     "i": 17,
+     "reason": "",
+     "latency_s": 2.39,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 18,
+     "reason": "",
+     "latency_s": 2.56,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.96875,
+     "acc": 0.9890625,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.96875,
+      "acc": 0.9890625
+     },
+     "service": ""
+    },
+    {
+     "i": 19,
+     "reason": "",
+     "latency_s": 2.06,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 20,
+     "reason": "",
+     "latency_s": 2.32,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 21,
+     "reason": "",
+     "latency_s": 5.52,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9166666666666666,
+     "acc": 0.9708333333333333,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9166666666666666,
+      "acc": 0.9708333333333333
+     },
+     "service": "right"
+    },
+    {
+     "i": 22,
+     "reason": "",
+     "latency_s": 5.06,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 23,
+     "reason": "",
+     "latency_s": 3.41,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 24,
+     "reason": "",
+     "latency_s": 3.57,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 25,
+     "reason": "",
+     "latency_s": 3.98,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9396825396825397,
+     "acc": 0.9788888888888889,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9396825396825397,
+      "acc": 0.9788888888888889
+     },
+     "service": "right"
+    },
+    {
+     "i": 26,
+     "reason": "",
+     "latency_s": 2.73,
+     "values": {
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 27,
+     "reason": "",
+     "latency_s": 2.53,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 28,
+     "reason": "",
+     "latency_s": 1.89,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 29,
+     "reason": "",
+     "latency_s": 2.75,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8181818181818181,
+     "acc": 0.9363636363636363,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.8181818181818181,
+      "acc": 0.9363636363636363
+     },
+     "service": ""
+    },
+    {
+     "i": 30,
+     "reason": "",
+     "latency_s": 3.02,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9184149184149184,
+     "acc": 0.9714452214452214,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9184149184149184,
+      "acc": 0.9714452214452214
+     },
+     "service": ""
+    },
+    {
+     "i": 31,
+     "reason": "",
+     "latency_s": 1.65,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 32,
+     "reason": "",
+     "latency_s": 2.16,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 33,
+     "reason": "",
+     "latency_s": 1.99,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 34,
+     "reason": "",
+     "latency_s": 3.51,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 35,
+     "reason": "",
+     "latency_s": 3.29,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9848484848484849,
+     "acc": 0.9946969696969696,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9848484848484849,
+      "acc": 0.9946969696969696
+     },
+     "service": "right"
+    },
+    {
+     "i": 36,
+     "reason": "",
+     "latency_s": 3.08,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 37,
+     "reason": "",
+     "latency_s": 2.68,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 38,
+     "reason": "",
+     "latency_s": 1.96,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.75,
+     "acc": 0.9125,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.75,
+      "acc": 0.9125
+     },
+     "service": ""
+    },
+    {
+     "i": 39,
+     "reason": "",
+     "latency_s": 2.56,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9777777777777779,
+     "acc": 0.9922222222222222,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9777777777777779,
+      "acc": 0.9922222222222222
+     },
+     "service": ""
+    },
+    {
+     "i": 40,
+     "reason": "",
+     "latency_s": 1.98,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 41,
+     "reason": "",
+     "latency_s": 2.18,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.75,
+     "acc": 0.9125,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.75,
+      "acc": 0.9125
+     },
+     "service": "right"
+    },
+    {
+     "i": 42,
+     "reason": "",
+     "latency_s": 2.32,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 43,
+     "reason": "",
+     "latency_s": 1.4,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 44,
+     "reason": "",
+     "latency_s": 2.03,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 45,
+     "reason": "",
+     "latency_s": 2.61,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 46,
+     "reason": "",
+     "latency_s": 2.41,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 47,
+     "reason": "",
+     "latency_s": 1.99,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 48,
+     "reason": "",
+     "latency_s": 1.94,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 0.0,
+      "total": 1.0
+     },
+     "header": 0.6666666666666666,
+     "rows": 1.0,
+     "acc": 0.7833333333333333,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 1.0,
+      "acc": 0.7833333333333333
+     },
+     "service": "unlabelled"
+    },
+    {
+     "i": 49,
+     "reason": "",
+     "latency_s": 2.13,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 50,
+     "reason": "",
+     "latency_s": 1.81,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 51,
+     "reason": "",
+     "latency_s": 1.65,
+     "values": {
+      "payment_method": -1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 0.5,
+     "rows": 1.0,
+     "acc": 0.675,
+     "declared": {
+      "values": {
+       "payment_method": -1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 1.0,
+      "acc": 0.675
+     },
+     "service": ""
+    },
+    {
+     "i": 52,
+     "reason": "",
+     "latency_s": 2.91,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9012345679012346,
+     "acc": 0.9654320987654321,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9012345679012346,
+      "acc": 0.9654320987654321
+     },
+     "service": ""
+    },
+    {
+     "i": 53,
+     "reason": "",
+     "latency_s": 2.57,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 54,
+     "reason": "",
+     "latency_s": 1.64,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 55,
+     "reason": "",
+     "latency_s": 1.85,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8,
+     "acc": 0.9299999999999999,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.8,
+      "acc": 0.9299999999999999
+     },
+     "service": ""
+    },
+    {
+     "i": 56,
+     "reason": "",
+     "latency_s": 1.39,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.5,
+     "acc": 0.825,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.5,
+      "acc": 0.825
+     },
+     "service": ""
+    },
+    {
+     "i": 57,
+     "reason": "",
+     "latency_s": 2.35,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 58,
+     "reason": "",
+     "latency_s": 2.54,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 59,
+     "reason": "",
+     "latency_s": 3.47,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.9925925925925926,
+     "acc": 0.9974074074074074,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.9925925925925926,
+      "acc": 0.9974074074074074
+     },
+     "service": "right"
+    },
+    {
+     "i": 60,
+     "reason": "",
+     "latency_s": 1.68,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 61,
+     "reason": "",
+     "latency_s": 1.58,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 62,
+     "reason": "",
+     "latency_s": 2.57,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 63,
+     "reason": "",
+     "latency_s": 2.62,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 0.8333333333333334,
+     "rows": 1.0,
+     "acc": 0.8916666666666667,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 0.8333333333333334,
+      "rows": 1.0,
+      "acc": 0.8916666666666667
+     },
+     "service": ""
+    },
+    {
+     "i": 64,
+     "reason": "",
+     "latency_s": 1.72,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 65,
+     "reason": "",
+     "latency_s": 3.07,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 66,
+     "reason": "",
+     "latency_s": 2.08,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 67,
+     "reason": "",
+     "latency_s": 1.84,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 68,
+     "reason": "",
+     "latency_s": 3.0,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 69,
+     "reason": "",
+     "latency_s": 2.91,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.8641975308641975,
+     "acc": 0.9524691358024691,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.8641975308641975,
+      "acc": 0.9524691358024691
+     },
+     "service": "right"
+    },
+    {
+     "i": 70,
+     "reason": "",
+     "latency_s": 2.08,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 71,
+     "reason": "",
+     "latency_s": 2.11,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 72,
+     "reason": "",
+     "latency_s": 2.99,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 73,
+     "reason": "",
+     "latency_s": 5.59,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 74,
+     "reason": "",
+     "latency_s": 4.16,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 75,
+     "reason": "",
+     "latency_s": 3.9,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 76,
+     "reason": "",
+     "latency_s": 3.33,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 77,
+     "reason": "",
+     "latency_s": 2.42,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 78,
+     "reason": "",
+     "latency_s": 3.2,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": "right"
+    },
+    {
+     "i": 79,
+     "reason": "",
+     "latency_s": 3.47,
+     "values": {
+      "payment_method": -1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 0.5,
+     "rows": 1.0,
+     "acc": 0.675,
+     "declared": {
+      "values": {
+       "payment_method": -1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 1.0,
+      "acc": 0.675
+     },
+     "service": ""
+    },
+    {
+     "i": 80,
+     "reason": "",
+     "latency_s": 3.74,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 81,
+     "reason": "",
+     "latency_s": 2.35,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 82,
+     "reason": "",
+     "latency_s": 1.72,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 83,
+     "reason": "",
+     "latency_s": 2.27,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 0.0,
+      "total": 1.0
+     },
+     "header": 0.6666666666666666,
+     "rows": null,
+     "acc": 0.6666666666666666,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": null,
+      "acc": 0.6666666666666666
+     },
+     "service": ""
+    },
+    {
+     "i": 84,
+     "reason": "",
+     "latency_s": 3.86,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 85,
+     "reason": "",
+     "latency_s": 3.2,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 86,
+     "reason": "",
+     "latency_s": 1.92,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 0.75,
+     "rows": null,
+     "acc": 0.75,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": null,
+      "acc": 0.75
+     },
+     "service": ""
+    },
+    {
+     "i": 87,
+     "reason": "",
+     "latency_s": 1.94,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 0.0,
+      "total": 1.0
+     },
+     "header": 0.6666666666666666,
+     "rows": null,
+     "acc": 0.6666666666666666,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": null,
+      "acc": 0.6666666666666666
+     },
+     "service": ""
+    },
+    {
+     "i": 88,
+     "reason": "",
+     "latency_s": 2.49,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 89,
+     "reason": "",
+     "latency_s": 1.41,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 0.75,
+     "acc": 0.9125,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.75,
+      "acc": 0.9125
+     },
+     "service": ""
+    },
+    {
+     "i": 90,
+     "reason": "",
+     "latency_s": 2.08,
+     "values": {
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.5,
+      "acc": 0.175
+     },
+     "service": ""
+    },
+    {
+     "i": 91,
+     "reason": "",
+     "latency_s": 1.91,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 92,
+     "reason": "",
+     "latency_s": 2.27,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 0.0,
+      "total": 1.0
+     },
+     "header": 0.6666666666666666,
+     "rows": 0.9487179487179487,
+     "acc": 0.7653846153846153,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.9487179487179487,
+      "acc": 0.7653846153846153
+     },
+     "service": "unlabelled"
+    },
+    {
+     "i": 93,
+     "reason": "",
+     "latency_s": 2.28,
+     "values": {
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 94,
+     "reason": "http_500",
+     "latency_s": 1.94,
+     "values": {
+      "subtotal": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": 0.0,
+       "total": 0.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 95,
+     "reason": "",
+     "latency_s": 3.56,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 0.0,
+      "total": 1.0
+     },
+     "header": 0.6666666666666666,
+     "rows": 1.0,
+     "acc": 0.7833333333333333,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 1.0,
+      "acc": 0.7833333333333333
+     },
+     "service": "unlabelled"
+    },
+    {
+     "i": 96,
+     "reason": "",
+     "latency_s": 3.59,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "tax_total": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "tax_total": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 97,
+     "reason": "",
+     "latency_s": 2.38,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 98,
+     "reason": "",
+     "latency_s": 2.51,
+     "values": {
+      "payment_method": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": 1.0,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 1.0,
+      "acc": 1.0
+     },
+     "service": ""
+    },
+    {
+     "i": 99,
+     "reason": "",
+     "latency_s": 2.19,
+     "values": {
+      "payment_method": 1.0,
+      "subtotal": 1.0,
+      "total": 1.0
+     },
+     "header": 1.0,
+     "rows": null,
+     "acc": 1.0,
+     "declared": {
+      "values": {
+       "payment_method": 1.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": null,
+      "acc": 1.0
+     },
+     "service": ""
+    }
+   ]
+  },
+  "baseline": {
+   "declared_scale": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.013999999999999999,
+    "acc_answered": 0.013999999999999999,
+    "rows_f1": 0.0,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 2,
+      "blank": 8,
+      "wrong": 88
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 1,
+      "blank": 29,
+      "wrong": 37
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 0,
+      "blank": 46,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 0,
+      "blank": 82,
+      "wrong": 0
+     }
+    }
+   },
+   "service_charge": {
+    "right": 0,
+    "blank": 10,
+    "wrong": 2,
+    "unlabelled": 0
+   },
+   "whole_rupiah": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.0,
+    "acc_answered": 0.0,
+    "rows_f1": 0.0,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 0,
+      "blank": 8,
+      "wrong": 90
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 0,
+      "blank": 29,
+      "wrong": 38
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 0,
+      "blank": 46,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 0,
+      "blank": 82,
+      "wrong": 0
+     }
+    }
+   },
+   "x100_documents": 79,
+   "x100_allowed": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.3244916666666667,
+    "acc_answered": 0.3244916666666667,
+    "rows_f1": 0.0,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 77,
+      "blank": 8,
+      "wrong": 13
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 31,
+      "blank": 29,
+      "wrong": 7
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 0,
+      "blank": 46,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 0,
+      "blank": 82,
+      "wrong": 0
+     }
+    }
+   },
+   "tax_is_tax_plus_service": 0,
+   "both_allowed": {
+    "receipts": 100,
+    "answered": 100,
+    "acc": 0.3244916666666667,
+    "acc_answered": 0.3244916666666667,
+    "rows_f1": 0.0,
+    "rows_n": 80,
+    "exact": {
+     "total": {
+      "n": 98,
+      "right": 77,
+      "blank": 8,
+      "wrong": 13
+     },
+     "subtotal": {
+      "n": 67,
+      "right": 31,
+      "blank": 29,
+      "wrong": 7
+     },
+     "tax_total": {
+      "n": 46,
+      "right": 0,
+      "blank": 46,
+      "wrong": 0
+     },
+     "payment_method": {
+      "n": 82,
+      "right": 0,
+      "blank": 82,
+      "wrong": 0
+     }
+    }
+   },
+   "documents": [
+    {
+     "i": 0,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 1,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 2,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 3,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 4,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 5,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 6,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 7,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 8,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 9,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 10,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 11,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 12,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 13,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 14,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 15,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 16,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 0.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 17,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 18,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 19,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 20,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 21,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "blank",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 22,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 23,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 24,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 25,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "wrong",
+     "x100": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6,
+      "rows": 0.0,
+      "acc": 0.39
+     }
+    },
+    {
+     "i": 26,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.0,
+      "acc": 0.65
+     }
+    },
+    {
+     "i": 27,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": 0.0,
+      "acc": 0.26
+     }
+    },
+    {
+     "i": 28,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 29,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 30,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 31,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 32,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 33,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 34,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "blank",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 35,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "blank",
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": 0.0,
+      "acc": 0.26
+     }
+    },
+    {
+     "i": 36,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 37,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 38,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 39,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.16666666666666666,
+      "rows": 0.0,
+      "acc": 0.10833333333333334
+     }
+    },
+    {
+     "i": 40,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "blank",
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": 0.0,
+      "acc": 0.26
+     }
+    },
+    {
+     "i": 41,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "blank",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 42,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 43,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 44,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": 0.0,
+      "acc": 0.26
+     }
+    },
+    {
+     "i": 45,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "blank",
+     "x100": {
+      "values": {
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.2,
+      "rows": 0.0,
+      "acc": 0.13
+     }
+    },
+    {
+     "i": 46,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 47,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 48,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 49,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 50,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 51,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 52,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 53,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": null,
+      "acc": 0.6666666666666666
+     }
+    },
+    {
+     "i": 54,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 55,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 56,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 57,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "blank",
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": 0.0,
+      "acc": 0.26
+     }
+    },
+    {
+     "i": 58,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": null,
+      "acc": 0.75
+     }
+    },
+    {
+     "i": 59,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 0.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "wrong"
+    },
+    {
+     "i": 60,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 61,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 62,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": 0.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 0.0
+      },
+      "header": 0.16666666666666666,
+      "rows": 0.0,
+      "acc": 0.10833333333333334
+     }
+    },
+    {
+     "i": 63,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 0.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 64,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 65,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 0.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 66,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 0.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 67,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": 0.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 0.0
+      },
+      "header": 0.2,
+      "rows": null,
+      "acc": 0.2
+     }
+    },
+    {
+     "i": 68,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 69,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": 0.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 0.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 70,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "blank"
+    },
+    {
+     "i": 71,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": null,
+      "acc": 0.75
+     }
+    },
+    {
+     "i": 72,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 73,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 74,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 75,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.3333333333333333,
+      "rows": 0.0,
+      "acc": 0.21666666666666667
+     }
+    },
+    {
+     "i": 76,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 77,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": null,
+      "acc": 0.75
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": null,
+      "acc": 0.75
+     }
+    },
+    {
+     "i": 78,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "blank",
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.4,
+      "rows": 0.0,
+      "acc": 0.26
+     }
+    },
+    {
+     "i": 79,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": 0.0,
+      "acc": 0.48750000000000004
+     }
+    },
+    {
+     "i": 80,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 81,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6,
+      "rows": 0.0,
+      "acc": 0.39
+     }
+    },
+    {
+     "i": 82,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 83,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 84,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 85,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": 0.0,
+      "acc": 0.325
+     }
+    },
+    {
+     "i": 86,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 87,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 88,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6,
+      "rows": null,
+      "acc": 0.6
+     }
+    },
+    {
+     "i": 89,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 90,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.0,
+      "acc": 0.65
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "total": 1.0
+      },
+      "header": 1.0,
+      "rows": 0.0,
+      "acc": 0.65
+     }
+    },
+    {
+     "i": 91,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.5,
+      "rows": null,
+      "acc": 0.5
+     }
+    },
+    {
+     "i": 92,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": 0.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 0.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": ""
+    },
+    {
+     "i": 93,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "subtotal": 1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6,
+      "rows": null,
+      "acc": 0.6
+     }
+    },
+    {
+     "i": 94,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "subtotal": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "subtotal": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "blank",
+     "x100": {
+      "values": {
+       "subtotal": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 95,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.16666666666666666,
+      "rows": 0.0,
+      "acc": 0.10833333333333334
+     }
+    },
+    {
+     "i": 96,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "tax_total": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "tax_total": 0.0,
+       "total": 1.0
+      },
+      "header": 0.16666666666666666,
+      "rows": null,
+      "acc": 0.16666666666666666
+     }
+    },
+    {
+     "i": 97,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 98,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": 0.0,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": 0.0,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "total": 1.0
+      },
+      "header": 0.6666666666666666,
+      "rows": 0.0,
+      "acc": 0.43333333333333335
+     }
+    },
+    {
+     "i": 99,
+     "reason": "",
+     "latency_s": 0.0,
+     "values": {
+      "payment_method": 0.0,
+      "subtotal": -1.0,
+      "total": -3.0
+     },
+     "header": 0.0,
+     "rows": null,
+     "acc": 0.0,
+     "declared": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": -1.0,
+       "total": -3.0
+      },
+      "header": 0.0,
+      "rows": null,
+      "acc": 0.0
+     },
+     "service": "",
+     "x100": {
+      "values": {
+       "payment_method": 0.0,
+       "subtotal": 1.0,
+       "total": 1.0
+      },
+      "header": 0.75,
+      "rows": null,
+      "acc": 0.75
+     }
+    }
+   ]
+  }
+ }
+}

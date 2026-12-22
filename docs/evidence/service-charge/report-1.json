@@ -1,0 +1,627 @@
+{
+ "receipts": 24,
+ "miners": {
+  "vlm": {
+   "answered": 23,
+   "service_charge": 23,
+   "tax_total": 23
+  },
+  "vlm-b": {
+   "answered": 24,
+   "service_charge": 19,
+   "tax_total": 21
+  }
+ },
+ "same_wrong_tax": {
+  "vlm+vlm-b": 0
+ },
+ "pass": false,
+ "not_answered": {
+  "vlm": {
+   "11": "http_500"
+  },
+  "vlm-b": {}
+ },
+ "documents": [
+  {
+   "i": 0,
+   "tier": "clean",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 64000,
+    "vlm": 64000,
+    "vlm-b": 64000
+   },
+   "service_charge": {
+    "truth": 3200,
+    "vlm": 3200,
+    "vlm-b": 3200
+   },
+   "tax_total": {
+    "truth": 5376,
+    "vlm": 5376,
+    "vlm-b": 5376
+   },
+   "total": {
+    "truth": 72576,
+    "vlm": 72576,
+    "vlm-b": 72576
+   }
+  },
+  {
+   "i": 1,
+   "tier": "scan",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 538000,
+    "vlm": 538000,
+    "vlm-b": 538000
+   },
+   "service_charge": {
+    "truth": 26900,
+    "vlm": 26900,
+    "vlm-b": 26900
+   },
+   "tax_total": {
+    "truth": 56490,
+    "vlm": 56490,
+    "vlm-b": 56490
+   },
+   "total": {
+    "truth": 621390,
+    "vlm": 621390,
+    "vlm-b": 621390
+   }
+  },
+  {
+   "i": 2,
+   "tier": "camera",
+   "currency": "USD",
+   "subtotal": {
+    "truth": 2770,
+    "vlm": 2770,
+    "vlm-b": 2770
+   },
+   "service_charge": {
+    "truth": 277,
+    "vlm": 277,
+    "vlm-b": 277
+   },
+   "tax_total": {
+    "truth": 183,
+    "vlm": 183,
+    "vlm-b": 183
+   },
+   "total": {
+    "truth": 3230,
+    "vlm": 3230,
+    "vlm-b": 3230
+   }
+  },
+  {
+   "i": 3,
+   "tier": "hard",
+   "currency": "USD",
+   "subtotal": {
+    "truth": 36164,
+    "vlm": 36164,
+    "vlm-b": 36164
+   },
+   "service_charge": {
+    "truth": 3616,
+    "vlm": 3616,
+    "vlm-b": 3182
+   },
+   "tax_total": {
+    "truth": 3182,
+    "vlm": 3182,
+    "vlm-b": 42962
+   },
+   "total": {
+    "truth": 42962,
+    "vlm": 42962,
+    "vlm-b": 42962
+   }
+  },
+  {
+   "i": 4,
+   "tier": "clean",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 232000,
+    "vlm": 232000,
+    "vlm-b": 232000
+   },
+   "service_charge": {
+    "truth": 11600,
+    "vlm": 11600,
+    "vlm-b": 11600
+   },
+   "tax_total": {
+    "truth": 24360,
+    "vlm": 24360,
+    "vlm-b": 24360
+   },
+   "total": {
+    "truth": 267960,
+    "vlm": 267960,
+    "vlm-b": 267960
+   }
+  },
+  {
+   "i": 5,
+   "tier": "scan",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 499000,
+    "vlm": 499000,
+    "vlm-b": 499000
+   },
+   "service_charge": {
+    "truth": 24950,
+    "vlm": 24950,
+    "vlm-b": 24950
+   },
+   "tax_total": {
+    "truth": 52395,
+    "vlm": 52395,
+    "vlm-b": 52395
+   },
+   "total": {
+    "truth": 576345,
+    "vlm": 576345,
+    "vlm-b": 576345
+   }
+  },
+  {
+   "i": 6,
+   "tier": "camera",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 216000,
+    "vlm": 216000,
+    "vlm-b": 216000
+   },
+   "service_charge": {
+    "truth": 21600,
+    "vlm": 21600,
+    "vlm-b": 21600
+   },
+   "tax_total": {
+    "truth": 19008,
+    "vlm": 19008,
+    "vlm-b": 19008
+   },
+   "total": {
+    "truth": 256608,
+    "vlm": 256608,
+    "vlm-b": 256608
+   }
+  },
+  {
+   "i": 7,
+   "tier": "hard",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 2215000,
+    "vlm": 2225000,
+    "vlm-b": 2250000
+   },
+   "service_charge": {
+    "truth": 110750,
+    "vlm": 110750,
+    "vlm-b": null
+   },
+   "tax_total": {
+    "truth": null,
+    "vlm": null,
+    "vlm-b": null
+   },
+   "total": {
+    "truth": 2325750,
+    "vlm": 2335750,
+    "vlm-b": 2250000
+   }
+  },
+  {
+   "i": 8,
+   "tier": "clean",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 942000,
+    "vlm": 942000,
+    "vlm-b": 942000
+   },
+   "service_charge": {
+    "truth": 47100,
+    "vlm": 47100,
+    "vlm-b": 47100
+   },
+   "tax_total": {
+    "truth": 98910,
+    "vlm": 98910,
+    "vlm-b": 98910
+   },
+   "total": {
+    "truth": 1088010,
+    "vlm": 1088010,
+    "vlm-b": 1088010
+   }
+  },
+  {
+   "i": 9,
+   "tier": "scan",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 510000,
+    "vlm": 510000,
+    "vlm-b": 510000
+   },
+   "service_charge": {
+    "truth": 25500,
+    "vlm": 25500,
+    "vlm-b": 25500
+   },
+   "tax_total": {
+    "truth": 53550,
+    "vlm": 53550,
+    "vlm-b": 53550
+   },
+   "total": {
+    "truth": 589050,
+    "vlm": 589050,
+    "vlm-b": 589050
+   }
+  },
+  {
+   "i": 10,
+   "tier": "camera",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 38000,
+    "vlm": 38000,
+    "vlm-b": 38000
+   },
+   "service_charge": {
+    "truth": 1900,
+    "vlm": 1900,
+    "vlm-b": 1900
+   },
+   "tax_total": {
+    "truth": null,
+    "vlm": null,
+    "vlm-b": null
+   },
+   "total": {
+    "truth": 39900,
+    "vlm": 39900,
+    "vlm-b": 39900
+   }
+  },
+  {
+   "i": 11,
+   "tier": "hard",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 1868000,
+    "vlm": null,
+    "vlm-b": 1868000
+   },
+   "service_charge": {
+    "truth": 186800,
+    "vlm": null,
+    "vlm-b": null
+   },
+   "tax_total": {
+    "truth": null,
+    "vlm": null,
+    "vlm-b": 186800
+   },
+   "total": {
+    "truth": 2054800,
+    "vlm": null,
+    "vlm-b": 2054800
+   }
+  },
+  {
+   "i": 12,
+   "tier": "clean",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 737000,
+    "vlm": 737000,
+    "vlm-b": 737000
+   },
+   "service_charge": {
+    "truth": 36850,
+    "vlm": 36850,
+    "vlm-b": 36850
+   },
+   "tax_total": {
+    "truth": null,
+    "vlm": null,
+    "vlm-b": null
+   },
+   "total": {
+    "truth": 773850,
+    "vlm": 773850,
+    "vlm-b": 773850
+   }
+  },
+  {
+   "i": 13,
+   "tier": "scan",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 198000,
+    "vlm": 198000,
+    "vlm-b": 198000
+   },
+   "service_charge": {
+    "truth": 19800,
+    "vlm": 19800,
+    "vlm-b": 19800
+   },
+   "tax_total": {
+    "truth": 17424,
+    "vlm": 17424,
+    "vlm-b": 17424
+   },
+   "total": {
+    "truth": 235224,
+    "vlm": 235224,
+    "vlm-b": 235224
+   }
+  },
+  {
+   "i": 14,
+   "tier": "camera",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 527000,
+    "vlm": 527000,
+    "vlm-b": 527000
+   },
+   "service_charge": {
+    "truth": 52700,
+    "vlm": 52700,
+    "vlm-b": 52700
+   },
+   "tax_total": {
+    "truth": 57970,
+    "vlm": 57970,
+    "vlm-b": 57970
+   },
+   "total": {
+    "truth": 637670,
+    "vlm": 637670,
+    "vlm-b": 637670
+   }
+  },
+  {
+   "i": 15,
+   "tier": "hard",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 1883000,
+    "vlm": 1083000,
+    "vlm-b": 1883000
+   },
+   "service_charge": {
+    "truth": 188300,
+    "vlm": 188300,
+    "vlm-b": null
+   },
+   "tax_total": {
+    "truth": 207130,
+    "vlm": 207130,
+    "vlm-b": 207130
+   },
+   "total": {
+    "truth": 2278430,
+    "vlm": 2278430,
+    "vlm-b": 2278780
+   }
+  },
+  {
+   "i": 16,
+   "tier": "clean",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 527000,
+    "vlm": 527000,
+    "vlm-b": 527000
+   },
+   "service_charge": {
+    "truth": 26350,
+    "vlm": 26350,
+    "vlm-b": 26350
+   },
+   "tax_total": {
+    "truth": 55335,
+    "vlm": 55335,
+    "vlm-b": 55335
+   },
+   "total": {
+    "truth": 608685,
+    "vlm": 608685,
+    "vlm-b": 608685
+   }
+  },
+  {
+   "i": 17,
+   "tier": "scan",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 779000,
+    "vlm": 779000,
+    "vlm-b": 779000
+   },
+   "service_charge": {
+    "truth": 38950,
+    "vlm": 38950,
+    "vlm-b": 38950
+   },
+   "tax_total": {
+    "truth": null,
+    "vlm": null,
+    "vlm-b": null
+   },
+   "total": {
+    "truth": 817950,
+    "vlm": 817950,
+    "vlm-b": 817950
+   }
+  },
+  {
+   "i": 18,
+   "tier": "camera",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 568000,
+    "vlm": 568000,
+    "vlm-b": 568000
+   },
+   "service_charge": {
+    "truth": 28400,
+    "vlm": 28400,
+    "vlm-b": 28400
+   },
+   "tax_total": {
+    "truth": null,
+    "vlm": null,
+    "vlm-b": null
+   },
+   "total": {
+    "truth": 596400,
+    "vlm": 596400,
+    "vlm-b": 596400
+   }
+  },
+  {
+   "i": 19,
+   "tier": "hard",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 2854000,
+    "vlm": 2854000,
+    "vlm-b": 2854000
+   },
+   "service_charge": {
+    "truth": 285400,
+    "vlm": 285400,
+    "vlm-b": 285400
+   },
+   "tax_total": {
+    "truth": null,
+    "vlm": null,
+    "vlm-b": null
+   },
+   "total": {
+    "truth": 3139400,
+    "vlm": 3139400,
+    "vlm-b": 3139400
+   }
+  },
+  {
+   "i": 20,
+   "tier": "clean",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 151000,
+    "vlm": 151000,
+    "vlm-b": 151000
+   },
+   "service_charge": {
+    "truth": 15100,
+    "vlm": 15100,
+    "vlm-b": 15100
+   },
+   "tax_total": {
+    "truth": 16610,
+    "vlm": 16610,
+    "vlm-b": 16610
+   },
+   "total": {
+    "truth": 182710,
+    "vlm": 182710,
+    "vlm-b": 182710
+   }
+  },
+  {
+   "i": 21,
+   "tier": "scan",
+   "currency": "USD",
+   "subtotal": {
+    "truth": 4176,
+    "vlm": 4176,
+    "vlm-b": 4176
+   },
+   "service_charge": {
+    "truth": 418,
+    "vlm": 418,
+    "vlm-b": 418
+   },
+   "tax_total": {
+    "truth": null,
+    "vlm": null,
+    "vlm-b": null
+   },
+   "total": {
+    "truth": 4594,
+    "vlm": 4594,
+    "vlm-b": 4594
+   }
+  },
+  {
+   "i": 22,
+   "tier": "camera",
+   "currency": "VND",
+   "subtotal": {
+    "truth": 1120000,
+    "vlm": 1120000,
+    "vlm-b": 1120000
+   },
+   "service_charge": {
+    "truth": 56000,
+    "vlm": 56000,
+    "vlm-b": 56000
+   },
+   "tax_total": {
+    "truth": 117600,
+    "vlm": 117600,
+    "vlm-b": 117600
+   },
+   "total": {
+    "truth": 1293600,
+    "vlm": 1293600,
+    "vlm-b": 1293600
+   }
+  },
+  {
+   "i": 23,
+   "tier": "hard",
+   "currency": "USD",
+   "subtotal": {
+    "truth": 20678,
+    "vlm": 20678,
+    "vlm-b": 20678
+   },
+   "service_charge": {
+    "truth": 3102,
+    "vlm": 3102,
+    "vlm-b": null
+   },
+   "tax_total": {
+    "truth": 1902,
+    "vlm": 1902,
+    "vlm-b": 3102
+   },
+   "total": {
+    "truth": 25682,
+    "vlm": 25682,
+    "vlm-b": 25682
+   }
+  }
+ ]
+}
