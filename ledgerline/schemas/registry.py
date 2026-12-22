@@ -16,7 +16,7 @@ VN_TAX_RATES = ("0", "5", "8", "10", "KCT", "KKKNT")
 # Minor-unit exponent per currency; any currency not listed has 2. IDR is 0 here although ISO 4217
 # says 2: rupiah is priced and read in whole units.
 CURRENCY_EXP = {"VND": 0, "IDR": 0, "JPY": 0, "KRW": 0, "USD": 2, "EUR": 2, "SGD": 2}
-# The one scale rule for every amount (docs/mechanism.md): schema descriptions, miner prompt.
+# The one scale rule for every amount (docs/API.md, Amounts): schema descriptions, miner prompt.
 AMOUNT_RULE = (
     "Amounts are JSON integers in minor units, scaled by the document's currency: whole units for "
     "VND, IDR, JPY and KRW; hundredths for every other currency. A printed \",00\" or \".00\" on a "

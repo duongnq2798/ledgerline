@@ -136,10 +136,13 @@ set -a; . ./miner.env; set +a
 uv run ledgerline miner-check --url http://127.0.0.1:8091 --miner-hotkey <your hotkey ss58>
 ```
 
+This sends the newest document types, `receipt.v2` included. To send exactly what rounds send
+today, add `--formula v5-hard-docs`.
+
 It prints one line per document and the mean `doc_acc`. The check draws from all four tiers,
 `hard` included; add `--tier hard` to send hard documents only: long tables, stamps, folds,
 pages turned sideways or upside down, and a look-alike date and number beside the real ones. Below each failure reason it says what
-usually causes it (allowlist, wrong hotkey, timeout, port). In round 202 our two honest miners scored
+usually causes it (allowlist, wrong hotkey, timeout, port, old code). In round 202 our two honest miners scored
 1.00 and 0.99 and the OCR baseline 0.27. When the check looks right, remove your own
 hotkey from `LEDGERLINE_ALLOWLIST` and restart the miner.
 

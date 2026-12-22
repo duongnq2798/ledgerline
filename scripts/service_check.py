@@ -58,7 +58,7 @@ def judge(docs: list[TruthDoc], answers: dict[str, list[dict[str, Any] | None]])
         for a, b in combinations(answers, 2)}
     ok = all(m[f] >= MIN_EXACT for m in miners.values() for f in ("service_charge", "tax_total"))
     return {"receipts": len(docs), "miners": miners, "same_wrong_tax": shared,
-            "pass": ok and all(v <= MAX_SHARED for v in shared.values())}
+            "pass": ok and bool(shared) and all(v <= MAX_SHARED for v in shared.values())}
 
 
 def cmd_bundle(a: argparse.Namespace) -> None:

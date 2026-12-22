@@ -40,3 +40,9 @@ def test_a_missing_answer_is_neither_right_nor_a_shared_mistake():
     r = sc.judge(DOCS, {"a": none, "b": none})
     assert r["miners"]["a"] == {"answered": 21, "service_charge": 21, "tax_total": 21}
     assert r["same_wrong_tax"] == {"a+b": 0} and r["pass"] is False
+
+
+def test_the_check_needs_two_miners_to_pass():
+    perfect = [td.truth for td in DOCS]
+    assert sc.judge(DOCS, {})["pass"] is False
+    assert sc.judge(DOCS, {"a": perfect})["pass"] is False

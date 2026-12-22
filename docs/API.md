@@ -11,7 +11,8 @@ Both carry the same output schemas: `commercial_invoice.v1`, `receipt.v1`, `rece
 `vn_einvoice.v1` (`ledgerline/schemas/`). `receipt.v2` is `receipt.v1` plus `service_charge`: a
 charge for service that the seller adds to the bill, never part of `tax_total`. Rounds send it once
 the formula `v6-service-charge` is live, which it is not yet; until then the gateway's answer for
-it carries no measured accuracy.
+it carries no measured accuracy. After the switch it is `receipt.v1` that loses its figures, once
+its last documents leave the 20 newest published rounds.
 
 ### Amounts
 
@@ -46,7 +47,7 @@ The miner guide shows how to run one: https://ledgerlinesubnet.com/docs/mining.
 | Field | Rule |
 |---|---|
 | `request_id` | 32 lowercase hex characters, unique per round, document and miner: `sha256` of a domain tag, the round seed, the document id and the miner's hotkey (`validator/randomness.py`), so `recompute` can re-derive it |
-| `schema_id` | One of the three schema ids |
+| `schema_id` | One of the schema ids above |
 | `image.mime` | `image/png` or `image/jpeg` |
 | `image.b64` | At most 3 MiB of image (4 MiB of base64) |
 | `deadline_ms` | 1,000 to 60,000; the validator sends 20,000 |

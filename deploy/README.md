@@ -517,7 +517,7 @@ miners and the gateway, redeploy the site, and only then set
 `receipt.v2` and scores 0 on it. Before the switch, `scripts/service_check.py` must pass on both
 demo miners. Roll back with `LEDGERLINE_FORMULA='v5-hard-docs'`.
 
-Roll back the formula: `LEDGERLINE_FORMULA='v1-syn', then restart the validator. This is
+Roll back the formula: `LEDGERLINE_FORMULA='v1-syn'`, then restart the validator. This is
 logged as another `formula_change`. Before rolling back the code as well, switch the formula
 first and let one round complete (section 12): an older SHA cannot load a formula it does not
 know. With `LEDGERLINE_FORMULA` empty, a stored formula that has no weight mechanism

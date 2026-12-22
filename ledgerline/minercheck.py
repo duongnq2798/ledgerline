@@ -31,6 +31,8 @@ HINTS = {
     "http_401": "the miner refused the request signature: check LEDGERLINE_ALLOWLIST and that "
                 "--miner-hotkey is the miner's own hotkey",
     "http_403": "the signing hotkey is not in the miner's LEDGERLINE_ALLOWLIST",
+    "http_422": "the miner refused the request: most often its code does not know the schema "
+                "(receipt.v2 needs current code; --formula sends an earlier formula's documents)",
     "http_503": "the miner is overloaded (LEDGERLINE_MAX_CONCURRENCY) or its backend failed",
     "bad_signature": "the answer is not signed by --miner-hotkey: the miner runs a different "
                      "hotkey than the one given",

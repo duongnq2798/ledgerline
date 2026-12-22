@@ -229,7 +229,7 @@ ledgerline/            the Python package (one CLI: `ledgerline`)
 ├── gen/               seed → documents + exact truth (templates, rendering, image tiers)
 ├── score/             field scores, skill, clusters, payout, u16 weights, formula registry
 ├── protocol/          signed request and answer, wire models, caps
-├── schemas/           the three output schemas
+├── schemas/           the output schemas
 ├── validator/         the round loop, chain access, query, logs
 ├── miner/             the miner app and its backends
 ├── gateway/           upload page and /v1/extract

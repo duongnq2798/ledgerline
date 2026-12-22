@@ -86,11 +86,24 @@ def cmd_miner(args: argparse.Namespace) -> int:
     return 0
 
 
+def check_draw(args: argparse.Namespace) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The tiers and schemas miner-check draws from: the newest, or those of --formula."""
+    from .gen.round import families_for, tiers_for
+    from .score.mechanism import mechanism
+
+    if args.formula is not None:
+        try:
+            mechanism(args.formula)
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+    return (args.tier,) if args.tier else tiers_for(args.formula), families_for(args.formula)
+
+
 def cmd_miner_check(args: argparse.Namespace) -> int:
     """Score a running miner on a fresh round of generated documents (docs/mining.md)."""
     from .config import wallet_settings
     from .gen.render import Renderer
-    from .gen.round import families_for, render_round, tiers_for
+    from .gen.round import render_round
     from .minercheck import check_miner, mean_score, new_seed, parse_seed, report
     from .protocol.auth import BtRequestSigner
 
@@ -102,12 +115,11 @@ def cmd_miner_check(args: argparse.Namespace) -> int:
         raise ConfigError("--docs must be in 1..32")
     if not re.fullmatch(r"5[1-9A-HJ-NP-Za-km-z]{47}", args.miner_hotkey):
         raise ConfigError("--miner-hotkey must be an ss58 address (5 + 47 base58 characters)")
+    tiers, families = check_draw(args)
     signer = BtRequestSigner(_wallet(wallet_settings(os.environ)))
     print(f"signing as {signer.hotkey}; rendering {args.docs} documents ...", flush=True)
     with Renderer() as r:  # Playwright must be closed before run_queries starts its own loop
-        docs = render_round(seed, r, k=args.docs,
-                            tiers=(args.tier,) if args.tier else tiers_for(None),
-                            families=families_for(None))
+        docs = render_round(seed, r, k=args.docs, tiers=tiers, families=families)
     print(f"asking {args.url} ...", flush=True)
     js = check_miner(args.url, args.miner_hotkey, docs, seed, signer)
     print(report(docs, js, seed))
@@ -772,6 +784,8 @@ def build_parser() -> argparse.ArgumentParser:
     # gen.augment.ALL_TIERS, spelled out so the parser does not import numpy and Pillow.
     mc.add_argument("--tier", choices=MINER_CHECK_TIERS, help="only documents of this tier (default: "
                     "all four, hard included)")
+    mc.add_argument("--formula", help="draw the documents of this formula's rounds, e.g. the live "
+                                      "one (default: the newest schemas and tiers)")
     mc.set_defaults(fn=cmd_miner_check)
     v = sub.add_parser("validator", help="validator commands")
     vs = v.add_subparsers(dest="vcmd", required=True)

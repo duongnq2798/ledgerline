@@ -26,9 +26,13 @@ the receipts where a wrong tax_total equals the labelled tax plus the labelled s
 For the comparison of `receipt.v1` with `receipt.v2` on the validation split (`--schema`), fixed
 on 2026-12-22 before that split was opened:
 - The score that counts is `declared_scale`: the same labelled fields for both schemas, with every
-  amount read at the scale the answer's own currency gives (docs/mechanism.md). Without a
+  amount read at the scale the answer's own currency gives (docs/API.md, Amounts). Without a
   three-letter currency code, the scale is hundredths when the labels print two decimals and whole
   units otherwise. `whole_rupiah` stays in the report, to compare with the first run.
+- The prompt miners run today never states that rule for a missing currency, so part of a gain in
+  `declared_scale` comes from the rule, not from the new field. `x100_allowed`, which forgives a
+  document that is 100 times too large, does not depend on it: a gain is credited to
+  `service_charge` only as far as `x100_allowed` shows it too.
 - `service_charge` is counted apart and never enters the score, since `receipt.v1` cannot give it.
 """
 
@@ -47,6 +51,7 @@ SCHEMA = "receipt.v1"
 TIMEOUT_S = 20.0
 HEADER = ("total", "subtotal", "tax_total", "payment_method")
 AMOUNTS = ("total", "subtotal", "tax_total")
+NOT_WHOLE = -(10**15)  # stands for an amount that is no whole number of rupiah: never right
 _NUM = re.compile(r"-?\d[\d.,]*")
 _PAY = {"cashprice": "cash", "creditcardprice": "card", "emoneyprice": "e_wallet"}
 
@@ -124,7 +129,7 @@ def service_outcome(parse: dict[str, Any], result: dict[str, Any]) -> str:
 
 
 def exponent(result: dict[str, Any], parse: dict[str, Any]) -> int:
-    """The scale rule of docs/mechanism.md, from the answer's own currency."""
+    """The scale rule of docs/API.md, from the answer's own currency."""
     from ledgerline.schemas import CURRENCY_EXP
 
     ccy = result.get("currency")
@@ -145,12 +150,12 @@ def _amount_places(out: dict[str, Any]) -> list[tuple[dict[str, Any], str]]:
 
 
 def at_scale(result: dict[str, Any], exp: int) -> dict[str, Any]:
-    """The answer in whole rupiah. An amount that is not a whole number there stays as it is,
-    which no whole-rupiah label equals."""
+    """The answer in whole rupiah; an amount that is no whole number there is NOT_WHOLE."""
     out = json.loads(json.dumps(result))
     for node, f in _amount_places(out):
-        if type(node.get(f)) is int and node[f] % 10**exp == 0:
-            node[f] //= 10**exp
+        if type(node.get(f)) is int:
+            whole, rest = divmod(node[f], 10**exp)
+            node[f] = NOT_WHOLE if rest else whole
     return out
 
 

@@ -79,9 +79,9 @@ def test_exponent_follows_the_answers_own_currency(currency, decimals, want):
     assert cc.exponent({"currency": currency}, parse) == want
 
 
-def test_declared_scale_turns_hundredths_into_rupiah_and_leaves_odd_amounts_wrong():
+def test_declared_scale_turns_hundredths_into_rupiah_and_marks_odd_amounts():
     r = {"total": 4070000, "subtotal": 123, "line_items": [{"amount": 1300000}, "junk"]}
-    assert cc.at_scale(r, 2) == {"total": 40700, "subtotal": 123,
+    assert cc.at_scale(r, 2) == {"total": 40700, "subtotal": cc.NOT_WHOLE,
                                  "line_items": [{"amount": 13000}, "junk"]}
     assert cc.at_scale(r, 0) == r
 
@@ -113,3 +113,14 @@ def test_an_answer_is_checked_against_the_schema_that_was_asked():
 
     assert cc.parse_answer(ans("receipt.v2"), "0", 1, "receipt.v2") == ({"service_charge": 1}, "")
     assert cc.parse_answer(ans("receipt.v2"), "0", 1, "receipt.v1")[0] is None
+
+
+@pytest.mark.parametrize("currency,decimals,given,right", [
+    ("USD", False, 45455, False), ("USD", False, 4545500, True), ("IDR", False, 45455, True),
+    (None, True, 45455, False), (None, True, 4545500, True), (None, False, 45455, True)])
+def test_an_amount_at_the_wrong_scale_never_scores_as_right(currency, decimals, given, right):
+    parse = {"total": {"total_price": "45,455.00" if decimals else "45,455"}}
+    truth, fields = cc.truth_from_cord(parse)
+    answer = {"currency": currency, "total": given}
+    got = cc.score_one(truth, fields, cc.at_scale(answer, cc.exponent(answer, parse)))
+    assert got["values"]["total"] == (1.0 if right else -3.0)
