@@ -77,6 +77,8 @@ def test_upload_page_has_the_banner_privacy_note_and_no_scripts(env):
     assert r.status_code == 200 and "do not upload sensitive documents" in r.text
     assert "never written to disk" in r.text and 'name="file"' in r.text
     assert 'value="receipt.v1"' in r.text and "<script" not in r.text
+    assert r.text.index('value="receipt.v2"') < r.text.index('value="receipt.v1"')
+    assert "schema_id=receipt.v2" in r.text  # the curl example shows the current schema
     assert r.headers["content-security-policy"].startswith("default-src 'none'")
 
 

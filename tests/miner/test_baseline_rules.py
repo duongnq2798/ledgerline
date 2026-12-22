@@ -92,6 +92,42 @@ def test_nothing_found_is_valid_and_mostly_null():
     assert validate("receipt.v1", r) == [] and r.get("total") is None
 
 
+CHARGE_VN = ["HÓA ĐƠN BÁN LẺ", "Số HĐ: 123", "Tạm tính 100.000", "Phí phục vụ (5%) 5.000",
+             "Thuế GTGT (10%) 10.500", "Tổng cộng (VND) 115.500"]
+CHARGE_EN = ["RECEIPT", "Date: 03/04/2026", "Subtotal 10.00", "Service charge (18%) 1.80",
+             "Sales tax (10%) 1.18", "TOTAL (USD) 12.98"]
+
+
+@pytest.mark.parametrize("rows,expected", [(CHARGE_VN, (100000, 5000, 10500, 115500)),
+                                           (CHARGE_EN, (1000, 180, 118, 1298))])
+def test_receipt_v2_reads_the_service_charge(rows, expected):
+    r = extract_from_rows(rows, "receipt.v2")
+    assert (r["subtotal"], r["service_charge"], r["tax_total"], r["total"]) == expected
+    assert r["arithmetic_consistent"] is True and validate("receipt.v2", r) == []
+
+
+def test_receipt_v2_dates_are_month_first_in_dollars():
+    assert extract_from_rows(CHARGE_EN, "receipt.v2")["issue_date"] == "2026-03-04"
+
+
+def test_a_charge_without_a_tax_line_is_still_read():
+    r = extract_from_rows(["Subtotal 10.00", "Service charge (10%) 1.00", "TOTAL (USD) 11.00"],
+                          "receipt.v2")
+    assert (r["service_charge"], r["total"]) == (100, 1100) and "tax_total" not in r
+
+
+def test_amounts_that_disagree_blank_the_charge_too():
+    rows = ["Subtotal 10.00", "Service charge (10%) 1.00", "Sales tax (10%) 1.10",
+            "TOTAL (USD) 99.00"]
+    r = extract_from_rows(rows, "receipt.v2")
+    assert not {"subtotal", "service_charge", "tax_total", "total"} & r.keys()
+
+
+def test_receipt_v1_never_gets_a_service_charge():
+    r = extract_from_rows(CHARGE_EN, "receipt.v1")
+    assert "service_charge" not in r and validate("receipt.v1", r) == []
+
+
 SCHEMAS = tuple(SCHEMA_IDS)
 _ALPHA = string.ascii_letters + string.digits + " .,:#%()/-\n\t" + "ĐđơưấệỵÓ"
 
