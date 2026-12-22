@@ -1,4 +1,9 @@
-# Can miners keep a service charge out of the tax? First attempt: no (2026-12-22)
+# Can miners keep a service charge out of the tax? Not at first, then yes (2026-12-22)
+
+Attempt 1 did not pass the bar. After one change to `vlm-b`, attempt 2 passed it, on 24 new receipts
+and with the same bar. `v6-service-charge` is still off.
+
+## Attempt 1: not passed
 
 24 generated receipts that all print a service charge, sent to the two running miners as
 `receipt.v2`. The bar was committed before any miner was asked (`41c81cb`): each miner has
@@ -24,7 +29,7 @@ switched on. The bar stays as it is.
 - `vlm`'s one miss is a time-out of its model API (receipt 11).
 
 Six `hard` receipts are a small sample. A second attempt needs new receipts (`--attempt 2` in
-`scripts/service_check.py`) and the same bar, and it will be recorded here next to this one.
+`scripts/service_check.py`) and the same bar; it is below.
 
 ## Why `vlm-b` missed them
 
@@ -66,10 +71,33 @@ Eight receipts were put right and none was made worse. On all 7 that are still w
 leaves `service_charge` empty, and on 4 of those it gives the charge as the tax. These are `hard`
 receipts only, and the ones the cause was found on, so this is not a pass: that takes attempt 2.
 
-## How attempt 1 was sent
+## Attempt 2: passed
 
-Sent on 2026-12-22 from 14:31 to 14:33 UTC, between two rounds, to miners running `66e75e4`.
+24 receipts nobody had looked at, drawn before the change was deployed, sent once to the two running
+miners. `vlm` was not changed; `vlm-b` ran with `LEDGERLINE_VLM_UPRIGHT='1'`
+([answers](answers-2.json), [report](report-2.json)).
+
+| | `vlm` | `vlm-b` | Bar |
+|---|---|---|---|
+| Answered | 23 of 24 | 24 of 24 | |
+| `service_charge` exact | 23 | **23** | 22 |
+| `tax_total` exact | 23 | **24** | 22 |
+| Same wrong tax from both | 0 | 0 | at most 1 |
+
+- **It was not an easier draw.** 4 of its 6 `hard` receipts are turned, against 2 of 6 in attempt 1,
+  and all 4 were turned upright. `vlm-b` has both fields right on 5 of the 6.
+- `vlm-b`'s one miss is receipt 15: the tax is right and the service charge is left empty.
+- `vlm`'s one miss is again a time-out of its model API, on the same receipt.
+- **The limit of this result:** six `hard` receipts are still few. On the 24 `hard` receipts of
+  trial 2 `vlm-b` had 17 right, so expect it to miss more of them than 1 in 6 over many rounds.
+
+## How the attempts were sent
+
+Both on 2026-12-22 and between two rounds: attempt 1 from 14:31 to 14:33 UTC to miners running
+`66e75e4`, attempt 2 from 18:52 to 18:53 UTC to miners running `66e75e4` (`vlm`) and `bdd4bd3`
+(`vlm-b`).
 
 ```sh
 uv run python scripts/service_check.py score --attempt 1 --answers docs/evidence/service-charge/answers-1.json --out report.json
+uv run python scripts/service_check.py score --attempt 2 --answers docs/evidence/service-charge/answers-2.json --out report.json
 ```
