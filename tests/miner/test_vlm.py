@@ -1,5 +1,6 @@
 # tests/miner/test_vlm.py
 import asyncio
+import base64
 import json
 import time
 
@@ -31,18 +32,6 @@ def test_messages_contain_schema_rules_and_image():
     img = m[1]["content"][1]["image_url"]["url"]
     assert img.startswith("data:image/png;base64,")
     assert build_messages("receipt.v1", b"x", "image/png", "b")[0]["content"] != sys_txt
-
-
-def test_prompt_tells_a_tax_from_a_service_charge_and_pairs_tilted_totals_in_order():
-    for variant in ("a", "b"):
-        txt = " ".join(build_messages("receipt.v2", b"x", "image/png", variant)[0]["content"].split())
-        assert "never in service_charge" in txt and "never in tax_total" in txt
-        for label in ("Phí phục vụ", "Thuế GTGT", "PB1", "Pajak Restoran"):
-            assert label in txt
-        assert "pair labels and amounts in order from the top" in txt
-        for other in ("receipt.v1", "commercial_invoice.v1", "vn_einvoice.v1"):
-            live = build_messages(other, b"x", "image/png", variant)[0]["content"]
-            assert "Pajak Restoran" not in live and "pair labels" not in live
 
 
 def test_prompt_states_the_scale_rule_and_keeps_the_service_charge_out_of_the_tax():
@@ -285,3 +274,19 @@ def test_whitespace_content_triggers_repair_turn(blank):
     out = asyncio.run(VlmBackend(CFG, httpx.MockTransport(handler)).extract(JOB))
     assert out == {"total": 3} and len(calls) == 2
     assert "not a JSON object" in calls[1]["messages"][-1]["content"]
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_the_page_is_turned_upright_only_when_asked(monkeypatch, on):
+    from ledgerline.miner import upright
+
+    monkeypatch.setattr(upright, "upright", lambda image, mime: b"TURNED")
+    sent = []
+
+    def handler(req):
+        sent.append(json.loads(req.content)["messages"][1]["content"][1]["image_url"]["url"])
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    b = VlmBackend(VlmConfig("https://x.test", "m", "k", upright=on), httpx.MockTransport(handler))
+    asyncio.run(b.extract(Job("r", "receipt.v1", b"RAW", "image/png", 20.0)))
+    assert sent == ["data:image/png;base64," + base64.b64encode(b"TURNED" if on else b"RAW").decode()]

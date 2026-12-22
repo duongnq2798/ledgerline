@@ -12,12 +12,13 @@ import base64
 import json
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import httpx
 
 from ...schemas import AMOUNT_RULE, get_schema, json_schema, validate
+from .. import upright
 from . import Job, MinerOutput
 
 RULES = """Rules:
@@ -30,17 +31,6 @@ RULES = """Rules:
 - arithmetic_consistent is true only if line amounts sum to the subtotal and
   {total} = total{service}.
 Reply with the JSON object only."""
-
-# receipt.v2 only. Both rules answer mistakes seen on 2026-12-22 (docs/evidence/service-charge):
-# a tax label taken for a service charge and the reverse, and, on tilted photos, the amount level
-# with a label belonging to the line above or below it.
-SERVICE_RULES = """, an amount not printed counting as 0.
-- Tell a tax from a service charge by its printed label; a receipt may print one, both or neither.
-  "Service charge", "Phí phục vụ", "Biaya layanan" or an added gratuity goes in service_charge,
-  never in tax_total. "VAT", "GST", "Sales tax", "Thuế GTGT", "PPN", "PB1", "Pajak Restoran" or
-  "P.Rest" goes in tax_total, never in service_charge.
-- On a tilted or curved photo an amount can sit level with the label of another line. In the
-  totals, pair labels and amounts in order from the top: first label with first amount, and so on"""
 
 PROMPTS = {
     "a": "You extract structured data from one document image. Return ONLY one JSON object "
@@ -67,6 +57,7 @@ class VlmConfig:
     # anthropic only: anthropic-workspace-id header, for a key not scoped to one workspace.
     # Not a secret, but kept out of repr/logs like the key.
     workspace_id: str | None = field(default=None, repr=False)
+    upright: bool = False  # turn sideways pages upright before the call (needs the ocr extra)
 
     def __repr__(self) -> str:  # never print the key
         return (f"VlmConfig(provider={self.provider!r}, base_url={self.base_url!r}, "
@@ -88,7 +79,8 @@ def rules(schema_id: str) -> str:
     return RULES.format(
         amounts=AMOUNT_RULE,
         total="subtotal + service_charge + tax_total" if charge else "subtotal + tax_total",
-        service=SERVICE_RULES if charge else "")
+        service=(", an amount not printed counting as 0.\n- A service charge goes in "
+                 "service_charge, never part of tax_total") if charge else "")
 
 
 def system_prompt(schema_id: str, variant: str) -> str:
@@ -216,6 +208,9 @@ class VlmBase:
 
     async def extract(self, job: Job) -> MinerOutput:
         deadline = time.monotonic() + job.deadline_s - 1.0
+        if self.cfg.upright:
+            job = replace(job, image=await asyncio.to_thread(
+                upright.upright, job.image, job.mime))
         system = system_prompt(job.schema_id, self.cfg.prompt_variant)
         messages = [self._user_turn(job)]
         best: dict[str, Any] | None = None

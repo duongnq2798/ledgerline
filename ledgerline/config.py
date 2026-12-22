@@ -6,6 +6,7 @@ Error messages name the variable, never its value (some of them are secrets).
 from __future__ import annotations
 
 import functools
+import importlib.util
 import ipaddress
 import math
 import re
@@ -299,7 +300,10 @@ def vlm_config(env: Mapping[str, str], *, default_variant: str = "a") -> VlmConf
               "prompt_variant": env.get("LEDGERLINE_VLM_PROMPT_VARIANT", default_variant),
               "max_tokens": _int_range(env, "LEDGERLINE_VLM_MAX_TOKENS",
                                        _VLM_MAX_TOKENS[provider], 256, 32000),
-              "provider": provider}
+              "provider": provider,
+              "upright": _bool(env, "LEDGERLINE_VLM_UPRIGHT", "0")}
+    if common["upright"] and importlib.util.find_spec("rapidocr") is None:
+        raise ConfigError("LEDGERLINE_VLM_UPRIGHT needs the ocr extra (rapidocr)")
     if provider == "anthropic":
         # BASE_URL optional (unset = https://api.anthropic.com, passed explicitly by the
         # backend); JSON_MODE and REASONING_EFFORT ignored.

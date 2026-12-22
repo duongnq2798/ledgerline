@@ -26,6 +26,35 @@ switched on. The bar stays as it is.
 Six `hard` receipts are a small sample. A second attempt needs new receipts (`--attempt 2` in
 `scripts/service_check.py`) and the same bar, and it will be recorded here next to this one.
 
+## Why `vlm-b` missed them
+
+**First idea, wrong: the prompt.** We named the labels that mean a tax and a service charge and
+said how to pair labels with amounts on a tilted photo. On 24 new `hard` receipts (not the ones
+above, and not those of attempt 2) `vlm-b`'s model had both `service_charge` and `tax_total` right
+on 9 with the old prompt and on 9 with the new one. The rule for going forward, set before the
+calls, was "more than with the old prompt", so the change was dropped
+([answers](trial-1-prompt.json), 48 calls, 2026-12-22 15:52 UTC).
+
+**What the same answers show: the page was turned.** The `hard` tier turns some pages sideways or
+upside down, 13 of these 24.
+
+| Page | Both right, with either prompt |
+|---|---|
+| Upright | 8 of 11 |
+| Turned | 1 of 13 |
+
+On a turned page the model still reads most figures but not the labels beside them, and takes the
+line under the subtotal for the tax. With no service charge that guess is right, which is why live
+rounds hid it. This is a pattern found after the fact in 24 receipts; the next trial tests it.
+
+**The change made:** `ledgerline/miner/upright.py` turns such a page upright before the model sees
+it (`LEDGERLINE_VLM_UPRIGHT`, off by default). Checked without any model call on 72 generated pages
+and 33 real receipts: 105 of 105 upright pages were left alone, and 98 of the same 105 were put
+right after being turned. Of the 13 turned pages above it puts 12 right. Whether `vlm-b` then reads
+them better is not measured yet.
+
+## How attempt 1 was sent
+
 Sent on 2026-12-22 from 14:31 to 14:33 UTC, between two rounds, to miners running `66e75e4`.
 
 ```sh

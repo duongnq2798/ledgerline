@@ -326,3 +326,14 @@ def test_coldkey_link_exempt_setting():
     assert s.coldkey_exempt == frozenset({VALI})
     with pytest.raises(ConfigError, match="LEDGERLINE_COLDKEY_LINK_EXEMPT"):
         validator_settings({**base, "LEDGERLINE_COLDKEY_LINK_EXEMPT": "ledgerline"})
+
+
+def test_vlm_upright_is_off_unless_set_and_refused_without_the_ocr_extra(monkeypatch):
+    assert vlm_config(OAI).upright is False
+    pytest.importorskip("rapidocr")
+    assert vlm_config({**OAI, "LEDGERLINE_VLM_UPRIGHT": "1"}).upright is True
+    with pytest.raises(ConfigError, match="LEDGERLINE_VLM_UPRIGHT"):
+        vlm_config({**OAI, "LEDGERLINE_VLM_UPRIGHT": "maybe"})
+    monkeypatch.setattr("importlib.util.find_spec", lambda name: None)
+    with pytest.raises(ConfigError, match="ocr extra"):
+        vlm_config({**OAI, "LEDGERLINE_VLM_UPRIGHT": "1"})
