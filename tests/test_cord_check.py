@@ -61,3 +61,8 @@ def test_wrong_total_is_penalised_and_x100_is_detected():
     assert cc.score_one(truth, fields, big)["values"]["total"] == -3.0
     assert cc.score_one(truth, fields, cc.rescale(big))["acc"] == pytest.approx(1.0)
     assert cc.rescale({"total": 40701}) is None
+
+
+def test_service_charge_label():
+    assert cc.service_charge({"sub_total": {"service_price": "17,850"}}) == 17850
+    assert cc.service_charge({"sub_total": None}) is None

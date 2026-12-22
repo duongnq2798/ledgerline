@@ -6,7 +6,7 @@ yet: the kit was written that day.
 
 ## Counts
 
-| Item | Count | Target by 2027-01-11 |
+| Item | Count | Target by 2027-01-17 |
 |---|---|---|
 | Firms contacted | 0 | 20 |
 | Interviews held | 0 | 5 (3 accounting-service firms, 2 forwarders) |

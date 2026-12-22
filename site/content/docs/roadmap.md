@@ -16,17 +16,17 @@ What is live is described on the other pages. Plans move; this page changes when
 | A second validator | Not live |
 | Mainnet | Not registered |
 
-## Phase 1: to the hackathon deadline (2026-12-15 to 2027-01-12)
+## Phase 1: to the hackathon deadline (2026-12-15 to 2027-01-19)
 
 | Work | Done when |
 |---|---|
-| Keep netuid 697 up through 2027-01-16 | No gap in published rounds; weights set every tempo |
+| Keep netuid 697 up through 2027-01-23 | No gap in published rounds; weights set every tempo |
 | Outside miners | 3 or more hotkeys we do not run, each scoring above the baseline in at least one round |
 | Photo anchors live | About 120 phone photos of printed documents in the scored pool; the leaderboard shows generated and photo accuracy side by side |
 | A second validator | A second hotkey sets weights, and both validators' rounds recompute to `MATCH` |
 | Customer discovery | 5 customer interviews recorded |
 
-## Phase 2: real documents, first customer (2027-01-13 to 2027-02-12)
+## Phase 2: real documents, first customer (2027-01-20 to 2027-02-12)
 
 | Work | Done when |
 |---|---|

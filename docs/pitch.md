@@ -182,11 +182,12 @@ on it. Buy pressure from paid use (stake-burn and gamma) holds the alpha price.
 Everything after Checkpoint #2 is a plan.
 
 - **Dec 14–22:** Checkpoint #2 on the live subnet.
-- **Dec 23 – Jan 11:** photo anchors, about 120 phone photos of printed documents with exact
+- **Dec 23 – Jan 16:** photo anchors, about 120 phone photos of printed documents with exact
   truth. Waits on the photos; pool code, print PDF and guide exist.
 - **Jan 4–11:** second validator; gamma service and one testnet payment attempt; first
   interviews. Not started.
-- **Jan 10 to 12:** final submission (the window closes 2027-01-12 15:59 UTC+8; we submit by Jan 11).
+- **Jan 17:** final submission refresh (the window closes 2027-01-19 23:59 UTC+8, moved from 2027-01-12;
+  read on the hackathon page 2026-12-22).
 - **Q1 2027:** 1–2 accounting firms and 1 forwarder as design partners, if they agree; card/USDC
   rail with a public buyback ledger.
 - **Q1–Q2 2027:** fund the mainnet lock, 220.65 TAO (about $32.8k on 2026-12-09;
@@ -199,7 +200,10 @@ Everything after Checkpoint #2 is a plan.
 ## 9. Risks and what we have not proven
 
 - **Demand:** no customer, interview or letter of intent.
-- **Sim-to-real:** every scored document is synthetic; photo anchors not live.
+- **Sim-to-real:** every scored document is synthetic; photo anchors not live. Measured once, on
+  2026-12-22: on 100 real receipts (CORD v2, Indonesia) `vlm` scores 0.869 and `vlm-b` 0.920,
+  against 0.975 and 0.970 on generated receipts, same fields. The largest cause is a service
+  charge that `receipt.v1` has no field for (`docs/evidence/cord/README.md`).
 - **Miner diversity:** all miners are ours, on one shared VPS.
 - **Copy detection:** both rules fire live, but only against our own copiers: the identity rule
   on three copiers, the statistical rule on the `noisy` copier from round 133. Replayed on the

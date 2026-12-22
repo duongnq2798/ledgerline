@@ -1,12 +1,13 @@
 """Score miners on real receipts: the CORD v2 test split (100 photographed Indonesian receipts).
 
 CORD is CC BY 4.0 (Park et al. 2019, https://huggingface.co/datasets/naver-clova-ix/cord-v2).
-The images are not in this repo. Three steps, so that the answer key never reaches a miner:
+The images are not in this repo. The steps are apart so that the answer key never reaches a miner:
 
     prepare  parquet -> a bundle of images, normalised exactly as the gateway does
     ask      send the bundle to running miners as the validator would (signed, 20 s limit)
     baseline run the fixed OCR baseline on the bundle, locally
     score    compare the answers with CORD's labels, using the production comparators
+    synthetic  the same measure on the generated receipts of published live rounds
 
 What is scored (fixed before any answer was seen, 2026-12-22):
 - CORD labels only part of `receipt.v1`: total, subtotal, tax, payment and the lines. It has no
@@ -18,6 +19,9 @@ What is scored (fixed before any answer was seen, 2026-12-22):
   cannot express), on description and amount, plus quantity and unit price when every line of
   the receipt has that label.
 - No answer (error, timeout, bad signature) scores 0, as in a live round.
+
+Added after the answers were seen, and reported apart from the score: `tax_is_tax_plus_service`,
+the receipts where a wrong tax_total equals the labelled tax plus the labelled service charge.
 """
 
 from __future__ import annotations
@@ -93,6 +97,10 @@ def truth_from_cord(parse: dict[str, Any]) -> tuple[dict[str, Any], tuple[str, .
         f for f in ("quantity", "unit_price") if all(r[f] is not None for r in rows))
     out["line_items"] = [{f: r[f] for f in fields} for r in rows]
     return out, fields
+
+
+def service_charge(parse: dict[str, Any]) -> int | None:
+    return rupiah((parse.get("sub_total") or {}).get("service_price"))
 
 
 # --- scoring -------------------------------------------------------------------------------
@@ -261,8 +269,8 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def cmd_score(a: argparse.Namespace) -> None:
-    truths = [truth_from_cord(json.loads(r["ground_truth"])["gt_parse"])
-              for r in _load_cord(a.parquet)]
+    parses = [json.loads(r["ground_truth"])["gt_parse"] for r in _load_cord(a.parquet)]
+    truths = [truth_from_cord(p) for p in parses]
     report: dict[str, Any] = {"scored": "whole rupiah, labelled fields only", "miners": {}}
     for path in a.answers:
         for name, answers in json.loads(Path(path).read_text("utf-8")).items():
@@ -275,14 +283,68 @@ def cmd_score(a: argparse.Namespace) -> None:
                 small = rescale(result) if result else None
                 if small is not None and score_one(truth, fields, small)["acc"] > (d["acc"] or 0):
                     d["x100"] = score_one(truth, fields, small)
+                service, tax = service_charge(parses[int(key)]), truth.get("tax_total")
+                if result and service and tax is not None and (
+                        result.get("tax_total") == tax + service):
+                    d["tax_plus_service"] = score_one(truth, fields, {**result, "tax_total": tax})
                 docs.append(d)
             alt = [{**d, **d["x100"]} if "x100" in d else d for d in docs]
             report["miners"][name] = {"whole_rupiah": summarise(docs),
                                       "x100_documents": sum("x100" in d for d in docs),
-                                      "x100_allowed": summarise(alt), "documents": docs}
+                                      "x100_allowed": summarise(alt),
+                                      "tax_is_tax_plus_service": sum(
+                                          "tax_plus_service" in d for d in docs),
+                                      "both_allowed": summarise(
+                                          [{**d, **d.get("tax_plus_service", {})} for d in alt]),
+                                      "documents": docs}
     Path(a.out).write_text(json.dumps(report, indent=1), "utf-8")
     for name, m in report["miners"].items():
         print(name, json.dumps({k: v for k, v in m.items() if k != "documents"}, indent=1))
+
+
+def cmd_synthetic(a: argparse.Namespace) -> None:
+    """Published rounds -> the same measure on `receipt.v1` documents, per tier."""
+    import gzip
+    import urllib.request
+    from concurrent.futures import ThreadPoolExecutor
+
+    from ledgerline.gen.round import build_truth, doc_id, plan_round, tiers_for
+
+    def get(n: int) -> dict[str, Any]:
+        req = urllib.request.Request(f"{a.base}/rounds/round-{n:06d}.json.gz",
+                                     headers={"user-agent": "ledgerline-cord-check"})
+        raw = urllib.request.urlopen(req, timeout=30).read()
+        return json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
+
+    names = dict(reversed(m.split(",")) for m in a.miner)  # hotkey -> name
+    rows: dict[str, list[dict[str, Any]]] = {n: [] for n in names.values()}
+    fields = ("description", "quantity", "unit_price", "amount")
+    with ThreadPoolExecutor(6) as ex:
+        logs = list(ex.map(get, range(a.first, a.last + 1)))
+    for lg in logs:
+        seed = bytes.fromhex(lg["seed"])
+        plans = plan_round(seed, len(lg["docs"]), tiers_for(lg["formula"]))
+        for plan, d in zip(plans, lg["docs"], strict=True):
+            if doc_id(seed, plan.doc_idx) != d["doc_id"]:
+                raise SystemExit(f"round {lg['round']}: document ids do not match the seed")
+            if plan.schema_id != SCHEMA:
+                continue
+            full = build_truth(plan).truth
+            truth = {k: full[k] for k in (*HEADER, "line_items") if full.get(k) is not None}
+            for m in lg["miners"]:
+                if m["hotkey"] not in names:
+                    continue
+                x = next(x for x in m["results"] if x["doc_id"] == d["doc_id"])
+                res = json.loads(base64.b64decode(x["body_b64"]))["result"] if x["valid"] else None
+                rows[names[m["hotkey"]]].append(
+                    {"tier": plan.tier, "reason": "" if x["valid"] else x["reason"] or "invalid",
+                     **score_one(truth, fields, res)})
+    report = {"rounds": [a.first, a.last], "miners": {
+        n: {"all": summarise(rs), **{t: summarise([r for r in rs if r["tier"] == t])
+                                     for t in sorted({r["tier"] for r in rs})}}
+        for n, rs in rows.items()}}
+    Path(a.out).write_text(json.dumps(report, indent=1), "utf-8")
+    print(json.dumps(report, indent=1))
 
 
 def main() -> None:
@@ -306,6 +368,13 @@ def main() -> None:
     c.add_argument("--answers", action="append", required=True)
     c.add_argument("--out", required=True)
     c.set_defaults(fn=cmd_score)
+    c = sub.add_parser("synthetic")
+    c.add_argument("--base", default="https://ledgerline-subnet.vercel.app/data")
+    c.add_argument("--first", type=int, required=True)
+    c.add_argument("--last", type=int, required=True)
+    c.add_argument("--miner", action="append", required=True, help="name,hotkey")
+    c.add_argument("--out", required=True)
+    c.set_defaults(fn=cmd_synthetic)
     a = p.parse_args()
     a.fn(a)
 

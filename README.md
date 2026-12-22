@@ -277,7 +277,8 @@ What is implemented:
 Known limits, stated plainly: one validator on one shared VPS, which knows every future seed
 and could leak one undetected; "no answer" and latency are logged inputs `recompute` cannot
 verify; ports 8100 and 8101 are plain HTTP; every scored document is still generated, not a
-real photo; the two honest miners depend on third-party model APIs (Claude, DeepSeek) for
+real photo, and on 100 real receipts our two miners read worse than on generated ones (0.869 and
+0.920, against 0.975 and 0.970: [docs/evidence/cord](docs/evidence/cord/README.md)); the two honest miners depend on third-party model APIs (Claude, DeepSeek) for
 cost and for where an upload goes. More: [ledgerlinesubnet.com/docs/security](https://ledgerlinesubnet.com/docs/security)
 and the threat model in [docs/mechanism.md](docs/mechanism.md).
 
