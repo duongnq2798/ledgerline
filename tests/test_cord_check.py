@@ -124,3 +124,9 @@ def test_an_amount_at_the_wrong_scale_never_scores_as_right(currency, decimals, 
     answer = {"currency": currency, "total": given}
     got = cc.score_one(truth, fields, cc.at_scale(answer, cc.exponent(answer, parse)))
     assert got["values"]["total"] == (1.0 if right else -3.0)
+
+
+def test_row_count_covers_lines_and_sub_items_even_when_lines_are_not_scored():
+    p = {"menu": {"nm": "SET", "price": "24,000", "sub": [{"nm": "a"}, {"nm": "b"}]}}
+    assert cc.truth_from_cord(p)[1] == () and cc.row_count(p) == 3
+    assert cc.row_count(PARSE) == 2 and cc.row_count({}) == 0

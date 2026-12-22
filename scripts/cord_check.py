@@ -33,6 +33,8 @@ on 2026-12-22 before that split was opened:
   `declared_scale` comes from the rule, not from the new field. `x100_allowed`, which forgives a
   document that is 100 times too large, does not depend on it: a gain is credited to
   `service_charge` only as far as `x100_allowed` shows it too.
+- Corrected after the first answers on that split: the row cap was measured against 0 rows on a
+  receipt whose lines are not scored, which refused two right answers. It now uses `row_count`.
 - `service_charge` is counted apart and never enters the score, since `receipt.v1` cannot give it.
 """
 
@@ -110,6 +112,12 @@ def truth_from_cord(parse: dict[str, Any]) -> tuple[dict[str, Any], tuple[str, .
         f for f in ("quantity", "unit_price") if all(r[f] is not None for r in rows))
     out["line_items"] = [{f: r[f] for f in fields} for r in rows]
     return out, fields
+
+
+def row_count(parse: dict[str, Any]) -> int:
+    """Every labelled line and sub-item: what the validator's row cap is measured against."""
+    menu = [m for m in _as_list(parse.get("menu")) if isinstance(m, dict)]
+    return len(menu) + sum(len(_as_list(m.get("sub"))) for m in menu)
 
 
 def service_charge(parse: dict[str, Any]) -> int | None:
@@ -330,8 +338,7 @@ def cmd_score(a: argparse.Namespace) -> None:
             docs = []
             for key, ans in answers.items():
                 (truth, fields), parse = truths[int(key)], parses[int(key)]
-                result, reason = parse_answer(ans, key, len(truth.get("line_items") or ()),
-                                              a.schema)
+                result, reason = parse_answer(ans, key, row_count(parse), a.schema)
                 d = {"i": int(key), "reason": reason, "latency_s": round(ans["latency_s"], 2),
                      **score_one(truth, fields, result)}
                 scaled = at_scale(result, exponent(result, parse)) if result else None
