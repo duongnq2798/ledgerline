@@ -17,19 +17,18 @@ from typing import Any
 
 import httpx
 
-from ...schemas import get_schema, json_schema, validate
+from ...schemas import AMOUNT_RULE, get_schema, json_schema, validate
 from . import Job, MinerOutput
 
 RULES = """Rules:
 - Use null for anything not printed on the document. Never guess or invent values.
-- Amounts are JSON integers in the currency's minor units: VND has no decimals
-  (1.250.000 -> 1250000); USD/EUR/SGD are cents ($1,234.50 -> 123450).
+- {amounts} Examples: 1.250.000 VND -> 1250000, $1,234.50 -> 123450.
 - Dates are YYYY-MM-DD. Slash dates on Vietnamese documents are day/month/year.
 - country_of_origin is the ISO 3166-1 alpha-2 code (Vietnam -> "VN").
 - Copy ids (invoice numbers, tax ids, HS codes, ky_hieu, ma_cqt) exactly as printed.
 - One line_items row per printed line number; keep wrapped descriptions in their row.
 - arithmetic_consistent is true only if line amounts sum to the subtotal and
-  subtotal + tax_total = total.
+  {total} = total{service}.
 Reply with the JSON object only."""
 
 PROMPTS = {
@@ -73,9 +72,18 @@ class VlmError(Exception):
     """Provider failure. Messages carry only a status code or an error class, never headers."""
 
 
+def rules(schema_id: str) -> str:
+    charge = any(f.path == "service_charge" for f in get_schema(schema_id).header)
+    return RULES.format(
+        amounts=AMOUNT_RULE,
+        total="subtotal + service_charge + tax_total" if charge else "subtotal + tax_total",
+        service=(", an amount not printed counting as 0.\n- A service charge goes in "
+                 "service_charge, never part of tax_total") if charge else "")
+
+
 def system_prompt(schema_id: str, variant: str) -> str:
     schema = json.dumps(json_schema(schema_id), ensure_ascii=False)
-    return PROMPTS[variant].format(rules=RULES, schema=schema)
+    return PROMPTS[variant].format(rules=rules(schema_id), schema=schema)
 
 
 def user_text(schema_id: str) -> str:

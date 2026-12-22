@@ -14,6 +14,7 @@ from ledgerline.miner.backends.vlm import (
     parse_json_object,
     repair,
 )
+from ledgerline.schemas import AMOUNT_RULE
 
 CFG = VlmConfig(base_url="https://llm.test/v1", model="m", api_key="sk-secret")
 JOB = Job("ab" * 16, "receipt.v1", b"\x89PNG", "image/png", 20.0)
@@ -30,6 +31,16 @@ def test_messages_contain_schema_rules_and_image():
     img = m[1]["content"][1]["image_url"]["url"]
     assert img.startswith("data:image/png;base64,")
     assert build_messages("receipt.v1", b"x", "image/png", "b")[0]["content"] != sys_txt
+
+
+def test_prompt_states_the_scale_rule_and_keeps_the_service_charge_out_of_the_tax():
+    for variant in ("a", "b"):
+        txt = " ".join(build_messages("receipt.v2", b"x", "image/png", variant)[0]["content"].split())
+        assert " ".join(AMOUNT_RULE.split()) in txt
+        assert "subtotal + service_charge + tax_total = total" in txt
+        assert "never part of tax_total" in txt
+    v1 = build_messages("receipt.v1", b"x", "image/png", "a")[0]["content"]
+    assert "service_charge" not in v1  # a key receipt.v1 rejects
 
 
 @pytest.mark.parametrize("text,expected", [
