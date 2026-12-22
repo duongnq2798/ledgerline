@@ -1,6 +1,6 @@
 # receipt.v2 and the currency scale rule: design
 
-Status: **proposed 2026-12-22, waiting for the owner's approval.** Nothing here is built or live.
+Status: **approved by the owner on 2026-12-22 (approach A).** Not built or live yet.
 
 Parent: `docs/superpowers/specs/2026-12-09-ledgerline-design.md` (schemas, scoring, formulas).
 Input: the check on 100 real receipts, `docs/evidence/cord/README.md`.
