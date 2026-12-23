@@ -114,7 +114,7 @@ def page(pub, i):
 ])
 def test_only_a_real_verdict_makes_a_badge(tmp_path, run, verdict, error):
     pub = one_round(tmp_path)
-    c = sc.run_check(pub, 1, ["py", "-m", "ledgerline.cli", "recompute"], code_sha="abc",
+    c = sc.run_check(pub, 1, ["py", "-m", "ledgerline.cli", "recompute"], code_sha=lambda: "abc",
                      runner=run, now=lambda: NOW)
     assert (c["verdict"], c["error"]) == (verdict, error)
     cls, text = sc.badge(sc.current_check(pub, 1))
@@ -127,7 +127,7 @@ def test_only_a_real_verdict_makes_a_badge(tmp_path, run, verdict, error):
 def test_no_verdict_is_retried_later_and_then_given_up(tmp_path):
     pub = one_round(tmp_path)
     for k in range(1, sc.MAX_ATTEMPTS + 1):
-        c = sc.run_check(pub, 1, ["py"], code_sha="abc", runner=fake(3), now=lambda: NOW)
+        c = sc.run_check(pub, 1, ["py"], code_sha=lambda: "abc", runner=fake(3), now=lambda: NOW)
         assert c["attempts"] == k
         assert sc.due(pub, NOW) == []  # just tried
         later = NOW + dt.timedelta(seconds=sc.RETRY_S)
@@ -157,9 +157,28 @@ def test_a_failed_write_gives_one_recompute_not_a_loop(tmp_path, monkeypatch):
         return real(path, data, *a)
 
     monkeypatch.setattr(sc, "atomic_write", no_check_write)
-    sc.run_forever(pub, public_url="", network="test", netuid=697, code_sha="abc", poll_s=60.0,
+    sc.run_forever(pub, public_url="", network="test", netuid=697, code_sha=lambda: "abc", poll_s=60.0,
                    runner=run, sleep=sleeps.append, clock=lambda: NOW, max_passes=6)
     assert len(calls) == 1 and sleeps == [60.0] * 6
+
+
+def test_each_check_names_the_commit_deployed_at_that_moment(tmp_path):
+    # Every recompute is a new process and runs what is installed now, so a deploy between two
+    # rounds must show in the result although selfcheck itself was not restarted.
+    pub = publish(tmp_path, 1, 2)
+    deployed = ["old"]
+    sc.run_forever(pub, public_url="", network="test", netuid=697,
+                   code_sha=lambda: deployed[0], runner=fake(0, "MATCH\n"),
+                   sleep=lambda s: deployed.__setitem__(0, "new"), clock=lambda: NOW, max_passes=2)
+    assert [sc.read_check(pub, i)["tool"]["code_sha"] for i in (2, 1)] == ["old", "new"]
+
+
+def test_a_deploy_during_a_check_leaves_its_commit_unknown(tmp_path):
+    pub = one_round(tmp_path)
+    shas = iter(["old", "new"])
+    c = sc.run_check(pub, 1, ["py"], code_sha=lambda: next(shas), runner=fake(0, "MATCH\n"),
+                     now=lambda: NOW)
+    assert (c["verdict"], c["tool"]["code_sha"]) == ("MATCH", "unknown")
 
 
 def test_a_second_page_pass_with_nothing_changed_opens_no_log(published, monkeypatch):
@@ -179,7 +198,7 @@ def test_the_shown_command_is_the_judges_with_a_relative_public(tmp_path):
     assert " ".join(sc.display_command(sc.recompute_argv(tmp_path, 7, "test", 697))) == want
     assert want in sc._download("", 7, [7], "test", 697)
     pub = one_round(tmp_path / "x")
-    c = sc.run_check(pub, 1, sc.recompute_argv(pub, 1, "test", 697), code_sha="abc",
+    c = sc.run_check(pub, 1, sc.recompute_argv(pub, 1, "test", 697), code_sha=lambda: "abc",
                      runner=fake(0, "MATCH\n"), now=lambda: NOW)
     assert " ".join(c["command"]).endswith("--public public --round 1")
     sc.write_pages(pub, "", "test", 697)
@@ -188,7 +207,7 @@ def test_the_shown_command_is_the_judges_with_a_relative_public(tmp_path):
 
 def test_a_malformed_check_file_is_treated_as_absent(tmp_path):
     pub = one_round(tmp_path)
-    c = sc.run_check(pub, 1, ["py"], code_sha="abc", runner=fake(0, "MATCH\n"), now=lambda: NOW)
+    c = sc.run_check(pub, 1, ["py"], code_sha=lambda: "abc", runner=fake(0, "MATCH\n"), now=lambda: NOW)
     del c["counts"]
     sc.check_path(pub, 1).write_text(json.dumps(c))
     assert sc.read_check(pub, 1) is None and sc.current_check(pub, 1) is None
@@ -202,10 +221,10 @@ URL = "http://203.0.113.7:8100"
 
 def test_a_new_verdict_alone_rerenders_the_page(tmp_path):
     pub = one_round(tmp_path)
-    sc.run_check(pub, 1, ["py"], code_sha="abc", runner=fake(0, "MATCH\n"), now=lambda: NOW)
+    sc.run_check(pub, 1, ["py"], code_sha=lambda: "abc", runner=fake(0, "MATCH\n"), now=lambda: NOW)
     sc.write_pages(pub, URL, "test", 697)
     assert 'class="MATCH">MATCH' in page(pub, 1)
-    sc.run_check(pub, 1, ["py"], code_sha="abc", runner=fake(1, "MISMATCH\n"),
+    sc.run_check(pub, 1, ["py"], code_sha=lambda: "abc", runner=fake(1, "MISMATCH\n"),
                  now=lambda: NOW)  # only check.json changes: same log, same settings
     assert sc.write_pages(pub, URL, "test", 697) == 2  # the page and the index
     assert 'class="MISMATCH">MISMATCH' in page(pub, 1) and 'class="MATCH"' not in page(pub, 1)
@@ -219,7 +238,7 @@ def test_a_new_verdict_alone_rerenders_the_page(tmp_path):
 ])
 def test_an_equal_size_log_change_with_the_mtime_restored_drops_the_badge(tmp_path, how):
     pub = one_round(tmp_path)
-    sc.run_check(pub, 1, ["py"], code_sha="abc", runner=fake(0, "MATCH\n"), now=lambda: NOW)
+    sc.run_check(pub, 1, ["py"], code_sha=lambda: "abc", runner=fake(0, "MATCH\n"), now=lambda: NOW)
     sc.write_pages(pub, URL, "test", 697)
     assert 'class="MATCH">MATCH' in page(pub, 1)
     path = pub / "rounds" / log_name(1)

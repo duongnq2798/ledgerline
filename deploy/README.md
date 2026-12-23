@@ -610,6 +610,10 @@ error, inconclusive, a 600 s timeout) is "no verdict yet", and the check runs ag
 later: up to 4 attempts in all, 15 minutes apart. A round without a result says "not checked
 yet". `skip` checks are listed as skipped.
 
+Each check is a new process, so it runs the code deployed at that moment, and `tool.code_sha` in its
+result is read from `app/DEPLOYED_SHA` for every check. A deploy needs a restart of `selfcheck` only
+when `ledgerline/selfcheck.py` or the page templates changed.
+
 Add it like the gateway. First back up and append the public URL the pages link to:
 `cp -p env/validator.env env/validator.env.bak-plan4`, then append
 `LEDGERLINE_PUBLIC_URL='http://77.216.230.5:8100'` to `env/validator.env` (the validator itself
