@@ -13,7 +13,7 @@ What is live is described on the other pages. Plans move; this page changes when
 | Outside miners | Open to anyone; one (uid 14) on the board since round 277; the [miner guide](/docs/mining) is ready |
 | Real phone photos in scoring (photo anchors) | Code built; no photos in the scored pool yet |
 | A harder document tier (`v5-hard-docs`) | Live since round 535 (2026-12-20 UTC) |
-| Service charge on receipts (`receipt.v2`, `v6-service-charge`) | Built, not live |
+| Service charge on receipts (`receipt.v2`, `v6-service-charge`) | Built; switch planned for 2026-12-28 |
 | A second validator | Not live |
 | Mainnet | Not registered |
 
@@ -62,7 +62,7 @@ Each ships as a new formula id ([changelog](/docs/changelog)):
 
 1. A harder document tier, to restore ranking signal. Live as `v5-hard-docs` since round 535.
 2. A service charge field on receipts, so a charge is never read as tax. Built as
-   `v6-service-charge`, not live.
+   `v6-service-charge`; the switch is [planned for 2026-12-28](https://github.com/duongnq2798/ledgerline/issues/39).
 3. A near-identity rule that tolerates typos, to link the one copy no rule links today.
 4. A second validator on its own host with its own anchor, then liquid alpha on.
 5. `weights_version` tied to the formula id.

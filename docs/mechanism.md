@@ -271,7 +271,8 @@ In order of effect on the mechanism:
 1. A harder document tier as a new formula id, to restore ranking signal and LLR evidence.
    Live as `v5-hard-docs` (`ledgerline/gen/hard.py`, the `hard` tier) since round 535.
 2. A service charge field on receipts (`receipt.v2`), so that a charge is never read as tax and
-   two honest miners do not share that mistake. Built as `v6-service-charge`, not live
+   two honest miners do not share that mistake. Built as `v6-service-charge`, not live;
+   the switch is [planned for 2026-12-28](https://github.com/duongnq2798/ledgerline/issues/39)
    ([design](superpowers/specs/2026-12-22-receipt-v2-design.md)).
 3. A CER-tolerant near-identity rule as a new formula id, to link the typo copy (row 4). Then
    flip the xfail test.

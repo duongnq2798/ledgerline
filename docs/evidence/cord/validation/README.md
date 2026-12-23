@@ -4,7 +4,8 @@
 by the two running miners: first as `receipt.v1` with the prompt they had, then as `receipt.v2` with
 the new one. This is item 4 of section 6 in the
 [`receipt.v2` design](../../../superpowers/specs/2026-12-22-receipt-v2-design.md). Item 3, on
-generated receipts, [did not pass](../../service-charge/README.md), so `v6-service-charge` stays off.
+generated receipts, [did not pass](../../service-charge/README.md) that day at the first attempt; the
+second, with `vlm-b` turning pages upright, passed. The run below is from before that change.
 
 ## Before and after
 

@@ -290,7 +290,7 @@ and the threat model in [docs/mechanism.md](docs/mechanism.md).
 | **Done** | Copy defenses: coldkey, identity and rare-mistake links (`v4-syn-llr`, round 46) |
 | **Done** | Public gateway and API (trusted lane); public site with leaderboard and verify recipe |
 | **Done** | Harder document tier (`v5-hard-docs`, round 535) |
-| **In progress** | Service charge on receipts (`receipt.v2`, `v6-service-charge`): built, not live |
+| **In progress** | Service charge on receipts (`receipt.v2`, `v6-service-charge`): built, switch [planned for 2026-12-28](https://github.com/duongnq2798/ledgerline/issues/39) |
 | **In progress** | Outside miners: one (uid 14) on the board since round 277; the goal is 3 or more |
 | **In progress** | Photo anchors: code built; about 120 phone photos of printed documents still to take |
 | **Planned** | A second validator; customer interviews and a pilot; paying for pages; self-serve keys |
