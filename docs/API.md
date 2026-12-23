@@ -10,7 +10,7 @@ Ledgerline has two HTTP interfaces:
 Both carry the same output schemas: `commercial_invoice.v1`, `receipt.v1`, `receipt.v2` and
 `vn_einvoice.v1` (`ledgerline/schemas/`). `receipt.v2` is `receipt.v1` plus `service_charge`: a
 charge for service that the seller adds to the bill, never part of `tax_total`. Rounds send it once
-the formula `v6-service-charge` is live, which it is not yet; until then the gateway's answer for
+the formula `v6-service-charge` is live (planned for 2026-12-28); until then the gateway's answer for
 it carries no measured accuracy. After the switch it is `receipt.v1` that loses its figures, once
 its last documents leave the 20 newest published rounds.
 

@@ -12,13 +12,15 @@ formula. The full evidence for each switch, with the commands and their output, 
 | `v4-syn-llr` | Rounds 46 to 534 | One share per cluster. Clusters by coldkey, identical answers, **and shared rare mistakes** |
 | `v3-syn-hard` | Rounds 42 to 45 | One share per cluster. Clusters by coldkey and identical answers |
 | `v1-syn` | Up to round 41 | Each hotkey on its own skill. No clusters |
-| `v6-service-charge` | Built, not live | `v5-hard-docs`'s rule and tiers; receipts are `receipt.v2`, which has a service charge |
+| `v6-service-charge` | Planned for 2026-12-28 | `v5-hard-docs`'s rule and tiers; receipts are `receipt.v2`, which has a service charge |
 | `v2-syn-photo` | Never run | Defined for photo anchors (70% generated, 30% photo documents). Waits for the photos |
 
 ## v6-service-charge: a service charge is not a tax (planned)
 
-Built on 2026-12-22 and **not live**: the validator still pays under `v5-hard-docs`. No switch
-round is set.
+Built on 2026-12-22 and **not live**: the validator still pays under `v5-hard-docs`. The switch is
+planned for **2026-12-28 at about 12:00 UTC**, about round 898
+([the notice](https://github.com/duongnq2798/ledgerline/issues/39), posted 2026-12-23). If the date moves, the
+notice says so first.
 
 - **Added:** the schema `receipt.v2`, which is `receipt.v1` plus one field, `service_charge`. Two
   in five shop receipts print a charge between the subtotal and the tax, and the tax is charged on

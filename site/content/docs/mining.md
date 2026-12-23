@@ -24,9 +24,10 @@ tested against the real scorer before you register or spend anything (step 5).
 | Weights | set every tempo (360 blocks, about 72 minutes), commit-reveal |
 | Logs | published once they are two tempos old (about 2.5 hours behind) |
 
-**Keep your miner's code current.** The next formula replaces `receipt.v1` with `receipt.v2`, and
-code that does not know a schema refuses the request and scores 0 on it. Pull `main` and restart:
-the current code answers both.
+**Keep your miner's code current.** The next formula replaces `receipt.v1` with `receipt.v2`. The
+switch is planned for **2026-12-28 at about 12:00 UTC** ([notice](https://github.com/duongnq2798/ledgerline/issues/39)).
+Code that does not know a schema refuses the request and scores 0 on it. Pull `main` and restart
+before then: the current code answers both.
 
 How you are paid, in short (the full rules, with a live round worked through: [Scoring and pay](/docs/scoring)):
 
