@@ -5,8 +5,10 @@ loopback address, the signed requests and answers, judging, the full 50-round cl
 the weights and the round log. The validator code is the production code, only timed.
 
 What is not: the chain (in memory), the network (loopback: no distance, no bandwidth limit),
-the miners' model (each answer is the truth with a few mistakes, after a wait of 2 to 8 s) and
-the first 49 rounds of the window (made by the same scorer, without HTTP).
+the miners' model (each answer is the truth with mistakes, after a wait of 2 to 8 s) and the
+earlier rounds in the window and the score state (made by the same scorer, without HTTP).
+Miners get about as many fields wrong as on the live subnet (WRONG_LIVE), and mostly the same
+fields. Miner 0 never answers in time, so it holds the query phase as long as a miner can.
 
 The miners share the machine with the validator, which makes the query phase look worse than it
 would be; loopback makes it look better. Every number is for the machine named in the output.
@@ -31,15 +33,17 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 from collections import Counter
 
-from ledgerline.canon import sha256_hex
+from ledgerline.canon import canonical_json, sha256_hex
 from ledgerline.gen.round import build_truth, doc_id, families_for, plan_round, tiers_for
 from ledgerline.schemas import get_path, get_schema
+from ledgerline.score.aggregate import LAT_WINDOW, update_round
 from ledgerline.score.document import score_document
-from ledgerline.score.fingerprint import field_digests, field_names, fingerprint
+from ledgerline.score.fingerprint import field_digests, field_names, fingerprint, is_abstention
 from ledgerline.score.window import DocObs
 
 FORMULA = "v5-hard-docs"
@@ -47,6 +51,9 @@ VALIDATOR = "//bench/validator"
 PORT = 9000
 WAIT_S = (2.0, 8.0)
 ROUND_S = 1800  # a live round: 600 drand pulses
+# Wrong values (abstentions aside) per field of a valid answer, live rounds 658 to 707.
+WRONG_LIVE = 0.150
+SILENT = 0  # this miner's answers never come in time
 WRONG = 4  # wrong readings per field, the first the most likely, so miners share some mistakes
 
 
@@ -56,7 +63,7 @@ def address(i: int) -> str:
 
 
 def error_rate(i: int, n: int) -> float:
-    return 0.01 + 0.19 * i / max(1, n - 1)
+    return 0.03 + 0.46 * i / max(1, n - 1)
 
 
 def wait_s(request_id: str) -> float:
@@ -74,15 +81,21 @@ def _misread(kind: str, value, c: int):
 
 
 def answer(schema_id: str, truth: dict, rate: float, r: random.Random) -> dict:
-    """The truth with each header field, and the rows, misread at `rate`."""
+    """The truth with each header field, and the rows, misread at `rate` on average. How hard a
+    field is belongs to the document (0.25 to 1.75 times `rate`, as in sim/model.py), so every
+    miner fails mostly on the same ones."""
     out = copy.deepcopy(truth)
+    doc = random.Random(sha256_hex(canonical_json(truth)))
+
+    def misses() -> bool:
+        return r.random() < rate * (0.25 + 1.5 * doc.random() ** 2)
 
     def pick() -> int:
         return min(WRONG - 1, int(r.expovariate(1.0)))
 
     for f in get_schema(schema_id).header:
-        value = get_path(out, f.path)
-        if value is None or f.type not in ("text", "id", "date", "amount") or r.random() >= rate:
+        value, missed = get_path(out, f.path), misses()
+        if value is None or f.type not in ("text", "id", "date", "amount") or not missed:
             continue
         *parents, leaf = f.path.split(".")
         node = out
@@ -90,7 +103,7 @@ def answer(schema_id: str, truth: dict, rate: float, r: random.Random) -> dict:
             node = node[p]
         node[leaf] = _misread(f.type, value, pick())
     rows = out.get("line_items") or []
-    if rows and r.random() < rate:
+    if misses() and rows:
         rows[0]["amount"] = (rows[0].get("amount") or 0) + pick() + 1
     return out
 
@@ -114,6 +127,12 @@ def window_round(job: tuple[int, int, list[str]]) -> tuple[int, list[DocObs]]:
             errors[hk] = (*(ds.field_values.get(p, 0.0) < 1.0 for p in names[:-1]), ds.f1_rows < 1.0)
         obs.append(DocObs(i, doc_id(plan.seed, plan.doc_idx), names, scores, fps, values, errors))
     return i, obs
+
+
+def wrong_per_field(window: list[DocObs]) -> float:
+    wrong = [e and not is_abstention(f, v) for o in window for hk in o.values
+             for f, v, e in zip(o.fields, o.values[hk], o.errors[hk], strict=True)]
+    return sum(wrong) / len(wrong)
 
 
 class Keys:
@@ -165,10 +184,12 @@ class BenchBackend:
 
     name = "bench"
 
-    def __init__(self, truths: pathlib.Path, rate: float, me: str) -> None:
-        self.truths, self.rate, self.me = truths, rate, me
+    def __init__(self, truths: pathlib.Path, rate: float, me: str, silent: bool) -> None:
+        self.truths, self.rate, self.me, self.silent = truths, rate, me, silent
 
     async def extract(self, job) -> dict:
+        if self.silent:
+            await asyncio.sleep(3600)
         t0 = time.monotonic()
         truth = json.loads((self.truths / sha256_hex(job.image)).read_text(encoding="utf-8"))
         out = answer(job.schema_id, truth, self.rate, random.Random(f"{job.request_id}/{self.me}"))
@@ -190,7 +211,8 @@ def serve(which: range, n: int, truths: pathlib.Path, keys: Keys) -> None:
         for i in which:
             pair = keys.pair(f"//bench/{i}")
             me = keys.hotkey(f"//bench/{i}")
-            app = create_app(backend=BenchBackend(truths, error_rate(i, n), me),
+            app = create_app(backend=BenchBackend(truths, error_rate(i, n), me,
+                                                  i == SILENT),
                              verifier=keys.request_verifier(me, [validator]),
                              authorizer=Authorizer([validator]), signer=pair)
             servers.append(uvicorn.Server(uvicorn.Config(
@@ -221,7 +243,7 @@ def miners(n: int, workers: int, truths: pathlib.Path, fake: bool):
                     if time.monotonic() > deadline:
                         raise
                     time.sleep(0.2)
-        yield
+        yield {p.pid for p in procs}
     finally:
         for p in procs:
             p.terminate()
@@ -247,12 +269,39 @@ class Clock:
         return timed
 
 
-def peak_rss_mb() -> int | None:
-    try:
-        import resource
-    except ImportError:  # Windows
-        return None
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+class Memory(threading.Thread):
+    """Peak memory (PSS, shared pages counted once) of this process and its children, the
+    browser included and the miners not. Linux only; elsewhere `peak_mb` stays None."""
+
+    def __init__(self, skip: set[int]) -> None:
+        super().__init__(daemon=True)
+        self.skip, self.peak_mb, self._halt = skip, None, threading.Event()
+
+    def run(self) -> None:
+        while pathlib.Path("/proc/self/smaps_rollup").exists() and not self._halt.wait(1.0):
+            self.peak_mb = max(self.peak_mb or 0, self._sample() // 1024)
+
+    def stop(self) -> None:
+        self._halt.set()
+        self.join()
+
+    def _sample(self) -> int:
+        children: dict[int, list[int]] = {}
+        for p in pathlib.Path("/proc").glob("[0-9]*"):
+            with contextlib.suppress(OSError, ValueError, IndexError):
+                ppid = int((p / "stat").read_text().rpartition(")")[2].split()[1])
+                children.setdefault(ppid, []).append(int(p.name))
+        todo, kb = [os.getpid()], 0
+        while todo:
+            pid = todo.pop()
+            if pid in self.skip:
+                continue
+            todo += children.get(pid, [])
+            with contextlib.suppress(OSError):
+                for line in pathlib.Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines():
+                    if line.startswith("Pss:"):
+                        kb += int(line.split()[1])
+        return kb
 
 
 def quantiles(xs: list[float]) -> dict[str, float]:
@@ -280,7 +329,9 @@ def bench(n: int, rounds: int, workers: int, seed: int, fake: bool) -> dict:
     with multiprocessing.get_context("spawn").Pool(workers) as pool:
         window = dict(pool.imap_unordered(window_round,
                                           [(j, seed, hotkeys) for j in range(1, size)]))
-    print(f"window of {len(window)} rounds made in {time.perf_counter() - t0:.0f} s", flush=True)
+    wrong = round(wrong_per_field([o for obs in window.values() for o in obs]), 3)
+    print(f"window of {len(window)} rounds made in {time.perf_counter() - t0:.0f} s, "
+          f"{wrong} of the fields wrong", flush=True)
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         root = pathlib.Path(tmp)
@@ -292,10 +343,19 @@ def bench(n: int, rounds: int, workers: int, seed: int, fake: bool) -> dict:
         loop.init_validator(cfg, chain)
         chain.advance(DELTA * size)  # the first round run is number `size`: its window is full
         out = []
-        with miners(n, workers, truths, fake), \
+        with miners(n, workers, truths, fake) as miner_pids, \
                 validator_session(cfg, chain, keys.request_signer(VALIDATOR),
                                   verify=keys.verify()) as v:
             v.history._rounds = window
+            waits = random.Random(seed)
+            v.state.score.formula = FORMULA
+            for j in range(size - LAT_WINDOW, size):  # a full latency window in state and logs
+                update_round(v.state.score,
+                             {hk: {loop.STRATUM: [o.scores[hk] for o in window[j]]} for hk in hotkeys},
+                             {hk: [waits.uniform(*WAIT_S) for _ in window[j]] for hk in hotkeys},
+                             {loop.STRATUM: [0.5] * 8})
+            memory = Memory(miner_pids)
+            memory.start()
             clock, sent = Clock(), []
             render, query = v.make_docs, loop.run_queries
 
@@ -328,14 +388,18 @@ def bench(n: int, rounds: int, workers: int, seed: int, fake: bool) -> dict:
                     out.append(summary(rec, clock, wall, cpu, sent,
                                        cfg.rounds_dir / log_name(rec["round"]), n))
                     print(json.dumps(out[-1]), flush=True)
+                    # Far enough for the last round to be published in the next one.
                     chain.advance(DELTA)
+                    chain._block += 2 * chain.hyper.tempo
             finally:
+                memory.stop()
                 for k, fn in before.items():
                     setattr(loop, k, fn)
     return {"miners": n, "documents": 8, "formula": FORMULA, "window_rounds": size,
             "miner_wait_s": list(WAIT_S), "keys": "hashes" if fake else "sr25519",
             "poll_deadline_s": cfg.poll_deadline_s, "round_period_s": ROUND_S,
-            "peak_rss_mb": peak_rss_mb(),
+            "wrong_per_field": wrong, "wrong_per_field_live": WRONG_LIVE,
+            "silent_miners": 1, "peak_memory_mb": memory.peak_mb,
             "machine": {"cpus": os.cpu_count(), "cpu": cpu_name(), "system": platform.system(),
                         "python": platform.python_version()},
             "rounds": out}
@@ -362,6 +426,9 @@ def summary(rec: dict, clock: Clock, wall: float, cpu: float, sent: list[int],
         raise RuntimeError("the round did not cover every miner and a full window")
     if rec["mechanism_error"] or rec["aggregate_error"]:
         raise RuntimeError(f"the round failed: {rec['mechanism_error'] or rec['aggregate_error']}")
+    if any(b["reason"] for b in rec["baseline"]) or not rec["commit"]["ok"] or rec["publish_error"] \
+            or rec["weights"]["status"] != "set":
+        raise RuntimeError("the baseline, commitment, weights or publishing failed")
     return {
         "round": rec["round"], "wall_s": round(wall, 2), "cpu_s": round(cpu, 2),
         "phases_s": {k: round(s, 2) for k, s in phases.items()},
@@ -371,7 +438,7 @@ def summary(rec: dict, clock: Clock, wall: float, cpu: float, sent: list[int],
         "added_latency_s": quantiles([r["latency_s"] - wait_s(r["request_id"]) for r in good])
         if good else None,
         "sent_mb": round(sum(sent) / 1e6, 1),
-        "mean_upload_mbit_s": round(sum(sent) * 8 / 1e6 / phases["query"], 1),
+        "baseline_score": round(statistics.mean(b["score"] for b in rec["baseline"]), 3),
         "log_mb": round(log_file.stat().st_size / 1e6, 2),
         "clusters": len(rec["clusters"]["clusters"] if isinstance(rec["clusters"], dict)
                         else rec["clusters"]),

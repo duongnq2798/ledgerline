@@ -17,13 +17,18 @@ def _truths():
 
 def test_answers_are_valid_and_wrong_as_often_as_asked():
     truths = list(_truths())
-    for rate, lo, hi in ((0.0, 1.0, 1.0), (0.1, 0.8, 0.99), (1.0, 0.0, 0.45)):
+    for rate, lo, hi in ((0.0, 1.0, 1.0), (0.1, 0.8, 0.99), (1.0, 0.0, 0.6)):
         scores = []
         for n, (sid, truth) in enumerate(truths):
             got = sb.answer(sid, truth, rate, random.Random(n))
             assert validate(sid, got) == []
             scores.append(score_document(sid, truth, got).doc_acc)
         assert lo <= sum(scores) / len(scores) <= hi, (rate, sum(scores) / len(scores))
+
+
+def test_the_window_is_as_wrong_as_the_live_one():
+    obs = [o for i in range(1, 7) for o in sb.window_round((i, 1, [f"h{n}" for n in range(16)]))[1]]
+    assert abs(sb.wrong_per_field(obs) - sb.WRONG_LIVE) < 0.04
 
 
 def test_window_is_deterministic_and_covers_every_miner():
