@@ -1,8 +1,9 @@
 """The public gateway (spec §10): upload page, POST /v1/extract, links to the public logs.
 
 Order of checks on an extraction, cheapest first, all before any miner call:
-API key (401) -> per-IP limit (429) -> daily budget and key quota (503/429) -> in-flight
-limit (503) -> body read with a size cap and a read deadline (413/408) -> form (400) ->
+API key, if one is sent (401) -> per-IP limit (429) -> daily budget and key quota (503/429) -> in-flight
+limit (503) -> body read with a size cap and a read deadline (413/408) -> in-flight limit again,
+now taking the slot (503): a slow upload never holds one -> form (400) ->
 schema_id (422) -> upload caps and decoding (413/415/422) -> trusted miners (502/504).
 
 Run it as ONE process with ONE worker (uvicorn --workers 1): the per-IP limiter, the in-flight
@@ -34,6 +35,7 @@ from ..schemas import SCHEMA_IDS
 from ..validator.judge import Verify
 from ..validator.logs import log_name
 from .accuracy import Book, BookCache
+from .checks import check_result
 from .form import FormError, parse_multipart
 from .inputs import MAX_UPLOAD_BYTES, UploadRejected, prepare_upload
 from .limits import IpLimiter, KeyEntry, KeyStore, KeyStoreError, UsageLedger
@@ -53,6 +55,8 @@ NOTICE = BANNER + " " + PRIVACY
 DAILY_CAP = "today's extraction budget is used up; it resets at 00:00 UTC"
 ANON_SHARE = ("today's budget for uploads without an API key is used up; requests with an API "
               "key still work; it resets at 00:00 UTC")
+BUSY = "the gateway is busy; try again in a minute"
+VISITOR_RE = re.compile(r"[0-9a-f]{64}")
 ROUND_RE = re.compile(r"[0-9]{1,9}")  # ASCII digits only: \d would take other scripts' digits
 
 
@@ -77,6 +81,8 @@ class Gateway:
     transport: httpx.AsyncBaseTransport | None = None  # tests: in-process miners
     clock: Callable[[], float] = time.monotonic
     inflight: int = 0
+    max_reading: int = 8  # uploads arriving at once: at most 8 x 10 MiB of memory
+    reading: int = 0
 
 
 def identity_problem(hotkey: str, trusted: Sequence[str], book: Book) -> str:
@@ -95,6 +101,17 @@ def identity_problem(hotkey: str, trusted: Sequence[str], book: Book) -> str:
 def client_ip(request: Request) -> str:
     # uvicorn runs with proxy_headers=False: X-Forwarded-For cannot pick the address.
     return request.client.host if request.client else "unknown"
+
+
+def site_visitor(request: Request) -> str:
+    """Who a request sent with the public site's key is for. The site's server makes the call, so
+    the address here is the site's; it sends a keyed hash of its visitor's address instead, and
+    the hourly limit counts that. Only the site's key may say so (see api_extract)."""
+    visitor = request.headers.get("x-ledgerline-visitor", "")
+    if not VISITOR_RE.fullmatch(visitor):
+        raise GatewayError(400, "bad_visitor", "the site's key needs X-Ledgerline-Visitor: "
+                           "64 hex digits")
+    return "site:" + visitor
 
 
 async def read_capped(request: Request, cap: int) -> bytes:
@@ -140,8 +157,8 @@ def create_gateway_app(gw: Gateway) -> FastAPI:
     app.add_middleware(NoSniff)
     by_hotkey = {m.hotkey: m for m in gw.trusted}
 
-    def admit(request: Request, key: KeyEntry | None) -> None:
-        if not gw.ips.allow(client_ip(request)):
+    def admit(client: str, key: KeyEntry | None) -> None:
+        if not gw.ips.allow(client):
             raise GatewayError(429, "ip_rate", f"at most {gw.ips.per_hour} extractions per "
                                "hour from one address; try again later")
         if gw.usage.remaining() <= 0:
@@ -151,8 +168,8 @@ def create_gateway_app(gw: Gateway) -> FastAPI:
         if key is not None and gw.usage.key_used(key.id) >= key.daily:
             raise GatewayError(429, "key_quota", f"this key's quota of {key.daily} extractions "
                                "per day is used up; it resets at 00:00 UTC")
-        if gw.inflight >= gw.max_inflight:
-            raise GatewayError(503, "busy", "the gateway is busy; try again in a minute")
+        if gw.inflight >= gw.max_inflight or gw.reading >= gw.max_reading:
+            raise GatewayError(503, "busy", BUSY)
 
     async def extract(schema_id: str, data: bytes, key: KeyEntry | None,
                       rec: dict[str, Any]) -> dict[str, Any]:
@@ -195,6 +212,7 @@ def create_gateway_app(gw: Gateway) -> FastAPI:
         ctx = book.context(served.hotkey, schema_id)
         return {"schema_id": schema_id, "result": served.result,
                 "confidence": served.confidence,
+                "checks": check_result(served.result),
                 "served_by": {"hotkey": served.hotkey,
                               "uid": (ctx["miner"] or {}).get("uid"),
                               "latency_s": served.latency_s, "request_id": served.request_id,
@@ -209,15 +227,21 @@ def create_gateway_app(gw: Gateway) -> FastAPI:
 
     async def handle(request: Request, route: str, key: KeyEntry | None,
                      get_input: Callable[[bytes], tuple[str, bytes]],
-                     cap: int) -> dict[str, Any]:
+                     cap: int, client: str | None = None) -> dict[str, Any]:
         """Admit, read, extract; logs one line whatever happens."""
         t0 = gw.clock()
         rec: dict[str, Any] = {"route": route, "key_id": key.id if key else None}
         try:
-            admit(request, key)
-            gw.inflight += 1
+            admit(client or client_ip(request), key)
+            gw.reading += 1
             try:
                 body = await read_capped(request, cap)
+            finally:
+                gw.reading -= 1
+            if gw.inflight >= gw.max_inflight:
+                raise GatewayError(503, "busy", BUSY)
+            gw.inflight += 1
+            try:
                 schema_id, data = get_input(body)
                 rec.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
                 answer = await extract(schema_id, data, key, rec)
@@ -272,14 +296,18 @@ def create_gateway_app(gw: Gateway) -> FastAPI:
             log.error("gateway keys store unreadable")
             return JSONResponse({"error": "keys_unavailable", "detail": "the API key store is "
                                  "unavailable; try again later"}, 503)
-        if key is None:
-            return JSONResponse({"error": "api_key", "detail": "send a valid API key as "
-                                 "'Authorization: Bearer <key>'"}, 401,
+        if key is None and auth:
+            return JSONResponse({"error": "api_key", "detail": "this API key is not valid; send a "
+                                 "valid one as 'Authorization: Bearer <key>', or send no "
+                                 "Authorization header"}, 401,
                                 headers={"www-authenticate": "Bearer"})
         schema_id = request.query_params.get("schema_id", "")
         try:
-            answer = await handle(request, "api", key, lambda body: (schema_id, body),
-                                  MAX_UPLOAD_BYTES)
+            route, client = "api", None
+            if key is not None and key.site:  # a visitor of the site has no key of their own
+                route, client, key = "site", site_visitor(request), None
+            answer = await handle(request, route, key, lambda body: (schema_id, body),
+                                  MAX_UPLOAD_BYTES, client)
         except GatewayError as e:
             return JSONResponse({"error": e.code, "detail": e.detail}, e.status)
         return JSONResponse(answer)

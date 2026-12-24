@@ -101,10 +101,19 @@ def test_page_upload_returns_the_answer_and_its_accuracy_basis(env):
     assert "do not upload sensitive documents" in r.text
 
 
-def test_api_needs_a_key_and_returns_json(env):
+def test_api_works_without_a_key_but_refuses_a_wrong_one(env):
     data = png_with_marker()
-    assert env.api(data, "llk_" + "x" * 32).status_code == 401
-    assert env.call("POST", "/v1/extract?schema_id=receipt.v1", content=data).status_code == 401
+    r = env.api(data, "llk_" + "x" * 32)
+    assert (r.status_code, r.json()["error"]) == (401, "api_key")
+    assert env.call("POST", "/v1/extract?schema_id=receipt.v1", content=data,
+                    headers={"authorization": "Basic eDp5"}).status_code == 401
+    assert env.fleet.router.calls == []
+    r = env.call("POST", "/v1/extract?schema_id=receipt.v1", content=data)
+    assert r.status_code == 200 and r.json()["result"] == env.fleet.truth
+
+
+def test_api_with_a_key_returns_json(env):
+    data = png_with_marker()
     key, kid = env.keys.add("judge", 5)
     r = env.api(data, key)
     assert r.status_code == 200, r.text
@@ -161,6 +170,64 @@ def test_per_ip_rate_limit(tmp_path, fleet):
     assert [e.page(png_with_marker()).status_code for _ in range(3)] == [200, 200, 429]
     assert e.page(png_with_marker(), ip="198.51.100.2").status_code == 200
     assert len(fleet.router.calls) == 3 and e.gw.inflight == 0
+
+
+def test_the_sites_key_limits_each_visitor_and_spends_the_anonymous_share(tmp_path, fleet):
+    e = Env(tmp_path, fleet, ip_per_hour=1, daily_cap=4, keyed_reserve=2)
+    key, kid = e.keys.add("site", 5, site=True)
+
+    def visit(visitor):
+        return e.call("POST", "/v1/extract?schema_id=receipt.v1", content=png_with_marker(),
+                      headers={"authorization": f"Bearer {key}", **visitor})
+
+    a, b, c = ({"x-ledgerline-visitor": ch * 64} for ch in "abc")
+    for bad in ({}, {"x-ledgerline-visitor": "A" * 64}, {"x-ledgerline-visitor": "198.51.100.9"}):
+        r = visit(bad)
+        assert (r.status_code, r.json()["error"]) == (400, "bad_visitor")
+    assert visit(a).status_code == 200
+    r = visit(a)
+    assert (r.status_code, r.json()["error"]) == (429, "ip_rate")
+    assert visit(b).status_code == 200  # same server address, another visitor
+    r = visit(c)
+    assert (r.status_code, r.json()["error"]) == (503, "daily_cap")  # the keyed reserve is kept
+    assert e.gw.usage.key_used(kid) == 0 and e.gw.usage.remaining() == 2
+
+
+def test_only_the_sites_key_may_name_a_visitor(tmp_path, fleet):
+    e = Env(tmp_path, fleet, ip_per_hour=1)
+    key, _ = e.keys.add("judge", 5)
+    for headers, want in (({"authorization": f"Bearer {key}"}, 200), ({}, 429)):
+        r = e.call("POST", "/v1/extract?schema_id=receipt.v1", content=png_with_marker(),
+                   headers={**headers, "x-ledgerline-visitor": "d" * 64})
+        assert r.status_code == want
+
+
+def test_slow_uploads_do_not_hold_the_extraction_slots(env):
+    async def go():
+        release = asyncio.Event()
+
+        async def slow():
+            yield png_with_marker()
+            await release.wait()
+
+        t = httpx.ASGITransport(app=env.app, client=("198.51.100.1", 5555))
+        async with httpx.AsyncClient(transport=t, base_url="http://gw") as c:
+            url = "/v1/extract?schema_id=receipt.v1"
+            stalled = [asyncio.create_task(c.post(url, content=slow())) for _ in range(3)]
+            while env.gw.reading < 3:
+                await asyncio.sleep(0.01)
+            normal = await c.post(url, content=png_with_marker())
+            env.gw.max_reading = 3
+            refused = await c.post(url, content=png_with_marker())
+            env.gw.max_inflight = 3
+            release.set()
+            return normal, refused, await asyncio.gather(*stalled)
+
+    normal, refused, stalled = asyncio.run(go())
+    assert normal.status_code == 200
+    assert (refused.status_code, refused.json()["error"]) == (503, "busy")
+    assert [r.status_code for r in stalled] == [200] * 3
+    assert env.gw.reading == env.gw.inflight == 0
 
 
 def test_key_quota_and_daily_cap(tmp_path, fleet):
