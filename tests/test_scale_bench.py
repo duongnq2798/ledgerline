@@ -21,7 +21,7 @@ def _truths():
 
 def test_answers_are_valid_and_wrong_as_often_as_asked():
     truths = list(_truths())
-    for rate, lo, hi in ((0.0, 1.0, 1.0), (0.1, 0.8, 0.99), (1.0, 0.0, 0.6)):
+    for rate, lo, hi in ((0.0, 1.0, 1.0), (0.1, 0.8, 0.95), (1.0, 0.0, 0.5)):
         scores = []
         for n, (sid, truth) in enumerate(truths):
             got = sb.answer(sid, truth, rate, random.Random(n))
@@ -33,6 +33,16 @@ def test_answers_are_valid_and_wrong_as_often_as_asked():
 def test_the_window_is_as_wrong_as_the_live_one():
     obs = [o for i in range(1, 7) for o in sb.window_round((i, 1, [f"h{n}" for n in range(16)]))[1]]
     assert abs(sb.wrong_per_field(obs) - sb.WRONG_LIVE) < 0.04
+
+
+def test_miners_tend_to_miss_the_same_fields():
+    cells = []
+    for i in range(1, 7):
+        for o in sb.window_round((i, 1, [f"h{n}" for n in range(16)]))[1]:
+            cells += [sum(e) for e in zip(*o.errors.values(), strict=True)]
+    cells.sort(reverse=True)
+    # Independent mistakes at the same rate put 46% of them in the most missed quarter.
+    assert sum(cells[:len(cells) // 4]) > 0.52 * sum(cells)
 
 
 def test_window_is_deterministic_and_covers_every_miner():

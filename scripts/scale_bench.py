@@ -7,8 +7,9 @@ the weights and the round log. The validator code is the production code, only t
 What is not: the chain (in memory), the network (loopback: no distance, no bandwidth limit),
 the miners' model (each answer is the truth with mistakes, after a wait of 2 to 8 s) and the
 earlier rounds in the window and the score state (made by the same scorer, without HTTP).
-Miners get about as many fields wrong as on the live subnet (WRONG_LIVE), and mostly the same
-fields. Miner 0 never answers in time, so it holds the query phase as long as a miner can.
+Miners get about as many fields wrong as the live average (WRONG_LIVE), and tend to miss the same
+ones. None copies another. Miner 0 never answers in time, so it holds the query phase as long as
+a miner can. The documents depend on --seed only, so every size gets the same ones.
 
 The miners share the machine with the validator, which makes the query phase look worse than it
 would be; loopback makes it look better. Every number is for the machine named in the output.
@@ -23,6 +24,7 @@ import argparse
 import asyncio
 import contextlib
 import copy
+import hashlib
 import json
 import multiprocessing
 import os
@@ -51,7 +53,8 @@ VALIDATOR = "//bench/validator"
 PORT = 9000
 WAIT_S = (2.0, 8.0)
 ROUND_S = 1800  # a live round: 600 drand pulses
-# Wrong values (abstentions aside) per field of a valid answer, live rounds 658 to 707.
+# Wrong values (abstentions aside) per field of a valid answer, live rounds 658 to 707. Most of it
+# is our own miner that answers at random (0.96 wrong); without that one it is 0.041.
 WRONG_LIVE = 0.150
 SILENT = 0  # this miner's answers never come in time
 WRONG = 4  # wrong readings per field, the first the most likely, so miners share some mistakes
@@ -63,7 +66,7 @@ def address(i: int) -> str:
 
 
 def error_rate(i: int, n: int) -> float:
-    return 0.03 + 0.46 * i / max(1, n - 1)
+    return 0.0225 + 0.345 * i / max(1, n - 1)
 
 
 def wait_s(request_id: str) -> float:
@@ -82,13 +85,13 @@ def _misread(kind: str, value, c: int):
 
 def answer(schema_id: str, truth: dict, rate: float, r: random.Random) -> dict:
     """The truth with each header field, and the rows, misread at `rate` on average. How hard a
-    field is belongs to the document (0.25 to 1.75 times `rate`, as in sim/model.py), so every
-    miner fails mostly on the same ones."""
+    field is belongs to the document (a third to 7/3 of `rate`), so miners tend to fail on the
+    same ones."""
     out = copy.deepcopy(truth)
     doc = random.Random(sha256_hex(canonical_json(truth)))
 
     def misses() -> bool:
-        return r.random() < rate * (0.25 + 1.5 * doc.random() ** 2)
+        return r.random() < rate * (1 / 3 + 2 * doc.random() ** 2)
 
     def pick() -> int:
         return min(WRONG - 1, int(r.expovariate(1.0)))
@@ -270,8 +273,9 @@ class Clock:
 
 
 class Memory(threading.Thread):
-    """Peak memory (PSS, shared pages counted once) of this process and its children, the
-    browser included and the miners not. Linux only; elsewhere `peak_mb` stays None."""
+    """Peak memory of this process (RSS) and its children (PSS, so pages the browser's processes
+    share count once), sampled every second. The miners are left out. PSS would be too low for
+    this process: it shares its libraries with them. Linux only; elsewhere `peak_mb` stays None."""
 
     def __init__(self, skip: set[int]) -> None:
         super().__init__(daemon=True)
@@ -294,12 +298,13 @@ class Memory(threading.Thread):
         todo, kb = [os.getpid()], 0
         while todo:
             pid = todo.pop()
+            field = "Rss:" if pid == os.getpid() else "Pss:"
             if pid in self.skip:
                 continue
             todo += children.get(pid, [])
             with contextlib.suppress(OSError):
                 for line in pathlib.Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines():
-                    if line.startswith("Pss:"):
+                    if line.startswith(field):
                         kb += int(line.split()[1])
         return kb
 
@@ -314,7 +319,7 @@ def bench(n: int, rounds: int, workers: int, seed: int, fake: bool) -> dict:
     from ledgerline.validator import loop
     from ledgerline.validator.chain import Neuron
     from ledgerline.validator.fakechain import FakeChain
-    from ledgerline.validator.logs import log_name
+    from ledgerline.validator.logs import load_index, log_name
     from ledgerline.validator.randomness import DELTA
 
     keys = Keys(fake)
@@ -340,7 +345,12 @@ def bench(n: int, rounds: int, workers: int, seed: int, fake: bool) -> dict:
         chain = FakeChain(neurons)
         cfg = loop.ValidatorConfig(data_dir=root / "data", public_dir=root / "public",
                                    allow_local=True, formula=FORMULA)
-        loop.init_validator(cfg, chain)
+        new_secret = loop.new_secret
+        loop.new_secret = lambda: hashlib.sha256(f"scale-bench/{seed}".encode()).digest()
+        try:
+            loop.init_validator(cfg, chain)
+        finally:
+            loop.new_secret = new_secret
         chain.advance(DELTA * size)  # the first round run is number `size`: its window is full
         out = []
         with miners(n, workers, truths, fake) as miner_pids, \
@@ -366,7 +376,7 @@ def bench(n: int, rounds: int, workers: int, seed: int, fake: bool) -> dict:
                 return docs
 
             def run_queries(plan, *a, **kw):
-                sent[:] = [len(body) for _, jobs in plan.values() for _, body in jobs]
+                sent[:] = [[len(body) for _, body in jobs] for _, jobs in plan.values()]
                 return query(plan, *a, **kw)
 
             v.make_docs = clock.wrap("documents", make_docs)
@@ -387,6 +397,9 @@ def bench(n: int, rounds: int, workers: int, seed: int, fake: bool) -> dict:
                     wall, cpu = time.perf_counter() - w, time.process_time() - c
                     out.append(summary(rec, clock, wall, cpu, sent,
                                        cfg.rounds_dir / log_name(rec["round"]), n))
+                    out[-1]["published"] = sorted(map(int, load_index(cfg.public_dir / "rounds")))
+                    if out[-1]["published"] != [r["round"] for r in out[:-1]]:
+                        raise RuntimeError(f"published {out[-1]['published']}, not every earlier round")
                     print(json.dumps(out[-1]), flush=True)
                     # Far enough for the last round to be published in the next one.
                     chain.advance(DELTA)
@@ -399,7 +412,7 @@ def bench(n: int, rounds: int, workers: int, seed: int, fake: bool) -> dict:
             "miner_wait_s": list(WAIT_S), "keys": "hashes" if fake else "sr25519",
             "poll_deadline_s": cfg.poll_deadline_s, "round_period_s": ROUND_S,
             "wrong_per_field": wrong, "wrong_per_field_live": WRONG_LIVE,
-            "silent_miners": 1, "peak_memory_mb": memory.peak_mb,
+            "silent_miners": 1, "seed": seed, "peak_memory_mb": memory.peak_mb,
             "machine": {"cpus": os.cpu_count(), "cpu": cpu_name(), "system": platform.system(),
                         "python": platform.python_version()},
             "rounds": out}
@@ -415,7 +428,7 @@ def cpu_name() -> str:
     return platform.processor()
 
 
-def summary(rec: dict, clock: Clock, wall: float, cpu: float, sent: list[int],
+def summary(rec: dict, clock: Clock, wall: float, cpu: float, sent: list[list[int]],
             log_file: pathlib.Path, n: int) -> dict:
     results = [r for m in rec["miners"] for r in m["results"]]
     good = [r for r in results if r["valid"]]
@@ -437,7 +450,9 @@ def summary(rec: dict, clock: Clock, wall: float, cpu: float, sent: list[int],
         # The answer's latency less the miner's wait: signing, sending, queues, both ends' CPU.
         "added_latency_s": quantiles([r["latency_s"] - wait_s(r["request_id"]) for r in good])
         if good else None,
-        "sent_mb": round(sum(sent) / 1e6, 1),
+        "sent_mb": round(sum(map(sum, sent)) / 1e6, 1),
+        # What leaves at once: each miner is asked for its first two documents together.
+        "first_wave_mb": round(sum(sum(jobs[:2]) for jobs in sent) / 1e6, 1),
         "baseline_score": round(statistics.mean(b["score"] for b in rec["baseline"]), 3),
         "log_mb": round(log_file.stat().st_size / 1e6, 2),
         "clusters": len(rec["clusters"]["clusters"] if isinstance(rec["clusters"], dict)
