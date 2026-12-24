@@ -551,7 +551,7 @@ def deployment() -> Diagram:
     chip(d, 40, 68, 104, "main", "MIT")
     chip(d, 152, 68, 176, "CI on Ubuntu", "ruff, pytest")
     host(d, 48, 172, 456, 336, "ledgerline (Python 3.12)", "VM", "focal", "×1")
-    rows = [("validator", "run · formula v5"), ("public", "serve-public :8100"),
+    rows = [("validator", "validator run"), ("public", "serve-public :8100"),
             ("selfcheck", "recompute → stamp"), ("gateway", "/v1/extract :8101"),
             ("miners", "×10 · :8091–8099, :8102"), ("data/ · public/rounds", "round logs")]
     for i, (n, t) in enumerate(rows):

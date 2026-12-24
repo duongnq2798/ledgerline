@@ -204,7 +204,8 @@ Everything after Checkpoint #2 is a plan.
   2026-12-22: on 100 real receipts (CORD v2, Indonesia) `vlm` scores 0.869 and `vlm-b` 0.920,
   against 0.975 and 0.970 on generated receipts, same fields. The largest cause is a service
   charge that `receipt.v1` has no field for (`docs/evidence/cord/README.md`).
-- **Miner diversity:** all miners are ours, on one shared VPS.
+- **Miner diversity:** 10 of the 11 queried miners are ours, on one shared VPS. The one outside
+  miner (uid 14, since round 277) had skill 0 on 2026-12-24: its server returns errors.
 - **Copy detection:** both rules fire live, but only against our own copiers: the identity rule
   on three copiers, the statistical rule on the `noisy` copier from round 133. Replayed on the
   published logs, a copy of `vlm` that changes one character in every text field is linked by
@@ -219,7 +220,8 @@ Everything after Checkpoint #2 is a plan.
   trusted lane (Decree 356/2025).
 - **Economics:** the scenario is an assumption; a meaningful TAO share needs about 100M pages a
   month (`SUBNET_ECONOMICS.md` §3.3).
-- **Spec gaps:** confidence (Brier), ANLS*/field-F1 leaderboard, CORD realism check not built.
+- **Spec gaps:** confidence (Brier) and the ANLS*/field-F1 leaderboard are not built. The CORD
+  realism check was run once by hand (above); it is not part of the live score.
 
 ## 10. Links
 

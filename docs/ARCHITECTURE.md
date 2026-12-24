@@ -162,8 +162,8 @@ so `recompute` uses the same list. It is not set on the live validator.
 
 ### Gateway details
 
-The product surface (spec §10): upload a photo (PNG or JPEG) of a receipt or
-invoice (one-page PDFs only where the `pdf` extra is installed; the live gateway refuses them) and get the fields back as JSON from a miner, together with that miner's measured
+The product surface (spec §10): upload a photo (PNG or JPEG) or a one-page PDF
+of a receipt or invoice (PDFs need the `pdf` extra; the live gateway has it) and get the fields back as JSON from a miner, together with that miner's measured
 accuracy. Live address, latency and sample answers: [gateway.md](gateway.md).
 
 - Page: `http://77.216.230.5:8101/`. It says: demo, do not upload sensitive documents.

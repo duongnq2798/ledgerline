@@ -16,8 +16,8 @@ def _log(weights, clusters, axons):
 
 def test_roles_from_log_maps_ports_and_skips_unknown():
     log = _log({}, [], {"A": 8091, "B": 8092, "C": 8097, "Z": 9999})
-    assert sp.roles_from_log(log, PORTS) == {"A": "honest VLM", "B": "honest VLM-b",
-                                             "C": "exact copy"}
+    assert sp.roles_from_log(log, PORTS, host="1.2.3.4") == {
+        "A": "honest VLM", "B": "honest VLM-b", "C": "exact copy"}
 
 
 def test_choose_doc_prefers_mixed_right_and_wrong():
@@ -92,3 +92,20 @@ def test_check_truth_raises_when_the_counts_differ():
 
     with pytest.raises(sp.TruthMismatch, match="2 documents"):
         sp.check_truth([_Rendered("a" * 64)], [{"truth_sha256": "a" * 64}] * 2)
+
+
+def test_roles_from_log_gives_no_role_to_an_outside_miner_on_a_fleet_port():
+    log = _log({}, [], {"A": 8091})
+    log["miners"].append({"hotkey": "OUT", "axon": "5.6.7.8:8091"})
+    assert sp.roles_from_log(log, PORTS, host="1.2.3.4") == {"A": "honest VLM"}
+
+
+def test_the_specimen_draws_the_tiers_and_schemas_of_the_rounds_own_formula(monkeypatch):
+    from ledgerline.gen.round import families_for, tiers_for
+
+    calls = []
+    monkeypatch.setattr(sp, "render_round", lambda *a: calls.append(a) or [])
+    for formula in ("v4-syn-llr", "v5-hard-docs", "v6-service-charge"):
+        sp.render_logged({"seed": "05" * 32, "formula": formula, "docs": [{}] * 8}, "renderer")
+        assert calls[-1] == (b"\x05" * 32, "renderer", 8, tiers_for(formula),
+                             families_for(formula))

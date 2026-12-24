@@ -62,7 +62,8 @@ export default async function LeaderboardPage() {
                     <AsOf at={board.fetchedAt} />
                   </span>
                   <span className={s.line}>
-                    Demo fleet run by the Ledgerline team; roles from the deploy record (deploy/supervisord.conf.template).
+                    Rows with a role are the demo fleet run by the Ledgerline team (roles from deploy/supervisord.conf.template). A
+                    row without a role is an outside miner.
                   </span>
                   <span className={s.line}>{weightsCaption(board.data)}</span>
                 </>
