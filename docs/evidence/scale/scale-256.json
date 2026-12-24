@@ -13,26 +13,27 @@
   "wrong_per_field": 0.166,
   "wrong_per_field_live": 0.15,
   "silent_miners": 1,
-  "peak_memory_mb": 1342,
+  "seed": 1,
+  "peak_memory_mb": 1349,
   "machine": {
     "cpus": 4,
-    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
     "system": "Linux",
     "python": "3.12.16"
   },
   "rounds": [
     {
       "round": 50,
-      "wall_s": 311.83,
-      "cpu_s": 250.12,
+      "wall_s": 342.7,
+      "cpu_s": 289.99,
       "phases_s": {
-        "documents": 1.59,
-        "query": 78.51,
-        "baseline": 8.14,
-        "clusters_and_weights": 217.04,
-        "write": 0.96,
-        "build_and_judge": 4.85,
-        "rest": 0.74
+        "documents": 1.55,
+        "query": 78.5,
+        "baseline": 10.31,
+        "clusters_and_weights": 247.86,
+        "write": 0.79,
+        "build_and_judge": 3.06,
+        "rest": 0.64
       },
       "requests": 2048,
       "valid": 2040,
@@ -40,28 +41,30 @@
         "http_504": 8
       },
       "added_latency_s": {
-        "p50": 0.004,
-        "p99": 0.564,
+        "p50": 0.005,
+        "p99": 0.574,
         "max": 0.618
       },
-      "sent_mb": 263.3,
-      "baseline_score": 0.342,
-      "log_mb": 1.44,
+      "sent_mb": 233.7,
+      "first_wave_mb": 49.4,
+      "baseline_score": 0.33,
+      "log_mb": 1.17,
       "clusters": 256,
-      "weights": "set"
+      "weights": "set",
+      "published": []
     },
     {
       "round": 51,
-      "wall_s": 310.39,
-      "cpu_s": 247.33,
+      "wall_s": 355.58,
+      "cpu_s": 305.92,
       "phases_s": {
-        "documents": 1.81,
-        "query": 78.45,
-        "baseline": 6.87,
-        "clusters_and_weights": 217.17,
-        "write": 1.0,
-        "build_and_judge": 4.39,
-        "rest": 0.7
+        "documents": 2.12,
+        "query": 78.38,
+        "baseline": 14.02,
+        "clusters_and_weights": 252.31,
+        "write": 1.21,
+        "build_and_judge": 6.63,
+        "rest": 0.92
       },
       "requests": 2048,
       "valid": 2040,
@@ -70,14 +73,18 @@
       },
       "added_latency_s": {
         "p50": 0.004,
-        "p99": 0.39,
-        "max": 0.392
+        "p99": 0.453,
+        "max": 0.456
       },
-      "sent_mb": 185.6,
-      "baseline_score": 0.289,
-      "log_mb": 1.33,
+      "sent_mb": 261.9,
+      "first_wave_mb": 71.8,
+      "baseline_score": 0.231,
+      "log_mb": 1.43,
       "clusters": 256,
-      "weights": "set"
+      "weights": "set",
+      "published": [
+        50
+      ]
     }
   ]
 }

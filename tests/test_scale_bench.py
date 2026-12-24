@@ -90,19 +90,27 @@ def test_the_published_numbers_are_the_measured_ones():
     row("Answer time beyond the simulated wait, 99th percentile",
         lambda r: f"{r['added_latency_s']['p99']:.2f} s")
     row("Documents sent", lambda r: f"{r['sent_mb']:.0f} MB")
-    row("Round log", lambda r: f"{r['log_mb']:.2f} MB")
+    row("Round log, the public record of the round", lambda r: f"{r['log_mb']:.2f} MB")
     for run in runs:  # the 8 missing answers are the silent miner's, in both rounds
         assert all(r["requests"] - r["valid"] == 8 == sum(r["failures"].values()) for r in run["rounds"])
     a, b, c = (f"{r['peak_memory_mb']:,}" for r in runs)
     assert f"{a}, {b} and {c} MB" in text
-    big = rounds[-1]
-    share = f"{big['phases_s']['clusters_and_weights'] / big['wall_s']:.0%}"
+    # The columns can be compared: one processor model, one set of documents.
+    assert len({r["machine"]["cpu"] for r in runs}) == len({r["seed"] for r in runs}) == 1
+    assert len({r["baseline_score"] for r in rounds}) == 1
+    light, big = runs[-1]["rounds"]
+    linking = "clusters_and_weights"
+    share = f"{big['phases_s'][linking] / big['wall_s']:.0%}"
     assert f"is {share} of the round at 256 miners" in text
     assert f"took {share} of that round" in (EVIDENCE.parents[1] / "JUDGING.md").read_text(encoding="utf-8")
+    times = big["phases_s"][linking] / rounds[1]["phases_s"][linking]
+    assert f"it took {times:.0f} times as long" in text
+    assert f"lighter: {light['wall_s']:.0f} s and {light['sent_mb']:.0f} MB" in text
+    assert f"about {50 * big['log_mb']:.0f} MB at 256 miners" in text
+    assert f"{big['first_wave_mb']:.0f} MB in this round at 256 miners" in text
+    assert f"about {big['first_wave_mb'] * 8 / 10:.0f} Mbit/s" in text
     assert f"{runs[-1]['wrong_per_field']} of the fields wrong" in text
-    assert f"about {50 * big['log_mb']:.0f} MB at 256" in text and f"about {big['sent_mb'] / 4:.0f} MB at 256" in text
-    first = [load(f"first-run-{n}") for n in (64, 256)]
-    assert len({r["machine"]["cpu"] for r in first}) == 1
-    small, large = (r["rounds"][1]["phases_s"]["clusters_and_weights"] for r in first)
-    assert f"{large / small:.0f} times the time" in text and f"{large:.0f} s of it linking" in text
-    assert f"round took {first[1]['rounds'][1]['wall_s']:.0f} s" in text
+    assert f"the average was {sb.WRONG_LIVE:.3f}" in text
+    first, second = (load(f"earlier/run-{n}-256")["rounds"][1] for n in (1, 2))
+    assert f"took {first['wall_s']:.0f} s" in text and f"and {second['wall_s']:.0f} s" in text
+    assert f"the query took {first['phases_s']['query']:.0f} s" in text
