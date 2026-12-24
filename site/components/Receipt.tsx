@@ -17,7 +17,7 @@ const SCHEMA_NAMES: Record<string, string> = {
   receipt: "Receipt",
   vn_einvoice: "Vietnamese e-invoice",
 };
-const AMOUNTS = new Set(["subtotal", "tax_total", "total"]);
+const AMOUNTS = new Set(["subtotal", "service_charge", "tax_total", "total"]);
 
 function schemaName(id: string): string {
   const base = id.split(".")[0] ?? id;

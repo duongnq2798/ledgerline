@@ -22,7 +22,7 @@ from typing import Any
 from PIL import Image
 
 from ledgerline.gen.render import Renderer
-from ledgerline.gen.round import render_round
+from ledgerline.gen.round import families_for, render_round, tiers_for
 from ledgerline.validator.logs import log_name, read_log
 from ledgerline.verify import DEFAULT_PUBLIC_URL, FetchError, fetch_window
 
@@ -39,15 +39,18 @@ PORT_ROLES: dict[int, str] = {
     8099: "perturbed copy",
     8102: "noisy copy",
 }
+FLEET_HOST = "77.216.230.5"  # an outside miner may use a fleet port on its own host
 OPERATOR_ROLES = ("honest VLM", "exact copy", "perturbed copy", "noisy copy")
 MAX_WIDTH = 1200
 MAX_BYTES = 180 * 1024
 
 
-def roles_from_log(log: dict, port_roles: dict[int, str]) -> dict[str, str]:
+def roles_from_log(log: dict, port_roles: dict[int, str], host: str = FLEET_HOST
+                   ) -> dict[str, str]:
     out = {}
     for m in log["miners"]:
-        role = port_roles.get(int(m["axon"].rsplit(":", 1)[1]))
+        ip, _, port = m["axon"].rpartition(":")
+        role = port_roles.get(int(port)) if ip == host else None
         if role is not None:
             out[m["hotkey"]] = role
     return out
@@ -80,6 +83,12 @@ def _display(v: Any) -> str | None:
 class TruthMismatch(Exception):
     """The regenerated documents' truth differs from the log: the generator no longer reproduces
     the round, so the specimen would pair a log's answers with a different truth."""
+
+
+def render_logged(log: dict, renderer: Any) -> list[Any]:
+    """The round's documents again, drawn with the tiers and schemas of its own formula."""
+    return render_round(bytes.fromhex(log["seed"]), renderer, len(log["docs"]),
+                        tiers_for(log["formula"]), families_for(log["formula"]))
 
 
 def check_truth(rendered: list[Any], log_docs: list[dict]) -> None:
@@ -178,7 +187,7 @@ def main() -> int:
     k = next(i for i, d in enumerate(docs) if d["doc_id"] == result["doc_id"])
 
     with Renderer() as renderer:
-        rendered = render_round(bytes.fromhex(log["seed"]), renderer, len(docs))
+        rendered = render_logged(log, renderer)
     try:
         check_truth(rendered, docs)
     except TruthMismatch as e:

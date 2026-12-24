@@ -94,7 +94,7 @@ export default function DocsIndex() {
                   <tr>
                     <th scope="row">Formula</th>
                     <td>
-                      <code>v4-syn-llr</code>, live since round 46 (<Link href="/docs/changelog">changelog</Link>).
+                      <code>v5-hard-docs</code>, live since round 535 (<Link href="/docs/changelog">changelog</Link>).
                     </td>
                   </tr>
                   <tr>

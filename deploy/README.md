@@ -463,6 +463,11 @@ So switch the formula back first, with the code that is running: set `LEDGERLINE
 completed (its log shows the `formula_change`, and `state.json` the new formula), then redeploy
 the target SHA. c226639 has no `LEDGERLINE_FORMULA`: it pays with the stored formula.
 
+**After any `v6-service-charge` round**, do not deploy a SHA older than 66e75e4 until 50 rounds
+have passed since the last `v6` round, whatever the formula. That code cannot read `receipt.v2`, so
+it leaves those rounds out of the cluster window, and current code then recomputes its rounds as
+`MISMATCH`. Rolling back the formula alone, or the code to 66e75e4 or later, is safe.
+
 ## 13. Weight formula (Plan 3)
 
 The validator pays with the formula stored in `data/state.json` (`v1-syn` since Plan 2).
@@ -519,8 +524,8 @@ demo miners. Roll back with `LEDGERLINE_FORMULA='v5-hard-docs'`.
 
 Roll back the formula: `LEDGERLINE_FORMULA='v1-syn'`, then restart the validator. This is
 logged as another `formula_change`. Before rolling back the code as well, switch the formula
-first and let one round complete (section 12): an older SHA cannot load a formula it does not
-know. With `LEDGERLINE_FORMULA` empty, a stored formula that has no weight mechanism
+first and let one round complete, and read section 12 for the oldest SHA that is safe: an older
+SHA cannot load a formula it does not know. With `LEDGERLINE_FORMULA` empty, a stored formula that has no weight mechanism
 (`v2-syn-photo`) is refused at start (exit 3) instead of falling back every round.
 
 ## 14. Public gateway (Plan 4)

@@ -105,7 +105,8 @@ curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
   schema, from the published round logs) and `upload` (size and sha256).
 - **Errors:** JSON `{"error": <code>, "detail": <text>}`. 400 `empty`, 401 `api_key`, 408 `slow_upload`,
   413 `too_large` / `too_many_pixels` / `too_detailed`, 415 `heic` / `unsupported_type` /
-  `pdf_unavailable`, 422 `schema_id` / `undecodable` / `bad_aspect` / `jpeg_structure`,
+  `pdf_unavailable`, 422 `schema_id` / `undecodable` / `bad_aspect` / `jpeg_structure` /
+  `pdf_unreadable` / `pdf_pages` / `pdf_page_size`,
   429 `ip_rate` / `key_quota`, 502 `no_answer`, 503 `daily_cap` / `busy`, 504 `timeout`.
 
 A demo on testnet over plain HTTP: do not upload sensitive documents.

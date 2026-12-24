@@ -30,7 +30,7 @@ curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
 | Parameter | Values |
 |---|---|
 | `schema_id` | `vn_einvoice.v1` (Vietnamese e-invoice), `commercial_invoice.v1`, `receipt.v2` (with `service_charge`), `receipt.v1` |
-| Body | A PNG or JPEG image, at most 10 MiB and 50 megapixels. HEIC is refused: convert to JPEG first |
+| Body | A PNG or JPEG image or a one-page PDF, at most 10 MiB and 50 megapixels. HEIC is refused: convert to JPEG first |
 
 The image is decoded in a separate process with time, CPU and memory limits, its metadata (EXIF,
 GPS) is removed, and it is scaled down before it leaves the server.
@@ -143,9 +143,10 @@ Every error is JSON, `{"error": "<code>", "detail": "<one sentence>"}`:
 | 401 | `api_key` | No valid `Authorization: Bearer <key>` header |
 | 408 | `slow_upload` | The upload did not arrive in time |
 | 413 | `too_large`, `too_many_pixels`, `too_detailed` | Over 10 MiB, over 50 megapixels, or too costly to decode |
-| 415 | `heic`, `unsupported_type`, `pdf_unavailable` | Not a PNG or JPEG |
+| 415 | `heic`, `unsupported_type`, `pdf_unavailable` | Not a PNG, JPEG or PDF, or a PDF sent to a gateway without PDF support |
 | 422 | `schema_id` | Unknown `schema_id` |
 | 422 | `undecodable`, `bad_aspect`, `jpeg_structure` | The image could not be decoded, or its shape is not a document's |
+| 422 | `pdf_unreadable`, `pdf_pages`, `pdf_page_size` | The PDF could not be rendered, has more than one page, or its page is over 200 inches |
 | 429 | `ip_rate` | More than 10 extractions from one address in an hour |
 | 429 | `key_quota` | The key's daily quota is used up. It resets at 00:00 UTC |
 | 502 | `no_answer` | No trusted miner returned a usable answer |

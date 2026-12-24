@@ -184,7 +184,8 @@ uv run ledgerline verify --chain
 ```
 
 A `reason` next to a 0 score in the log says what went wrong: `connect` (port closed or wrong IP),
-`timeout`, `http_403` (the validator hotkey is missing from your allowlist), `bad_signature`
+`timeout`, `http_403` (the validator hotkey is missing from your allowlist), `http_422` (your code does not
+know the document's schema: pull `main` and restart), `bad_signature`
 (the miner runs a different hotkey than the one you registered).
 
 ## 8. Going further

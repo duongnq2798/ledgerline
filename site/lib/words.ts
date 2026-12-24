@@ -143,7 +143,7 @@ const READING_ORDER = [
   "invoice_number", "issue_date", "incoterms", "currency",
   "port_of_loading", "port_of_discharge", "country_of_origin",
   "buyer.name", "buyer.address", "buyer.tax_id",
-  "subtotal", "tax_total", "total", "arithmetic_consistent",
+  "subtotal", "service_charge", "tax_total", "total", "arithmetic_consistent",
 ];
 
 /** The receipt's rows: the first `max` in reading order (what a phone shows at once) and the rest

@@ -49,17 +49,20 @@ We list these because a judge will find them anyway.
 - **Incumbency lock.** To take the 40% pool, a challenger needs strictly higher skill and a
   mean lead on the same documents above `max(0.01, 2 * SE)`. Against `vlm`'s 0.982 mean over
   rounds 164 to 213, a perfect challenger would lead by 0.018 (SE 0.0031, so the bar is 0.01).
-  A challenger that averages below 0.992 cannot take the pool. The logged incumbent is uid 8, an
-  exact copy: within a cluster the representative is the member with the highest skill, ties by
-  hotkey (`payout.py::representative`), and uids 8 to 10 have skill 6e-9 above uid 11 in round
-  213. This is cosmetic: the pool goes to the whole cluster.
+  A challenger that averages below 0.992 cannot take the pool. In round 213 the logged incumbent
+  was uid 8, an exact copy: within a cluster the representative is the member with the highest
+  skill, ties by hotkey (`payout.py::representative`), and uids 8 to 10 had skill 6e-9 above uid
+  11. The pool goes to the whole cluster. It has changed hands since: in round 653, under
+  `v5-hard-docs`, `vlm-b` (uid 12) took it from `vlm`'s cluster with a mean lead of 0.0266 over
+  400 shared documents (bar 0.0258), and still held it in round 683.
 - **Honest convergence.** The identity link counts correct answers too. In the simulator, two
   independent miners with per-field error 0.005 or less are identity-linked in every window
   ([sim/results.md](https://github.com/duongnq2798/ledgerline/blob/main/docs/sim/results.md)). Live, `vlm` and `vlm-b` give identical answers on 228 of
   400 documents (57%), under the 90% bar. An outside miner running the same model as `vlm` could
   be linked to it.
 - **One validator.** Yuma consensus has one input, so clipping never acts (mechanism.md §5.4). The
-  owner runs the validator and all 10 queried miners.
+  owner runs the validator and 10 of the 11 queried miners; the other, uid 14, is an outside miner
+  on its own server (since round 277).
 - **Public generator, no photo anchors.** Every scored document is synthetic (round 213: all 8
   documents have stratum `syn`). A miner tuned to the generator is not checked on real photos.
   The anchor code exists (`ledgerline/anchors/`); the photos and the `v2-syn-photo` mechanism
