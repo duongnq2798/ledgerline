@@ -1,0 +1,336 @@
+/* The /try desk: a document on the left, the working paper about it on the right. */
+.desk {
+  display: grid;
+  min-width: 0;
+}
+
+/* Folder tabs, standing on the sheet's top edge. They wrap on a phone, two by two. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+}
+
+.tabs button {
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-grid-strong);
+  border-bottom: 0;
+  border-radius: var(--radius-pill) var(--radius-pill) 0 0;
+  background: var(--color-paper-3);
+  color: var(--color-ink-2);
+  font: 500 var(--fs-sm) / 1.2 var(--sans);
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+
+.tabs button:hover {
+  background: var(--color-paper-2);
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  box-shadow: inset 0 3px 0 var(--color-accent);
+}
+
+.panel {
+  display: grid;
+  min-width: 0;
+  border: 1px solid var(--color-grid-strong);
+  background: var(--color-sheet);
+  box-shadow: var(--shadow-card);
+}
+
+.left {
+  min-width: 0;
+  padding: var(--space-md);
+  background: var(--color-paper-3);
+}
+
+.photo {
+  display: block;
+  line-height: 0;
+}
+
+.photo img,
+.own img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 42vh; /* on a phone the answer starts on the first screen */
+  margin-inline: auto;
+}
+
+.right {
+  display: grid;
+  align-content: start;
+  gap: var(--space-md);
+  min-width: 0;
+  padding: var(--space-lg) var(--space-md);
+}
+
+.title {
+  font-size: var(--text-lg);
+}
+
+.title:focus {
+  outline: none;
+}
+
+.title:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+
+.story {
+  max-width: 60ch;
+}
+
+.source,
+.notice {
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+}
+
+.checks {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-2xs);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.glyph {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.pass .glyph {
+  color: var(--color-green);
+}
+
+.fail {
+  background: var(--color-accent-soft);
+  font-weight: 500;
+}
+
+.fail .glyph {
+  color: var(--color-error);
+}
+
+.not_checkable {
+  color: var(--color-muted);
+}
+
+.why {
+  display: block;
+  font-weight: 400;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.fields {
+  display: grid;
+  gap: 0 var(--space-lg);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.fields div {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: var(--space-sm);
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.fields dt {
+  color: var(--color-muted);
+}
+
+.fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.none {
+  color: var(--color-muted);
+}
+
+.misread {
+  text-decoration: line-through;
+  text-decoration-color: var(--color-error);
+  text-decoration-thickness: 2px;
+}
+
+.truth {
+  display: block;
+  color: var(--color-error);
+  font-weight: 500;
+}
+
+/* Sideways only: every row stays in the page, so a misread one is never hidden in a scroll box. */
+.rows {
+  overflow-x: auto;
+  border-block: 1px solid var(--rule-strong);
+}
+
+.rows table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.rows th,
+.rows td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--color-rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.rows th {
+  color: var(--color-muted);
+  font-weight: 500;
+  box-shadow: inset 0 -1px 0 var(--rule-strong);
+}
+
+.rows .n {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rows .text {
+  min-width: 8rem;
+}
+
+.foot,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.foot {
+  justify-content: space-between;
+}
+
+.button {
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font: 500 var(--fs-sm) / 1.2 var(--sans);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+
+.button:hover {
+  background: var(--color-paper-3);
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.primary {
+  background: var(--color-accent);
+  border-color: color-mix(in oklab, var(--color-accent) 78%, var(--color-ink));
+  color: var(--color-accent-ink);
+}
+
+.primary:hover {
+  background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink));
+}
+
+.button:disabled {
+  background: var(--color-paper-3);
+  border-color: var(--color-grid-strong);
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background: var(--color-sheet);
+}
+
+.form label {
+  font-weight: 500;
+}
+
+.form input,
+.form select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-xs);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-2);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.own {
+  margin: var(--space-md) 0 0;
+}
+
+.own figcaption {
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.waiting {
+  font-variant-numeric: tabular-nums;
+}
+
+.failed {
+  padding-left: var(--space-sm);
+  border-left: 3px solid var(--color-error);
+}
+
+@media (min-width: 40rem) {
+  .right {
+    padding: var(--space-lg);
+  }
+}
+
+@media (min-width: 64rem) {
+  .panel {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  /* The document stays in view while its rows are read. */
+  .left > * {
+    position: sticky;
+    top: var(--space-md);
+  }
+
+  .left > .own {
+    position: static;
+  }
+
+  .photo img {
+    max-height: calc(100vh - 2 * var(--space-lg));
+  }
+}

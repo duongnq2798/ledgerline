@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import record from "@/content/record.json";
 import { pct } from "@/lib/board";
 import { parseShareStory, parseSpecimen, roles, shareStory, specimen, type ShareStory } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
@@ -380,7 +381,8 @@ describe("the home page with the VPS down", () => {
     expect(text).not.toContain("Rounds published");
     expect(text).not.toContain("Top skill");
     // The dated record says when it was read.
-    expect(text).toContain("The whole record, read 17 December 2026 at round 375");
+    expect(text).toMatch(/The whole record, read \d{1,2} [A-Z][a-z]+ 202\d at round \d+/);
+    expect(text).toContain(`at round ${record.round}`);
     // Limits at every width: the close's limits line is plain text.
     expect(text).toContain("Testnet only, netuid 697, unaudited.");
   });

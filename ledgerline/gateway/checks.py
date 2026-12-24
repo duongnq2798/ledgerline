@@ -14,17 +14,20 @@ from typing import Any
 PASS, FAIL, SKIP = "pass", "fail", "not_checkable"
 
 
-def _row(name: str, status: str, detail: str) -> dict[str, str]:
+def _row(name: str, status: str, detail: str) -> dict[str, Any]:
     return {"check": name, "status": status, "detail": detail}
 
 
-def _equal(name: str, got: int, want: int, what: str, printed: str) -> dict[str, str]:
+def _equal(name: str, got: int, want: int, what: str, printed: str) -> dict[str, Any]:
+    """`computed` and `printed` are the two amounts compared, in minor units."""
     if got == want:
-        return _row(name, PASS, f"{what} = {printed}")
-    return _row(name, FAIL, f"{what} is {got}, but {printed} is {want}")
+        row = _row(name, PASS, f"{what} = {printed}")
+    else:
+        row = _row(name, FAIL, f"{what} is {got}, but {printed} is {want}")
+    return {**row, "computed": got, "printed": want}
 
 
-def _products(rows: list[dict[str, Any]]) -> dict[str, str]:
+def _products(rows: list[dict[str, Any]]) -> dict[str, Any]:
     name, bad, seen = "row_amounts", [], 0
     for i, r in enumerate(rows, 1):
         q, p, a = r.get("quantity"), r.get("unit_price"), r.get("amount")
@@ -35,13 +38,14 @@ def _products(rows: list[dict[str, Any]]) -> dict[str, str]:
             bad.append(i)
     if bad:
         rows_s = ", ".join(map(str, bad[:10])) + (", ..." if len(bad) > 10 else "")
-        return _row(name, FAIL, f"quantity x unit_price is not amount in row {rows_s}")
+        return {**_row(name, FAIL, f"quantity x unit_price is not amount in row {rows_s}"),
+                "rows": bad}
     if not seen:
         return _row(name, SKIP, "no row has a quantity, a unit_price and an amount")
     return _row(name, PASS, f"quantity x unit_price = amount in {seen} of {len(rows)} rows")
 
 
-def check_result(result: dict[str, Any]) -> list[dict[str, str]]:
+def check_result(result: dict[str, Any]) -> list[dict[str, Any]]:
     """The checks for one schema-valid result, amounts in minor units, always in this order."""
     rows = result.get("line_items") or []
     subtotal, tax, total = (result.get(k) for k in ("subtotal", "tax_total", "total"))

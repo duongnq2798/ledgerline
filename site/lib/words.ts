@@ -316,7 +316,7 @@ export function shareLegend(story: ShareStory): [string, string][] {
   const out: [string, string][] = [
     ["operator", `vlm, the honest VLM, and its ${plural(copies, "copy", "copies")}, all run by one operator, whether linked to vlm or not`],
   ];
-  if (rows.some((r) => r.role === "honest VLM-b")) out.push(["vlm-b", "an independent honest VLM"]);
+  if (rows.some((r) => r.role === "honest VLM-b")) out.push(["vlm-b", "our second honest VLM, a different model"]);
   if (rows.some((r) => r.role === "noisy copy"))
     out.push(["noisy", "the copy that changes some of its answers, so only the LLR link on shared rare mistakes can catch it"]);
   const floors = rows.filter((r) => r.role.startsWith("floor")).length;
@@ -372,6 +372,6 @@ export function shareMoral(story: ShareStory): string | null {
   if (fall < 0.0005) return null;
   const pts = (fall * 100).toFixed(1);
   if (Math.abs(a.vlmBShare - b.vlmBShare - fall) < 0.0015)
-    return `Linking noisy moved ${pts} points of the miners' emission from the operator to vlm-b, the independent honest miner.`;
+    return `Linking noisy moved ${pts} points of the miners' emission from the operator to vlm-b, our second honest miner.`;
   return `Linking noisy cut the operator's share by ${pts} points.`;
 }

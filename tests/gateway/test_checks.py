@@ -29,6 +29,13 @@ def test_a_wrong_number_fails_and_says_which(change, check, words):
     assert row["status"] == "fail" and words in row["detail"]
 
 
+def test_a_failed_check_carries_what_it_compared():
+    row = next(c for c in check_result({**GOOD, "total": 333}) if c["check"] == "subtotal_to_total")
+    assert (row["computed"], row["printed"]) == (363, 333)
+    bad = {**GOOD, "line_items": [{"quantity": 2, "unit_price": 100, "amount": 210}]}
+    assert check_result(bad)[0]["rows"] == [1]
+
+
 def test_missing_values_are_not_checkable_never_a_pass():
     assert set(status({}).values()) == {"not_checkable"}
     assert set(status({"line_items": None, "subtotal": 5}).values()) == {"not_checkable"}

@@ -37,6 +37,12 @@ export function gatewayUrl(): string {
   return base(process.env.LEDGERLINE_GATEWAY_URL, "");
 }
 
+/** The site's own gateway key (`ledgerline gateway-key new --site`). A secret: only the upload
+ * route reads it. Empty: /try offers no upload of its own and links the gateway's page. */
+export function siteKey(): string {
+  return (process.env.LEDGERLINE_SITE_KEY ?? "").trim();
+}
+
 /** Absolute base for the Open Graph image URL: the production domain on Vercel (the variable
  * Vercel sets), localhost elsewhere. */
 export function siteOrigin(): URL {

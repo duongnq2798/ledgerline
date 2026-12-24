@@ -572,6 +572,13 @@ restart:
     ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/gateway.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline gateway-key new --label judges'
     ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/gateway.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline gateway-key list'
 
+**The site's own key.** `gateway-key new --label site --site` makes the key that the public site's
+upload route uses (`LEDGERLINE_SITE_KEY` in Vercel, production only, marked sensitive). A request
+with it must carry `X-Ledgerline-Visitor` (64 hex digits, a keyed hash of the visitor's address);
+the hourly limit counts that value, and the request spends the share of requests without a key. The
+hop from the site to the gateway is plain HTTP, so treat this key as readable: all it allows is to
+choose the visitor value. Revoke it like any other key.
+
 **Limits** (env, default): `LEDGERLINE_GATEWAY_IP_PER_HOUR` 10 extractions per address per
 hour (memory only); `LEDGERLINE_GATEWAY_DAILY_CALLS` 200 miner calls per UTC day, a fallback
 counting as a second call, so at the measured $0.00093 (`ll-vlm`) to $0.00104 (`ll-vlmb`, at

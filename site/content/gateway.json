@@ -3,6 +3,7 @@
   "banner": "Demo service on Bittensor testnet: do not upload sensitive documents (no IDs, bank statements, medical or personal records).",
   "privacy": "Your file is handled in memory and is never written to disk or to logs on this server. We keep only the time, the schema, the file's size, type and SHA-256, which miner answered and how long it took. Your IP address is held in memory for the hourly limit and is never stored. Photo metadata (EXIF, GPS) is removed and the image is scaled to at most 2048 pixels before it leaves this server. The miner sends that image to its third-party vision-model API to read it, and keeps the extracted JSON (not the image) in memory for up to 30 minutes, so the same upload again is answered from memory.",
   "schemaIds": ["commercial_invoice.v1", "receipt.v2", "receipt.v1", "vn_einvoice.v1"],
+  "currencyExp": {"VND": 0, "IDR": 0, "JPY": 0, "KRW": 0, "USD": 2, "EUR": 2, "SGD": 2},
   "maxUploadBytes": 10485760,
   "maxImageBytes": 3145728,
   "maxPixels": 50000000,
