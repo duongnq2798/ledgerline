@@ -1,0 +1,40 @@
+# Time whole validator rounds against 16, 64 and 256 miners on GitHub's machines. No wallet, no
+# secret, no model call and no access to the validator: scripts/scale_bench.py says what is real.
+name: scale bench
+on:
+  pull_request:
+    paths: [scripts/scale_bench.py, .github/workflows/scale-bench.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: scale-bench-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        miners: [16, 64, 256]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.12
+      - run: uv sync --locked --all-extras
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run python scripts/scale_bench.py --miners ${{ matrix.miners }} --rounds 2 --out scale-${{ matrix.miners }}.json
+      - name: Put the numbers on the run page
+        if: always()
+        run: |
+          {
+            echo '```json'
+            cat scale-${{ matrix.miners }}.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scale-${{ matrix.miners }}
+          path: scale-${{ matrix.miners }}.json
