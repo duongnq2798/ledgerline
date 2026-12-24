@@ -103,8 +103,8 @@ All untested unless marked otherwise.
 2. **The public leaderboard as the sales document.** Each round page carries the validator's
    check stamp and the commands to recompute it. Built; effect on sales untested.
 3. **API.** `POST /v1/extract` returns the JSON plus the serving miner's measured record. Built,
-   free, up to 20 calls per key per day; keys are issued by hand. Self-serve sign-up and an SDK are
-   plans.
+   free, no key needed; a key, issued by hand, can also use the calls kept for keys, up to 20
+   extractions a day. Self-serve sign-up and an SDK are plans.
 4. **Agent channels:** an MCP tool and x402 pay-per-call (plan, `PART4_GTM_ECONOMICS_DEMO.md`
    §4.2).
 5. **Bittensor-native buyers through a gamma service** (plan). On mainnet, 23 subnets publish

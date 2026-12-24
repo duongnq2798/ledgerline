@@ -167,10 +167,11 @@ of a receipt or invoice (PDFs need the `pdf` extra; the live gateway has it) and
 accuracy. Live address, latency and sample answers: [gateway.md](gateway.md).
 
 - Page: `http://77.216.230.5:8101/`. It says: demo, do not upload sensitive documents.
-- API (an API key from the operator, `ledgerline gateway-key new`; 20 extractions a day each):
+- API (no key needed; a key from the operator, `ledgerline gateway-key new`, can also use the calls
+  kept for keys, up to 20 extractions a day):
 
 ```bash
-curl -H "Authorization: Bearer $KEY" -H "Content-Type: image/jpeg" \
+curl -H "Content-Type: image/jpeg" \
   --data-binary @photo.jpg "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1"
 ```
 

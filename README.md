@@ -252,13 +252,13 @@ call the gateway:
 
 ```bash
 curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
-  -H "Authorization: Bearer $KEY" \
   --data-binary @receipt.jpg
 ```
 
-The answer holds `result` (the schema's JSON), `served_by` and `accuracy`, the serving miner's
+The answer holds `result` (the schema's JSON), `checks` (do its numbers add up), `served_by` and `accuracy`, the serving miner's
 measured record from the published logs. Request and response formats, signatures, limits and
-error codes: [docs/API.md](docs/API.md). Keys are issued by the operator on request; the site's
+error codes: [docs/API.md](docs/API.md). No key is needed; a key, issued on request, can also use the calls
+kept for keys. The site's
 [Try an invoice](https://ledgerlinesubnet.com/try) page shows three recorded readings, their mistakes included, and a recorded call.
 
 ## Security and reliability

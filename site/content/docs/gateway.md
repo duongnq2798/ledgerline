@@ -12,7 +12,7 @@ published logs.
 | Method and path | What it does |
 |---|---|
 | `GET http://77.216.230.5:8101/` | The upload page, for a person with a browser |
-| `POST http://77.216.230.5:8101/v1/extract?schema_id=<id>` | The API. Needs an API key |
+| `POST http://77.216.230.5:8101/v1/extract?schema_id=<id>` | The API. No key needed |
 | `GET http://77.216.230.5:8101/health` | Liveness, the published round and today's budget |
 
 This site's [Try an invoice](/try) page shows three recorded readings beside their documents, and a
@@ -20,11 +20,10 @@ recorded API call in full.
 
 ## Request
 
-Send the file as the raw request body, with your key as a Bearer token:
+Send the file as the raw request body:
 
 ```bash
-curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
-  -H "Authorization: Bearer <your key>" \
+curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v2" \
   --data-binary @receipt.jpg
 ```
 
@@ -130,6 +129,7 @@ answered from its 30-minute memory; the other recorded answers took 3.98 and 8.6
 | Field | Meaning |
 |---|---|
 | `result` | The extracted JSON, in the schema's shape. Amounts are integers in minor units, on [this scale](/docs/scoring#amounts) |
+| `checks` | Four checks the gateway computes from the result itself: `row_amounts` (quantity × unit price = amount), `rows_to_subtotal`, `subtotal_to_total` and `issue_date`. Each is `pass`, `fail` or `not_checkable`. A `fail` says where to look: the reading or the document may be wrong. A `pass` does not prove a value was read correctly |
 | `served_by` | The miner that answered, and every miner tried before it |
 | `accuracy` | That miner's measured accuracy on **generated** documents of the same schema, from the published round logs. Nobody has the truth for your upload, so nobody can score this answer. A schema with no document in the last 20 published rounds has no figures: that is `receipt.v2` until `v6-service-charge` is live, and `receipt.v1` some time after |
 | `upload` | What was received and what was sent to the miner |
@@ -141,7 +141,8 @@ Every error is JSON, `{"error": "<code>", "detail": "<one sentence>"}`:
 | Status | `error` | Meaning |
 |---|---|---|
 | 400 | `empty` | No file in the body |
-| 401 | `api_key` | No valid `Authorization: Bearer <key>` header |
+| 400 | `bad_visitor` | Only for the key this site itself uses: the visitor header is missing |
+| 401 | `api_key` | An API key was sent and is not valid. Leave the header out to call without a key |
 | 408 | `slow_upload` | The upload did not arrive in time |
 | 413 | `too_large`, `too_many_pixels`, `too_detailed` | Over 10 MiB, over 50 megapixels, or too costly to decode |
 | 415 | `heic`, `unsupported_type`, `pdf_unavailable` | Not a PNG, JPEG or PDF, or a PDF sent to a gateway without PDF support |
@@ -151,7 +152,9 @@ Every error is JSON, `{"error": "<code>", "detail": "<one sentence>"}`:
 | 429 | `ip_rate` | More than 10 extractions from one address in an hour |
 | 429 | `key_quota` | The key's daily quota is used up. It resets at 00:00 UTC |
 | 502 | `no_answer` | No trusted miner returned a usable answer |
-| 503 | `daily_cap`, `busy` | Today's budget is used up, or 2 requests are already running |
+| 403 | `cross_site` | A browser sent it from another site's page |
+| 503 | `daily_cap`, `busy` | Today's budget is used up, or 2 requests are already running or many uploads are arriving |
+| 503 | `keys_unavailable` | The key store could not be read |
 | 504 | `timeout` | The miners did not answer in time |
 
 ## Limits
@@ -182,6 +185,7 @@ memory.
 
 ## API keys
 
-Keys are issued by hand while the subnet is on testnet. Ask in a
+You do not need one to try the API. A key can use the calls that are kept for keys, up to its own
+daily limit. Keys are issued by hand while the subnet is on testnet. Ask in a
 [GitHub issue](https://github.com/duongnq2798/ledgerline/issues). The key is shown once; the
 server keeps only its SHA-256.

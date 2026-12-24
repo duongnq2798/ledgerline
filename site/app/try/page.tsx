@@ -67,8 +67,7 @@ export default async function TryPage() {
   const gw = await getGateway();
   const host = gw.state === "not-open" ? "http://HOST:8101" : gw.url;
   const curl = [
-    'curl -H "Authorization: Bearer $KEY" -H "Content-Type: image/jpeg" \\',
-    "  --data-binary @photo.jpg \\",
+    'curl -H "Content-Type: image/jpeg" --data-binary @photo.jpg \\',
     `  "${host}/v1/extract?schema_id=receipt.v1"`,
   ].join("\n");
   const d = facts.defaults;
@@ -133,9 +132,10 @@ export default async function TryPage() {
         <section className="section" aria-labelledby="api">
           <h2 id="api">The API</h2>
           <p className="muted">
-            <code>POST /v1/extract?schema_id=…</code> with the file as the raw request body, its type in{" "}
-            <code>Content-Type</code> and an API key in <code>Authorization: Bearer</code>. Keys are
-            free and given out by hand while the subnet is on testnet. <code>schema_id</code> is one of{" "}
+            <code>POST /v1/extract?schema_id=…</code> with the file as the raw request body. No key is
+            needed. A key, sent as <code>Authorization: Bearer</code>, can also use the calls kept for
+            keys; keys are free and given out by hand while the subnet is on testnet.{" "}
+            <code>schema_id</code> is one of{" "}
             {facts.schemaIds.map((id, k) => (
               <span key={id}>
                 {k > 0 && (k === facts.schemaIds.length - 1 ? " or " : ", ")}
@@ -144,9 +144,10 @@ export default async function TryPage() {
             ))}
             .
           </p>
-          <CommandBlock caption="A request (set KEY to your API key)" text={curl} copyLabel="the curl command" />
+          <CommandBlock caption="A request" text={curl} copyLabel="the curl command" />
           <p className="muted">
-            The answer is JSON with <code>result</code> (the fields), <code>confidence</code> (per field, when the miner gives one), <code>served_by</code> (the miner&apos;s hotkey, uid, latency and
+            The answer is JSON with <code>result</code> (the fields), <code>checks</code> (the arithmetic
+            checks above), <code>confidence</code> (per field, when the miner gives one), <code>served_by</code> (the miner&apos;s hotkey, uid, latency and
             every miner tried), <code>accuracy</code> (that miner&apos;s measured accuracy on generated
             documents of the same type, from the published logs: there is no ground truth for an
             upload), <code>upload</code> (size, sha256, and what was sent on) and the privacy{" "}
@@ -183,7 +184,7 @@ export default async function TryPage() {
               metadata removed before it leaves the server.
             </li>
             <li>
-              Without an API key (the upload page): {d.ipPerHour} extractions per hour from one address,
+              Without an API key (the upload page or the API): {d.ipPerHour} extractions per hour from one address,
               and only the first {d.dailyCalls - d.keyedReserve} of the day&apos;s {d.dailyCalls} miner
               calls.
             </li>

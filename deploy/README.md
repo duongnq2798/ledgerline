@@ -572,10 +572,24 @@ restart:
     ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/gateway.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline gateway-key new --label judges'
     ssh ledgerline-vps 'cd /root/ledgerline && set -a && . env/gateway.env && set +a && HOME=/root/ledgerline/home .venv/bin/ledgerline gateway-key list'
 
+**The site's own key.** `gateway-key new --label site --site` makes the key that the public site's
+upload route uses (`LEDGERLINE_SITE_KEY` in Vercel, production only, marked sensitive). The route also needs
+`LEDGERLINE_VISITOR_SECRET` there: 32 random bytes in hex that exist nowhere else. It keys the hash
+of the visitor's address, so nobody who reads the plain-HTTP hop can turn the hash back. A request
+with it must carry `X-Ledgerline-Visitor` (64 hex digits, a keyed hash of the visitor's address);
+the hourly limit counts that value, and the request spends the share of requests without a key. The
+hop from the site to the gateway is plain HTTP, so treat this key as readable, and the visitor's
+file too: with the key someone can choose visitor values, so their only limit is the daily share.
+Revoke it like any other key.
+
 **Limits** (env, default): `LEDGERLINE_GATEWAY_IP_PER_HOUR` 10 extractions per address per
-hour (memory only); `LEDGERLINE_GATEWAY_DAILY_CALLS` 200 miner calls per UTC day, a fallback
+hour (memory only; the site's visitors are counted apart, so one person can have 10 there and 10
+here); `LEDGERLINE_GATEWAY_DAILY_CALLS` 200 miner calls per UTC day, a fallback
 counting as a second call, so at the measured $0.00093 (`ll-vlm`) to $0.00104 (`ll-vlmb`, at
-peak) per call at most about $0.21 a day; `LEDGERLINE_GATEWAY_KEYED_RESERVE` 50 of those
+peak) per call about $0.21 on a full day. That is an average, not a ceiling: a miner asks its model
+again when the first reply is unusable (`max_attempts` 2), so 200 miner calls can be 400 paid
+ones, and a page that fills the 8,000-token reply costs several times the average. The ceiling is
+a spend limit at the model provider: set one before opening the API without keys; `LEDGERLINE_GATEWAY_KEYED_RESERVE` 50 of those
 calls kept for requests with an API key (0 up to the daily calls: page uploads stop at 150 a
 day and get a 503 that says API keys still work); `LEDGERLINE_GATEWAY_KEY_DAILY` 20 extractions
 per key per day; `LEDGERLINE_GATEWAY_MAX_INFLIGHT` 2 at a time (503 beyond); uploads at most
