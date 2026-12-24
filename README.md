@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/duongnq2798/ledgerline/actions/workflows/ci.yml"><img src="https://github.com/duongnq2798/ledgerline/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/duongnq2798/ledgerline/actions/workflows/verify-live.yml"><img src="https://github.com/duongnq2798/ledgerline/actions/workflows/verify-live.yml/badge.svg?branch=main" alt="Newest live round recomputed on GitHub"></a>
   <img src="https://img.shields.io/badge/bittensor-testnet%20netuid%20697-14110F" alt="Bittensor testnet netuid 697">
   <img src="https://img.shields.io/badge/python-3.12-14110F" alt="Python 3.12">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-14110F" alt="MIT license"></a>
@@ -100,7 +101,8 @@ Every round, about every 30 minutes:
 4. **Score.** Each answer is scored field by field against the truth; skill is a miner's lead
    over the validator's own OCR baseline.
 5. **Pay.** Copies are clustered, 40% of the weight goes to the top cluster and 60% is split by
-   skill cubed. Weights go on chain once per tempo (about 72 minutes) by commit-reveal.
+   skill cubed. Weights go on chain every third round (about 90 minutes) by commit-reveal: the
+   first round that ends a full tempo after the last time.
 6. **Publish and check.** The round log is published two tempos (about 2.4 hours) later. The validator's
    `selfcheck` recomputes it and stamps `MATCH` or `MISMATCH`; anyone can do the same.
 
@@ -291,12 +293,12 @@ and the threat model in [docs/mechanism.md](docs/mechanism.md).
 | **Done** | Public gateway and API (trusted lane); public site with leaderboard and verify recipe |
 | **Done** | Harder document tier (`v5-hard-docs`, round 535) |
 | **In progress** | Service charge on receipts (`receipt.v2`, `v6-service-charge`): built, switch [planned for 2026-12-28](https://github.com/duongnq2798/ledgerline/issues/39) |
-| **In progress** | Outside miners: one (uid 14) on the board since round 277; the goal is 3 or more |
+| **In progress** | Outside miners: one (uid 14) since round 277, the best paid in rounds 443 to 518, failing since round 549 ([its record](docs/evidence/outside-miner/README.md)); the goal is 3 or more |
 | **In progress** | Photo anchors: code built; about 120 phone photos of printed documents still to take |
 | **Planned** | A second validator; customer interviews and a pilot; paying for pages; self-serve keys |
 | **Planned** | Mainnet, only when the [mainnet gate](https://ledgerlinesubnet.com/docs/roadmap) holds |
 
-As of 2026-12-17, one miner we do not run (uid 14) was on the board and no customer was paying.
+As of 2026-12-24, one miner we do not run (uid 14) is registered and no customer is paying.
 Dates and "done when" for each: [ledgerlinesubnet.com/docs/roadmap](https://ledgerlinesubnet.com/docs/roadmap).
 
 ## For judges

@@ -89,7 +89,7 @@ Closes: weaknesses 1, 3, 4 (partly), and starts 2.
 
 | # | Work | Done when |
 |---|---|---|
-| 1.1 | Keep 697 up through 2027-01-23 (the Track 1 repo requires it) | No gap in published rounds; weights set every tempo |
+| 1.1 | Keep 697 up through 2027-01-23 (the Track 1 repo requires it) | No gap in published rounds; weights set every third round |
 | 1.2 | Outside miners | 3 or more hotkeys we don't run, each scoring above baseline in at least one round. Posts ready in `docs/social/outside-miners/posts.md` |
 | 1.3 | Photo anchors live | About 120 phone photos of printed documents in the scored pool; the leaderboard shows synthetic and photo accuracy side by side |
 | 1.4 | Second validator | A second hotkey sets weights; both MATCH on recompute |

@@ -102,6 +102,10 @@ export default async function VerifyPage() {
             <VpsDown url={index.url} reason={index.reason} />
           )}
           <p className="small muted measure">
+            GitHub&apos;s machines run the full chain check on the newest round every 6 hours, from the public files alone:{" "}
+            <a href={`${REPO_URL}/actions/workflows/verify-live.yml`}>see the runs</a>.
+          </p>
+          <p className="small muted measure">
             The code is at <a href={REPO_URL}>{REPO_URL.replace("https://", "")}</a>.
           </p>
         </section>

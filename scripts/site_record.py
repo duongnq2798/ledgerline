@@ -1,4 +1,5 @@
-"""Write site/content/record.json: the self-check's whole record, for the home page's table.
+"""Write site/content/record.json, the self-check's whole record, for the home page's table and
+the line in docs/JUDGING.md.
 
 usage: uv run python scripts/site_record.py [--cache out/record]
 
@@ -25,7 +26,10 @@ LOGS = "https://ledgerline-subnet.vercel.app/data/rounds"  # the site's CDN copy
 CHECKS = "http://77.216.230.5:8100/rounds"  # check files are only on the validator
 # Rounds before this one ran before the self-check existed (docs/JUDGING.md).
 CHECKED_FROM = 29
-OUT = Path(__file__).resolve().parents[1] / "site" / "content" / "record.json"
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "site" / "content" / "record.json"
+JUDGING = ROOT / "docs" / "JUDGING.md"
+START, END = "<!-- record:start (written by scripts/site_record.py) -->\n", "<!-- record:end -->"
 
 
 def build_record(index: dict[str, dict], logs: dict[int, bytes], checks: dict[int, dict],
@@ -48,6 +52,18 @@ def build_record(index: dict[str, dict], logs: dict[int, bytes], checks: dict[in
             raise ValueError(f"round {n}: the log is not the one in the index")
     return {"read_at": read_at, "first_round": rounds[0], "checked_from": checked_from,
             "round": checked[-1]}
+
+
+def judging_text(page: str, record: dict) -> str:
+    """docs/JUDGING.md with the record written between its two markers."""
+    head, rest = page.split(START)
+    first, start, last = record["first_round"], record["checked_from"], record["round"]
+    when = record["read_at"][:16].replace("T", " ")
+    line = (f"**The record on {when} UTC:** {last - first + 1} rounds published ({first} to {last}) "
+            f"with no gap.\nThe validator's own self-check recomputed {last - start + 1} of them "
+            f"({start} to {last}): all `MATCH`.\nRounds {first} to {start - 1} ran before the "
+            "self-check existed.\n")
+    return head + START + line + END + rest.split(END)[1]
 
 
 def _get(client: httpx.Client, url: str, cache: Path) -> bytes | None:
@@ -86,6 +102,8 @@ def main() -> None:
         raise SystemExit(f"logs in the index but not served: {missing[:5]}")
     record = build_record(index, logs, {n: json.loads(c) for n, c in checks.items() if c}, read_at)
     OUT.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
+    JUDGING.write_text(judging_text(JUDGING.read_text(encoding="utf-8"), record),
+                       encoding="utf-8", newline="\n")
     print(json.dumps(record))
 
 

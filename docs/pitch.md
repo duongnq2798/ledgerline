@@ -1,9 +1,7 @@
 # Ledgerline: go-to-market pitch
 
-Track 1 written summary. Live figures were read on 2026-12-13 between 13:25 and 13:33 UTC from
-https://ledgerline-subnet.vercel.app/data/rounds/index.json, the round logs and
-`round-NNNNNN.check.json` files under it and on http://77.216.230.5:8100; every other number
-cites its repo file. "Plan" means not built. "Assumption" means not measured.
+Track 1 written summary. Live figures carry the date they were read; every other number cites its
+repo file or its page. "Plan" means not built. "Assumption" means not measured.
 
 ## 1. Summary and problem
 
@@ -17,7 +15,8 @@ tax portal by MISA and Bizzi (`research/DOC_AI_RESEARCH.md` §4.3, `research/GTM
 (`GTM_MARKET_CHECK.md` §1.3):
 
 - **Cross-border trade documents.** Foreign suppliers send commercial invoices and packing
-  lists as PDFs; staff key them into customs declarations. Vietnam has more than 45,000
+  lists as PDFs; staff key them into customs declarations. Ledgerline reads the invoices; it has
+  no packing-list schema yet. Vietnam has more than 45,000
   logistics firms and more than 5,000 international forwarders (snippet source, §3.1).
 - **Non-XML expense evidence.** Accounting-service firms key retail receipts and foreign SaaS
   invoices into MISA or Fast for their clients. Vietnam has 912 qualified tax-agent firms
@@ -52,21 +51,24 @@ Why open competition fits:
 - Miners pay their own compute and earn only for skill above the validator's OCR baseline,
   which pushes them toward cheaper models at equal accuracy. Self-hosted 7B VLM estimates run
   $0.00005–0.0005 per page (`DOC_AI_RESEARCH.md` §6, throughput assumed).
+- It has worked once with a stranger: a miner we do not run held 55% to 61% of the miner weight
+  for 76 rounds in a row (443 to 518), more than all of ours together. It has failed since round
+  549 (`docs/evidence/outside-miner/README.md`).
 - Buyers get a recomputable record; the only Vietnamese vendor accuracy figure we found is a
   marketing "up to 98%" (`GTM_MARKET_CHECK.md` §2).
 
-**Live now (read 2026-12-14, 08:18 to 08:35 UTC; current figures on https://ledgerlinesubnet.com/rounds):**
-rounds 15 to 213 published (199, no gap).
-Rounds 29 to 213 carry the validator's self-check stamp `MATCH` (185), none `MISMATCH`; 15 to 28
+**Live now (read 2026-12-24, 12:13 UTC; current figures on https://ledgerlinesubnet.com/rounds):**
+rounds 15 to 700 published (686, no gap).
+Rounds 29 to 700 carry the validator's self-check stamp `MATCH` (672), none `MISMATCH`; 15 to 28
 were never checked. Identical copies of a miner, and copies that differ only in whitespace, case
 or row order, form one cluster and split one share. A copy that changes values can still be
 caught by the statistical (LLR) link on shared rare mistakes: our `noisy` copier, which blanks a
 header field on about 20% of documents, is in the copied miner's cluster by that link alone in
-every published round from 133 to 213. In round 213, the newest with weights set, that cluster's
-five hotkeys split 71.1% of the weight and the independent miner gets 28.9% (round 213 log,
+every published round from 133 to 213. In round 213 that cluster's
+five hotkeys split 71.1% of the weight and our second honest miner, `vlm-b`, gets 28.9% (round 213 log,
 `weights.float`). A copy that changes one character in every text field is not linked by either
 rule; that is an open limit (`docs/mechanism.md`). In the simulator, 8 exact-copy hotkeys get 0.421 of the weight, the same as one
-hotkey; `v1-syn` gave 0.735 (`docs/sim/results.md`). All 10 queried miners are ours.
+hotkey; `v1-syn` gave 0.735 (`docs/sim/results.md`). Of the 11 miners queried now, 10 are ours.
 
 Anyone can check a round with one command (needs uv; Linux, macOS or Windows; signature checks
 on Linux/macOS, where adding `--chain` also runs the chain checks):
@@ -101,8 +103,8 @@ All untested unless marked otherwise.
 2. **The public leaderboard as the sales document.** Each round page carries the validator's
    check stamp and the commands to recompute it. Built; effect on sales untested.
 3. **API.** `POST /v1/extract` returns the JSON plus the serving miner's measured record. Built,
-   free, 20 calls per key per day; keys are issued by hand. Self-serve sign-up and an SDK are
-   plans.
+   free, no key needed; a key, issued by hand, adds 20 calls a day of its own. Self-serve sign-up
+   and an SDK are plans.
 4. **Agent channels:** an MCP tool and x402 pay-per-call (plan, `PART4_GTM_ECONOMICS_DEMO.md`
    §4.2).
 5. **Bittensor-native buyers through a gamma service** (plan). On mainnet, 23 subnets publish
@@ -170,6 +172,20 @@ on it. Buy pressure from paid use (stake-burn and gamma) holds the alpha price.
   price.
 - **Bizzi, MISA, FPT.AI, VNPT:** none publishes a per-page API with accuracy numbers
   (`GTM_MARKET_CHECK.md` §2).
+- **ECUS.AI** (Thái Sơn) is the closest rival for customs brokers: it digitises a dossier's
+  attachments and drafts the declaration inside ECUS5VNACCS, free while in pilot
+  ([article, 2026-05-29](https://thuehaiquan.tapchikinhtetaichinh.vn/bo-sung-tinh-nang-ecusai-phuc-vu-thong-quan-tap-trung-157521.html)).
+  We cannot win there on price. The article gives no accuracy figure, which is the one thing we can
+  show; whether a broker cares is a question for the interviews.
+- **MISA AVA** is the closest for accounting firms: it reads JPG, PNG and PDF files into MISA's own
+  vouchers ([help page, updated 2026-11-09](https://helpact.misa.vn/?p=119047); no accuracy figure or
+  price there). A firm already on MISA has little reason to leave it, so we aim at firms that need
+  the data somewhere else, or need the accuracy shown.
+- **Building it yourself** on a model API is the real alternative for a developer. Mistral lists OCR
+  at $2 to $4 per 1,000 pages ([pricing, read 2026-12-24](https://docs.mistral.ai/inference/pricing));
+  one Claude Haiku 5.5 call cost us $0.93 per 1,000 documents (§5), before any margin. So the model
+  is cheap and we do not sell the model. We sell knowing which one reads best this week, measured on
+  fresh documents every 30 minutes, and the arithmetic checks on each answer.
 - **Tatsu SN84** burned 70%, then 100%, of miner emission. We sell a fixed business schema
   through a planned paid API.
 - **DocuNet** was a near-identical ideathon pitch, not built. **Chutes docuextract (SN64)** is

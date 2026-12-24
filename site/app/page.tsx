@@ -11,6 +11,7 @@ import { VpsDown } from "@/components/VpsDown";
 import { RuleTabs } from "@/components/home/RuleTabs";
 import { RunCard, type RunView } from "@/components/home/RunCard";
 import outsideRecord from "@/content/outside-miner.json";
+import realReceipts from "@/content/real-receipts.json";
 import record from "@/content/record.json";
 import recorded from "@/content/recorded-call.json";
 import { boardView, pct } from "@/lib/board";
@@ -686,7 +687,18 @@ export default async function Home() {
                   <dt>Why a recomputable figure</dt>
                   <dd>
                     The only Vietnamese vendor accuracy figure we found is a marketing &ldquo;up to 98%&rdquo;. Here every miner is
-                    re-measured about every 30 minutes, on generated documents; no real photo is scored yet.
+                    re-measured about every 30 minutes, on generated documents.
+                  </dd>
+                </div>
+                <div>
+                  <dt>How it does on real receipts</dt>
+                  <dd>
+                    Worse. On {realReceipts.receipts} photographs of real receipts from Indonesia, checked once on 22 December 2026, our
+                    two miners score {realReceipts.vlmB.real} and {realReceipts.vlm.real}, against {realReceipts.vlmB.generated} and{" "}
+                    {realReceipts.vlm.generated} on generated ones.{" "}
+                    <a className={s.tlink} href={doc("docs/evidence/cord/README.md")}>
+                      The method and its limits
+                    </a>
                   </dd>
                 </div>
               </dl>

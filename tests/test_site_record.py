@@ -1,9 +1,10 @@
 import gzip
 import hashlib
+import json
 
 import pytest
 
-from scripts.site_record import build_record
+from scripts.site_record import JUDGING, OUT, build_record, judging_text
 
 
 def _world(last=6, first=2):
@@ -51,3 +52,8 @@ def test_a_check_of_other_bytes_or_a_swapped_log_is_an_error():
     index["5"]["sha256"] = "0" * 64
     with pytest.raises(ValueError, match="not the one in the index"):
         _build((index, logs, checks))
+
+
+def test_the_judges_page_carries_the_recorded_numbers():
+    page = JUDGING.read_text(encoding="utf-8")
+    assert judging_text(page, json.loads(OUT.read_text(encoding="utf-8"))) == page

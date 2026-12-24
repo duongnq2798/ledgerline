@@ -21,7 +21,8 @@ the anchor).
    average and skill, and computes clusters and the payout ([Scoring and pay](/docs/scoring)).
 5. **Commit.** It commits three fields on chain: the anchor `s_0`, the schedule, and
    `sha256(prev_log_hash ‖ state_hash)`.
-6. **Weights.** Once per tempo (360 blocks) it sets weights by commit-reveal.
+6. **Weights.** In the first round that ends a full tempo (360 blocks) after the last time, it sets
+   weights by commit-reveal. At 30 minutes a round, that is every third round.
 7. **Publish.** It writes the round log and publishes it two tempos later, so published scores
    cannot undo commit-reveal.
 8. **Self-check.** A separate `selfcheck` process runs `recompute` on each newly published round
