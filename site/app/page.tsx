@@ -922,8 +922,8 @@ export default async function Home() {
                   <p>Burn test TAO for a uid on netuid 697, serve your axon, and the next round scores you.</p>
                 )}
                 <p>
-                  The board is open: in rounds {outsideRun[0]} to {outsideRun[1]}, a miner we do not run was paid more than
-                  all of ours together. It has given no valid answer since round{" "}
+                  The board is open: in rounds {outsideRun[0]} to {outsideRun[1]}, a miner we do not run held more of the
+                  weight than all of ours together. It has given no valid answer since round{" "}
                   {outsideRecord.last_round_with_a_valid_answer}, as of round {outsideRecord.newest_round}.{" "}
                   <a className={s.tlink} href={doc("docs/evidence/outside-miner/README.md")}>
                     Its record

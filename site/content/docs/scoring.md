@@ -91,7 +91,7 @@ earns less than running it once (the simulator: 1 hotkey 0.421, 2 hotkeys 0.045,
 validator's own hotkeys are never queried and never get weight. When no miner has positive
 skill, the validator sets no weights at all: nothing is burned to the owner.
 
-Weights go on chain once per tempo (360 blocks, about 72 minutes) by commit-reveal, as u16
+Weights go on chain every third round (about 90 minutes) by commit-reveal, as u16
 values scaled so the top weight is 65535.
 
 ## 5. A live round, worked through

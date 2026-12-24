@@ -10,7 +10,7 @@ What is live is described on the other pages. Plans move; this page changes when
 | Subnet on testnet, rounds every 30 minutes, every published round recomputable | Live |
 | Copy defenses: coldkey, identity and rare-mistake links (`v4-syn-llr`) | Live since round 46 |
 | Public gateway and API (trusted lane) | Live |
-| Outside miners | Open to anyone; one (uid 14) on the board since round 277; the [miner guide](/docs/mining) is ready |
+| Outside miners | Open to anyone; one (uid 14) on the board since round 277, failing since round 549 (read 2026-12-24); the [miner guide](/docs/mining) is ready |
 | Real phone photos in scoring (photo anchors) | Code built; no photos in the scored pool yet |
 | A harder document tier (`v5-hard-docs`) | Live since round 535 (2026-12-20 UTC) |
 | Service charge on receipts (`receipt.v2`, `v6-service-charge`) | Built; switch planned for 2026-12-28 |

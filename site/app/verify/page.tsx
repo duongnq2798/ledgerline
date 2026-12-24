@@ -102,7 +102,8 @@ export default async function VerifyPage() {
             <VpsDown url={index.url} reason={index.reason} />
           )}
           <p className="small muted measure">
-            GitHub&apos;s machines run the full chain check on the newest round every 6 hours, from the public files alone:{" "}
+            GitHub&apos;s machines recompute the newest published round about every 6 hours from the public files, and check its
+            seed commitment and drand pulse against testnet, with no access to our server:{" "}
             <a href={`${REPO_URL}/actions/workflows/verify-live.yml`}>see the runs</a>.
           </p>
           <p className="small muted measure">

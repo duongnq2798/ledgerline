@@ -4,8 +4,9 @@ Netuid 697 on testnet, read from the published logs on 2026-12-24, rounds 277 to
 subnet's owner does not run this miner: it is served from its own host, and its hotkey
 `5ERCDMWNsPvRKfmVk8Pk4xkuQ5EXmAynavpbmzHtakJw2Q1u` is in no list of ours.
 
-**For 76 rounds in a row, 443 to 518, it was paid more than every miner we run put together.** Its
-share of the miner weight was 55% to 61%, 60% on average.
+**For 76 rounds in a row, 443 to 518, its share of the miner weight was larger than that of every
+miner we run put together:** 55% to 61%, 60% on average. The validator computes weights every round
+and sets them on chain every third one: 25 of those 76.
 
 | Rounds | What happened |
 |---|---|

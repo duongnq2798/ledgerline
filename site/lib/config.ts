@@ -43,6 +43,15 @@ export function siteKey(): string {
   return (process.env.LEDGERLINE_SITE_KEY ?? "").trim();
 }
 
+/** Keys the hash that names a visitor to the gateway. A secret of its own, never sent anywhere: the
+ * site key crosses plain HTTP, and whoever has the hash's key can find the address by trying all. */
+export function visitorSecret(): string {
+  return (process.env.LEDGERLINE_VISITOR_SECRET ?? "").trim();
+}
+
+/** Whether this site takes uploads itself: both secrets are set. */
+export const uploadsOpen = () => siteKey() !== "" && visitorSecret() !== "";
+
 /** Absolute base for the Open Graph image URL: the production domain on Vercel (the variable
  * Vercel sets), localhost elsewhere. */
 export function siteOrigin(): URL {

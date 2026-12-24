@@ -259,7 +259,7 @@ curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
 The answer holds `result` (the schema's JSON), `served_by` and `accuracy`, the serving miner's
 measured record from the published logs. Request and response formats, signatures, limits and
 error codes: [docs/API.md](docs/API.md). Keys are issued by the operator on request; the site's
-[Try an invoice](https://ledgerlinesubnet.com/try) page shows a recorded call and its full answer.
+[Try an invoice](https://ledgerlinesubnet.com/try) page shows three recorded readings, their mistakes included, and a recorded call.
 
 ## Security and reliability
 

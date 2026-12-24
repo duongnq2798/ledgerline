@@ -178,11 +178,10 @@ class KeyEntry:
     label: str
     created: str
     daily: int
-    site: bool = False  # the public site's own key: see app.site_visitor
 
 
 class KeyStore:
-    """keys.json: {"keys": {id: {"sha256", "label", "created", "daily"[, "site"]}}}. Re-read whenever the
+    """keys.json: {"keys": {id: {"sha256", "label", "created", "daily"}}}. Re-read whenever the
     file changes, so `ledgerline gateway-key new|revoke` takes effect without a restart."""
 
     def __init__(self, path: Path) -> None:
@@ -209,8 +208,7 @@ class KeyStore:
                     for kid, v in keys.items():
                         if not (isinstance(kid, str) and isinstance(v["sha256"], str) and SHA_RE.fullmatch(v["sha256"])
                                 and isinstance(v["label"], str) and isinstance(v["created"], str)
-                                and isinstance(v["daily"], int) and not isinstance(v["daily"], bool)
-                                and isinstance(v.get("site", False), bool)):
+                                and isinstance(v["daily"], int) and not isinstance(v["daily"], bool)):
                             raise TypeError("bad entry")
                 except (OSError, ValueError, KeyError, TypeError) as e:
                     raise KeyStoreError(f"{self.path.name} is unreadable or malformed") from e
@@ -221,7 +219,7 @@ class KeyStore:
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         atomic_write(self.path, canonical_json({"keys": keys}), 0o600)
 
-    def add(self, label: str, daily: int, *, site: bool = False) -> tuple[str, str]:
+    def add(self, label: str, daily: int) -> tuple[str, str]:
         """Create a key: returns (key, id). The key itself is never stored."""
         if not LABEL_RE.fullmatch(label):
             raise ValueError("a label is 1-64 letters, digits, spaces, '.', '_' or '-'")
@@ -231,7 +229,7 @@ class KeyStore:
         key = new_key()
         kid = key_id(key)
         keys[kid] = {"sha256": sha256_hex(key.encode()), "label": label, "created": utc_now(),
-                     "daily": daily, **({"site": True} if site else {})}
+                     "daily": daily}
         self._write(keys)
         return key, kid
 
@@ -243,7 +241,7 @@ class KeyStore:
         return True
 
     def entries(self) -> list[KeyEntry]:
-        return [KeyEntry(k, v["label"], v["created"], int(v["daily"]), v.get("site", False))
+        return [KeyEntry(k, v["label"], v["created"], int(v["daily"]))
                 for k, v in sorted(self._load().items())]
 
     def lookup(self, key: str) -> KeyEntry | None:
@@ -253,4 +251,4 @@ class KeyStore:
         v = self._load().get(h[:12])
         if v is None or not hmac.compare_digest(v["sha256"], h):
             return None
-        return KeyEntry(h[:12], v["label"], v["created"], int(v["daily"]), v.get("site", False))
+        return KeyEntry(h[:12], v["label"], v["created"], int(v["daily"]))

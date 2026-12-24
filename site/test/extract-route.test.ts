@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addressKey, MAX_BYTES, maxDuration, POST } from "@/app/api/extract/route";
 
@@ -6,12 +7,14 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   process.env.LEDGERLINE_GATEWAY_URL = "http://gw.test:8101";
   process.env.LEDGERLINE_SITE_KEY = "llk_test";
+  process.env.LEDGERLINE_VISITOR_SECRET = "only-on-vercel";
 });
 afterEach(() => {
   fetchMock.mockReset();
   vi.unstubAllGlobals();
   delete process.env.LEDGERLINE_GATEWAY_URL;
   delete process.env.LEDGERLINE_SITE_KEY;
+  delete process.env.LEDGERLINE_VISITOR_SECRET;
 });
 
 const post = (body: BodyInit | null = "file", headers: Record<string, string> = {}, schema = "receipt.v1") =>
@@ -28,8 +31,10 @@ describe("POST /api/extract", () => {
     expect(await code(await post("x", {}, "passport.v1"))).toEqual([422, "schema_id"]);
     expect(await code(await post(null))).toEqual([400, "empty"]);
     expect(await code(await post(new Uint8Array(MAX_BYTES + 1)))).toEqual([413, "too_large"]);
-    delete process.env.LEDGERLINE_SITE_KEY;
-    expect(await code(await post())).toEqual([503, "not_open"]);
+    for (const name of ["LEDGERLINE_VISITOR_SECRET", "LEDGERLINE_SITE_KEY"]) {
+      delete process.env[name];
+      expect(await code(await post())).toEqual([503, "not_open"]);
+    }
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -48,6 +53,8 @@ describe("POST /api/extract", () => {
       expect(JSON.stringify(init.headers)).not.toContain("198.51");
       seen.push(h["X-Ledgerline-Visitor"]!);
     }
+    // What crosses plain HTTP must not be enough to find the address by trying every one.
+    expect(seen[0]).not.toBe(createHmac("sha256", "llk_test").update("198.51.100.7").digest("hex"));
     expect(seen[0]).toBe(seen[1]);
     expect(seen[0]).not.toBe(seen[2]);
   });

@@ -66,7 +66,7 @@ In order of likelihood:
 1. **The round is not published yet.** Wait about 2.5 hours after your first queried round.
 2. **You are not above the baseline.** Skill is measured above the validator's own OCR
    baseline on the same documents, and 0.02 or less counts as 0.
-3. **No weights were set yet.** Weights go on chain once per tempo (about 72 minutes), so a
+3. **No weights were set yet.** Weights go on chain every third round (about 90 minutes), so a
    round can be scored without a new weight vector.
 4. **You are in another miner's cluster.** Answers identical to another hotkey's, or the same
    rare mistakes, put you in its cluster, where the weight is split.

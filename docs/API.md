@@ -87,28 +87,27 @@ https://ledgerlinesubnet.com/docs/gateway. In short:
 | Method and path | What it does |
 |---|---|
 | `GET http://77.216.230.5:8101/` | Upload page, for a person with a browser |
-| `POST http://77.216.230.5:8101/v1/extract?schema_id=<id>` | The API; no key needed |
+| `POST http://77.216.230.5:8101/v1/extract?schema_id=<id>` | The API; needs an API key |
 | `GET http://77.216.230.5:8101/health` | Liveness, the published round and today's budget |
 
 ```bash
-curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v2" \
+curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
+  -H "Authorization: Bearer $KEY" \
   --data-binary @receipt.jpg
 ```
 
 - **Body:** the raw file. Its type is read from its magic bytes; a `Content-Type` header is
   ignored.
-- **Authentication:** none needed. Calls without a key share 150 of the day's 200 miner calls. A
-  Bearer key issued by the operator (`ledgerline gateway-key new`) has 20 extractions a day of its
-  own and can also use the last 50; a wrong key is refused.
-- **Answer:** `result` (the schema's JSON), `checks` (do its own numbers agree: rows, subtotal,
-  total, date), `served_by` (miner hotkey, uid, latency and every
+- **Authentication:** a Bearer key issued by the operator (`ledgerline gateway-key new`),
+  20 extractions a day each.
+- **Answer:** `result` (the schema's JSON), `served_by` (miner hotkey, uid, latency and every
   miner tried), `accuracy` (that miner's measured record on generated documents of the same
   schema, from the published round logs) and `upload` (size and sha256).
-- **Errors:** JSON `{"error": <code>, "detail": <text>}`. 400 `empty` / `bad_visitor`, 401 `api_key`, 408 `slow_upload`,
+- **Errors:** JSON `{"error": <code>, "detail": <text>}`. 400 `empty`, 401 `api_key`, 408 `slow_upload`,
   413 `too_large` / `too_many_pixels` / `too_detailed`, 415 `heic` / `unsupported_type` /
   `pdf_unavailable`, 422 `schema_id` / `undecodable` / `bad_aspect` / `jpeg_structure` /
   `pdf_unreadable` / `pdf_pages` / `pdf_page_size`,
-  429 `ip_rate` / `key_quota`, 502 `no_answer`, 503 `daily_cap` / `busy` / `keys_unavailable`, 504 `timeout`.
+  429 `ip_rate` / `key_quota`, 502 `no_answer`, 503 `daily_cap` / `busy`, 504 `timeout`.
 
 A demo on testnet over plain HTTP: do not upload sensitive documents.
 

@@ -26,11 +26,13 @@ export function parseAnswer(x: unknown): Answer | null {
   if (!Array.isArray(x.checks) || !x.checks.every(isCheck) || !isObject(x.served_by)) return null;
   const { uid, latency_s: s } = x.served_by;
   const who = typeof uid === "number" ? `Read by the miner at uid ${uid}` : "Read by a miner";
+  // No model answers in a tenth of a second: the miner keeps its last answers for 30 minutes.
+  const how = typeof s !== "number" ? "" : s < 0.1 ? ", from its memory of the same image" : ` in ${s.toFixed(1)} s`;
   return {
     schemaId: x.schema_id,
     result: x.result,
     checks: x.checks,
-    servedBy: typeof s === "number" ? `${who} in ${s.toFixed(1)} s` : who,
+    servedBy: who + how,
   };
 }
 
@@ -39,11 +41,14 @@ const AMOUNTS = new Set(["subtotal", "service_charge", "tax_total", "total", "un
 
 const grouped = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
+/** Whether amounts can be scaled: with no currency nobody can tell 1250 dong from 12.50 dollars. */
+export const hasScale = (currency: unknown): currency is string => typeof currency === "string" && currency.trim() !== "";
+
 /** An amount in minor units as a plain decimal ("1409287.24"); the raw integer when the document
  * names no currency, since its scale is then unknown. */
 export function decimal(minor: number, currency: unknown): string {
-  if (typeof currency !== "string") return String(minor);
-  const exp = EXP[currency] ?? 2;
+  if (!hasScale(currency)) return String(minor);
+  const exp = EXP[currency.trim().toUpperCase()] ?? 2;
   const digits = String(Math.abs(minor)).padStart(exp + 1, "0");
   const whole = digits.slice(0, digits.length - exp);
   return (minor < 0 ? "-" : "") + whole + (exp ? "." + digits.slice(-exp) : "");
@@ -119,8 +124,12 @@ export function lineItems(result: Json): { columns: string[]; rows: Json[] } {
   return { columns: LINE.filter((c) => rows.some((r) => r[c] !== undefined)), rows };
 }
 
-/** A check in plain words: its title, and the amounts it compared when they differ. */
-export function checkWords(c: Check, result: Json): { title: string; note: string | null } {
+/** A check in plain words: its title, and the amounts it compared when they differ. `known`: the
+ * document's true values are known (a sample). Otherwise the figure is only what the miner read. */
+export function checkWords(c: Check, result: Json, known: boolean): { title: string; note: string | null } {
+  const some = c.check === "row_amounts" && c.status === "pass" ? c.detail.match(/ in (\d+) of (\d+) rows$/) : null;
+  if (some && some[1] !== some[2])
+    return { title: "Quantity × unit price = amount", note: `Checked in ${some[1]} of ${some[2]} rows: the others lack one of the three` };
   const service = typeof result.service_charge === "number";
   const title =
     {
@@ -133,20 +142,22 @@ export function checkWords(c: Check, result: Json): { title: string; note: strin
   if (c.computed === undefined || c.printed === undefined) return { title, note: c.detail };
   const m = (v: number) => money(v, result.currency);
   const gap = Math.abs(c.computed - c.printed);
-  return { title, note: `Adds up to ${m(c.computed)}, the document says ${m(c.printed)}: off by ${m(gap)}` };
+  return { title, note: `Adds up to ${m(c.computed)}, ${known ? "the document says" : "the miner read"} ${m(c.printed)}: off by ${m(gap)}` };
 }
 
-/** A CSV cell. A text that a spreadsheet would run as a formula gets a leading apostrophe: the
- * text comes from a document somebody else wrote. */
+/** A CSV cell. The text comes from a document somebody else wrote, so one that a spreadsheet would
+ * run as a formula gets an apostrophe: at the start, and after a semicolon or a tab, which start a
+ * new cell where the list separator is not a comma. */
 function cell(value: unknown): string {
   if (value === null || value === undefined) return "";
   let s = String(value);
-  if (typeof value === "string" && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
-  return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  if (typeof value === "string") s = s.replace(/(^|[;\t\r\n])(\s*)(?=[=+\-@])/g, "$1$2'");
+  return /[",;\t\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
 /** One line per row of the document, the header fields repeated on each, as accounting imports
- * expect. Amounts are plain decimals. Starts with a BOM, so Excel reads the Vietnamese as UTF-8. */
+ * expect. Amounts are plain decimals; with no currency they stay in the smallest unit, and a column
+ * says so. Starts with a BOM, so Excel reads the Vietnamese as UTF-8. */
 export function toCsv(result: Json): string {
   const { rows } = lineItems(result);
   const header = HEADER.filter((f) => dig(result, f) !== undefined);
@@ -154,17 +165,43 @@ export function toCsv(result: Json): string {
   // An amount is written as a number, a negative one included; everything else goes through cell().
   const out = (field: string, raw: unknown) =>
     typeof raw === "number" && AMOUNTS.has(field) ? decimal(raw, result.currency) : cell(raw);
-  const head = [...header, "row", ...line.map((c) => `row_${c}`)];
-  const top = header.map((f) => out(f, dig(result, f)));
+  const raw = hasScale(result.currency) ? [] : ["smallest unit; no currency found"];
+  const head = [...header, ...raw.map(() => "amount_scale"), "row", ...line.map((c) => `row_${c}`)];
+  const top = [...header.map((f) => out(f, dig(result, f))), ...raw.map(cell)];
   const body = (rows.length ? rows : [{} as Json]).map((r, i) =>
     [...top, rows.length ? String(i + 1) : "", ...line.map((c) => out(c, r[c]))].join(","));
   return "\uFEFF" + [head.join(","), ...body].join("\r\n") + "\r\n";
 }
 
+export type Misread = { row: number | null; field: string; read: unknown; truth: unknown };
+
+/** A new reading of a sample against its truth: the recorded answer with its misreads put right.
+ * Rows are compared only when their number is right, since one missed row shifts all the others. */
+export function compare(recorded: Json, known: Misread[], reading: Json): { misread: Misread[]; note: string } {
+  const truthOf = (row: number | null, field: string, value: unknown) => {
+    const m = known.find((x) => x.row === row && x.field === field);
+    return m ? m.truth : value;
+  };
+  const misread: Misread[] = [];
+  const check = (row: number | null, field: string, truth: unknown, read: unknown) => {
+    if ((truth ?? null) !== (read ?? null)) misread.push({ row, field, read, truth });
+  };
+  for (const f of HEADER) check(null, f, truthOf(null, f, dig(recorded, f)), dig(reading, f));
+  const want = lineItems(recorded).rows;
+  const got = lineItems(reading).rows;
+  if (want.length === got.length)
+    want.forEach((r, i) => LINE.forEach((f) => check(i + 1, f, truthOf(i + 1, f, r[f]), got[i]![f])));
+  const n = misread.length;
+  const note = n === 0 ? "Compared with the truth: every value is right." : `Compared with the truth: ${n} value${n === 1 ? " is" : "s are"} wrong.`;
+  return want.length === got.length
+    ? { misread, note }
+    : { misread, note: `It read ${got.length} rows and the document has ${want.length}, so the rows are not compared. In the header, ${n} value${n === 1 ? " is" : "s are"} wrong.` };
+}
+
 /** What to tell a visitor for an error code; the gateway's own detail is the fallback. */
 export function errorWords(code: string, detail: string): string {
   const words: Record<string, string> = {
-    ip_rate: `You have used this hour's ${facts.defaults.ipPerHour} readings. The samples still work.`,
+    ip_rate: `You have used this hour's ${facts.defaults.ipPerHour} tries. The samples still work.`,
     daily_cap: "Today's shared budget is used up. It resets at 00:00 UTC. The samples still work.",
     busy: "Other documents are being read right now. Try again in a minute.",
     no_answer: "No miner gave a usable answer for this file. Try a sharper photo, or another document type.",
@@ -172,7 +209,7 @@ export function errorWords(code: string, detail: string): string {
     heic: "This is a HEIC photo. Save it as JPEG first.",
     unsupported_type: "Only PNG, JPEG and one-page PDF files can be read.",
     pdf_pages: "This PDF has more than one page. Send one page.",
-    too_large: "This file is too large to send from the browser. Send a smaller photo.",
+    too_large: "This file is too large: this page sends up to 4 MiB.",
   };
   return words[code] ?? (detail || "Something went wrong. Try again in a minute.");
 }

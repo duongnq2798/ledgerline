@@ -23,13 +23,14 @@ Rounds 15 to 28 ran before the self-check existed.
 ## Three results
 
 1. **A miner we do not run out-earned all of ours.** uid 14, on its own host, held 55% to 61% of the
-   miner weight for 76 rounds in a row (443 to 518). It has answered nothing correctly since round
+   miner weight for 76 rounds in a row (443 to 518; 25 of them set weights on chain). It has answered nothing correctly since round
    548, and we do not know why. [Record, round by round](evidence/outside-miner/README.md).
 2. **On 100 photographs of real receipts our two miners score 0.920 and 0.869**, worse than on
    generated ones (0.970 and 0.975, same fields). The scoring rules were committed before any miner
    was asked. [Method, intervals and limits](evidence/cord/README.md).
 3. **The payout rule changed on chain when copies beat the first one.** The first formula paid each
-   exact copy like the original; since round 46 linked hotkeys share one cluster.
+   exact copy like the original. Since round 42 linked hotkeys share one cluster; round 46 added the
+   link on shared rare mistakes.
    [What changed and when](mechanism-deploy.md).
 
 ## By criterion
@@ -37,7 +38,7 @@ Rounds 15 to 28 ran before the self-check existed.
 | Criterion | What exists | What is missing |
 |---|---|---|
 | Market (15%) | Who keys these documents today, what they pay and who else sells to them: [pitch.md](pitch.md). A working gateway and API: [API.md](API.md) | No customer, no pilot and no interview yet. The price ($0.004 a page) is a plan |
-| Incentive mechanism (30%) | Exact truth from generated documents, a seed fixed by a hash chain and drand, pay only for skill above an OCR baseline, three links that cluster copies: [mechanism.md](mechanism.md), with each attack and its test. In the simulator an operator with 8 exact-copy hotkeys gets 0.421 of the weight, the same as with 1 (0.735 under the first formula): [results](sim/results.md) | Copies of a near-perfect miner escape the links: with 0.2% of fields wrong, 8 hotkeys take 0.841 against 0.575 for 1. Two independent miners that are almost never wrong are linked by mistake. Every scored document is generated; photos with known truth are built but not taken |
+| Incentive mechanism (30%) | Exact truth from generated documents, a seed fixed by a hash chain and drand, pay only for skill above an OCR baseline, three links that cluster copies: [mechanism.md](mechanism.md), with each attack and its test. In the simulator an operator with 8 exact-copy hotkeys gets 0.421 of the weight, the same as with 1 (0.735 under the first formula): [results](sim/results.md) | Copies of a near-perfect miner escape the links: in the simulator, with 0.2% of fields wrong, 8 hotkeys take 0.841 against 0.575 for 1. Two independent miners that are almost never wrong are linked by mistake. Every scored document is generated; the code for photos with known truth exists, the photos do not |
 | Bittensor fit (10%) | Miners compete on accuracy with any model; scores need no human and no model as judge; weights go on chain by commit-reveal | One outside miner so far, failing now. The other 10 queried miners are ours |
 | Technical execution (25%) | The record above; more than 1,300 Python tests and about 300 site tests run on every push ([CI](https://github.com/duongnq2798/ledgerline/actions/workflows/ci.yml)); the validator and `verify` run the same scoring code | One validator on one shared server. It knows future seeds and could leak one unseen. "No answer" and latency are its word: recompute cannot check them. Ports 8100 and 8101 are plain HTTP |
 | Scalability and sustainability (10%) | Measured model cost per document: $0.00093 (Claude Haiku 5.5) and $0.00104 at peak (DeepSeek), on 12 generated documents each, 2026-12-10 ([deploy/README.md](../deploy/README.md) §8). Revenue design and a labelled scenario: [pitch.md](pitch.md) §5 and §6 | No revenue. Neither payment rail is built. The scenario is an assumption |

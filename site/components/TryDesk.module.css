@@ -55,11 +55,11 @@
 
 .photo img,
 .own img {
+  --tall: 42vh; /* on a phone the answer starts on the first screen */
   display: block;
-  width: auto;
-  max-width: 100%;
+  width: min(100%, calc(var(--tall) * var(--ratio))); /* its space is there before the file is */
   height: auto;
-  max-height: 42vh; /* on a phone the answer starts on the first screen */
+  aspect-ratio: var(--ratio);
   margin-inline: auto;
 }
 
@@ -218,6 +218,7 @@
 .foot,
 .actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--space-sm);
 }
@@ -258,7 +259,7 @@
   background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink));
 }
 
-.button:disabled {
+.button[aria-disabled="true"] {
   background: var(--color-paper-3);
   border-color: var(--color-grid-strong);
   color: var(--color-muted);
@@ -320,6 +321,10 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
 
+  .single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   /* The document stays in view while its rows are read. */
   .left > * {
     position: sticky;
@@ -331,6 +336,6 @@
   }
 
   .photo img {
-    max-height: calc(100vh - 2 * var(--space-lg));
+    --tall: calc(100vh - 2 * var(--space-lg));
   }
 }

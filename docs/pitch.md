@@ -103,8 +103,8 @@ All untested unless marked otherwise.
 2. **The public leaderboard as the sales document.** Each round page carries the validator's
    check stamp and the commands to recompute it. Built; effect on sales untested.
 3. **API.** `POST /v1/extract` returns the JSON plus the serving miner's measured record. Built,
-   free, no key needed; a key, issued by hand, adds 20 calls a day of its own. Self-serve sign-up
-   and an SDK are plans.
+   free, up to 20 calls per key per day; keys are issued by hand. Self-serve sign-up and an SDK are
+   plans.
 4. **Agent channels:** an MCP tool and x402 pay-per-call (plan, `PART4_GTM_ECONOMICS_DEMO.md`
    §4.2).
 5. **Bittensor-native buyers through a gamma service** (plan). On mainnet, 23 subnets publish
@@ -183,9 +183,9 @@ on it. Buy pressure from paid use (stake-burn and gamma) holds the alpha price.
   the data somewhere else, or need the accuracy shown.
 - **Building it yourself** on a model API is the real alternative for a developer. Mistral lists OCR
   at $2 to $4 per 1,000 pages ([pricing, read 2026-12-24](https://docs.mistral.ai/inference/pricing));
-  one Claude Haiku 5.5 call cost us $0.93 per 1,000 documents (§5), before any margin. So the model
-  is cheap and we do not sell the model. We sell knowing which one reads best this week, measured on
-  fresh documents every 30 minutes, and the arithmetic checks on each answer.
+  a Claude Haiku 5.5 call cost us $0.00093, or $0.93 per 1,000 documents (§5). So the model is cheap,
+  and it is not what we plan to sell. That is a public accuracy record anyone can recompute, measured
+  every 30 minutes on generated documents. How well its order holds on real pages is not proven (§9).
 - **Tatsu SN84** burned 70%, then 100%, of miner emission. We sell a fixed business schema
   through a planned paid API.
 - **DocuNet** was a near-identical ideathon pitch, not built. **Chutes docuextract (SN64)** is

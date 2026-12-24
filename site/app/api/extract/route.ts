@@ -7,7 +7,7 @@
 
 import { createHmac } from "node:crypto";
 import facts from "@/content/gateway.json";
-import { gatewayUrl, siteKey } from "@/lib/config";
+import { gatewayUrl, siteKey, uploadsOpen, visitorSecret } from "@/lib/config";
 
 export const MAX_BYTES = 4 * 1024 * 1024; // Vercel refuses a function body over ~4.5 MB
 const TIMEOUT_MS = 55_000; // the gateway gives up by itself at 50 s: two miners, 20 s each, and 10
@@ -53,7 +53,7 @@ async function readCapped(req: Request): Promise<Uint8Array<ArrayBuffer> | null>
 export async function POST(req: Request): Promise<Response> {
   const gw = gatewayUrl();
   const key = siteKey();
-  if (gw === "" || key === "") return error(503, "not_open", "uploads through this site are not open");
+  if (gw === "" || !uploadsOpen()) return error(503, "not_open", "uploads through this site are not open");
   // Another site's page must not spend its visitors' readings. A script can call the gateway itself.
   if (req.headers.get("sec-fetch-site") !== "same-origin")
     return error(403, "cross_site", "this address serves the site's own page; the API is the gateway");
@@ -65,7 +65,7 @@ export async function POST(req: Request): Promise<Response> {
 
   // Vercel sets this header itself; a visitor cannot choose it.
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || "unknown";
-  const visitor = createHmac("sha256", key).update(addressKey(ip)).digest("hex");
+  const visitor = createHmac("sha256", visitorSecret()).update(addressKey(ip)).digest("hex");
   try {
     const res = await fetch(`${gw}/v1/extract?schema_id=${schema}`, {
       method: "POST",

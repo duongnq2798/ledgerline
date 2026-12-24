@@ -487,7 +487,7 @@ def cmd_gateway_key(args: argparse.Namespace) -> int:
     if args.key_cmd == "new":
         daily = args.daily or gateway_key_daily(os.environ)
         try:
-            key, kid = store.add(args.label, daily, site=args.site)
+            key, kid = store.add(args.label, daily)
         except ValueError as e:
             raise ConfigError(str(e)) from None
         print(f"created key {kid} ({args.label!r}, {daily} extractions a day); it is shown "
@@ -812,9 +812,6 @@ def build_parser() -> argparse.ArgumentParser:
     new.add_argument("--label", required=True)
     new.add_argument("--daily", type=int, help="extractions a day (default "
                                                "$LEDGERLINE_GATEWAY_KEY_DAILY, else 20)")
-    new.add_argument("--site", action="store_true",
-                     help="the public site's own key: its visitors count as uploads without a "
-                          "key, each under their own hourly limit")
     gks.add_parser("list", help="key ids, labels and today's use")
     rv = gks.add_parser("revoke", help="delete a key")
     rv.add_argument("id")

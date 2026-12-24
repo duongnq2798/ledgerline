@@ -11,7 +11,7 @@ import recorded from "@/content/recorded-call.json";
 import samples from "@/content/try-samples.json";
 import notice from "@/components/Notice.module.css";
 import { type Sample, TryDesk } from "@/components/TryDesk";
-import { siteKey } from "@/lib/config";
+import { uploadsOpen } from "@/lib/config";
 import type { Check, Json } from "@/lib/extraction";
 import { getGateway } from "@/lib/vps";
 
@@ -67,18 +67,19 @@ export default async function TryPage() {
   const gw = await getGateway();
   const host = gw.state === "not-open" ? "http://HOST:8101" : gw.url;
   const curl = [
-    'curl -H "Content-Type: image/jpeg" --data-binary @photo.jpg \\',
-    `  "${host}/v1/extract?schema_id=receipt.v2"`,
+    'curl -H "Authorization: Bearer $KEY" -H "Content-Type: image/jpeg" \\',
+    "  --data-binary @photo.jpg \\",
+    `  "${host}/v1/extract?schema_id=receipt.v1"`,
   ].join("\n");
   const d = facts.defaults;
-  const live = gw.state === "open" && siteKey() !== "";
+  const live = gw.state === "open" && uploadsOpen();
   return (
     <>
       <SiteHeader current="try" />
       <main id="main" className="wrap">
         <PageHead title="Try an invoice">
-          Pick a sample or send your own. A miner reads it, and its arithmetic is checked beside the
-          document.
+          Pick a sample or send your own. See what a miner read beside the document, and whether the
+          numbers add up.
         </PageHead>
 
         <TryDesk
@@ -132,10 +133,9 @@ export default async function TryPage() {
         <section className="section" aria-labelledby="api">
           <h2 id="api">The API</h2>
           <p className="muted">
-            <code>POST /v1/extract?schema_id=…</code> with the file as the raw request body. No key is
-            needed. A key, sent as <code>Authorization: Bearer</code>, has its own daily quota; keys
-            are free and given out by hand while the subnet is on testnet. <code>schema_id</code> is
-            one of{" "}
+            <code>POST /v1/extract?schema_id=…</code> with the file as the raw request body, its type in{" "}
+            <code>Content-Type</code> and an API key in <code>Authorization: Bearer</code>. Keys are
+            free and given out by hand while the subnet is on testnet. <code>schema_id</code> is one of{" "}
             {facts.schemaIds.map((id, k) => (
               <span key={id}>
                 {k > 0 && (k === facts.schemaIds.length - 1 ? " or " : ", ")}
@@ -144,10 +144,9 @@ export default async function TryPage() {
             ))}
             .
           </p>
-          <CommandBlock caption="A request" text={curl} copyLabel="the curl command" />
+          <CommandBlock caption="A request (set KEY to your API key)" text={curl} copyLabel="the curl command" />
           <p className="muted">
-            The answer is JSON with <code>result</code> (the fields), <code>checks</code> (the arithmetic
-            checks above), <code>confidence</code> (per field, when the miner gives one), <code>served_by</code> (the miner&apos;s hotkey, uid, latency and
+            The answer is JSON with <code>result</code> (the fields), <code>confidence</code> (per field, when the miner gives one), <code>served_by</code> (the miner&apos;s hotkey, uid, latency and
             every miner tried), <code>accuracy</code> (that miner&apos;s measured accuracy on generated
             documents of the same type, from the published logs: there is no ground truth for an
             upload), <code>upload</code> (size, sha256, and what was sent on) and the privacy{" "}
@@ -176,6 +175,7 @@ export default async function TryPage() {
             <li>
               Files up to {facts.maxUploadBytes / MiB} MiB: PNG, JPEG, or a PDF with one page. HEIC photos
               are refused: send a JPEG.
+              {live && " From this page a file can be up to 4 MiB; a photo is made smaller in your browser first."}
             </li>
             <li>
               Images up to {facts.maxPixels.toLocaleString("en-US")} pixels, no more than {facts.maxAspect}{" "}
@@ -183,7 +183,7 @@ export default async function TryPage() {
               metadata removed before it leaves the server.
             </li>
             <li>
-              Without an API key (this page, the upload page or the API): {d.ipPerHour} extractions per hour from one address,
+              Without an API key (the upload page): {d.ipPerHour} extractions per hour from one address,
               and only the first {d.dailyCalls - d.keyedReserve} of the day&apos;s {d.dailyCalls} miner
               calls.
             </li>
@@ -224,11 +224,11 @@ export default async function TryPage() {
         <section className="section" aria-labelledby="privacy">
           <h2 id="privacy">Privacy</h2>
           <p>{facts.privacy}</p>
-          <p>
+          {live && <p>
             A file sent from this page reaches this site over HTTPS. A photo is scaled and its metadata
             removed in your browser first. The site keeps nothing and passes the file on to the server
             described above; that second hop is plain HTTP, so it is not encrypted there.
-          </p>
+          </p>}
         </section>
       </main>
       <SiteFooter />

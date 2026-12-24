@@ -55,9 +55,9 @@ def upload_page(schema_ids: Sequence[str], miners: Sequence[Mapping[str, Any]],
         "best published skill first. Skill comes from the validator's published rounds.</p>"
         '<div class="scroll"><table><tr><th>Miner hotkey</th><th class="n">Published skill</th>'
         f"</tr>{rows}</table></div>"
-        "<h2>API</h2><p>The same limits, no key needed. In place of HOST:8101, use the address of "
-        "this page:</p><pre>"
-        + esc('curl -H "Content-Type: image/jpeg" --data-binary @photo.jpg \\\n'
+        "<h2>API</h2><p>With an API key (free daily quota):</p><pre>"
+        + esc('curl -H "Authorization: Bearer $KEY" -H "Content-Type: image/jpeg" \\\n'
+              '  --data-binary @photo.jpg \\\n'
               '  "http://HOST:8101/v1/extract?schema_id=receipt.v2"') + "</pre>"))
 
 

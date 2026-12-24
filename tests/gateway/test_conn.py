@@ -8,7 +8,6 @@ import time
 import pytest
 import uvicorn
 
-from ledgerline.gateway import app as app_module
 from ledgerline.gateway import conn
 from ledgerline.gateway.accuracy import BookCache
 from ledgerline.gateway.app import Gateway, create_gateway_app
@@ -116,12 +115,11 @@ def test_a_trickled_request_head_is_closed_although_it_keeps_sending(serve):
 
 
 def test_a_trickled_body_after_an_early_refusal_is_closed(serve):
-    """The API refuses a wrong key (401) before it reads the body; uvicorn discards the rest, and its own
+    """The API answers 401 before it reads the body; uvicorn discards the rest, and its own
     keep-alive timer is cancelled by the next byte, so the guard must close the connection."""
     port = serve()
     s = connect(port, ATTACKER)
-    s.sendall(b"POST /v1/extract HTTP/1.1\r\nHost: gw\r\n"
-              b"Authorization: Bearer wrong\r\nContent-Length: 100000\r\n\r\nx")
+    s.sendall(b"POST /v1/extract HTTP/1.1\r\nHost: gw\r\nContent-Length: 100000\r\n\r\nx")
     s.settimeout(5)
     assert s.recv(12).startswith(b"HTTP/1.1 401")
     t, gone = time.monotonic(), False
@@ -132,23 +130,6 @@ def test_a_trickled_body_after_an_early_refusal_is_closed(serve):
             break
         gone = closed_within(s, 0.05)
     assert time.monotonic() - t < 2.5
-    s.close()
-
-
-def test_a_trickled_upload_without_a_key_is_refused_at_the_read_deadline(serve, monkeypatch):
-    port = serve()
-    monkeypatch.setattr(app_module, "READ_DEADLINE_S", 0.5)
-    s = connect(port, ATTACKER)
-    s.sendall(b"POST /v1/extract?schema_id=receipt.v1 HTTP/1.1\r\nHost: gw\r\n"
-              b"Content-Length: 100000\r\n\r\nx")
-    t, head = time.monotonic(), b""
-    s.settimeout(0.05)
-    while not head and time.monotonic() - t < 3.0:
-        s.sendall(b"x")
-        with contextlib.suppress(TimeoutError):
-            head = s.recv(12)
-    assert head.startswith(b"HTTP/1.1 408")
-    assert 0.3 < time.monotonic() - t < 2.5
     s.close()
 
 

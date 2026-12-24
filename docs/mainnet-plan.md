@@ -27,7 +27,8 @@ Stages 1 to 3 are in our hands. Stage 4 is earned from them; this plan does not 
 1. **Sim-to-real.** Every scored document is synthetic. Nobody has shown a high score here means
    good reading of a crumpled phone photo.
 2. **No revenue.** No customer, interview or letter of intent yet.
-3. **No outside miners.** All 10 queried miners are ours, on one shared VPS.
+3. **One outside miner** (uid 14, since round 277), failing since round 549 (read 2026-12-24). The
+   other 10 queried miners are ours, on one shared VPS.
 4. **Single validator** that knows future seeds.
 5. **Solo team.** Uptime, miner support, sales and building compete for one person's day.
 
