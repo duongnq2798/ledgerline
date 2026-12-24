@@ -1,5 +1,7 @@
 """The load benchmark's made-up miners: valid, wrong as often as asked, the same every time."""
 
+import json
+import pathlib
 import random
 
 from ledgerline.gen.augment import ALL_TIERS
@@ -7,6 +9,8 @@ from ledgerline.gen.round import FAMILIES_V2, build_truth, plan_round
 from ledgerline.schemas import validate
 from ledgerline.score.document import score_document
 from scripts import scale_bench as sb
+
+EVIDENCE = pathlib.Path(__file__).parents[1] / "docs/evidence/scale"
 
 
 def _truths():
@@ -46,3 +50,49 @@ def test_each_miner_has_its_own_address_and_a_wait_in_range():
     assert len({sb.address(i) for i in range(1000)}) == 1000
     lo, hi = sb.WAIT_S
     assert sb.wait_s("0" * 32) == lo and lo < sb.wait_s("8" + "0" * 31) < sb.wait_s("f" * 32) < hi
+
+
+def test_the_published_numbers_are_the_measured_ones():
+    page = (EVIDENCE / "README.md").read_text(encoding="utf-8")
+    text = " ".join(page.split())
+
+    def load(name):
+        return json.loads((EVIDENCE / f"{name}.json").read_text(encoding="utf-8"))
+
+    runs = [load(f"scale-{n}") for n in (16, 64, 256)]
+    rounds = [r["rounds"][1] for r in runs]
+
+    def row(name, cell):
+        assert f"| {name} | " + " | ".join(cell(r) for r in rounds) + " |" in page
+
+    def secs(*names):
+        def cell(r):
+            x = sum(r["phases_s"][n] for n in names) if names else r["wall_s"]
+            return f"{x:.0f} s" if x >= 10 else f"{x:.1f} s"
+        return cell
+
+    row("Whole round", secs())
+    row("Render the documents and run the baseline", secs("documents", "baseline"))
+    row("Query every miner", secs("query"))
+    row("Link copies and compute weights", secs("clusters_and_weights"))
+    row("Build requests, score, write and publish the log", secs("build_and_judge", "write", "rest"))
+    row("Requests answered and scored", lambda r: f"{r['valid']:,} of {r['requests']:,}")
+    row("Answer time beyond the simulated wait, 99th percentile",
+        lambda r: f"{r['added_latency_s']['p99']:.2f} s")
+    row("Documents sent", lambda r: f"{r['sent_mb']:.0f} MB")
+    row("Round log", lambda r: f"{r['log_mb']:.2f} MB")
+    for run in runs:  # the 8 missing answers are the silent miner's, in both rounds
+        assert all(r["requests"] - r["valid"] == 8 == sum(r["failures"].values()) for r in run["rounds"])
+    a, b, c = (f"{r['peak_memory_mb']:,}" for r in runs)
+    assert f"{a}, {b} and {c} MB" in text
+    big = rounds[-1]
+    share = f"{big['phases_s']['clusters_and_weights'] / big['wall_s']:.0%}"
+    assert f"is {share} of the round at 256 miners" in text
+    assert f"took {share} of that round" in (EVIDENCE.parents[1] / "JUDGING.md").read_text(encoding="utf-8")
+    assert f"{runs[-1]['wrong_per_field']} of the fields wrong" in text
+    assert f"about {50 * big['log_mb']:.0f} MB at 256" in text and f"about {big['sent_mb'] / 4:.0f} MB at 256" in text
+    first = [load(f"first-run-{n}") for n in (64, 256)]
+    assert len({r["machine"]["cpu"] for r in first}) == 1
+    small, large = (r["rounds"][1]["phases_s"]["clusters_and_weights"] for r in first)
+    assert f"{large / small:.0f} times the time" in text and f"{large:.0f} s of it linking" in text
+    assert f"round took {first[1]['rounds'][1]['wall_s']:.0f} s" in text
