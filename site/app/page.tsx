@@ -10,6 +10,9 @@ import { StatusChip } from "@/components/StatusChip";
 import { VpsDown } from "@/components/VpsDown";
 import { RuleTabs } from "@/components/home/RuleTabs";
 import { RunCard, type RunView } from "@/components/home/RunCard";
+import outsideRecord from "@/content/outside-miner.json";
+import realReceipts from "@/content/real-receipts.json";
+import record from "@/content/record.json";
 import recorded from "@/content/recorded-call.json";
 import { boardView, pct } from "@/lib/board";
 import { dataUrl, MINING_URL, REPO_URL, VIDEO_FILE, VIDEO_LENGTH, VIDEO_LINK, VIDEO_POSTER, VIDEO_RECORDED, VIDEO_URL, vpsUrl } from "@/lib/config";
@@ -38,10 +41,15 @@ const R135 = {
   llrMistakes: 16,
   identityDocs: 400,
 };
-/** The self-check's whole record, read from each round's check file (2026-12-17 17:30 UTC, round 375):
- * rounds 15-28 ran before the checker existed; every round from 29 on read MATCH. Dated, because
- * the live strip below only covers the newest 48 rounds. */
-const RECORD_AT = { date: "17 December 2026", round: 375, checkedFrom: 29, firstRound: 15 };
+/** The self-check's whole record, written by scripts/site_record.py from every published log and
+ * check file: rounds before `checkedFrom` ran before the checker existed, every round from it to
+ * `round` read MATCH. Dated, because the live strip below only covers the newest 48 rounds. */
+const RECORD_AT = {
+  date: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(record.read_at)),
+  round: record.round,
+  checkedFrom: record.checked_from,
+  firstRound: record.first_round,
+};
 
 function view(run: Run): RunView {
   return {
@@ -146,6 +154,9 @@ export default async function Home() {
   const published = entries.length;
   const bv = board.ok ? boardView(board.data, roles) : null;
   const outside = board.ok ? board.data.rows.filter((r) => !Object.hasOwn(roles, r.hotkey)) : [];
+  // The card shows a live outside miner only while it answers; its record stands either way.
+  const answering = outside.filter((r) => r.validDocs > 0);
+  const outsideRun = outsideRecord.longest_run_over_half;
   const top = board.ok ? board.data.rows[0] : undefined;
   const range = roundRange(live.cells);
   const matches = live.cells.filter((c) => c.word === "MATCH").length;
@@ -550,7 +561,7 @@ export default async function Home() {
                   </div>
                 ))}
                 <p className={s.emDelta}>
-                  <b>+{moved} points</b> to vlm-b, the independent miner.{" "}
+                  <b>+{moved} points</b> to vlm-b, our second honest miner.{" "}
                   <Link className={s.tlink} href={`/rounds/${after.round}`}>
                     Round {after.round}
                   </Link>
@@ -676,7 +687,18 @@ export default async function Home() {
                   <dt>Why a recomputable figure</dt>
                   <dd>
                     The only Vietnamese vendor accuracy figure we found is a marketing &ldquo;up to 98%&rdquo;. Here every miner is
-                    re-measured about every 30 minutes, on generated documents; no real photo is scored yet.
+                    re-measured about every 30 minutes, on generated documents.
+                  </dd>
+                </div>
+                <div>
+                  <dt>How it does on real receipts</dt>
+                  <dd>
+                    Worse. On {realReceipts.receipts} photographs of real receipts from Indonesia, checked once on 22 December 2026, our
+                    two miners score {realReceipts.vlmB.real} and {realReceipts.vlm.real}, against {realReceipts.vlmB.generated} and{" "}
+                    {realReceipts.vlm.generated} on generated ones.{" "}
+                    <a className={s.tlink} href={doc("docs/evidence/cord/README.md")}>
+                      The method and its limits
+                    </a>
                   </dd>
                 </div>
               </dl>
@@ -879,14 +901,14 @@ export default async function Home() {
               <li className={s.step}>
                 <span className={s.stepN}>3</span>
                 <h3>Register and take a row</h3>
-                {outside.length > 0 && board.ok ? (
+                {answering.length > 0 ? (
                   <>
                     <p>
-                      {outside.length === 1 ? "An outside miner is" : `${outside.length} outside miners are`} on the board now,
-                      with {outside.length === 1 ? "its" : "their"} own model.
+                      {answering.length === 1 ? "An outside miner is" : `${answering.length} outside miners are`} on the board now,
+                      with {answering.length === 1 ? "its" : "their"} own model.
                     </p>
                     <dl className={`${s.stepCode} ${s.outsideCard}`}>
-                      {outside.slice(0, 2).map((r) => (
+                      {answering.slice(0, 2).map((r) => (
                         <div key={r.uid}>
                           <dt>uid {r.uid}</dt>
                           <dd>
@@ -899,6 +921,14 @@ export default async function Home() {
                 ) : (
                   <p>Burn test TAO for a uid on netuid 697, serve your axon, and the next round scores you.</p>
                 )}
+                <p>
+                  The board is open: in rounds {outsideRun[0]} to {outsideRun[1]}, a miner we do not run held more of the
+                  weight than all of ours together. It has given no valid answer since round{" "}
+                  {outsideRecord.last_round_with_a_valid_answer}, as of round {outsideRecord.newest_round}.{" "}
+                  <a className={s.tlink} href={doc("docs/evidence/outside-miner/README.md")}>
+                    Its record
+                  </a>
+                </p>
               </li>
             </ol>
             <p className={s.note}>
@@ -984,7 +1014,7 @@ export default async function Home() {
                   </th>
                   <td className={s.v}>
                     <b>{moved} points</b>
-                    <small>to the independent miner</small>
+                    <small>to our second honest miner</small>
                   </td>
                   <td className={s.src}>
                     <a className={s.tlink} href={doc("docs/evidence/plan7/replay.md")}>

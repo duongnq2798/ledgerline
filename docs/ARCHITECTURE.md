@@ -32,7 +32,7 @@ diagram below is drawn from the code at this commit; their source is
 
 <p align="center"><img src="diagrams/round-sequence.svg" alt="Sequence of one round from the drand pulse to a verifier's MATCH" width="100%"></p>
 
-*A round starts when the drand pulse lands on chain and ends, for the public, when a verifier recomputes it. Weights go on chain once per tempo (360 blocks) by commit-reveal; the round log is published two tempos later, so scores cannot undo commit-reveal.*
+*A round starts when the drand pulse lands on chain and ends, for the public, when a verifier recomputes it. Weights go on chain every third round (about 450 blocks) by commit-reveal; the round log is published two tempos later, so scores cannot undo commit-reveal.*
 
 ## How a round is scored
 
@@ -93,7 +93,7 @@ The steps in detail:
    mirrors the SDK's u16 quantization, so the recomputed vector equals the on-chain one.
 6. **Commit.** Every round the validator commits three fields on chain: the anchor `s_0` itself
    (a `Sha256`-type field), the schedule, and `sha256(prev_log_hash ‖ state_hash)`. Weights go on
-   chain once per tempo through commit-reveal (`commit_reveal_period` 2).
+   chain every third round, the first that ends a full tempo after the last time, through commit-reveal (`commit_reveal_period` 2).
 7. **Publish and check.** A round log is published two tempos after the round, so scores cannot
    undo commit-reveal. The log holds the seed inputs, every signed answer, every field score,
    the pre-state hash, the post-state, the clusters, the payout and the weights.

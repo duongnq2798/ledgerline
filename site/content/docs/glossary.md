@@ -73,7 +73,8 @@ One cycle of 8 documents sent to every miner, every 600 drand rounds (about 30 m
 
 ### Tempo
 
-360 blocks, about 72 minutes. Weights are set once per tempo.
+360 blocks, about 72 minutes. Weights are set in the first round that ends a full
+tempo after the last time: every third round, about 90 minutes.
 
 ### uid
 

@@ -1,0 +1,58 @@
+# Recompute the newest published round from its public files, on GitHub's machine, and check it
+# against testnet netuid 697. No wallet, no secret and no access to the validator: the same
+# command as https://ledgerlinesubnet.com/verify.
+# Red means the newest round is over 6 hours old (rounds come every 30 minutes and are published
+# about 2.5 hours later), MISMATCH (exit 1), a missing file (exit 2) or an inconclusive read (exit 3).
+name: verify live round
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  pull_request:  # a change to this file is tried before it is merged
+    paths: [.github/workflows/verify-live.yml]
+  workflow_dispatch:
+    inputs:
+      round:
+        description: "Round to verify (empty: the newest published round)"
+        required: false
+permissions:
+  contents: read
+concurrency: verify-live
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --extra chain
+      - name: The newest published round is recent
+        if: ${{ !inputs.round }}
+        run: |
+          uv run python - <<'PY'
+          import gzip, json, time
+          import httpx
+
+          base = "https://ledgerline-subnet.vercel.app/data/rounds"
+          with httpx.Client(timeout=30) as http:
+              newest = max(map(int, http.get(f"{base}/index.json").raise_for_status().json()))
+              log = http.get(f"{base}/round-{newest:06d}.json.gz").raise_for_status().content
+          # drand quicknet: genesis 1692803367, one pulse every 3 s
+          pulse = 1692803367 + 3 * (json.loads(gzip.decompress(log))["drand_round"] - 1)
+          hours = (time.time() - pulse) / 3600
+          print(f"round {newest} was drawn {hours:.1f} h ago")
+          raise SystemExit(hours > 6)
+          PY
+      - name: Recompute the round and check it against the chain
+        env:
+          ROUND: ${{ inputs.round }}
+        run: |
+          set -o pipefail
+          uv run ledgerline verify --chain ${ROUND:+--round "$ROUND"} 2>&1 | tee verify.txt
+      - name: Put the output on the run page
+        if: always()
+        run: |
+          {
+            echo '```'
+            tail -n 60 verify.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

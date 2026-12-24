@@ -1,0 +1,391 @@
+[
+  {
+    "round": 691,
+    "doc_index": 3,
+    "schema_id": "vn_einvoice.v1",
+    "tier": "camera",
+    "image": "/samples/round-000691-doc-3.webp",
+    "image_width": 1200,
+    "image_height": 774,
+    "uid": 12,
+    "latency_s": 3.5342903349082917,
+    "doc_score": 1.0,
+    "misread": [],
+    "defective": false,
+    "result": {
+      "arithmetic_consistent": true,
+      "buyer": {
+        "address": "Số 415 Cách Mạng Tháng Tám, Phường Bến Thành, Tỉnh Bắc Ninh",
+        "name": "Công ty TNHH MTV Dược phẩm Phú Hưng",
+        "tax_id": "6004583205"
+      },
+      "currency": "VND",
+      "invoice_number": "816306",
+      "issue_date": "2026-03-23",
+      "ky_hieu": "1K26MNL",
+      "line_items": [
+        {
+          "amount": 46750000,
+          "description": "Máy in laser đen trắng",
+          "quantity": 11,
+          "tax_rate": "5",
+          "unit": "cái",
+          "unit_price": 4250000
+        },
+        {
+          "amount": 168000000,
+          "description": "Dịch vụ vận chuyển nội địa",
+          "quantity": 48,
+          "tax_rate": "5",
+          "unit": "chuyến",
+          "unit_price": 3500000
+        },
+        {
+          "amount": 1115814000,
+          "description": "Thép cuộn cán nóng",
+          "quantity": 71.988,
+          "tax_rate": "5",
+          "unit": "tấn",
+          "unit_price": 15500000
+        }
+      ],
+      "ma_cqt": null,
+      "seller": {
+        "address": "Số 485 Lê Duẩn, Phường Thủ Dầu Một, TP. Hồ Chí Minh",
+        "name": "Công ty TNHH Xuất nhập khẩu Việt Hoàng",
+        "tax_id": "2700166883"
+      },
+      "subtotal": 1330564000,
+      "tax_total": 66528200,
+      "total": 1397092200
+    },
+    "checks": [
+      {
+        "check": "row_amounts",
+        "status": "pass",
+        "detail": "quantity x unit_price = amount in 3 of 3 rows"
+      },
+      {
+        "check": "rows_to_subtotal",
+        "status": "pass",
+        "detail": "the sum of the rows = subtotal",
+        "computed": 1330564000,
+        "printed": 1330564000
+      },
+      {
+        "check": "subtotal_to_total",
+        "status": "pass",
+        "detail": "subtotal + tax_total = total",
+        "computed": 1397092200,
+        "printed": 1397092200
+      },
+      {
+        "check": "issue_date",
+        "status": "pass",
+        "detail": "a real calendar date"
+      }
+    ]
+  },
+  {
+    "round": 691,
+    "doc_index": 1,
+    "schema_id": "receipt.v1",
+    "tier": "hard",
+    "image": "/samples/round-000691-doc-1.webp",
+    "image_width": 412,
+    "image_height": 1139,
+    "uid": 12,
+    "latency_s": 4.050815789960325,
+    "doc_score": 0.6563,
+    "misread": [
+      {
+        "row": null,
+        "field": "invoice_number",
+        "read": "HD831298",
+        "truth": "HD831290"
+      },
+      {
+        "row": 13,
+        "field": "description",
+        "read": "Trứng gà (vỉ 18 quả), mua kèm giảm giá, áp dụng đến hết tháng",
+        "truth": "Trứng gà (vỉ 10 quả), mua kèm giảm giá, áp dụng đến hết tháng"
+      },
+      {
+        "row": 15,
+        "field": "description",
+        "read": "Sữa bí xanh (hộp 2B cay)",
+        "truth": "Bút bi xanh (hộp 20 cây)"
+      },
+      {
+        "row": 15,
+        "field": "unit_price",
+        "read": 68000,
+        "truth": 60000
+      },
+      {
+        "row": 15,
+        "field": "amount",
+        "read": 136000,
+        "truth": 120000
+      }
+    ],
+    "defective": false,
+    "result": {
+      "arithmetic_consistent": true,
+      "currency": "VND",
+      "invoice_number": "HD831298",
+      "issue_date": "2026-08-24",
+      "line_items": [
+        {
+          "amount": 16000,
+          "description": "Nước suối 500ml",
+          "quantity": 2,
+          "unit_price": 8000
+        },
+        {
+          "amount": 180000,
+          "description": "Trà đào cam sả",
+          "quantity": 4,
+          "unit_price": 45000
+        },
+        {
+          "amount": 55000,
+          "description": "Phở bò tái",
+          "quantity": 1,
+          "unit_price": 55000
+        },
+        {
+          "amount": 114000,
+          "description": "Nước rửa chén 750ml, hàng tặng kèm theo chương trình",
+          "quantity": 3,
+          "unit_price": 38000
+        },
+        {
+          "amount": 75000,
+          "description": "Bánh mì thịt nướng",
+          "quantity": 3,
+          "unit_price": 25000
+        },
+        {
+          "amount": 128000,
+          "description": "Bạc xỉu",
+          "quantity": 4,
+          "unit_price": 32000
+        },
+        {
+          "amount": 64000,
+          "description": "Sữa tươi tiệt trùng 1L",
+          "quantity": 2,
+          "unit_price": 32000
+        },
+        {
+          "amount": 50000,
+          "description": "Cơm tấm sườn bì chả, hàng khuyến mãi, tối đa 2 sản phẩm/khách",
+          "quantity": 1,
+          "unit_price": 50000
+        },
+        {
+          "amount": 16000,
+          "description": "Nước suối 500ml",
+          "quantity": 2,
+          "unit_price": 8000
+        },
+        {
+          "amount": 29000,
+          "description": "Cà phê sữa đá",
+          "quantity": 1,
+          "unit_price": 29000
+        },
+        {
+          "amount": 88000,
+          "description": "Khăn giấy hộp",
+          "quantity": 4,
+          "unit_price": 22000
+        },
+        {
+          "amount": 116000,
+          "description": "Cà phê sữa đá",
+          "quantity": 4,
+          "unit_price": 29000
+        },
+        {
+          "amount": 105000,
+          "description": "Trứng gà (vỉ 18 quả), mua kèm giảm giá, áp dụng đến hết tháng",
+          "quantity": 3,
+          "unit_price": 35000
+        },
+        {
+          "amount": 87000,
+          "description": "Cà phê sữa đá",
+          "quantity": 3,
+          "unit_price": 29000
+        },
+        {
+          "amount": 136000,
+          "description": "Sữa bí xanh (hộp 2B cay)",
+          "quantity": 2,
+          "unit_price": 68000
+        },
+        {
+          "amount": 32000,
+          "description": "Nước suối 500ml",
+          "quantity": 4,
+          "unit_price": 8000
+        },
+        {
+          "amount": 272000,
+          "description": "Giấy in A4 70gsm (ram), hàng tặng kèm theo chương trình",
+          "quantity": 4,
+          "unit_price": 68000
+        },
+        {
+          "amount": 87000,
+          "description": "Cà phê sữa đá",
+          "quantity": 3,
+          "unit_price": 29000
+        },
+        {
+          "amount": 144000,
+          "description": "Pin AA (vỉ 4 viên), hàng khuyến mãi, tối đa 2 sản phẩm/khách",
+          "quantity": 3,
+          "unit_price": 48000
+        }
+      ],
+      "payment_method": "card",
+      "seller": {
+        "address": "Số 468 Trần Hưng Đạo, Phường Ba Đình, Tỉnh Đồng Nai",
+        "name": "Công ty TNHH Xuất nhập khẩu Nam Á",
+        "tax_id": null
+      },
+      "subtotal": 1778000,
+      "tax_total": 142240,
+      "total": 1920240
+    },
+    "checks": [
+      {
+        "check": "row_amounts",
+        "status": "pass",
+        "detail": "quantity x unit_price = amount in 19 of 19 rows"
+      },
+      {
+        "check": "rows_to_subtotal",
+        "status": "fail",
+        "detail": "the sum of the rows is 1794000, but subtotal is 1778000",
+        "computed": 1794000,
+        "printed": 1778000
+      },
+      {
+        "check": "subtotal_to_total",
+        "status": "pass",
+        "detail": "subtotal + tax_total = total",
+        "computed": 1920240,
+        "printed": 1920240
+      },
+      {
+        "check": "issue_date",
+        "status": "pass",
+        "detail": "a real calendar date"
+      }
+    ]
+  },
+  {
+    "round": 691,
+    "doc_index": 4,
+    "schema_id": "commercial_invoice.v1",
+    "tier": "camera",
+    "image": "/samples/round-000691-doc-4.webp",
+    "image_width": 1200,
+    "image_height": 774,
+    "uid": 12,
+    "latency_s": 2.3929000650532544,
+    "doc_score": 1.0,
+    "misread": [],
+    "defective": true,
+    "result": {
+      "arithmetic_consistent": false,
+      "buyer": {
+        "address": "398 Steinstrasse, Hamburg 20457, Germany",
+        "name": "Crescent Industries GmbH",
+        "tax_id": null
+      },
+      "country_of_origin": "VN",
+      "currency": "EUR",
+      "incoterms": "CIP",
+      "invoice_number": "2026-EXP-20063",
+      "issue_date": "2026-02-27",
+      "line_items": [
+        {
+          "amount": 2726525,
+          "description": "Polyester filament yarn 150D",
+          "hs_code": "5402.33",
+          "quantity": 17820.422,
+          "unit_price": 153
+        },
+        {
+          "amount": 85713381,
+          "description": "Stainless steel kitchen sinks",
+          "hs_code": "7324.10",
+          "quantity": 16679,
+          "unit_price": 5139
+        },
+        {
+          "amount": 7504728,
+          "description": "Stainless steel kitchen sinks",
+          "hs_code": "7324.10",
+          "quantity": 1572,
+          "unit_price": 4774
+        },
+        {
+          "amount": 32875994,
+          "description": "Nitrile examination gloves",
+          "hs_code": "4015.19",
+          "quantity": 8557,
+          "unit_price": 3842
+        },
+        {
+          "amount": 12108096,
+          "description": "Stainless steel kitchen sinks",
+          "hs_code": "7324.10",
+          "quantity": 2548,
+          "unit_price": 4752
+        }
+      ],
+      "port_of_discharge": "Hamburg",
+      "port_of_loading": "Ho Chi Minh City (Cat Lai)",
+      "seller": {
+        "address": "786 Le Loi St, Hanoi 100000, Vietnam",
+        "name": "Silverline Industries Inc.",
+        "tax_id": "0838098463"
+      },
+      "subtotal": 140928724,
+      "tax_total": 0,
+      "total": 135291576
+    },
+    "checks": [
+      {
+        "check": "row_amounts",
+        "status": "pass",
+        "detail": "quantity x unit_price = amount in 5 of 5 rows"
+      },
+      {
+        "check": "rows_to_subtotal",
+        "status": "pass",
+        "detail": "the sum of the rows = subtotal",
+        "computed": 140928724,
+        "printed": 140928724
+      },
+      {
+        "check": "subtotal_to_total",
+        "status": "fail",
+        "detail": "subtotal + tax_total is 140928724, but total is 135291576",
+        "computed": 140928724,
+        "printed": 135291576
+      },
+      {
+        "check": "issue_date",
+        "status": "pass",
+        "detail": "a real calendar date"
+      }
+    ]
+  }
+]

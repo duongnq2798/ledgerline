@@ -1,0 +1,48 @@
+{
+ "hotkey": "5ERCDMWNsPvRKfmVk8Pk4xkuQ5EXmAynavpbmzHtakJw2Q1u",
+ "uid": 14,
+ "rounds": 424,
+ "first_round": 277,
+ "newest_round": 700,
+ "rounds_with_largest_share": 150,
+ "longest_run_over_half": [
+  443,
+  518,
+  76
+ ],
+ "in_that_run": {
+  "share": [
+   0.5533,
+   0.6145
+  ],
+  "mean_score": [
+   0.3734,
+   1.0
+  ],
+  "valid": [
+   3,
+   8
+  ],
+  "vlm_valid": [
+   4,
+   8
+  ],
+  "vlm_mean_score": [
+   0.4997,
+   1.0
+  ],
+  "vlm_b_valid": [
+   7,
+   8
+  ],
+  "vlm_b_mean_score": [
+   0.875,
+   1.0
+  ]
+ },
+ "highest_share": [
+  0.6145,
+  496
+ ],
+ "last_round_with_a_valid_answer": 548
+}

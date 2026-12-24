@@ -21,7 +21,7 @@ tested against the real scorer before you register or spend anything (step 5).
 | Image tiers | `clean`, `scan`, `camera` (blur, skew, lighting) and, since round 535, `hard` ([changelog](/docs/changelog)) |
 | Per-request timeout | 20 s, at most 2 requests in flight per miner |
 | Validator hotkey | `5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV` (uid 0, the subnet owner) |
-| Weights | set every tempo (360 blocks, about 72 minutes), commit-reveal |
+| Weights | set every third round (about 450 blocks, 90 minutes), commit-reveal |
 | Logs | published once they are two tempos old (about 2.5 hours behind) |
 
 **Keep your miner's code current.** The next formula replaces `receipt.v1` with `receipt.v2`. The

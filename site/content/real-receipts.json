@@ -1,0 +1,6 @@
+{
+  "source": "docs/evidence/cord/README.md",
+  "receipts": 100,
+  "vlmB": { "real": "0.920", "generated": "0.970" },
+  "vlm": { "real": "0.869", "generated": "0.975" }
+}

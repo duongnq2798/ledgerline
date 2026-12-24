@@ -352,7 +352,7 @@ def round_sequence() -> Diagram:
                    f'<text x="104" y="440" fill="{MUTED}" font-size="8" font-family="{MONO}" '
                    f'text-anchor="middle" letter-spacing="0.12em">OPT</text>'
                    f'<text x="132" y="440" fill="{MUTED}" font-size="9" font-family="{MONO}" '
-                   f'letter-spacing="0.04em">[once per tempo]</text>')
+                   f'letter-spacing="0.04em">[every third round]</text>')
     v, c, m, lg, ve = xs["val"], xs["chain"], xs["min"], xs["logs"], xs["ver"]
     d.path([(c + 4, 152), (v - 4, 152)], "muted", dashed=True, marker="open")
     d.label((c + v) / 2, 136, "DRAND PULSE")

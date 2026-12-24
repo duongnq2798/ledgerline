@@ -8,7 +8,7 @@ export const TERMS = {
   },
   tempo: {
     name: "tempo",
-    meaning: "A run of 360 blocks on this subnet. The validator sends weights once per tempo, by commit-reveal.",
+    meaning: "A run of 360 blocks on this subnet. The validator waits at least one between two weight settings, which makes it every third round.",
   },
   EMA: {
     name: "EMA",

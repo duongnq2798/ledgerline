@@ -8,17 +8,60 @@ import { SiteHeader } from "@/components/SiteHeader";
 import facts from "@/content/gateway.json";
 import example from "@/content/receipt-example.json";
 import recorded from "@/content/recorded-call.json";
+import samples from "@/content/try-samples.json";
 import notice from "@/components/Notice.module.css";
+import { type Sample, TryDesk } from "@/components/TryDesk";
+import { uploadsOpen } from "@/lib/config";
+import type { Check, Json } from "@/lib/extraction";
 import { getGateway } from "@/lib/vps";
 
 export const revalidate = 60;
-export const metadata: Metadata = { title: "Try an extraction" };
+export const metadata: Metadata = { title: "Try an invoice" };
 
 const MiB = 1024 * 1024;
 
 /** What is true of content/recorded-call.json, which is the gateway's answer byte for byte. */
 const RECORDED_CAPTION =
   `A recorded call: the gateway's answer, pretty-printed. Recorded 2026-12-11 17:42 UTC from the public gateway: POST /v1/extract?schema_id=receipt.v1 with an API key. The upload was a generated receipt, not a real person's document (sha256 ${recorded.upload.sha256}). Request ${recorded.served_by.request_id}, served by uid 11. Its latency, 0.011 s, was answered from the miner's 30-minute memory because an identical image had just been sent; that miner's median latency in the published logs is 4.8 s (accuracy.miner.median_latency_s).`;
+
+/** The samples in page order, told by what happened to each (test/extraction.test.ts pins the
+ * three outcomes these words claim). */
+const WORDS: Record<string, { tab: string; alt: string; story: string }> = {
+  "vn_einvoice.v1": {
+    tab: "Vietnamese e-invoice",
+    alt: "A photographed Vietnamese VAT invoice with three rows",
+    story: "The miner read every value correctly, and the arithmetic agrees.",
+  },
+  "receipt.v1": {
+    tab: "Creased receipt",
+    alt: "A creased, partly faded Vietnamese shop receipt with nineteen rows",
+    story:
+      "The miner misread a faint line, and the arithmetic shows it: the rows no longer add up. The checks do not catch everything. The receipt number is wrong too, and no sum can tell.",
+  },
+  "commercial_invoice.v1": {
+    tab: "Export invoice",
+    alt: "A photographed commercial invoice in euros with five rows",
+    story:
+      "The miner read every value correctly. The invoice itself is wrong: its total does not match its own subtotal. We put errors like this in some documents on purpose.",
+  },
+};
+const SAMPLES: Sample[] = samples.map((x) => ({
+  ...WORDS[x.schema_id]!,
+  id: x.schema_id.split(".")[0]!,
+  schemaId: x.schema_id,
+  result: x.result as Json,
+  checks: x.checks as Check[],
+  servedBy: `Recorded in round ${x.round}: read by the miner at uid ${x.uid} in ${x.latency_s.toFixed(1)} s`,
+  image: x.image,
+  width: x.image_width,
+  height: x.image_height,
+  misread: x.misread,
+}));
+const SCHEMAS = [
+  { id: "receipt.v2", label: "Receipt" },
+  { id: "vn_einvoice.v1", label: "Vietnamese e-invoice (hóa đơn GTGT)" },
+  { id: "commercial_invoice.v1", label: "Commercial invoice" },
+];
 
 export default async function TryPage() {
   const gw = await getGateway();
@@ -29,57 +72,63 @@ export default async function TryPage() {
     `  "${host}/v1/extract?schema_id=receipt.v1"`,
   ].join("\n");
   const d = facts.defaults;
+  const live = gw.state === "open" && uploadsOpen();
   return (
     <>
       <SiteHeader current="try" />
       <main id="main" className="wrap">
-        <PageHead title="Try an extraction">
-          Send a photo or a one-page PDF of a receipt or invoice and get its fields back as JSON, read
-          by one of the subnet operator&apos;s own miners.
+        <PageHead title="Try an invoice">
+          Pick a sample or send your own. See what a miner read beside the document, and whether the
+          numbers add up.
         </PageHead>
 
-        <section className="section" aria-labelledby="status">
-          <h2 id="status" className="visually-hidden">
-            Gateway status
-          </h2>
-          {gw.state === "open" ? (
-            <div className={notice.notice}>
-              <p>
-                The gateway is open: {gw.health.budgetLeftToday} miner calls left today. A retry on a
-                second miner is a second call.
-              </p>
-              <p className="small muted">
-                From <code>{gw.url}/health</code>, <AsOf at={gw.fetchedAt} />
-              </p>
-              <p>
-                <a href={`${gw.url}/`}>Open the upload page</a>. It is plain HTTP on the validator&apos;s
-                server, so your file crosses the network unencrypted.
-              </p>
-            </div>
-          ) : gw.state === "not-open" ? (
-            <div className={notice.notice} role="status">
-              <p className={notice.title}>The public endpoint is not open yet</p>
-              <p className="small">
-                There is no upload page to link to yet. This page describes the API it will serve, with
-                the limits already in its code.
-              </p>
-            </div>
-          ) : (
-            <div className={notice.notice} role="status">
-              <p className={notice.title}>
-                {gw.state === "failing" ? "The gateway's health check failed" : "The gateway is not answering"}
-              </p>
-              <p className="small">
-                <code>{gw.url}/health</code>: {gw.reason},{" "}
-                <AsOf at={gw.fetchedAt} verb={gw.state === "unreachable" && gw.stale ? "last read" : "checked"} />
-              </p>
-              <p className="small">There is no link to the upload page while its health check does not pass. Try again later.</p>
-            </div>
+        <TryDesk
+          samples={SAMPLES}
+          live={live}
+          maxSide={facts.maxSide}
+          schemas={SCHEMAS}
+          notice={facts.banner}
+          closed={
+            gw.state === "open" ? (
+              <>
+                <p>
+                  Send your own document from <a href={`${gw.url}/`}>the gateway&apos;s upload page</a>.
+                </p>
+                <p className="small muted">
+                  It is plain HTTP on the validator&apos;s server, so your file crosses the network
+                  unencrypted. {facts.banner}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className={notice.title}>
+                  {gw.state === "not-open"
+                    ? "The public endpoint is not open yet"
+                    : gw.state === "failing"
+                      ? "The gateway's health check failed"
+                      : "The gateway is not answering"}
+                </p>
+                {gw.state !== "not-open" && (
+                  <p className="small">
+                    <code>{gw.url}/health</code>: {gw.reason},{" "}
+                    <AsOf at={gw.fetchedAt} verb={gw.state === "unreachable" && gw.stale ? "last read" : "checked"} />
+                  </p>
+                )}
+                <p className="small">Nothing can be read right now. The samples show recorded answers.</p>
+              </>
+            )
+          }
+        />
+        <p className="small muted" style={{ marginBlock: "1rem 3rem" }}>
+          The samples are generated documents, so the truth is known. Struck-out values are what the
+          miner got wrong.
+          {gw.state === "open" && (
+            <>
+              {" "}
+              {gw.health.budgetLeftToday} miner calls are left today, <AsOf at={gw.fetchedAt} />
+            </>
           )}
-          <p className="small">
-            <strong className="banner">{facts.banner}</strong>
-          </p>
-        </section>
+        </p>
 
         <section className="section" aria-labelledby="api">
           <h2 id="api">The API</h2>
@@ -97,13 +146,14 @@ export default async function TryPage() {
           </p>
           <CommandBlock caption="A request (set KEY to your API key)" text={curl} copyLabel="the curl command" />
           <p className="muted">
-            The answer is JSON with <code>result</code> (the fields), <code>confidence</code> (per field,
-            when the miner gives one), <code>served_by</code> (the miner&apos;s hotkey, uid, latency and
+            The answer is JSON with <code>result</code> (the fields), <code>confidence</code> (per field, when the miner gives one), <code>served_by</code> (the miner&apos;s hotkey, uid, latency and
             every miner tried), <code>accuracy</code> (that miner&apos;s measured accuracy on generated
             documents of the same type, from the published logs: there is no ground truth for an
             upload), <code>upload</code> (size, sha256, and what was sent on) and the privacy{" "}
             <code>notice</code>.
           </p>
+          <details>
+            <summary>A recorded answer and an example of the result format</summary>
           <CommandBlock
             caption={RECORDED_CAPTION}
             text={JSON.stringify(recorded, null, 2)}
@@ -116,6 +166,7 @@ export default async function TryPage() {
             copyLabel="the example"
             wrap
           />
+          </details>
         </section>
 
         <section className="section" aria-labelledby="limits">
@@ -124,6 +175,7 @@ export default async function TryPage() {
             <li>
               Files up to {facts.maxUploadBytes / MiB} MiB: PNG, JPEG, or a PDF with one page. HEIC photos
               are refused: send a JPEG.
+              {live && " From this page a file can be up to 4 MiB; a photo is made smaller in your browser first."}
             </li>
             <li>
               Images up to {facts.maxPixels.toLocaleString("en-US")} pixels, no more than {facts.maxAspect}{" "}
@@ -172,6 +224,11 @@ export default async function TryPage() {
         <section className="section" aria-labelledby="privacy">
           <h2 id="privacy">Privacy</h2>
           <p>{facts.privacy}</p>
+          {live && <p>
+            A file sent from this page reaches this site over HTTPS. A photo is scaled and its metadata
+            removed in your browser first. The site keeps nothing and passes the file on to the server
+            described above; that second hop is plain HTTP, so it is not encrypted there.
+          </p>}
         </section>
       </main>
       <SiteFooter />

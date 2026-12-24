@@ -80,7 +80,7 @@ describe("shareLegend and shareMoral (F3: the share bars' words and their meanin
     expect(copies).toBe(4);
     expect(shareLegend(shareStory)).toEqual([
       ["operator", "vlm, the honest VLM, and its four copies, all run by one operator, whether linked to vlm or not"],
-      ["vlm-b", "an independent honest VLM"],
+      ["vlm-b", "our second honest VLM, a different model"],
       ["noisy", "the copy that changes some of its answers, so only the LLR link on shared rare mistakes can catch it"],
       ["floor", "the four floor miners, whose answers are no better than the validator's OCR baseline"],
     ]);
@@ -90,7 +90,7 @@ describe("shareLegend and shareMoral (F3: the share bars' words and their meanin
     const pts = ((shareStory.before.operatorShare - shareStory.after.operatorShare) * 100).toFixed(1);
     expect(pts).toBe("9.7");
     expect(shareMoral(shareStory)).toBe(
-      `Linking noisy moved ${pts} points of the miners' emission from the operator to vlm-b, the independent honest miner.`,
+      `Linking noisy moved ${pts} points of the miners' emission from the operator to vlm-b, our second honest miner.`,
     );
   });
 

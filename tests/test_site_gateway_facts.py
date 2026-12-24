@@ -12,7 +12,7 @@ from ledgerline.config import gateway_key_daily, gateway_settings
 from ledgerline.gateway import app, decode, inputs, pages, pdfrender
 from ledgerline.gen.round import build_truth, plan_round, truth_sha256
 from ledgerline.protocol.models import MAX_IMAGE_BYTES
-from ledgerline.schemas.registry import SCHEMA_IDS
+from ledgerline.schemas.registry import CURRENCY_EXP, SCHEMA_IDS
 
 ROOT = Path(__file__).resolve().parents[1]
 FACTS = ROOT / "site" / "content" / "gateway.json"
@@ -30,6 +30,7 @@ def test_gateway_facts_match_the_gateway(tmp_path):
     f = json.loads(FACTS.read_text(encoding="utf-8"))
     assert f["banner"] == pages.BANNER and f["privacy"] == pages.PRIVACY
     assert f["schemaIds"] == list(SCHEMA_IDS)
+    assert f["currencyExp"] == CURRENCY_EXP
     assert (f["maxUploadBytes"], f["maxPixels"], f["maxSide"], f["maxAspect"]) == (
         inputs.MAX_UPLOAD_BYTES, inputs.MAX_PIXELS, inputs.MAX_SIDE, inputs.MAX_ASPECT)
     assert f["maxImageBytes"] == MAX_IMAGE_BYTES

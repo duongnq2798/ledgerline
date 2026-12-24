@@ -15,7 +15,8 @@ published logs.
 | `POST http://77.216.230.5:8101/v1/extract?schema_id=<id>` | The API. Needs an API key |
 | `GET http://77.216.230.5:8101/health` | Liveness, the published round and today's budget |
 
-This site's [Try an invoice](/try) page shows a recorded API call and its full answer.
+This site's [Try an invoice](/try) page shows three recorded readings beside their documents, and a
+recorded API call in full.
 
 ## Request
 
