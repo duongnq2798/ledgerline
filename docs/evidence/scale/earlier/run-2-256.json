@@ -1,0 +1,83 @@
+{
+  "miners": 256,
+  "documents": 8,
+  "formula": "v5-hard-docs",
+  "window_rounds": 50,
+  "miner_wait_s": [
+    2.0,
+    8.0
+  ],
+  "keys": "sr25519",
+  "poll_deadline_s": 900.0,
+  "round_period_s": 1800,
+  "wrong_per_field": 0.166,
+  "wrong_per_field_live": 0.15,
+  "silent_miners": 1,
+  "peak_memory_mb": 1342,
+  "machine": {
+    "cpus": 4,
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "system": "Linux",
+    "python": "3.12.16"
+  },
+  "rounds": [
+    {
+      "round": 50,
+      "wall_s": 311.83,
+      "cpu_s": 250.12,
+      "phases_s": {
+        "documents": 1.59,
+        "query": 78.51,
+        "baseline": 8.14,
+        "clusters_and_weights": 217.04,
+        "write": 0.96,
+        "build_and_judge": 4.85,
+        "rest": 0.74
+      },
+      "requests": 2048,
+      "valid": 2040,
+      "failures": {
+        "http_504": 8
+      },
+      "added_latency_s": {
+        "p50": 0.004,
+        "p99": 0.564,
+        "max": 0.618
+      },
+      "sent_mb": 263.3,
+      "baseline_score": 0.342,
+      "log_mb": 1.44,
+      "clusters": 256,
+      "weights": "set"
+    },
+    {
+      "round": 51,
+      "wall_s": 310.39,
+      "cpu_s": 247.33,
+      "phases_s": {
+        "documents": 1.81,
+        "query": 78.45,
+        "baseline": 6.87,
+        "clusters_and_weights": 217.17,
+        "write": 1.0,
+        "build_and_judge": 4.39,
+        "rest": 0.7
+      },
+      "requests": 2048,
+      "valid": 2040,
+      "failures": {
+        "http_504": 8
+      },
+      "added_latency_s": {
+        "p50": 0.004,
+        "p99": 0.39,
+        "max": 0.392
+      },
+      "sent_mb": 185.6,
+      "baseline_score": 0.289,
+      "log_mb": 1.33,
+      "clusters": 256,
+      "weights": "set"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "miners": 16,
+  "documents": 8,
+  "formula": "v5-hard-docs",
+  "window_rounds": 50,
+  "miner_wait_s": [
+    2.0,
+    8.0
+  ],
+  "keys": "sr25519",
+  "poll_deadline_s": 900.0,
+  "round_period_s": 1800,
+  "wrong_per_field": 0.167,
+  "wrong_per_field_live": 0.15,
+  "silent_miners": 1,
+  "seed": 1,
+  "peak_memory_mb": 972,
+  "machine": {
+    "cpus": 4,
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "system": "Linux",
+    "python": "3.12.16"
+  },
+  "rounds": [
+    {
+      "round": 50,
+      "wall_s": 90.55,
+      "cpu_s": 32.26,
+      "phases_s": {
+        "documents": 1.5,
+        "query": 78.11,
+        "baseline": 10.35,
+        "clusters_and_weights": 0.3,
+        "write": 0.05,
+        "build_and_judge": 0.19,
+        "rest": 0.05
+      },
+      "requests": 128,
+      "valid": 120,
+      "failures": {
+        "http_504": 8
+      },
+      "added_latency_s": {
+        "p50": 0.004,
+        "p99": 0.026,
+        "max": 0.027
+      },
+      "sent_mb": 14.6,
+      "first_wave_mb": 3.1,
+      "baseline_score": 0.33,
+      "log_mb": 0.08,
+      "clusters": 16,
+      "weights": "set",
+      "published": []
+    },
+    {
+      "round": 51,
+      "wall_s": 95.39,
+      "cpu_s": 40.74,
+      "phases_s": {
+        "documents": 2.07,
+        "query": 78.03,
+        "baseline": 14.45,
+        "clusters_and_weights": 0.3,
+        "write": 0.08,
+        "build_and_judge": 0.39,
+        "rest": 0.06
+      },
+      "requests": 128,
+      "valid": 120,
+      "failures": {
+        "http_504": 8
+      },
+      "added_latency_s": {
+        "p50": 0.004,
+        "p99": 0.086,
+        "max": 0.086
+      },
+      "sent_mb": 16.4,
+      "first_wave_mb": 4.5,
+      "baseline_score": 0.231,
+      "log_mb": 0.1,
+      "clusters": 16,
+      "weights": "set",
+      "published": [
+        50
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "miners": 256,
+  "documents": 8,
+  "formula": "v5-hard-docs",
+  "window_rounds": 50,
+  "miner_wait_s": [
+    2.0,
+    8.0
+  ],
+  "keys": "sr25519",
+  "poll_deadline_s": 900.0,
+  "round_period_s": 1800,
+  "peak_rss_mb": 1022,
+  "machine": {
+    "cpus": 4,
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "system": "Linux",
+    "python": "3.12.16"
+  },
+  "rounds": [
+    {
+      "round": 50,
+      "wall_s": 343.76,
+      "cpu_s": 358.27,
+      "phases_s": {
+        "documents": 2.06,
+        "query": 29.21,
+        "baseline": 13.21,
+        "clusters_and_weights": 292.5,
+        "write": 0.9,
+        "build_and_judge": 5.06,
+        "rest": 0.82
+      },
+      "requests": 2048,
+      "valid": 2048,
+      "failures": {},
+      "added_latency_s": {
+        "p50": 0.006,
+        "p99": 0.8,
+        "max": 0.875
+      },
+      "sent_mb": 202.5,
+      "mean_upload_mbit_s": 55.5,
+      "log_mb": 0.82,
+      "clusters": 256,
+      "weights": "set"
+    },
+    {
+      "round": 51,
+      "wall_s": 362.32,
+      "cpu_s": 395.46,
+      "phases_s": {
+        "documents": 2.7,
+        "query": 29.42,
+        "baseline": 19.77,
+        "clusters_and_weights": 294.57,
+        "write": 1.32,
+        "build_and_judge": 13.25,
+        "rest": 1.29
+      },
+      "requests": 2048,
+      "valid": 2048,
+      "failures": {},
+      "added_latency_s": {
+        "p50": 0.006,
+        "p99": 0.693,
+        "max": 0.769
+      },
+      "sent_mb": 254.2,
+      "mean_upload_mbit_s": 69.1,
+      "log_mb": 1.08,
+      "clusters": 256,
+      "weights": "not_due"
+    }
+  ]
+}
