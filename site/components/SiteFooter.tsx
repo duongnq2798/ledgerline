@@ -26,6 +26,9 @@ export function SiteFooter() {
               <Link href="/try">Try an invoice</Link>
             </li>
             <li>
+              <Link href="/be-the-miner">Be the miner</Link>
+            </li>
+            <li>
               <a href={REPO_URL}>GitHub</a>
             </li>
             <li>

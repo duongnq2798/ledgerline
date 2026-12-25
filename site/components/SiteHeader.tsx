@@ -3,13 +3,14 @@ import { MINING_URL, REPO_URL } from "@/lib/config";
 import { Mark } from "./Mark";
 import s from "./SiteHeader.module.css";
 
-export type Section = "home" | "leaderboard" | "rounds" | "verify" | "try" | "docs";
+export type Section = "home" | "leaderboard" | "rounds" | "verify" | "try" | "miner" | "docs";
 
 const LINKS: [Exclude<Section, "home">, string, string][] = [
   ["leaderboard", "/leaderboard", "Leaderboard"],
   ["rounds", "/rounds", "Rounds"],
   ["verify", "/verify", "Verify"],
   ["try", "/try", "Try an invoice"],
+  ["miner", "/be-the-miner", "Be the miner"],
   ["docs", "/docs", "Docs"],
 ];
 

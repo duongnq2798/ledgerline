@@ -190,7 +190,8 @@ export default async function Home() {
           </p>
           <FieldDiff />
           <p className={s.note}>
-            Checked by <code>ground_truth</code> against each document&apos;s <code>truth_sha256</code>.
+            Checked by <code>ground_truth</code> against each document&apos;s <code>truth_sha256</code>.{" "}
+            <Link href="/be-the-miner">Score an answer by these rules yourself</Link>.
           </p>
         </>
       ),

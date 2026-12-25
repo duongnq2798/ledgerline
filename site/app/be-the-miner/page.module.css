@@ -1,0 +1,54 @@
+.source {
+  max-width: 78ch;
+  margin-block: 1rem 3rem;
+}
+
+.steps {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.steps li {
+  display: grid;
+  gap: var(--space-2xs) var(--space-lg);
+  padding-block: var(--space-md);
+  border-bottom: 1px solid var(--rule);
+}
+
+.steps h3 {
+  margin-bottom: var(--space-2xs);
+}
+
+.figure {
+  font: 600 var(--text-xl) / 1.2 var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--space-md);
+  border: 1px solid color-mix(in oklab, var(--color-accent) 78%, var(--color-ink));
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.cta:hover {
+  background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink));
+}
+
+@media (min-width: 48rem) {
+  .steps li {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+}

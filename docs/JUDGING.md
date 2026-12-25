@@ -15,6 +15,7 @@ Rounds 15 to 28 ran before the self-check existed.
 | Time | What | Where |
 |---|---|---|
 | 1 min | Three documents beside what a miner read, with its mistakes marked | [ledgerlinesubnet.com/try](https://ledgerlinesubnet.com/try) |
+| 2 min | Correct a real miner's answer and score it by the validator's rules, in your browser | [ledgerlinesubnet.com/be-the-miner](https://ledgerlinesubnet.com/be-the-miner) |
 | 2 min | Recompute a live round, no wallet: `uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify` | [/verify](https://ledgerlinesubnet.com/verify) shows our recorded runs |
 | 2 min | The newest round recomputed on GitHub's machines, not ours, every 6 hours | [workflow runs](https://github.com/duongnq2798/ledgerline/actions/workflows/verify-live.yml) |
 | 5 min | Demo and pitch video, recorded 2026-12-17 | [youtu.be/90gdTK1DvFQ](https://youtu.be/90gdTK1DvFQ) |

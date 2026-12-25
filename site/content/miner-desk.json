@@ -1,0 +1,830 @@
+{
+  "command": "uv run python scripts/site_miner_desk.py --docs 730:2:12,721:7:12",
+  "rules": {
+    "wHeader": 0.65,
+    "wRows": 0.35,
+    "minSim": 0.5,
+    "schemas": {
+      "commercial_invoice.v1": {
+        "header": [
+          {
+            "path": "invoice_number",
+            "type": "id",
+            "critical": true
+          },
+          {
+            "path": "issue_date",
+            "type": "date",
+            "critical": true
+          },
+          {
+            "path": "currency",
+            "type": "id"
+          },
+          {
+            "path": "seller.name",
+            "type": "text",
+            "casefold": true
+          },
+          {
+            "path": "seller.tax_id",
+            "type": "id",
+            "critical": true
+          },
+          {
+            "path": "seller.address",
+            "type": "text"
+          },
+          {
+            "path": "buyer.name",
+            "type": "text",
+            "casefold": true
+          },
+          {
+            "path": "buyer.tax_id",
+            "type": "id"
+          },
+          {
+            "path": "buyer.address",
+            "type": "text"
+          },
+          {
+            "path": "incoterms",
+            "type": "enum",
+            "enum": [
+              "EXW",
+              "FCA",
+              "FAS",
+              "FOB",
+              "CFR",
+              "CIF",
+              "CPT",
+              "CIP",
+              "DAP",
+              "DPU",
+              "DDP"
+            ]
+          },
+          {
+            "path": "port_of_loading",
+            "type": "text"
+          },
+          {
+            "path": "port_of_discharge",
+            "type": "text"
+          },
+          {
+            "path": "country_of_origin",
+            "type": "id"
+          },
+          {
+            "path": "subtotal",
+            "type": "amount"
+          },
+          {
+            "path": "tax_total",
+            "type": "amount",
+            "critical": true
+          },
+          {
+            "path": "total",
+            "type": "amount",
+            "critical": true
+          },
+          {
+            "path": "arithmetic_consistent",
+            "type": "bool"
+          }
+        ],
+        "line": [
+          {
+            "path": "description",
+            "type": "text"
+          },
+          {
+            "path": "hs_code",
+            "type": "id"
+          },
+          {
+            "path": "quantity",
+            "type": "quantity"
+          },
+          {
+            "path": "unit_price",
+            "type": "amount"
+          },
+          {
+            "path": "amount",
+            "type": "amount"
+          }
+        ]
+      },
+      "receipt.v2": {
+        "header": [
+          {
+            "path": "invoice_number",
+            "type": "id",
+            "critical": true
+          },
+          {
+            "path": "issue_date",
+            "type": "date",
+            "critical": true
+          },
+          {
+            "path": "currency",
+            "type": "id"
+          },
+          {
+            "path": "seller.name",
+            "type": "text",
+            "casefold": true
+          },
+          {
+            "path": "seller.tax_id",
+            "type": "id",
+            "critical": true
+          },
+          {
+            "path": "seller.address",
+            "type": "text"
+          },
+          {
+            "path": "payment_method",
+            "type": "enum",
+            "enum": [
+              "cash",
+              "card",
+              "bank_transfer",
+              "e_wallet"
+            ]
+          },
+          {
+            "path": "subtotal",
+            "type": "amount"
+          },
+          {
+            "path": "service_charge",
+            "type": "amount"
+          },
+          {
+            "path": "tax_total",
+            "type": "amount",
+            "critical": true
+          },
+          {
+            "path": "total",
+            "type": "amount",
+            "critical": true
+          },
+          {
+            "path": "arithmetic_consistent",
+            "type": "bool"
+          }
+        ],
+        "line": [
+          {
+            "path": "description",
+            "type": "text"
+          },
+          {
+            "path": "quantity",
+            "type": "quantity"
+          },
+          {
+            "path": "unit_price",
+            "type": "amount"
+          },
+          {
+            "path": "amount",
+            "type": "amount"
+          }
+        ]
+      },
+      "receipt.v1": {
+        "header": [
+          {
+            "path": "invoice_number",
+            "type": "id",
+            "critical": true
+          },
+          {
+            "path": "issue_date",
+            "type": "date",
+            "critical": true
+          },
+          {
+            "path": "currency",
+            "type": "id"
+          },
+          {
+            "path": "seller.name",
+            "type": "text",
+            "casefold": true
+          },
+          {
+            "path": "seller.tax_id",
+            "type": "id",
+            "critical": true
+          },
+          {
+            "path": "seller.address",
+            "type": "text"
+          },
+          {
+            "path": "payment_method",
+            "type": "enum",
+            "enum": [
+              "cash",
+              "card",
+              "bank_transfer",
+              "e_wallet"
+            ]
+          },
+          {
+            "path": "subtotal",
+            "type": "amount"
+          },
+          {
+            "path": "tax_total",
+            "type": "amount",
+            "critical": true
+          },
+          {
+            "path": "total",
+            "type": "amount",
+            "critical": true
+          },
+          {
+            "path": "arithmetic_consistent",
+            "type": "bool"
+          }
+        ],
+        "line": [
+          {
+            "path": "description",
+            "type": "text"
+          },
+          {
+            "path": "quantity",
+            "type": "quantity"
+          },
+          {
+            "path": "unit_price",
+            "type": "amount"
+          },
+          {
+            "path": "amount",
+            "type": "amount"
+          }
+        ]
+      },
+      "vn_einvoice.v1": {
+        "header": [
+          {
+            "path": "ky_hieu",
+            "type": "id"
+          },
+          {
+            "path": "invoice_number",
+            "type": "id",
+            "critical": true
+          },
+          {
+            "path": "issue_date",
+            "type": "date",
+            "critical": true
+          },
+          {
+            "path": "currency",
+            "type": "id"
+          },
+          {
+            "path": "ma_cqt",
+            "type": "id"
+          },
+          {
+            "path": "seller.name",
+            "type": "text",
+            "casefold": true
+          },
+          {
+            "path": "seller.tax_id",
+            "type": "id",
+            "critical": true
+          },
+          {
+            "path": "seller.address",
+            "type": "text"
+          },
+          {
+            "path": "buyer.name",
+            "type": "text",
+            "casefold": true
+          },
+          {
+            "path": "buyer.tax_id",
+            "type": "id"
+          },
+          {
+            "path": "buyer.address",
+            "type": "text"
+          },
+          {
+            "path": "subtotal",
+            "type": "amount"
+          },
+          {
+            "path": "tax_total",
+            "type": "amount",
+            "critical": true
+          },
+          {
+            "path": "total",
+            "type": "amount",
+            "critical": true
+          },
+          {
+            "path": "arithmetic_consistent",
+            "type": "bool"
+          }
+        ],
+        "line": [
+          {
+            "path": "description",
+            "type": "text"
+          },
+          {
+            "path": "unit",
+            "type": "text"
+          },
+          {
+            "path": "quantity",
+            "type": "quantity"
+          },
+          {
+            "path": "unit_price",
+            "type": "amount"
+          },
+          {
+            "path": "amount",
+            "type": "amount"
+          },
+          {
+            "path": "tax_rate",
+            "type": "enum",
+            "enum": [
+              "0",
+              "5",
+              "8",
+              "10",
+              "KCT",
+              "KKKNT"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "pay": {
+    "round": 730,
+    "uid": 12,
+    "scores": [
+      1.0,
+      1.0,
+      0.675,
+      0.9883,
+      0.9276,
+      0.935,
+      1.0,
+      1.0
+    ],
+    "average": 0.9376,
+    "baseline": 0.2978,
+    "skill": 0.9112,
+    "weight": 0.7024
+  },
+  "docs": [
+    {
+      "round": 730,
+      "formula": "v5-hard-docs",
+      "doc_index": 2,
+      "doc_count": 8,
+      "schema_id": "receipt.v1",
+      "tier": "camera",
+      "defective": true,
+      "truth_sha256": "ceb8d6460748410ad872ef2b75e8c65a83c82fa93d4e0ccefa95d02aeb58b504",
+      "image": "/miner-desk/round-000730-doc-2.webp",
+      "image_width": 576,
+      "image_height": 800,
+      "truth": {
+        "invoice_number": "#81493",
+        "issue_date": "2025-08-08",
+        "currency": "VND",
+        "seller": {
+          "name": "Công ty TNHH Dược phẩm Hòa Bình",
+          "address": "Số 184 Hoàng Diệu, Phường Ninh Kiều, TP. Cần Thơ",
+          "tax_id": "9043340281"
+        },
+        "payment_method": "cash",
+        "subtotal": 229000,
+        "tax_total": null,
+        "total": 219840,
+        "arithmetic_consistent": false,
+        "line_items": [
+          {
+            "description": "Bánh mì thịt nướng",
+            "quantity": 1,
+            "unit_price": 25000,
+            "amount": 25000
+          },
+          {
+            "description": "Nước rửa chén 750ml",
+            "quantity": 3,
+            "unit_price": 38000,
+            "amount": 114000
+          },
+          {
+            "description": "Trà đào cam sả",
+            "quantity": 2,
+            "unit_price": 45000,
+            "amount": 90000
+          }
+        ]
+      },
+      "draft_uid": 12,
+      "draft": {
+        "arithmetic_consistent": false,
+        "currency": "VND",
+        "invoice_number": "81493",
+        "issue_date": "2025-08-08",
+        "line_items": [
+          {
+            "amount": 25000,
+            "description": "Bánh mì thịt nướng",
+            "quantity": 1,
+            "unit_price": 25000
+          },
+          {
+            "amount": 114000,
+            "description": "Nước rửa chén 750ml",
+            "quantity": 3,
+            "unit_price": 38000
+          },
+          {
+            "amount": 90000,
+            "description": "Trà đào cam sả",
+            "quantity": 2,
+            "unit_price": 45000
+          }
+        ],
+        "payment_method": "cash",
+        "seller": {
+          "address": "Số 184 Hoàng Diệu, Phường Ninh Kiều, TP. Cần Thơ",
+          "name": "Công ty TNHH Dược phẩm Hòa Bình",
+          "tax_id": "9043340281"
+        },
+        "subtotal": 229000,
+        "tax_total": null,
+        "total": 219040
+      },
+      "standings": [
+        {
+          "uid": 8,
+          "role": "exact copy",
+          "score": 1.0,
+          "reason": "",
+          "f1_rows": 1.0,
+          "missed_count": 0,
+          "missed": []
+        },
+        {
+          "uid": 9,
+          "role": "exact copy",
+          "score": 1.0,
+          "reason": "",
+          "f1_rows": 1.0,
+          "missed_count": 0,
+          "missed": []
+        },
+        {
+          "uid": 10,
+          "role": "perturbed copy",
+          "score": 1.0,
+          "reason": "",
+          "f1_rows": 1.0,
+          "missed_count": 0,
+          "missed": []
+        },
+        {
+          "uid": 11,
+          "role": "honest VLM",
+          "score": 1.0,
+          "reason": "",
+          "f1_rows": 1.0,
+          "missed_count": 0,
+          "missed": []
+        },
+        {
+          "uid": 13,
+          "role": "noisy copy",
+          "score": 0.9187,
+          "reason": "",
+          "f1_rows": 1.0,
+          "missed_count": 1,
+          "missed": [
+            {
+              "field": "total",
+              "read": null,
+              "truth": 219840
+            }
+          ]
+        },
+        {
+          "uid": 12,
+          "role": "honest VLM-b",
+          "score": 0.675,
+          "reason": "",
+          "f1_rows": 1.0,
+          "missed_count": 1,
+          "missed": [
+            {
+              "field": "total",
+              "read": 219040,
+              "truth": 219840
+            }
+          ]
+        },
+        {
+          "uid": 5,
+          "role": "floor: prior",
+          "score": 0.1219,
+          "reason": "",
+          "f1_rows": 0.0,
+          "missed_count": 8,
+          "missed": []
+        },
+        {
+          "uid": 3,
+          "role": "floor: baseline",
+          "score": 0.0,
+          "reason": "",
+          "f1_rows": 0.0,
+          "missed_count": 7,
+          "missed": []
+        },
+        {
+          "uid": 4,
+          "role": "floor: random",
+          "score": 0.0,
+          "reason": "",
+          "f1_rows": 0.0,
+          "missed_count": 10,
+          "missed": []
+        },
+        {
+          "uid": 6,
+          "role": "floor: oversize",
+          "score": 0.0,
+          "reason": "cap:too_many_rows",
+          "f1_rows": 0.0,
+          "missed_count": 0,
+          "missed": []
+        },
+        {
+          "uid": 14,
+          "role": null,
+          "score": 0.0,
+          "reason": "http_500",
+          "f1_rows": 0.0,
+          "missed_count": 0,
+          "missed": []
+        }
+      ]
+    },
+    {
+      "round": 721,
+      "formula": "v5-hard-docs",
+      "doc_index": 7,
+      "doc_count": 8,
+      "schema_id": "commercial_invoice.v1",
+      "tier": "camera",
+      "defective": true,
+      "truth_sha256": "681cc5c27609805b1bc6fdf8c92cd072628c81a159a260b0355796d532c15572",
+      "image": "/miner-desk/round-000721-doc-7.webp",
+      "image_width": 1200,
+      "image_height": 774,
+      "truth": {
+        "invoice_number": "CI-2025-34401",
+        "issue_date": "2025-06-27",
+        "currency": "USD",
+        "seller": {
+          "name": "Golden Components Pte. Ltd.",
+          "address": "489 Vo Van Kiet Ave, Hanoi 100000, Vietnam",
+          "tax_id": "9202165935-935"
+        },
+        "buyer": {
+          "name": "Summit Trading Inc.",
+          "address": "77 Umeda 2-chome, Yokohama 231-0002, Japan",
+          "tax_id": "T5684117512785"
+        },
+        "incoterms": "EXW",
+        "port_of_loading": "Ho Chi Minh City (Cat Lai)",
+        "port_of_discharge": "Yokohama",
+        "country_of_origin": "VN",
+        "subtotal": 13356447,
+        "tax_total": 1335645,
+        "total": 16014372,
+        "arithmetic_consistent": false,
+        "line_items": [
+          {
+            "description": "Cashew nuts, shelled W320",
+            "hs_code": "0801.32",
+            "quantity": 15160.07,
+            "unit_price": 624,
+            "amount": 9459884
+          },
+          {
+            "description": "Bicycle tires 26 inch",
+            "hs_code": "4011.50",
+            "quantity": 3733,
+            "unit_price": 664,
+            "amount": 2478712
+          },
+          {
+            "description": "Phone cases, TPU",
+            "hs_code": "3926.90",
+            "quantity": 9267,
+            "unit_price": 153,
+            "amount": 1417851
+          }
+        ]
+      },
+      "draft_uid": 12,
+      "draft": {
+        "arithmetic_consistent": false,
+        "buyer": {
+          "address": "77 Umeda 2-chome, Yokohama 231-0002, Japan",
+          "name": "Summit Trading Inc.",
+          "tax_id": "T5684117512785"
+        },
+        "country_of_origin": "VN",
+        "currency": "USD",
+        "incoterms": "EXW",
+        "invoice_number": "OI-2025-34401",
+        "issue_date": "2025-06-27",
+        "line_items": [
+          {
+            "amount": 9459884,
+            "description": "Cashewnuts, shelled W320",
+            "hs_code": "0801.32",
+            "quantity": 15160.074,
+            "unit_price": 624
+          },
+          {
+            "amount": 2478712,
+            "description": "Bicycle tires 26 inch",
+            "hs_code": "4011.50",
+            "quantity": 3733,
+            "unit_price": 664
+          },
+          {
+            "amount": 1417851,
+            "description": "Phone cases, TPU",
+            "hs_code": "3926.90",
+            "quantity": 9267,
+            "unit_price": 153
+          }
+        ],
+        "port_of_discharge": "Yokohama",
+        "port_of_loading": "Ho Chi Minh City (Cat Lai)",
+        "seller": {
+          "address": "499 Vo Van Kiet Ave., Hanoi 100000, Vietnam",
+          "name": "Golden Components Pte. Ltd.",
+          "tax_id": "9202165935-935"
+        },
+        "subtotal": 13356447,
+        "tax_total": 1335645,
+        "total": 16014372
+      },
+      "standings": [
+        {
+          "uid": 8,
+          "role": "exact copy",
+          "score": 1.0,
+          "reason": "",
+          "f1_rows": 1.0,
+          "missed_count": 0,
+          "missed": []
+        },
+        {
+          "uid": 9,
+          "role": "exact copy",
+          "score": 1.0,
+          "reason": "",
+          "f1_rows": 1.0,
+          "missed_count": 0,
+          "missed": []
+        },
+        {
+          "uid": 10,
+          "role": "perturbed copy",
+          "score": 1.0,
+          "reason": "",
+          "f1_rows": 1.0,
+          "missed_count": 0,
+          "missed": []
+        },
+        {
+          "uid": 11,
+          "role": "honest VLM",
+          "score": 1.0,
+          "reason": "",
+          "f1_rows": 1.0,
+          "missed_count": 0,
+          "missed": []
+        },
+        {
+          "uid": 13,
+          "role": "noisy copy",
+          "score": 0.9409,
+          "reason": "",
+          "f1_rows": 1.0,
+          "missed_count": 1,
+          "missed": [
+            {
+              "field": "issue_date",
+              "read": null,
+              "truth": "2025-06-27"
+            }
+          ]
+        },
+        {
+          "uid": 12,
+          "role": "honest VLM-b",
+          "score": 0.7309,
+          "reason": "",
+          "f1_rows": 0.9227,
+          "missed_count": 2,
+          "missed": [
+            {
+              "field": "invoice_number",
+              "read": "OI-2025-34401",
+              "truth": "CI-2025-34401"
+            },
+            {
+              "field": "seller.address",
+              "read": "499 Vo Van Kiet Ave., Hanoi 100000, Vietnam",
+              "truth": "489 Vo Van Kiet Ave, Hanoi 100000, Vietnam"
+            }
+          ]
+        },
+        {
+          "uid": 3,
+          "role": "floor: baseline",
+          "score": 0.0295,
+          "reason": "",
+          "f1_rows": 0.0,
+          "missed_count": 16,
+          "missed": []
+        },
+        {
+          "uid": 4,
+          "role": "floor: random",
+          "score": 0.0,
+          "reason": "",
+          "f1_rows": 0.0,
+          "missed_count": 17,
+          "missed": []
+        },
+        {
+          "uid": 5,
+          "role": "floor: prior",
+          "score": 0.0,
+          "reason": "",
+          "f1_rows": 0.0,
+          "missed_count": 16,
+          "missed": []
+        },
+        {
+          "uid": 6,
+          "role": "floor: oversize",
+          "score": 0.0,
+          "reason": "cap:too_many_rows",
+          "f1_rows": 0.0,
+          "missed_count": 0,
+          "missed": []
+        },
+        {
+          "uid": 14,
+          "role": null,
+          "score": 0.0,
+          "reason": "http_500",
+          "f1_rows": 0.0,
+          "missed_count": 0,
+          "missed": []
+        }
+      ]
+    }
+  ]
+}
