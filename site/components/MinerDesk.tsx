@@ -9,12 +9,14 @@ import {
   type Mark,
   type Marked,
   type Sheet,
+  BAD_DATE,
   DOCS,
   blankSheet,
   build,
   fieldLabel,
   headerKey,
   mark,
+  ours,
   placeWords,
   points,
   rowKey,
@@ -46,8 +48,10 @@ type Work = {
   errors: Errors;
   scored: { sheet: Sheet; built: Built; marked: Marked } | null;
   open: boolean; // the visitor asked for the answers, or has them all
+  blank: boolean; // it began as a blank sheet, not as the miner's answer
 };
-const start = (doc: DeskDoc): Work => ({ sheet: sheetOf(doc, doc.draft), errors: {}, scored: null, open: false });
+const start = (sheet: Sheet, blank = false): Work => ({ sheet, errors: {}, scored: null, open: false, blank });
+const draftOf = (doc: DeskDoc) => start(sheetOf(doc, doc.draft));
 
 const HINTS: Record<string, string> = {
   country_of_origin: "two-letter code",
@@ -63,7 +67,7 @@ function FieldMark({ mark: m, open, row }: { mark: Mark; open: boolean; row: boo
       <span className="visually-hidden">{right ? "Right," : "Not right,"} </span>
       {row ? score3(m.value).replace(/\.?0+$/, "") : points(m.value)}
       {m.weight > 1 && " × 2"}
-      {!right && open && <span className={s.truth}>printed: {m.truth ?? "nothing"}</span>}
+      {!right && open && <span className={s.truth}>right answer: {m.truth ?? "blank"}</span>}
     </span>
   );
 }
@@ -89,11 +93,16 @@ function Field({
 }) {
   const hint = row ? undefined : HINTS[spec.path];
   const said = [error && `${id}-e`, hint && `${id}-h`, m && `${id}-m`].filter(Boolean).join(" ");
-  const common = { id, value: text, "aria-invalid": error ? true : undefined, "aria-describedby": said || undefined };
+  const common = { id, name: spec.path, value: text, "aria-invalid": error ? true : undefined, "aria-describedby": said || undefined };
   const options = spec.type === "bool" ? ["true", "false"] : spec.type === "enum" ? spec.enum! : null;
+  const missed = m !== undefined && m.value <= 0.9999;
   const long = spec.type === "text" && !/^port/.test(spec.path);
   return (
-    <div className={`${s.field} ${long ? s.long : ""} ${m && m.value <= 0.9999 ? s.missed : ""}`}>
+    <div
+      className={`${s.field} ${long ? s.long : ""} ${missed ? s.missed : ""}`}
+      data-missed={missed || undefined}
+      tabIndex={missed ? -1 : undefined}
+    >
       <label htmlFor={id}>
         {fieldLabel(spec.path)}
         {spec.critical && !row && <span className={s.critical}> critical</span>}
@@ -117,6 +126,7 @@ function Field({
         <input
           {...common}
           type={spec.type === "date" ? "date" : "text"}
+          max={spec.type === "date" ? "9999-12-31" : undefined}
           inputMode={spec.type === "amount" || spec.type === "quantity" ? "decimal" : undefined}
           maxLength={spec.type === "date" ? undefined : 1024}
           autoComplete="off"
@@ -148,7 +158,7 @@ function Standings({ doc, score, open }: { doc: DeskDoc; score: number; open: bo
   return (
     <table className={s.standings}>
       <caption>
-        The round&apos;s {doc.standings.length} miners on this document, from the public log
+        The round&apos;s {doc.standings.length} miners on this document, from the public log. We run {ours(doc)} of them.
       </caption>
       <thead>
         <tr>
@@ -177,7 +187,7 @@ function Standings({ doc, score, open }: { doc: DeskDoc; score: number; open: bo
  * mends the answer and scores it here, in the browser; nothing is sent anywhere. */
 export function MinerDesk() {
   const [at, setAt] = useState(0);
-  const [works, setWorks] = useState<Work[]>(() => DOCS.map(start));
+  const [works, setWorks] = useState<Work[]>(() => DOCS.map(draftOf));
   const [large, setLarge] = useState(false);
   const uid = useId();
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -204,6 +214,9 @@ export function MinerDesk() {
   function submit(e: FormEvent) {
     e.preventDefault();
     const built = build(doc, work.sheet);
+    // A half-typed date reaches React as an empty one; only the control knows.
+    for (const el of form.current!.querySelectorAll<HTMLInputElement>('input[type="date"]'))
+      if (el.validity.badInput) built.errors[el.name] = BAD_DATE;
     const [first] = Object.keys(built.errors);
     if (first) {
       flushSync(() => set({ errors: built.errors }));
@@ -215,8 +228,17 @@ export function MinerDesk() {
     heading.current?.focus();
   }
 
-  function restart(sheet: Sheet) {
-    set({ sheet, errors: {}, scored: null, open: false });
+  function restart(next: Work) {
+    form.current?.reset(); // clears a half-typed date
+    set(next);
+  }
+
+  /** The answers open further down, so go to the first one. */
+  function reveal() {
+    flushSync(() => set({ open: true }));
+    const first = form.current?.querySelector<HTMLElement>("[data-missed]");
+    first?.scrollIntoView({ block: "center" });
+    first?.focus({ preventScroll: true });
   }
 
   function onKey(e: React.KeyboardEvent, i: number) {
@@ -292,7 +314,7 @@ export function MinerDesk() {
                   {result.blank !== null && (
                     <>
                       {" "}
-                      With the wrong header fields left blank, it would have scored <b>{score3(result.blank)}</b>. Not sure? Blank beats a guess.
+                      With the header fields that lost points left blank, it would have scored <b>{score3(result.blank)}</b>. Not sure? Blank beats a guess.
                     </>
                   )}
                 </p>
@@ -300,7 +322,9 @@ export function MinerDesk() {
               </>
             ) : (
               <p>
-                The sheet below is what the miner at uid {doc.draft_uid} really answered in round {doc.round}. {words.story}
+                {work.blank
+                  ? "The sheet is blank. Fill in what the document says, then score it."
+                  : `The sheet below is what the miner at uid ${doc.draft_uid}, one of ours, really answered in round ${doc.round}. ${words.story}`}
               </p>
             )}
           </div>
@@ -308,15 +332,17 @@ export function MinerDesk() {
             <>
               <Standings doc={doc} score={result.score.docAcc} open={open} />
               {!open && (
-                <button type="button" className={`${t.button} ${s.reveal}`} onClick={() => set({ open: true })}>
-                  Show what is printed
+                <button type="button" className={`${t.button} ${s.reveal}`} onClick={reveal}>
+                  Show the right answers
                 </button>
               )}
             </>
           )}
 
           <p className={s.key}>
-            Right <b>+1</b>, blank <b>0</b>, wrong <b>−1</b>. A <span className={s.critical}>critical</span> field counts twice, and wrong there is <b>−3</b>. Blank is right when nothing is printed.
+            Header fields: right <b>+1</b>, blank <b>0</b>, wrong <b>−1</b>. A <span className={s.critical}>critical</span> field counts
+            twice, and wrong there is <b>−3</b>. Row cells: right <b>1</b>, wrong or blank <b>0</b>. Text that is nearly right earns
+            part of the point. Blank is right when nothing is printed.
           </p>
 
           <fieldset className={s.group}>
@@ -365,6 +391,13 @@ export function MinerDesk() {
             </fieldset>
           ))}
 
+          {result && !edited && result.missed.length > 0 && (
+            <p className={s.lost} data-missed tabIndex={-1}>
+              {result.missed.length === 1 ? "One row" : `${result.missed.length} rows`} of the document {result.missed.length === 1 ? "is" : "are"} missing from your answer
+              {open ? <span className={s.truth}>{result.missed.join("; ")}</span> : "."}
+            </p>
+          )}
+
           <details className={s.json}>
             <summary>The JSON a miner sends for this sheet</summary>
             <pre tabIndex={0} aria-label="The answer as JSON">
@@ -376,10 +409,10 @@ export function MinerDesk() {
             <button type="submit" className={`${t.button} ${t.primary}`}>
               {result ? "Score it again" : "Score my answer"}
             </button>
-            <button type="button" className={t.button} onClick={() => restart(sheetOf(doc, doc.draft))}>
+            <button type="button" className={t.button} onClick={() => restart(draftOf(doc))}>
               Reset
             </button>
-            <button type="button" className={t.button} onClick={() => restart(blankSheet(doc))}>
+            <button type="button" className={t.button} onClick={() => restart(start(blankSheet(doc), true))}>
               Blank sheet
             </button>
           </div>

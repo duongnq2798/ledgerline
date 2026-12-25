@@ -35,7 +35,7 @@ function Links({ current }: { current: Section }) {
 
 /** The slab: an ink bar across the top of every page (design/v2/c). Rendered by each page (not the
  * layout) so the current page is marked without client JS. The wordmark shows at every width;
- * below 60rem the links fold into a native <details> menu, so the menu needs no script either. */
+ * below 68rem the links fold into a native <details> menu, so the menu needs no script either. */
 export function SiteHeader({ current }: { current: Section }) {
   return (
     <header className={s.slab}>

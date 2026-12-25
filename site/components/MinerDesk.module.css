@@ -1,5 +1,10 @@
 /* The /be-the-miner desk: the document stays in view while its answer sheet is filled in. The tabs
    and buttons are the /try desk's (TryDesk.module.css). */
+/* Focus and scrolling stay clear of the sticky document above and the sticky bar below. */
+html:has(.sheet) {
+  scroll-padding-block: calc(38vh + 3rem) 6rem;
+}
+
 .panel {
   display: grid;
   min-width: 0;
@@ -46,7 +51,7 @@
 .zoom {
   position: absolute;
   right: var(--space-xs);
-  bottom: var(--space-xs);
+  top: var(--space-xs); /* the corner without figures, on both documents */
   width: 44px;
   padding: 0;
   font: 500 var(--fs-xl) / 1 var(--mono);
@@ -72,7 +77,6 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0 var(--space-md);
-  scroll-margin-top: calc(38vh + 1rem);
 }
 
 .score:focus {
@@ -132,6 +136,10 @@
   text-align: left;
   vertical-align: baseline;
   overflow-wrap: anywhere;
+}
+
+.standings th {
+  overflow-wrap: break-word; /* the names keep their words whole; the notes give way */
 }
 
 .standings thead th {
@@ -213,7 +221,6 @@
   font: inherit;
   font-size: 1rem; /* below 16px iOS zooms the page */
   font-variant-numeric: tabular-nums;
-  scroll-margin-block: calc(38vh + 3rem) 6rem; /* clear of the sticky page and the bar */
 }
 
 .missed input,
@@ -239,6 +246,17 @@
 .wrong,
 .error {
   color: var(--color-error);
+  font-weight: 500;
+}
+
+.field:focus,
+.lost:focus {
+  outline: none;
+}
+
+.lost {
+  color: var(--color-error);
+  font-size: var(--fs-sm);
   font-weight: 500;
 }
 
@@ -282,16 +300,24 @@
   white-space: nowrap;
 }
 
+@media (max-width: 24rem) {
+  .bar {
+    gap: var(--space-2xs);
+  }
+
+  .bar button {
+    padding-inline: 6px;
+  }
+}
+
 /* A phone on its side has no room for a page that stays. */
 @media (max-height: 30rem) {
   .paper {
     position: static;
   }
 
-  .score,
-  .field input,
-  .field select {
-    scroll-margin-top: 1rem;
+  html:has(.sheet) {
+    scroll-padding-top: 1rem;
   }
 }
 
@@ -310,6 +336,13 @@
 
   .wide .row .field:not(.long) {
     grid-column: span 3;
+  }
+}
+
+/* Beside the document, four figures a line would cut off the digits to check. */
+@media (min-width: 64rem) and (max-width: 75rem) {
+  .wide .row .field:not(.long) {
+    grid-column: span 6;
   }
 }
 
@@ -356,6 +389,7 @@
 
   .zoom {
     right: var(--space-lg);
+    top: auto;
     bottom: var(--space-lg);
   }
 
@@ -368,12 +402,7 @@
     padding-inline: var(--space-lg);
   }
 
-  .score {
-    scroll-margin-top: 1rem;
-  }
-
-  .field input,
-  .field select {
-    scroll-margin-block: 1rem 6rem;
+  html:has(.sheet) {
+    scroll-padding-top: 1rem;
   }
 }

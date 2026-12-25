@@ -5,7 +5,7 @@ import { PageHead } from "@/components/PageHead";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { MINING_URL, REPO_URL } from "@/lib/config";
-import { COMPARED, DOCS, PAY, score3 } from "@/lib/miner-desk";
+import { COMPARED, DOCS, PAY, ours, score3 } from "@/lib/miner-desk";
 import s from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export default function BeTheMiner() {
           The documents are generated, so the truth is known. They are document {DOCS[0]!.doc_index} of{" "}
           <Link href={`/rounds/${DOCS[0]!.round}`}>round {DOCS[0]!.round}</Link> and document {DOCS[1]!.doc_index} of{" "}
           <Link href={`/rounds/${DOCS[1]!.round}`}>round {DOCS[1]!.round}</Link>, counted from 0. Both rounds are closed and
-          published. Your answer is scored in your browser and sent nowhere. The page repeats{" "}
+          published, and ran formula <code>{DOCS[0]!.formula}</code>. Your answer is scored in your browser and sent nowhere. The page repeats{" "}
           <a href={code("ledgerline/score/document.py")}>the validator&apos;s scoring code</a> in TypeScript, and{" "}
           <a href={code("tests/test_site_score.py")}>a test</a> compares the two on {COMPARED} answers.
         </p>
@@ -38,7 +38,7 @@ export default function BeTheMiner() {
         <section className="section" aria-labelledby="pay">
           <h2 id="pay">From a score to pay</h2>
           <p className="muted">
-            One document is not a payday. This is how round {PAY.round} went for uid {PAY.uid}, the miner whose answer you started from.
+            One document is not a payday. This is how round {PAY.round} went for uid {PAY.uid}, the miner whose answer you started from. It is one of ours: we run {ours(DOCS[0]!)} of the round&apos;s {DOCS[0]!.standings.length} miners.
           </p>
           <ol className={s.steps}>
             <li>
@@ -70,7 +70,7 @@ export default function BeTheMiner() {
               <div>
                 <h3>Skill decides the weight</h3>
                 <p>
-                  The top miner takes 40% first. Then all of them, the top one included, share the other 60% by skill cubed. Hotkeys that
+                  The top miner takes 40% first, and keeps it until another beats it by a clear margin. Then all of them, the top one included, share the other 60% by skill cubed. Hotkeys that
                   answer alike are grouped and share one weight. This is uid {PAY.uid}&apos;s part of the miners&apos; weight in that round.
                 </p>
               </div>

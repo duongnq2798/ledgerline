@@ -98,6 +98,8 @@ export function parseQuantity(text: string): number | null {
 }
 const finite = (s: string) => (s.replace(/\D/g, "").length > MAX_DIGITS ? null : Number(s));
 
+export const BAD_DATE = "Type a full date with a four-digit year, or leave it blank.";
+
 function parse(f: FieldSpec, text: string, exp: number): { value: unknown } | { error: string } {
   const s = text.trim();
   if (s === "") return { value: null };
@@ -105,6 +107,7 @@ function parse(f: FieldSpec, text: string, exp: number): { value: unknown } | { 
     const n = f.type === "amount" ? parseAmount(s, exp) : parseQuantity(s);
     return n === null ? { error: "Type a number, or leave it blank." } : { value: n };
   }
+  if (f.type === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(s)) return { error: BAD_DATE };
   if (f.type === "bool") return { value: s === "true" };
   return { value: text };
 }
@@ -144,7 +147,9 @@ export type Marked = {
   marks: Record<string, Mark>;
   /** Rows of the sheet that match no row of the document. */
   strays: number[];
-  /** What the same answer scores with its wrong header fields left blank, when that is more. */
+  /** Rows of the document that no row of the sheet was paired with, as printed. */
+  missed: string[];
+  /** What the same answer scores with the header fields that lost points left blank, when that is more. */
   blank: number | null;
 };
 
@@ -178,7 +183,11 @@ export function mark(doc: DeskDoc, built: Built): Marked {
     else cleared[head] = null;
   }
   const blank = wrong.length ? scoreDocument(doc.schema_id, truth, cleared).docAcc : 0;
-  return { score, marks, strays: rowAt.filter((_, i) => !paired.has(i)), blank: blank > score.docAcc + 0.0005 ? blank : null };
+  const found = new Set(score.matched.map((m) => m.truth));
+  const missed = rows
+    .filter((_, i) => !found.has(i))
+    .map((r) => spec.line.map((f) => shown(f.path, r[f.path], truth.currency)).filter((v) => v !== null).join(", "));
+  return { score, marks, missed, strays: rowAt.filter((_, i) => !paired.has(i)), blank: blank > score.docAcc + 0.0005 ? blank : null };
 }
 
 /** "+1", "0", "−3", "+0.96". */
@@ -236,6 +245,9 @@ export function standings(doc: DeskDoc, open: boolean): Line[] {
   }));
 }
 
+/** How many of the round's miners the subnet's own team runs. */
+export const ours = (doc: DeskDoc) => doc.standings.filter((s) => s.role !== null).length;
+
 const list = (uids: number[]) =>
   uids.length === 1 ? `uid ${uids[0]}` : `uids ${uids.slice(0, -1).join(", ")} and ${uids.at(-1)}`;
 
@@ -245,7 +257,7 @@ export function placeWords(doc: DeskDoc, score: number): string {
   const above = doc.standings.filter((x) => x.score > s).length;
   const level = doc.standings.filter((x) => x.score === s).map((x) => x.uid);
   const n = doc.standings.length;
-  if (s === 0) return "Zero: the mistakes outweigh what is right.";
+  if (s === 0) return "Zero: nothing right is left after the mistakes and blanks.";
   if (level.length) return `Level with ${list(level)}${above ? `, behind ${above} of the round's ${n} miners` : ": nobody did better"}.`;
   return `Behind ${above} of the round's ${n} miners, ahead of ${n - above}.`;
 }

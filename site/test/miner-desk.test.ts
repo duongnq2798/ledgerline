@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MinerDesk, WORDS } from "@/components/MinerDesk";
 import {
-  COMPARED, DOCS, PAY, blankSheet, build, mark, parseAmount, parseQuantity, placeWords, points, score3, sheetOf, specOf, standings,
+  COMPARED, DOCS, PAY, blankSheet, build, mark, ours, parseAmount, parseQuantity, placeWords, points, score3, sheetOf, specOf, standings,
 } from "@/lib/miner-desk";
 import { dig, fieldValue } from "@/lib/score";
 
@@ -44,8 +44,9 @@ describe("the sheet", () => {
     expect(build(receipt, blankSheet(receipt)).answer.line_items).toEqual([]);
     const s = sheetOf(receipt, receipt.draft);
     s.header.total = "lots";
+    s.header.issue_date = "20255-08-08"; // the validator refuses the whole document for this
     s.rows[1]!.quantity = "?";
-    expect(Object.keys(build(receipt, s).errors)).toEqual(["total", "1/quantity"]);
+    expect(Object.keys(build(receipt, s).errors)).toEqual(["issue_date", "total", "1/quantity"]);
   });
 });
 
@@ -76,6 +77,9 @@ describe("the page's claims", () => {
 
   it("the wrong digit is the third score of the round, and the pay figures follow from the log's", () => {
     expect(PAY).toMatchObject({ round: receipt.round, uid: receipt.draft_uid });
+    expect(DOCS.map((d) => d.formula)).toEqual(["v5-hard-docs", "v5-hard-docs"]); // the source note names it once
+    expect(DOCS.map((d) => [ours(d), d.standings.length])).toEqual([[10, 11], [10, 11]]);
+    expect(receipt.standings.find((s) => s.uid === PAY.uid)!.role).toBe("honest VLM-b");
     expect(PAY.scores[2]).toBe(0.675);
     expect(receipt.doc_index).toBe(2);
     expect((PAY.average - PAY.baseline) / (1 - PAY.baseline)).toBeCloseTo(PAY.skill, 3);
@@ -112,6 +116,9 @@ describe("rows and figures", () => {
     expect(m.strays).toEqual([]);
     const spoiled = marked(receipt, (s) => (s.rows[0] = { ...s.rows[0]!, description: "zzz", unit_price: "1", amount: "1" }));
     expect(spoiled.strays).toEqual([0]);
+    expect(spoiled.missed).toEqual(["Bánh mì thịt nướng, 1, 25,000, 25,000"]);
+    const gone = marked(receipt, (s) => (s.rows[0] = blankSheet(receipt).rows[0]!));
+    expect([gone.strays, gone.missed.length]).toEqual([[], 1]);
   });
   it("prints a mark's points without rounding a near miss up", () => {
     expect([1, 0, -1, -3, 0.9636, -0.25].map(points)).toEqual(["+1", "0", "−1", "−3", "+0.96", "−0.25"]);
@@ -127,7 +134,7 @@ describe("the desk as first served", () => {
     expect(html).toContain(">0.675<");
     expect(html).toContain('value="219,040"');
     expect(html).not.toContain("219,840");
-    expect(html).not.toContain("printed:");
+    expect(html).not.toContain("right answer:");
   });
   it("labels every control", () => {
     const ids = [...html.matchAll(/<(?:input|select) id="([^"]+)"/g)].map((m) => m[1]);
