@@ -9,6 +9,9 @@ published logs. The live formula is `v5-hard-docs` ([changelog](/docs/changelog)
 > baseline** on the same documents, and copies of one pipeline are paid once. A miner that is no
 > better than the baseline, or that answers like another miner, gets little or nothing.
 
+To see the first two sections at work, [be the miner](/be-the-miner): correct a real miner's answer to
+a published document and score it in your browser.
+
 ## 1. One field
 
 The validator generated each document, so it holds the exact truth. Each header field of your

@@ -3,13 +3,14 @@ import { MINING_URL, REPO_URL } from "@/lib/config";
 import { Mark } from "./Mark";
 import s from "./SiteHeader.module.css";
 
-export type Section = "home" | "leaderboard" | "rounds" | "verify" | "try" | "docs";
+export type Section = "home" | "leaderboard" | "rounds" | "verify" | "try" | "miner" | "docs";
 
 const LINKS: [Exclude<Section, "home">, string, string][] = [
   ["leaderboard", "/leaderboard", "Leaderboard"],
   ["rounds", "/rounds", "Rounds"],
   ["verify", "/verify", "Verify"],
   ["try", "/try", "Try an invoice"],
+  ["miner", "/be-the-miner", "Be the miner"],
   ["docs", "/docs", "Docs"],
 ];
 
@@ -34,7 +35,7 @@ function Links({ current }: { current: Section }) {
 
 /** The slab: an ink bar across the top of every page (design/v2/c). Rendered by each page (not the
  * layout) so the current page is marked without client JS. The wordmark shows at every width;
- * below 60rem the links fold into a native <details> menu, so the menu needs no script either. */
+ * below 68rem the links fold into a native <details> menu, so the menu needs no script either. */
 export function SiteHeader({ current }: { current: Section }) {
   return (
     <header className={s.slab}>
