@@ -54,11 +54,13 @@ export default async function Image() {
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, fontFamily: "Red Hat Mono", fontSize: 26 }}>
             <span>Bittensor testnet · netuid 697</span>
-            <span style={{ color: MUTED }}>Invoices and receipts to JSON. Every score can be recomputed.</span>
+            <span style={{ color: MUTED }}>Invoices and receipts to JSON.</span>
+            <span style={{ color: MUTED }}>Every score can be recomputed.</span>
           </div>
           <div
             style={{
               display: "flex",
+              flexShrink: 0,
               padding: "14px 30px",
               borderRadius: 8,
               background: ACCENT,
