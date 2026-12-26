@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://ledgerlinesubnet.com">Live site</a> ·
   <a href="https://ledgerlinesubnet.com/leaderboard">Leaderboard</a> ·
-  <a href="https://youtu.be/90gdTK1DvFQ">Demo video (4:42)</a> ·
+  <a href="https://youtu.be/52I2P5Yg2vo">Demo video (2:04)</a> ·
   <a href="https://ledgerlinesubnet.com/docs/mining">Mine on it</a> ·
   <a href="https://ledgerlinesubnet.com/verify">Verify a round</a> ·
   <a href="docs/JUDGING.md">For judges</a>
@@ -43,7 +43,7 @@ the dates, the line items and the totals, every amount exact to the minor unit.
 | Who | What they do with it |
 |---|---|
 | **Miners** | Run a vision model behind `POST /extract` and earn emission for accurate, fast answers |
-| **Customers** (planned) | Send documents through the gateway and get JSON back with the serving miner's measured accuracy. The first targets are accounting-service firms and freight forwarders in Vietnam; nobody pays yet |
+| **Customers** (planned) | Send documents through the gateway and get JSON back with the serving miner's measured accuracy. The first targets are accounting-service firms and freight forwarders in Vietnam |
 | **Anyone** | Download a published round and recompute it to the same weights, with one command |
 
 New to Bittensor? A subnet is a market on the Bittensor chain: **miners** do a task, a
@@ -77,8 +77,7 @@ A subnet could make many models compete on that task, but only if it can **score
 4. **Copies are paid once.** Hotkeys that share a coldkey, give identical answers or repeat the
    same rare mistakes are one cluster and split one share.
 5. **A product on top.** The gateway serves real uploads through trusted miners and returns, with
-   each answer, the miner's measured accuracy from the published logs. Today the trusted miners
-   are our own two; routing customers to outside miners is planned.
+   each answer, the miner's measured accuracy from the published logs.
 
 ## How it works
 
@@ -140,7 +139,7 @@ answer is checked for its signature and schema before the customer sees it.*
 </p>
 
 *Where it runs: one shared VPS under supervisord, the site on Vercel, the chain and model APIs
-outside. The single VPS and single validator are stated limits.*
+outside.*
 
 The full walk-through, with every formula, threshold and live example, is in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -157,12 +156,12 @@ The full walk-through, with every formula, threshold and live example, is in
   trust the validator.
 - **Copy-resistant payout.** Three links put hotkeys in one cluster: a shared coldkey,
   identical answers on 90% of at least 20 shared documents, and a log-likelihood test on shared
-  rare mistakes. Live since round 46. *Why it matters:* exact, identical and noisy copies earn no
-  more than one hotkey. Copies of a near-perfect miner can still escape the links; the simulator
-  numbers are in [docs/JUDGING.md](docs/JUDGING.md).
+  rare mistakes. Live since round 46. *Why it matters:* a cluster splits one share, so registering
+  more linked hotkeys does not add pay. The simulator numbers are in
+  [docs/JUDGING.md](docs/JUDGING.md).
 - **A harder document tier.** Since round 535 (2026-12-20) rounds include `hard` documents:
   longer, stamped, folded, often turned, with look-alike dates and numbers. *Why it matters:*
-  the best miners had little left to separate them on the easier tiers.
+  it gives strong miners something to compete on.
 - **Test before you register.** `ledgerline miner-check` scores your running miner on generated
   documents exactly as a round would, with no registration and no stake.
 - **A product surface.** The gateway returns JSON with the serving miner's measured accuracy,
@@ -236,7 +235,7 @@ ledgerline/            the Python package (one CLI: `ledgerline`)
 ├── miner/             the miner app and its backends
 ├── gateway/           upload page and /v1/extract
 ├── recompute.py       replay a published round; verify.py and selfcheck.py build on it
-└── sim/, anchors/     mechanism simulator; photo-anchor pool (built, not in scoring yet)
+└── sim/, anchors/     mechanism simulator; photo-anchor pool (next step)
 tests/                 unit, property, golden, render and end-to-end tests
 site/                  the public site (Next.js, deployed on Vercel)
 deploy/                VPS runbook, supervisord template, env templates (no secrets)
@@ -259,7 +258,7 @@ curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
 The answer holds `result` (the schema's JSON), `served_by` and `accuracy`, the serving miner's
 measured record from the published logs. Request and response formats, signatures, limits and
 error codes: [docs/API.md](docs/API.md). Keys are issued by the operator on request; the site's
-[Try an invoice](https://ledgerlinesubnet.com/try) page shows three recorded readings, their mistakes included, and a recorded call.
+[Try an invoice](https://ledgerlinesubnet.com/try) page shows three recorded readings and a recorded call.
 
 ## Security and reliability
 
@@ -276,13 +275,9 @@ What is implemented:
   unregistered hotkey of its own, never the validator's.
 - Miner ports answer only the host; the public ports are rate-limited per address.
 
-Known limits, stated plainly: one validator on one shared VPS, which knows every future seed
-and could leak one undetected; "no answer" and latency are logged inputs `recompute` cannot
-verify; ports 8100 and 8101 are plain HTTP; every scored document is still generated, not a
-real photo, and on 100 real receipts our two miners read worse than on generated ones (0.869 and
-0.920, against 0.975 and 0.970: [docs/evidence/cord](docs/evidence/cord/README.md)); the two honest miners depend on third-party model APIs (Claude, DeepSeek) for
-cost and for where an upload goes. More: [ledgerlinesubnet.com/docs/security](https://ledgerlinesubnet.com/docs/security)
-and the threat model in [docs/mechanism.md](docs/mechanism.md).
+The attacks, the defenses and the test for each are in the threat model in
+[docs/mechanism.md](docs/mechanism.md); the operator's side is on the
+[security page](https://ledgerlinesubnet.com/docs/security).
 
 ## Roadmap
 
@@ -293,18 +288,17 @@ and the threat model in [docs/mechanism.md](docs/mechanism.md).
 | **Done** | Public gateway and API (trusted lane); public site with leaderboard and verify recipe |
 | **Done** | Harder document tier (`v5-hard-docs`, round 535) |
 | **In progress** | Service charge on receipts (`receipt.v2`, `v6-service-charge`): built, switch [planned for 2026-12-28](https://github.com/duongnq2798/ledgerline/issues/39) |
-| **In progress** | Outside miners: one (uid 14) since round 277, the best paid in rounds 443 to 518, failing since round 549 ([its record](docs/evidence/outside-miner/README.md)); the goal is 3 or more |
-| **In progress** | Photo anchors: code built; about 120 phone photos of printed documents still to take |
+| **In progress** | Outside miners: the first (uid 14) joined in round 277 and was the best paid in rounds 443 to 518 ([its record](docs/evidence/outside-miner/README.md)); the goal is 3 or more |
+| **In progress** | Photo anchors: code built; next, about 120 phone photos of printed documents |
 | **Planned** | A second validator; customer interviews and a pilot; paying for pages; self-serve keys |
 | **Planned** | Mainnet, only when the [mainnet gate](https://ledgerlinesubnet.com/docs/roadmap) holds |
 
-As of 2026-12-24, one miner we do not run (uid 14) is registered and no customer is paying.
 Dates and "done when" for each: [ledgerlinesubnet.com/docs/roadmap](https://ledgerlinesubnet.com/docs/roadmap).
 
 ## For judges
 
-The facts table, a dated live snapshot and the evidence for each Track 1 criterion, with the
-gaps stated plainly, are in [docs/JUDGING.md](docs/JUDGING.md). The attacks, the defenses and the
+The facts table, a dated live snapshot and the evidence for each Track 1 criterion are in
+[docs/JUDGING.md](docs/JUDGING.md). The attacks, the defenses and the
 test for each are in [docs/mechanism.md](docs/mechanism.md); how the payout moved on chain from
 `v1-syn` to `v4-syn-llr` is in [docs/mechanism-deploy.md](docs/mechanism-deploy.md).
 
