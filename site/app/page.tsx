@@ -15,7 +15,7 @@ import realReceipts from "@/content/real-receipts.json";
 import record from "@/content/record.json";
 import recorded from "@/content/recorded-call.json";
 import { boardView, pct } from "@/lib/board";
-import { dataUrl, MINING_URL, REPO_URL, VIDEO_FILE, VIDEO_LENGTH, VIDEO_LINK, VIDEO_POSTER, VIDEO_RECORDED, VIDEO_URL, vpsUrl } from "@/lib/config";
+import { dataUrl, MINING_URL, PITCH_VIDEO_LENGTH, PITCH_VIDEO_URL, REPO_URL, VIDEO_CAPTIONS, VIDEO_FILE, VIDEO_LENGTH, VIDEO_LINK, VIDEO_MADE, VIDEO_POSTER, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { roles, shareStory, specimen } from "@/lib/content";
 import { fixed4 } from "@/lib/format";
 import { homeLive } from "@/lib/home";
@@ -441,7 +441,16 @@ export default async function Home() {
                   Recompute a round
                 </Link>
                 {VIDEO_FILE !== "" && (
-                  <DemoVideo className={s.btn} src={VIDEO_FILE} poster={VIDEO_POSTER} length={VIDEO_LENGTH} recorded={VIDEO_RECORDED} youtube={VIDEO_URL} />
+                  <DemoVideo
+                    className={s.btn}
+                    src={VIDEO_FILE}
+                    poster={VIDEO_POSTER}
+                    captions={VIDEO_CAPTIONS}
+                    length={VIDEO_LENGTH}
+                    made={VIDEO_MADE}
+                    youtube={VIDEO_URL}
+                    pitch={{ url: PITCH_VIDEO_URL, length: PITCH_VIDEO_LENGTH }}
+                  />
                 )}
               </div>
               {live.chip && (

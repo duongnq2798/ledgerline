@@ -7,15 +7,19 @@ export const REPO_URL = "https://github.com/duongnq2798/ledgerline";
  * own docs since 2026-12-17 (the GitHub copy, docs/mining.md, points here). */
 export const MINING_URL = "/docs/mining";
 export const VPS_DEFAULT = "http://77.216.230.5:8100";
-/** The demo and pitch video (4:42, recorded 2026-12-17 on the redesigned site), served by this site
- * from public/video (a web encode of the captioned cut). Empty: the home page shows no video button. */
-export const VIDEO_FILE: string = "/video/ledgerline-demo-v2.mp4";
-export const VIDEO_POSTER = "/video/ledgerline-demo-v2-poster.jpg";
-export const VIDEO_LENGTH = "4:42";
-export const VIDEO_RECORDED = "2026-12-17";
-/** The same video on YouTube, offered as a second place to watch it (uploaded 2026-12-17; the
- * 2026-12-13 cut is https://youtu.be/Be1WdSiw2XY). Empty: the site links the file instead. */
-export const VIDEO_URL: string = "https://youtu.be/90gdTK1DvFQ";
+/** The demo video (2:04, made 2026-12-26), served by this site from public/video (a web encode, with
+ * its captions as a separate track). Empty: the home page shows no video button. */
+export const VIDEO_FILE: string = "/video/ledgerline-demo-v3.mp4";
+export const VIDEO_POSTER = "/video/ledgerline-demo-v3-poster.jpg";
+export const VIDEO_CAPTIONS = "/video/ledgerline-demo-v3.en.vtt";
+export const VIDEO_LENGTH = "2:04";
+export const VIDEO_MADE = "2026-12-26";
+/** The same video on YouTube, offered as a second place to watch it. Empty: the site links the file
+ * instead. */
+export const VIDEO_URL: string = "https://youtu.be/52I2P5Yg2vo";
+/** The longer video with the pitch (4:42, recorded 2026-12-17), on YouTube only. */
+export const PITCH_VIDEO_URL = "https://youtu.be/90gdTK1DvFQ";
+export const PITCH_VIDEO_LENGTH = "4:42";
 /** Where "Demo video" links point: YouTube once the cut is there, else the file itself. */
 export const VIDEO_LINK = VIDEO_URL !== "" ? VIDEO_URL : VIDEO_FILE;
 

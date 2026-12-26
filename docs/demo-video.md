@@ -1,7 +1,11 @@
 # Ledgerline: demo and pitch video, recording plan
 
-**Current cut:** https://youtu.be/90gdTK1DvFQ (4:42, recorded on 2026-12-17 on the redesigned site; also on the
-home page). It replaced the first cut below: same round 135, a new screen recording made with
+**Short demo:** https://youtu.be/52I2P5Yg2vo (2:04, made on 2026-12-26; also on the home page and in the
+README). It shows the demo only, not the pitch, and does not follow this plan. The voice is AI, made with
+elevenlabs.io.
+
+**Demo and pitch, current cut:** https://youtu.be/90gdTK1DvFQ (4:42, recorded on 2026-12-17 on the redesigned
+site). It replaced the first cut below: same round 135, a new screen recording made with
 Playwright, an ElevenLabs voice-over, Eleven Music, and burned-in captions.
 
 **First cut:** https://youtu.be/Be1WdSiw2XY (4:53, recorded on 2026-12-13). The recording followed this plan's
