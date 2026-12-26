@@ -6,7 +6,7 @@ prints one line per check, then a verdict.
 
 ## One command
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/). No checkout and no
+You need git and [uv](https://docs.astral.sh/uv/getting-started/installation/). No checkout and no
 wallet; `--python 3.12` makes uv fetch Python 3.12 if you do not have it:
 
 ```bash

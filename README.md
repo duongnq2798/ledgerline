@@ -156,8 +156,8 @@ The full walk-through, with every formula, threshold and live example, is in
   trust the validator.
 - **Copy-resistant payout.** Three links put hotkeys in one cluster: a shared coldkey,
   identical answers on 90% of at least 20 shared documents, and a log-likelihood test on shared
-  rare mistakes. Live since round 46. *Why it matters:* a cluster splits one share, so registering
-  more linked hotkeys does not add pay. The simulator numbers are in
+  rare mistakes. Live since round 46. *Why it matters:* a cluster is paid once, whatever its
+  size. The simulator numbers are in
   [docs/JUDGING.md](docs/JUDGING.md).
 - **A harder document tier.** Since round 535 (2026-12-20) rounds include `hard` documents:
   longer, stamped, folded, often turned, with look-alike dates and numbers. *Why it matters:*
@@ -184,7 +184,7 @@ The full walk-through, with every formula, threshold and live example, is in
 
 ### Verify a live round (no checkout, no wallet)
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/):
+You need git and [uv](https://docs.astral.sh/uv/getting-started/installation/):
 
 ```bash
 uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify --round 135
