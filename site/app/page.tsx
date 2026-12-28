@@ -10,6 +10,9 @@ import { StatusChip } from "@/components/StatusChip";
 import { VpsDown } from "@/components/VpsDown";
 import { RuleTabs } from "@/components/home/RuleTabs";
 import { RunCard, type RunView } from "@/components/home/RunCard";
+import { LiveDesk } from "@/components/live/LiveDesk";
+import desk from "@/components/live/LiveDesk.module.css";
+import history from "@/content/history.json";
 import outsideRecord from "@/content/outside-miner.json";
 import realReceipts from "@/content/real-receipts.json";
 import record from "@/content/record.json";
@@ -18,10 +21,11 @@ import { boardView, pct } from "@/lib/board";
 import { dataUrl, MINING_URL, PITCH_VIDEO_LENGTH, PITCH_VIDEO_URL, REPO_URL, VIDEO_CAPTIONS, VIDEO_FILE, VIDEO_LENGTH, VIDEO_LINK, VIDEO_MADE, VIDEO_POSTER, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { roles, shareStory, specimen } from "@/lib/content";
 import { fixed4 } from "@/lib/format";
+import type { History } from "@/lib/desk";
 import { homeLive } from "@/lib/home";
 import { logName, verifyCommand } from "@/lib/judge";
 import { chainRun, countLine, excerpt, quickRun, type Run } from "@/lib/runcard";
-import { getGateway, getLeaderboard, getRecentStamps, getRoundIndex } from "@/lib/vps";
+import { getDesk, getGateway, getLeaderboard, getRecentStamps, getRoundIndex } from "@/lib/vps";
 import { diffParts, gatewayWord, revenuePath, roundRange } from "@/lib/words";
 import s from "./home.module.css";
 
@@ -149,6 +153,7 @@ export default async function Home() {
   const [board, index, gateway] = await Promise.all([getLeaderboard(), getRoundIndex(), getGateway()]);
   const stamps = index.ok ? await getRecentStamps(index.data) : [];
   const live = homeLive({ base: vpsUrl(), roles, board, index, gateway, stamps });
+  const liveDesk = await getDesk(index, stamps);
   const entries = index.ok ? index.data.entries : [];
   const first = entries[0]?.round ?? null;
   const published = entries.length;
@@ -463,6 +468,17 @@ export default async function Home() {
                 />
               )}
             </div>
+          </div>
+        </section>
+
+        {/* The live desk: the subnet as its public logs show it, read again while the page is open. */}
+        <section className={desk.desk} aria-label="The subnet, live">
+          <div className="container">
+            {liveDesk ? (
+              <LiveDesk initial={liveDesk} history={history as History} />
+            ) : (
+              <VpsDown url={index.url} reason={index.ok ? "no round log could be read" : index.reason} />
+            )}
           </div>
         </section>
 

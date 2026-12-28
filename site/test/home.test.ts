@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import record from "@/content/record.json";
 import { pct } from "@/lib/board";
@@ -324,6 +325,7 @@ describe("the home page with the VPS down", () => {
       getRoundIndex: down("http://vps.test/rounds/index.json"),
       getGateway: async () => ({ state: "not-open" }),
       getRecentStamps: async () => [],
+      getDesk: async () => null,
       getStamp: async () => {
         throw new Error("not called");
       },
@@ -375,8 +377,8 @@ describe("the home page with the VPS down", () => {
     expect(text).toContain("Path to revenue: gateway (not open yet) → API keys (when the gateway opens)");
     expect(text).toContain("No firm has agreed to a pilot yet.");
 
-    // Down: the notice in place of the board and the strip; no live chip, no live figure.
-    expect(html.match(/The validator&#x27;s public files are not reachable/g)).toHaveLength(2);
+    // Down: the notice in place of the live desk, the board and the strip; no live chip, no live figure.
+    expect(html.match(/The validator&#x27;s public files are not reachable/g)).toHaveLength(3);
     expect(text).not.toContain("Live on testnet");
     expect(text).not.toContain("Rounds published");
     expect(text).not.toContain("Top skill");
@@ -393,6 +395,12 @@ describe("the home page with the VPS up", () => {
     const { vi } = await import("vitest");
     vi.resetModules();
     const at = "2026-12-13T10:00:00Z";
+    const { buildDesk, roundFacts } = await import("@/lib/desk");
+    const log: unknown = JSON.parse(gunzipSync(readFileSync("test/fixtures/round-000878.lite.json.gz")).toString("utf8"));
+    const desk = buildDesk({
+      index: { entries: [{ round: 878, endBlock: 1, sha256: "c".repeat(64) }], dropped: 0 },
+      fetchedAt: at, facts: [roundFacts(log)!], words: new Map([[878, "MATCH" as const]]), roles: {},
+    })!;
     vi.doMock("@/lib/vps", () => ({
       getLeaderboard: async () => ({ ok: false, url: "http://vps.test/leaderboard.json", reason: "fetch failed" }),
       getRoundIndex: async () => ({
@@ -401,6 +409,7 @@ describe("the home page with the VPS up", () => {
       }),
       getGateway: async () => ({ state: "not-open" }),
       getRecentStamps: async () => [stamp(136, "NOT CHECKED", "none"), stamp(135, "MATCH")],
+      getDesk: async () => desk,
       getStamp: async () => {
         throw new Error("not called");
       },
@@ -419,6 +428,10 @@ describe("the home page with the VPS up", () => {
     expect(text).toContain("2 rounds, 8 documents each");
     expect(text).toContain("Live: 1 MATCH of the newest 2 rounds.");
     expect(html.match(/The validator&#x27;s public files are not reachable/g)).toHaveLength(1);
+    // The live desk is in the first HTML, so it is there before (and without) any script.
+    expect(text).toContain("The subnet, right now");
+    expect(html).toContain('href="/rounds/878"');
+    expect(text).toContain("Round 878, every answer");
   });
 });
 

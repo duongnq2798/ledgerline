@@ -12,6 +12,8 @@ import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { unstable_cache } from "next/cache";
 import { gatewayUrl, vpsUrl } from "./config";
+import { roles } from "./content";
+import { buildDesk, type Desk, DESK_ROUNDS, type RoundFacts, roundFacts } from "./desk";
 import { decodeJson, FetchError, fetchBytes, fetchJson } from "./fetch-json";
 import { logName, stem } from "./judge";
 import {
@@ -107,19 +109,30 @@ const checkFiles = unstable_cache(
   { revalidate: MINUTE },
 );
 
-/** The two hashes of a round's published log, cached per (round, index sha256): a log with the
- * same index entry is the same file, so it is downloaded about once a day, not every minute. */
-const logDigest = unstable_cache(
-  async (base: string, i: number, _indexSha: string): Promise<LogDigest> => {
+/** The two hashes of a round's published log and the facts the live desk draws from it, cached per
+ * (round, index sha256): a log with the same index entry is the same file, so it is downloaded
+ * about once a day, not every minute, and the desk costs no request the stamps did not make.
+ * `facts` is null for a log of a shape this site does not know; its hashes still count. */
+const logRead = unstable_cache(
+  async (base: string, i: number, _indexSha: string): Promise<LogDigest & { facts: RoundFacts | null }> => {
     const gz = await fetchBytes(`${base}/rounds/${logName(i)}`, { timeoutMs: 10_000, maxBytes: 8_000_000 });
     if (gz === null) throw new FetchError(`${logName(i)} not found`);
     const raw = gunzipSync(gz, { maxOutputLength: 64_000_000 });
     const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
-    return { gzSha256: sha(gz), rawSha256: sha(raw) };
+    return { gzSha256: sha(gz), rawSha256: sha(raw), facts: factsOf(raw, i) };
   },
-  ["ll-log-digest-1"],
+  ["ll-log-read-1"],
   { revalidate: DAY },
 );
+
+function factsOf(raw: Uint8Array, i: number): RoundFacts | null {
+  try {
+    const f = roundFacts(decodeJson(raw));
+    return f?.round === i ? f : null;
+  } catch {
+    return null;
+  }
+}
 
 /** What one /health read found. `answered`: the gateway answered, but not with a health report
  * (a status other than 200, or a body that is not one); `silent`: no answer. */
@@ -205,7 +218,7 @@ async function stampFor(index: RoundIndex, i: number, read: CheckRead): Promise<
   let digest: LogDigest | null = null;
   if (check) {
     try {
-      digest = await logDigest(vpsUrl(), i, entry.sha256);
+      digest = await logRead(vpsUrl(), i, entry.sha256);
     } catch {
       // verdictFor says "The round's log could not be read to compare its hash"
     }
@@ -255,6 +268,28 @@ export async function getRecentStamps(index: RoundIndex): Promise<RoundStamp[]> 
     out.push(...(await Promise.all(batch.map((i, j) => stampFor(index, i, reads[k + j]!)))));
   }
   return out;
+}
+
+/** The live desk (lib/desk.ts): the newest DESK_ROUNDS published logs with their stamps. A log that
+ * cannot be read, is not the one the index names, or has an unknown shape is left out; the desk
+ * is null when there is nothing to draw. */
+export async function getDesk(index: Live<RoundIndex>, stamps: readonly RoundStamp[]): Promise<Desk | null> {
+  if (!index.ok) return null;
+  const facts: RoundFacts[] = [];
+  const entries = index.data.entries.slice(-DESK_ROUNDS);
+  for (let k = 0; k < entries.length; k += PARALLEL) {
+    const batch = entries.slice(k, k + PARALLEL).map(async (e) => {
+      try {
+        const read = await logRead(vpsUrl(), e.round, e.sha256);
+        return read.rawSha256 === e.sha256 ? read.facts : null;
+      } catch {
+        return null;
+      }
+    });
+    for (const f of await Promise.all(batch)) if (f) facts.push(f);
+  }
+  const words = new Map(stamps.map((x) => [x.round, x.basis === "unconfirmed" ? ("NOT CONFIRMED" as const) : x.stamp.word]));
+  return buildDesk({ index: index.data, fetchedAt: index.fetchedAt, facts, words, roles });
 }
 
 /** The gateway's state (spec §6), from its /health:
