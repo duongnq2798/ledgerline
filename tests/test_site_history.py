@@ -15,7 +15,7 @@ def _log(formula="v1", **weights):
         "baseline": [{"score": 0.2}, {"score": 0.4}],
         "clusters": {"clusters": [["C", "H"], ["F"]]},
         "payout": {"weights": weights or {"H": 0.3, "C": 0.3, "O": 0.4}},
-        "miners": [{"hotkey": h, "uid": u, "results": [{"score": s} for s in scores]}
+        "miners": [{"hotkey": h, "uid": u, "results": [{"score": s, "reason": "" if s else "http_500"} for s in scores]}
                    for h, u, scores in miners],
     }
 
@@ -23,7 +23,7 @@ def _log(formula="v1", **weights):
 def test_a_cluster_is_counted_once_under_its_honest_member():
     row = round_row(_log(), ROLES_MAP)
     assert row["miners"] == {"H": (11, 750, 9123, 6000), "O": (14, 500, 5000, 4000)}
-    assert (row["base"], row["answers"]) == (300, 8)
+    assert (row["base"], row["asked"], row["answers"]) == (300, 8, 6)
 
 
 def test_history_has_null_where_a_miner_was_not_there():
@@ -31,10 +31,23 @@ def test_history_has_null_where_a_miner_was_not_there():
     second["miners"] = second["miners"][:3]
     rows = {7: round_row(_log(), ROLES_MAP), 8: round_row(second, ROLES_MAP)}
     got = build_history(rows, ROLES_MAP)
-    assert (got["from"], got["to"], got["answers"]) == (7, 8, 14)
+    assert (got["from"], got["to"], got["asked"], got["answers"]) == (7, 8, 14, 10)
     assert got["formulas"] == [[7, "v1"], [8, "v2"]]
     assert [(m["uid"], m["role"], m["score"]) for m in got["miners"]] == [
         (11, "honest VLM", [750, 750]), (14, None, [500, None])]
+
+
+def test_a_copy_that_is_not_linked_yet_still_counts_under_its_original():
+    log = _log()
+    log["clusters"] = None  # the first formula had none
+    assert round_row(log, ROLES_MAP)["miners"]["H"][3] == 6000
+
+
+def test_no_lines_while_our_first_miners_ran():
+    log = _log()
+    log["miners"][3]["hotkey"] = min(RETIRED)
+    row = round_row(log, ROLES_MAP)
+    assert (row["miners"], row["asked"]) == ({}, 8)
 
 
 def test_a_gap_is_an_error():

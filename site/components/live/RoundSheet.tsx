@@ -7,11 +7,14 @@ import s from "./LiveDesk.module.css";
 import { useMotion } from "./useNow";
 
 const LANES = 2; // the validator's `query.per_miner`
-const PLAY_S = 16; // a replay takes about this long on screen
+const PLAY_S = 13; // the replay takes about this long on screen until only floor miners are left
+const RUSH = 6; // and then runs this much faster
 const HOLD_S = 9; // and the finished round stays this long before it plays again
 
-const short: Record<string, string> = { timeout: "late", body_too_large: "size", schema: "form", connect: "down", http_error: "down" };
-const code = (why: string) => short[why] ?? why.slice(0, 4);
+const short: Record<string, string> = { timeout: "late", body_too_large: "size", schema: "form", connect: "down", http_error: "down", cap: "size" };
+// An HTTP status in a grid of three-digit scores would read as a score; the line below the grid has it.
+const code = (why: string) => short[why] ?? (/^\d+$/.test(why) ? "err" : why.slice(0, 4));
+const full = (why: string) => (/^\d+$/.test(why) ? `HTTP ${why}` : why.replaceAll("_", " "));
 const level = (score: number) => (score < 200 ? 0 : score < 500 ? 1 : score < 800 ? 2 : score < 950 ? 3 : 4);
 const avg = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
@@ -30,7 +33,9 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
   const round = desk.rounds.at(-1)!;
   const motion = useMotion();
   const { answers, length } = useMemo(() => replay(round, LANES), [round]);
-  const speed = Math.max(1, Math.round(length / PLAY_S));
+  // When the last miner that is not a floor miner is done.
+  const lead = useMemo(() => Math.max(0, ...answers.filter((x) => desk.who[round.m[x.row]![0]]!.kind !== "floor").map((x) => x.end)), [answers, desk, round]);
+  const speed = Math.max(1, Math.round((lead || length) / PLAY_S));
   const [t, setT] = useState<number | null>(null); // seconds into the round; null = finished
   const [paused, setPaused] = useState(false);
   const [seen, setSeen] = useState(false);
@@ -55,13 +60,13 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
     let last = performance.now();
     const id = window.setInterval(() => {
       const now = performance.now();
-      clock.current += ((now - last) / 1000) * speed; // hidden tabs throttle the timer, not the clock
+      clock.current += ((now - last) / 1000) * speed * (lead && clock.current > lead && clock.current < length ? RUSH : 1); // hidden tabs throttle the timer, not the clock
       last = now;
       if (clock.current > length + HOLD_S * speed) clock.current = 0;
       setT(clock.current >= length ? null : clock.current);
     }, 90);
     return () => window.clearInterval(id);
-  }, [playing, length, speed]);
+  }, [playing, length, speed, lead]);
   useEffect(() => {
     if (!motion) setT(null);
   }, [motion]);
@@ -88,6 +93,8 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
   const came = t === null ? answers.length : answers.filter((x) => x.end <= t).length;
   const tape = answers.slice(Math.max(0, came - 13), came).reverse();
 
+  const team = round.m.filter((m) => desk.who[m[0]]!.kind !== "outside").length;
+
   const at = point ? round.m[point[0]]! : null;
   const doc = point ? round.d[point[1]]! : null;
   const whyAt = at && at[6] !== 0 ? at[6][point![1]]! : "";
@@ -99,8 +106,9 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
           <div>
             <h3 id="desk-sheet">Round {round.r}, every answer</h3>
             <p>
-              {round.m.length} miners read the same {round.d.length} documents. Replayed from the log
-              {speed > 1 && ` at ×${speed} speed`}.
+              {round.d.length} documents, {round.m.length} miners: {team} run by the team as references and tests, {round.m.length - team} outside.
+              Replayed from the log{speed > 1 && ` at ×${speed} speed`}
+              {lead > 0 && lead < length && ", faster once only the floor miners are left"}.
             </p>
           </div>
           <div className={s.switches}>
@@ -124,7 +132,7 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
         <div className={s.scroll} tabIndex={0} role="region" aria-label={`Scores of round ${round.r}`}>
           <table className={s.table}>
             <caption className="visually-hidden">
-              Round {round.r}: the score of each miner on each document, then its mean, skill and share of the emission
+              Round {round.r}: the score of each miner on each document, then its mean, skill and share of the weight in this round
             </caption>
             <thead>
               <tr>
@@ -151,6 +159,8 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
               {order.map(({ m, row }) => {
                 const who = desk.who[m[0]]!;
                 const colour = paint.get(who.hotkey)!;
+                const got = m[4].filter((_, d) => t === null || span.get(`${row}:${d}`)!.end <= t);
+                const pending = got.length < m[4].length || undefined;
                 return (
                   <tr key={m[0]} data-quiet={who.kind === "floor" || undefined}>
                     <th scope="row">
@@ -162,19 +172,19 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
                       const state = t === null || x.end <= t ? "in" : x.start <= t ? "asking" : "waiting";
                       const why = m[6] === 0 ? "" : m[6][d]!;
                       return (
-                        <td key={d} className={s.cell} data-state={state} data-level={why ? "none" : level(score)} onPointerEnter={() => setPoint([row, d])} onPointerDown={() => setPoint([row, d])}>
+                        <td key={d} className={s.cell} data-state={state} data-level={why ? "none" : level(score)} title={why ? full(why) : undefined} onPointerEnter={() => setPoint([row, d])} onPointerDown={() => setPoint([row, d])}>
                           <span>{why ? code(why) : score === 1000 ? "1.00" : `.${String(Math.max(0, score)).padStart(3, "0")}`}</span>
                         </td>
                       );
                     })}
-                    <td className={s.right}>{(avg(m[4]) / 1000).toFixed(3)}</td>
-                    <td className={s.right}>
+                    <td className={s.right}>{got.length ? (avg(got) / 1000).toFixed(3) : "·"}</td>
+                    <td className={s.right} data-pending={pending}>
                       <b>{(m[1] / 10_000).toFixed(3)}</b>
                     </td>
                     <td>
                       <Spark values={skills.get(m[0])!} colour={colour} />
                     </td>
-                    <td className={`${s.right} ${s.share}`}>
+                    <td className={`${s.right} ${s.share}`} data-pending={pending}>
                       <i style={{ width: `${m[2] / 100}%`, background: colour }} aria-hidden="true" />
                       <span>{(m[2] / 100).toFixed(1)}%</span>
                     </td>
@@ -188,7 +198,7 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
           {at && doc ? (
             <>
               uid {desk.who[at[0]]!.uid} {desk.who[at[0]]!.name}, document {point![1] + 1}: {schemaName(doc[0])}, {doc[1]}.{" "}
-              {whyAt ? `No valid answer (${whyAt})` : `Score ${(at[4][point![1]]! / 1000).toFixed(3)}`} in {(at[5][point![1]]! / 100).toFixed(2)} s.
+              {whyAt ? `No valid answer (${full(whyAt)})` : `Score ${(at[4][point![1]]! / 1000).toFixed(3)}`} in {(at[5][point![1]]! / 100).toFixed(2)} s.
             </>
           ) : (
             <>
@@ -197,7 +207,8 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
                   <i key={l} data-level={l} />
                 ))}
               </span>{" "}
-              0 to 1, brighter is more accurate. Hatched: no valid answer. <Link href={`/rounds/${round.r}`}>Open round {round.r}</Link>
+              0 to 1, brighter is more accurate. Hatched: no valid answer (error, late or over the size limits). Grey names: floor miners,
+              built to earn 0. <Link href={`/rounds/${round.r}`}>Open round {round.r}</Link>
             </>
           )}
         </p>
@@ -218,7 +229,7 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
               <li key={`${round.r}:${x.row}:${x.doc}`} data-moving={t !== null || undefined}>
                 <span>{x.end.toFixed(2)}</span>
                 <span>
-                  <i style={{ background: paint.get(who.hotkey) }} aria-hidden="true" />
+                  <i style={{ background: paint.get(who.hotkey), opacity: who.kind === "copy" ? 0.45 : 1 }} aria-hidden="true" />
                   uid {who.uid}
                 </span>
                 <span>

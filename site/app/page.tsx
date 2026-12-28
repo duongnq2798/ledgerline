@@ -153,7 +153,7 @@ export default async function Home() {
   const [board, index, gateway] = await Promise.all([getLeaderboard(), getRoundIndex(), getGateway()]);
   const stamps = index.ok ? await getRecentStamps(index.data) : [];
   const live = homeLive({ base: vpsUrl(), roles, board, index, gateway, stamps });
-  const liveDesk = await getDesk(index, stamps);
+  const liveDesk = await getDesk(index, stamps, history.to);
   const entries = index.ok ? index.data.entries : [];
   const first = entries[0]?.round ?? null;
   const published = entries.length;

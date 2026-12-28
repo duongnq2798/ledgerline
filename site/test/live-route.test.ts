@@ -13,7 +13,8 @@ describe("GET /api/live", () => {
   it("answers with the desk, cacheable for seconds only", async () => {
     const res = await get({ getDesk: async () => ({ newest: 878 }) as Desk });
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toContain("s-maxage=20");
+    expect(res.headers.get("cdn-cache-control")).toContain("s-maxage=20");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate"); // a browser asks each time
     expect(await res.json()).toEqual({ newest: 878 });
   });
   it("answers 503, never cached, when the index or every log is unreadable", async () => {

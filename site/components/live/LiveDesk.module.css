@@ -68,6 +68,10 @@
   background: var(--d-good);
 }
 
+.status[data-ok="wait"] i {
+  background: var(--d-muted);
+}
+
 /* ---------- tiles ---------- */
 .tiles {
   display: grid;
@@ -219,8 +223,8 @@
   background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(242, 238, 230, 0.045) 6px 7px);
 }
 
-.sealed::before {
-  border-top-style: dashed !important;
+.chain .sealed:not(:first-child)::before {
+  border-top-style: dashed;
 }
 
 .chain .next {
@@ -232,7 +236,7 @@
   color: var(--d-hot);
 }
 
-.chain .next::before {
+.chain .next:not(:first-child)::before {
   border-top: 1px dashed var(--d-hot);
 }
 
@@ -311,6 +315,9 @@
 
 .foot a {
   color: var(--d-text);
+  text-decoration: underline;
+  text-decoration-color: var(--d-hot);
+  text-underline-offset: 0.22em;
 }
 
 .switches {
@@ -384,6 +391,19 @@
 .readout b {
   font-weight: 500;
   color: var(--d-text);
+}
+
+/* The date takes its own line, so the names fit on one and the plot never moves. */
+.long .when {
+  flex: 1 0 60%;
+}
+
+.long .readout {
+  align-content: start;
+}
+
+.long .plot {
+  margin-top: var(--space-sm);
 }
 
 .key {
@@ -503,15 +523,17 @@
 
 .formula span {
   position: absolute;
-  bottom: 6px;
-  left: 5px;
+  bottom: 4px;
+  left: 2px;
+  padding: 3px 4px;
+  background: var(--d-card);
   font: 400 0.75rem / 1 var(--mono);
   white-space: nowrap;
   color: var(--d-muted);
 }
 
 .formula[data-flip] span {
-  right: 5px;
+  right: 2px;
   left: auto;
 }
 
@@ -561,6 +583,11 @@
   border-radius: 4px;
   background: rgba(252, 107, 51, 0.14);
   cursor: grab;
+}
+
+.pane[data-full] {
+  border-color: var(--d-line);
+  background: transparent;
 }
 
 .edge {
@@ -634,6 +661,15 @@
   padding: 0 10px 0 0;
   font-family: var(--sans);
   color: var(--d-text);
+}
+
+/* The names stay in place when a narrow screen scrolls to the results. */
+.table tbody th,
+.table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--d-card);
 }
 
 .table tbody th b {
@@ -715,6 +751,7 @@
 .table .cell[data-level="none"] {
   background: repeating-linear-gradient(135deg, #1B1815 0 4px, #35302B 4px 5px);
   color: var(--d-muted);
+  font-size: 0.6875rem;
 }
 
 .table .cell[data-state="waiting"],
@@ -722,9 +759,14 @@
   background: #211D1A;
 }
 
+/* Hidden from sight only: the finished table stays there for a screen reader. */
 .table .cell[data-state="waiting"] span,
 .table .cell[data-state="asking"] span {
-  visibility: hidden;
+  opacity: 0;
+}
+
+.table td[data-pending] > * {
+  opacity: 0.25;
 }
 
 .table .cell[data-state="asking"] {
@@ -752,6 +794,14 @@
 .table .share {
   position: relative;
   min-width: 76px;
+}
+
+.table .share::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 2px;
+  height: 2px;
+  background: var(--d-line);
 }
 
 .share i {
@@ -902,7 +952,7 @@
 
 .hashes code {
   font-size: var(--fs-xs);
-  color: var(--d-hot);
+  color: var(--d-text);
 }
 
 .facts {
@@ -936,6 +986,10 @@
     border: 1px solid currentColor;
     border-radius: 50%;
     animation: ping 2.4s var(--ease-out) infinite;
+  }
+
+  .table td > * {
+    transition: opacity 0.3s var(--ease-out);
   }
 
   .table .cell[data-state="asking"] {
@@ -978,7 +1032,44 @@
 }
 
 /* ---------- narrower ---------- */
-@media (max-width: 75rem) {
+@media (max-width: 87.5rem) {
+  .chain {
+    gap: 8px;
+  }
+
+  .chain li {
+    flex-basis: 5.3rem;
+  }
+
+  .chain li:not(:first-child)::before {
+    left: -9px;
+    width: 8px;
+  }
+
+  .chain .sealed,
+  .chain .next,
+  .open a {
+    padding-inline: 6px;
+  }
+
+  .table .docHead {
+    font-size: 0.6875rem;
+  }
+
+  .table .cell {
+    min-width: 38px;
+  }
+
+  .table .share {
+    min-width: 50px;
+  }
+
+  .spark {
+    width: 44px;
+  }
+}
+
+@media (max-width: 78.5rem) {
   .tiles {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
@@ -996,29 +1087,35 @@
     font-size: 1.25rem;
   }
 
-  .spark {
-    width: 52px;
-  }
-
-  .table .cell {
-    min-width: 42px;
-  }
-
-  .table .share {
-    min-width: 58px;
-  }
-
   .long,
   .sheet,
   .cloud,
-  .tape,
-  .cond,
-  .params {
+  .tape {
     grid-column: 1 / -1;
   }
 }
 
+/* The tape runs in two columns while it has the full width. */
+@media (min-width: 48.01rem) and (max-width: 78.5rem) {
+  .facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tape ol {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, 28px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-xl);
+    min-height: 0;
+  }
+}
+
 @media (max-width: 48rem) {
+  .cond,
+  .params {
+    grid-column: 1 / -1;
+  }
+
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

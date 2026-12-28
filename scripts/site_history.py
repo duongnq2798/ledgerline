@@ -4,8 +4,9 @@ usage: uv run python scripts/site_history.py [--cache out/record]
 
 Reads rounds/index.json and every published log (checked against the index's sha256) and keeps,
 per round: the validator's OCR baseline, and the mean score, skill and share of each miner that is
-not one of our copies or floor miners. A cluster is paid once, so its whole share stands under one
-member, as on the live rounds (site/lib/desk.ts). Run it before a site deploy: the page itself
+not one of our copies or floor miners. A miner and its copies count as one: a cluster's whole share
+stands under one member, and a copy the rule had not linked yet still counts under our VLM miner, as
+on the live rounds (site/lib/desk.ts). Run it before a site deploy when you can: the page itself
 reads the newest 48 rounds live and this file covers the rounds before them.
 """
 
@@ -41,7 +42,9 @@ def stands_for(members: list[tuple[int, str]], roles: dict[str, str]) -> str:
 
 
 def round_row(log: dict, roles: dict[str, str]) -> dict:
-    """One round: {"base", "formula", "answers", "miners": {hotkey: (uid, score, skill, share)}}."""
+    """One round: {"base", "formula", "asked", "answers", "miners"}, where "miners" is {hotkey:
+    (uid, score, skill, share)} and is empty for the rounds our first two miners ran: they were
+    paid in the place of the two that followed, which were only being set up."""
     uid = {m["hotkey"]: m["uid"] for m in log["miners"]}
     weights = (log.get("payout") or {}).get("weights") or {}
     share: dict[str, float] = {}
@@ -53,10 +56,15 @@ def round_row(log: dict, roles: dict[str, str]) -> dict:
             share[stands_for(members, roles)] = sum(weights.get(h, 0.0) for _, h in members)
     for hotkey in uid.keys() - grouped:
         share[hotkey] = weights.get(hotkey, 0.0)
+    original = next((h for h in uid if roles.get(h) == "honest VLM"), None)
+    for hotkey in [h for h in share if roles.get(h, "").endswith("copy")]:
+        if original:
+            share[original] = share.get(original, 0.0) + share.pop(hotkey)
     miners = {}
+    retired = not RETIRED.isdisjoint(uid)
     for m in log["miners"]:
         hotkey, role = m["hotkey"], roles.get(m["hotkey"])
-        if hotkey in RETIRED or (role is not None and not role.startswith("honest")):
+        if retired or (role is not None and not role.startswith("honest")):
             continue
         scores = [r["score"] for r in m["results"]]
         miners[hotkey] = (m["uid"], round(1000 * sum(scores) / len(scores)),
@@ -64,7 +72,9 @@ def round_row(log: dict, roles: dict[str, str]) -> dict:
                           round(10_000 * share.get(hotkey, 0.0)))
     base = [b["score"] for b in log["baseline"]]
     return {"base": round(1000 * sum(base) / len(base)), "formula": log["formula"],
-            "answers": sum(len(m["results"]) for m in log["miners"]), "miners": miners}
+            "asked": sum(len(m["results"]) for m in log["miners"]),
+            "answers": sum(r["reason"] == "" for m in log["miners"] for r in m["results"]),
+            "miners": miners}
 
 
 def build_history(rows: dict[int, dict], roles: dict[str, str]) -> dict:
@@ -82,7 +92,8 @@ def build_history(rows: dict[int, dict], roles: dict[str, str]) -> dict:
         seen = [rows[n]["miners"].get(hotkey) for n in rounds]
         miners.append({"uid": uid[hotkey], "hotkey": hotkey, "role": roles.get(hotkey), **{
             key: [v and v[k] for v in seen] for k, key in ((1, "score"), (2, "skill"), (3, "share"))}})
-    return {"from": rounds[0], "to": rounds[-1], "answers": sum(rows[n]["answers"] for n in rounds),
+    return {"from": rounds[0], "to": rounds[-1], "asked": sum(rows[n]["asked"] for n in rounds),
+            "answers": sum(rows[n]["answers"] for n in rounds),
             "formulas": formulas, "base": [rows[n]["base"] for n in rounds], "miners": miners}
 
 
@@ -111,7 +122,7 @@ def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(history, separators=(",", ":")) + "\n", encoding="utf-8",
                    newline="\n")
-    print(f"rounds {history['from']} to {history['to']}, {history['answers']} answers")
+    print(f"rounds {history['from']} to {history['to']}, {history['answers']} valid answers")
 
 
 if __name__ == "__main__":

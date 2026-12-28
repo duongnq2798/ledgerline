@@ -5,8 +5,8 @@ import { type Desk, type History, longChart, type Metric, roundTime, smooth, typ
 import s from "./LiveDesk.module.css";
 
 const METRICS: { id: Metric; label: string; says: string }[] = [
-  { id: "share", label: "Share", says: "Who wins the miners' emission, round by round. A miner and its copies count as one" },
-  { id: "skill", label: "Skill", says: "Accuracy above the validator's own OCR, as the validator averages it over rounds" },
+  { id: "share", label: "Share", says: "How the payout rule splits each round. A miner and its copies count as one" },
+  { id: "skill", label: "Skill", says: "How much of the gap from plain OCR (0) to a perfect answer (1) a miner closes, averaged over rounds" },
   { id: "score", label: "Score", says: "Mean document score of each round" },
 ];
 const SPANS: [string, number][] = [
@@ -15,6 +15,8 @@ const SPANS: [string, number][] = [
   ["All", Infinity],
 ];
 const MIN_SPAN = 24;
+const HOUR = 3_600_000;
+const STEP_H = [3, 6, 12, 24, 48, 96, 168];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const two = (n: number) => String(n).padStart(2, "0");
 const day = (ms: number) => `${MONTH[new Date(ms).getUTCMonth()]} ${new Date(ms).getUTCDate()}`;
@@ -46,7 +48,6 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
   const drag = useRef<{ part: "move" | "from" | "to"; x: number; from: number; to: number } | null>(null);
 
   const all = useMemo(() => longChart(desk, history, metric), [desk, history, metric]);
-  const whole = useMemo(() => (metric === "skill" ? all : longChart(desk, history, "skill")), [all, desk, history, metric]);
   const size = all.to - all.from + 1;
   const b = Math.min(all.to, end ?? all.to);
   const a = Math.max(all.from, b - Math.min(span, size) + 1);
@@ -61,7 +62,13 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
   const inside = all.formulas.filter(([r]) => r > a && r <= b);
   // Two changes a few rounds apart keep both lines, and only the later one its label.
   const marks = inside.map(([r, f], k) => ({ r, f, named: k === inside.length - 1 || inside[k + 1]![0] - r > n * 0.1 }));
-  const ticks = Array.from({ length: 5 }, (_, k) => a + Math.round(((n - 1) * (k + 0.5)) / 5));
+  // Ticks sit on whole hours and days (UTC), not on whatever moment a fifth of the width is.
+  const [t0, t1] = [roundTime(desk.anchor, a), roundTime(desk.anchor, b)];
+  const wide = Math.max(1, t1 - t0);
+  const step = (STEP_H.find((h) => wide / HOUR / h <= 6) ?? 336) * HOUR;
+  const ticks = Array.from({ length: 8 }, (_, k) => Math.ceil(t0 / step) * step + k * step).filter((x) => x - t0 > wide * 0.03 && t1 - x > wide * 0.03);
+  // Rounds at the start of the record that have no line: our first two miners ran them.
+  const silent = all.base.findIndex((_, i) => all.series.some((x) => x.values[i] !== null));
   const at = (r: number) => `${((r - a) / Math.max(1, n - 1)) * 100}%`;
   const place = (r: number) => `${((r - all.from) / Math.max(1, size - 1)) * 100}%`;
   const show = (v: number) => (metric === "share" ? `${(v * 100).toFixed(1)}%` : v.toFixed(3));
@@ -105,11 +112,11 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
     }
   }
   function nudge(e: KeyboardEvent<HTMLElement>, edge: "from" | "to") {
-    const by = e.key === "ArrowLeft" ? -12 : e.key === "ArrowRight" ? 12 : 0;
+    const by = { ArrowLeft: -12, ArrowDown: -12, ArrowRight: 12, ArrowUp: 12, PageDown: -48, PageUp: 48, Home: -size, End: size }[e.key] ?? 0;
     if (!by) return;
     e.preventDefault();
-    if (edge === "from") look(Math.min(a + by, b - MIN_SPAN + 1), b);
-    else look(a, Math.max(b + by, a + MIN_SPAN - 1));
+    if (edge === "from") look(Math.max(all.from, Math.min(a + by, b - MIN_SPAN + 1)), b);
+    else look(a, Math.min(all.to, Math.max(b + by, a + MIN_SPAN - 1)));
   }
 
   const i = hover === null ? null : Math.max(0, Math.min(n - 1, hover));
@@ -210,19 +217,19 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
         </div>
       </div>
       <div className={s.xAxis} aria-hidden="true">
-        {ticks.map((t, k) => (
-          <span key={k} style={{ left: at(t) }}>
-            {n <= 96 ? clock(roundTime(desk.anchor, t)) : day(roundTime(desk.anchor, t))}
+        {ticks.map((x) => (
+          <span key={x} style={{ left: `${((x - t0) / wide) * 100}%` }}>
+            {step < 24 * HOUR && x % (24 * HOUR) !== 0 ? clock(x) : day(x)}
           </span>
         ))}
       </div>
       <div ref={track} className={s.brush} onPointerDown={grab} onPointerMove={pull} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
         <svg viewBox={`0 0 ${Math.max(1, size - 1)} 1`} preserveAspectRatio="none" aria-hidden="true">
-          {whole.series.map((x) => (
+          {all.series.map((x) => (
             <path key={x.who.hotkey} d={path(smooth(x.values, 9))} className={s.mini} style={{ stroke: paint.get(x.who.hotkey) }} />
           ))}
         </svg>
-        <div className={s.pane} style={{ left: place(a), right: `calc(100% - ${place(b)})` }}>
+        <div className={s.pane} data-full={n === size || undefined} style={{ left: place(a), right: `calc(100% - ${place(b)})` }}>
           {(["from", "to"] as const).map((edge) => (
             <span
               key={edge}
@@ -234,6 +241,7 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
               aria-valuemin={all.from}
               aria-valuemax={all.to}
               aria-valuenow={edge === "from" ? a : b}
+              aria-valuetext={`Round ${edge === "from" ? a : b}, ${day(edge === "from" ? t0 : t1)}`}
               onKeyDown={(e) => nudge(e, edge)}
             />
           ))}
@@ -241,7 +249,9 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
       </div>
       <figcaption className={s.foot}>
         Rounds {a} to {b}
-        {every > 1 && `. Lines are ${every}-round means, the figures above are the round's own`}. Drag the window to move through the record.
+        {every > 1 && `. Lines are ${every}-round means, the figures above are the round's own`}.
+        {silent > 0 && a < all.from + silent && ` Rounds ${all.from} to ${all.from + silent - 1} ran the team's first two miners, since retired.`}
+        {metric === "share" && " Weights go on chain every third round."} Drag the window to move through the record.
       </figcaption>
     </figure>
   );

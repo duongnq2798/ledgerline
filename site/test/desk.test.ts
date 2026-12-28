@@ -5,8 +5,8 @@ import { colours } from "@/components/live/color";
 import history from "@/content/history.json";
 import roles from "@/content/roles.json";
 import {
-  buildDesk, byCondition, clockAt, countdown, type Desk, everyone, type History, longChart, opensAt, pulseAt, pulseTime, replay,
-  type RoundFacts, roundFacts, roundTime, shortReason, smooth, whoIs,
+  buildDesk, byCondition, clockAt, countdown, type Desk, everyone, type History, longChart, opensAt, pastOf, pulseAt, pulseTime, replay,
+  type RoundFacts, roundFacts, roundTime, shortReason, smooth, totals, whoIs,
 } from "@/lib/desk";
 import type { RoundIndex } from "@/lib/parse";
 
@@ -35,7 +35,7 @@ describe("roundFacts on a real log", () => {
     expect(real.miners.find((m) => m.uid === 14)!.why).toEqual(Array(8).fill("500"));
   });
   it("is null for a shape it does not know, and never throws", () => {
-    for (const x of [null, 1, "a", [], {}, { ...log, docs: [] }, { ...log, miners: [{}] }, { ...log, anchor: null }, { ...log, round: -1 }])
+    for (const x of [null, 1, "a", [], {}, { ...log, docs: [] }, { ...log, miners: [] }, { ...log, miners: [{}] }, { ...log, anchor: null }, { ...log, round: -1 }])
       expect(roundFacts(x)).toBeNull();
   });
   it("never keeps what a miner wrote: a reason is cut to its code", () => {
@@ -107,6 +107,15 @@ describe("the long chart", () => {
     expect(newest[11]! + newest[12]! + newest[14]!).toBeCloseTo(1, 3);
     expect(newest[11]).toBeCloseTo(5 * 0.0528, 3);
   });
+  it("counts a copy the rule has not linked yet under its original", () => {
+    const c = longChart(desk([{ ...real, miners: real.miners.map((m) => ({ ...m, cluster: -1 })) }]), past, "share");
+    expect(c.series.find((x) => x.who.uid === 11)!.values[878 - 15]).toBeCloseTo(5 * 0.0528, 3);
+  });
+  it("draws nothing for the rounds our first two miners ran, and true shares right after", () => {
+    const c = longChart(desk([real]), past, "share");
+    expect(c.series.every((x) => x.values.slice(0, 38 - 15).every((v) => v === null))).toBe(true);
+    expect(c.series[0]!.values[41 - 15]).toBeCloseTo(0.8985, 3); // the copies' 3 x 0.287 and its own 0.036
+  });
   it("marks a new formula at the round it starts", () => {
     const c = longChart(desk([later(real, past.to + 1, { formula: "v99-next" })]), past, "skill");
     expect(c.formulas.at(-1)).toEqual([past.to + 1, "v99-next"]);
@@ -118,12 +127,42 @@ describe("the long chart", () => {
   });
 });
 
+describe("rounds after the committed record", () => {
+  const block = pastOf(Array.from({ length: 48 }, (_, k) => later(real, past.to + 1 + k)), roles)!;
+  const live = Array.from({ length: 48 }, (_, k) => later(real, past.to + 49 + k));
+  const joined: Desk = { ...desk(live), past: [block] };
+  it("fill the space between the record and the live rounds", () => {
+    const c = longChart(joined, past, "share");
+    expect(c.to).toBe(past.to + 96);
+    for (const s of c.series) expect(s.values.slice(-96).every((v) => v !== null)).toBe(true);
+    expect(c.series[1]!.values.at(-90)).toBeCloseTo(c.series[1]!.values.at(-1)!, 4);
+  });
+  it("count towards the totals, which say when a round is missing", () => {
+    const valid = real.miners.reduce((a, m) => a + m.why.filter((w) => w === "").length, 0);
+    expect(totals(joined, past)).toEqual({ asked: past.asked + 96 * 88, answers: past.answers + 96 * valid, whole: true });
+    expect(totals({ ...joined, past: [] }, past)).toEqual({ asked: past.asked + 48 * 88, answers: past.answers + 48 * valid, whole: false });
+  });
+  it("are the same figures the committed record has for the same round", () => {
+    const one = pastOf([real], roles)!;
+    for (const m of past.miners) {
+      const x = one.miners.find((y) => y.hotkey === m.hotkey)!;
+      for (const k of ["score", "skill", "share"] as const) expect(Math.abs(x[k][0]! - m[k][878 - past.from]!)).toBeLessThanOrEqual(3);
+      expect(x.role).toBe(m.role);
+    }
+  });
+  it("are no block when one is missing", () => {
+    expect(pastOf([later(real, 900), later(real, 902)], roles)).toBeNull();
+    expect(pastOf([], roles)).toBeNull();
+  });
+});
+
 describe("the committed record", () => {
   it("has one value per round for everyone", () => {
     const n = past.to - past.from + 1;
     expect(past.base).toHaveLength(n);
     for (const m of past.miners) for (const k of ["score", "skill", "share"] as const) expect(m[k]).toHaveLength(n);
-    expect(past.answers).toBeGreaterThanOrEqual(73_048);
+    expect(past.asked).toBeGreaterThanOrEqual(73_048);
+    expect(past.answers).toBeGreaterThanOrEqual(61_165);
   });
   it("agrees with the real log it was built from", () => {
     const i = 878 - past.from;
@@ -164,6 +203,10 @@ describe("the payload", () => {
     const n = c.schemas.flatMap((x) => c.tiers.map((t) => c.cell(x, t)?.n ?? 0)).reduce((a, b) => a + b, 0);
     expect(n).toBe(16); // uid 11 and uid 12, eight documents each
     expect(c.tiers.at(-1)).toBe("hard");
+  });
+  it("gives receipt.v1 and receipt.v2 one row", () => {
+    const v2 = later(real, 879, { docs: real.docs.map(([x, t]) => [x.replace("receipt.v1", "receipt.v2"), t]) });
+    expect(byCondition(desk([real, v2])).schemas).toEqual(byCondition(desk([real])).schemas);
   });
   it("stays small", () => {
     const d = desk(Array.from({ length: 48 }, (_, k) => later(real, 831 + k)));

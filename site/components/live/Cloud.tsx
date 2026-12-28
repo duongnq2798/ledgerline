@@ -110,9 +110,9 @@ export function Cloud({ desk, paint }: { desk: Desk; paint: ReadonlyMap<string, 
     <figure className={`${s.card} ${s.cloud}`} aria-labelledby="desk-cloud">
       <div className={s.cardHead}>
         <div>
-          <h3 id="desk-cloud">{dots.length.toLocaleString("en-US")} answers, one dot each</h3>
+          <h3 id="desk-cloud">{dots.length.toLocaleString("en-US")} requests, one dot each</h3>
           <p>
-            Rounds {first} to {desk.newest}. The newest round is ringed.
+            Rounds {first} to {desk.newest}. White rings mark the newest round.
           </p>
         </div>
       </div>
@@ -125,7 +125,7 @@ export function Cloud({ desk, paint }: { desk: Desk; paint: ReadonlyMap<string, 
             <span>
               round {hit.round}, {hit.doc}
             </span>
-            <b>{hit.why ? `no answer (${hit.why})` : hit.y.toFixed(3)}</b>
+            <b>{hit.why ? `no valid answer (${hit.why})` : hit.y.toFixed(3)}</b>
             <span>{hit.x.toFixed(2)} s</span>
           </>
         ) : (
@@ -144,7 +144,7 @@ export function Cloud({ desk, paint }: { desk: Desk; paint: ReadonlyMap<string, 
           ref={canvas}
           className={s.canvas}
           role="img"
-          aria-label={`Score against response time for ${dots.length} answers in rounds ${first} to ${desk.newest}. The same scores are in the round sheet below and in the public logs.`}
+          aria-label={`Score against response time for ${dots.length} requests in rounds ${first} to ${desk.newest}. The newest round's scores are in the round sheet below, the others in the public logs.`}
           onPointerMove={find}
           onPointerDown={find}
           onPointerLeave={() => setHit(null)}
@@ -158,7 +158,7 @@ export function Cloud({ desk, paint }: { desk: Desk; paint: ReadonlyMap<string, 
         ))}
       </div>
       <figcaption className={s.foot}>
-        Up: more accurate. Left: faster. Grey: floor miners{desk.who.some((w) => w.kind === "copy") && "; faint blue: copies of VLM"}.
+        Up: more accurate, 0 when there is no valid answer. Left: faster. Grey: floor miners{desk.who.some((w) => w.kind === "copy") && "; faint blue: copies of VLM"}.
       </figcaption>
     </figure>
   );

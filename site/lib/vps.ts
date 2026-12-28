@@ -13,7 +13,7 @@ import { gunzipSync } from "node:zlib";
 import { unstable_cache } from "next/cache";
 import { gatewayUrl, vpsUrl } from "./config";
 import { roles } from "./content";
-import { buildDesk, type Desk, DESK_ROUNDS, type RoundFacts, roundFacts } from "./desk";
+import { buildDesk, type Desk, DESK_ROUNDS, type History, pastOf, type RoundFacts, roundFacts } from "./desk";
 import { decodeJson, FetchError, fetchBytes, fetchJson } from "./fetch-json";
 import { logName, stem } from "./judge";
 import {
@@ -109,13 +109,25 @@ const checkFiles = unstable_cache(
   { revalidate: MINUTE },
 );
 
+// A cold cache needs a day of logs at once. From a slow server that could outlast the function, or
+// the build's minute, that asks for them: so one run of downloads stops after BURST_MS and what is
+// left is read by the next request. Each log is cached on its own, so no download is repeated.
+const BURST_MS = 25_000;
+const BURST_GAP_MS = 3_000;
+const burst = { start: 0, last: 0 };
+
 /** The two hashes of a round's published log and the facts the live desk draws from it, cached per
  * (round, index sha256): a log with the same index entry is the same file, so it is downloaded
  * about once a day, not every minute, and the desk costs no request the stamps did not make.
  * `facts` is null for a log of a shape this site does not know; its hashes still count. */
 const logRead = unstable_cache(
   async (base: string, i: number, _indexSha: string): Promise<LogDigest & { facts: RoundFacts | null }> => {
-    const gz = await fetchBytes(`${base}/rounds/${logName(i)}`, { timeoutMs: 10_000, maxBytes: 8_000_000 });
+    // Only a log that is not cached yet gets here.
+    const t = Date.now();
+    if (t - burst.last > BURST_GAP_MS) burst.start = t;
+    if (t - burst.start > BURST_MS) throw new FetchError("the older logs are still being read");
+    burst.last = t;
+    const gz = await fetchBytes(`${base}/rounds/${logName(i)}`, { timeoutMs: 10_000, maxBytes: 8_000_000 }).finally(() => (burst.last = Date.now()));
     if (gz === null) throw new FetchError(`${logName(i)} not found`);
     const raw = gunzipSync(gz, { maxOutputLength: 64_000_000 });
     const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
@@ -270,15 +282,16 @@ export async function getRecentStamps(index: RoundIndex): Promise<RoundStamp[]> 
   return out;
 }
 
-/** The live desk (lib/desk.ts): the newest DESK_ROUNDS published logs with their stamps. A log that
- * cannot be read, is not the one the index names, or has an unknown shape is left out; the desk
- * is null when there is nothing to draw. */
-export async function getDesk(index: Live<RoundIndex>, stamps: readonly RoundStamp[]): Promise<Desk | null> {
-  if (!index.ok) return null;
-  const facts: RoundFacts[] = [];
-  const entries = index.data.entries.slice(-DESK_ROUNDS);
-  for (let k = 0; k < entries.length; k += PARALLEL) {
-    const batch = entries.slice(k, k + PARALLEL).map(async (e) => {
+type Entry = RoundIndex["entries"][number];
+
+/** The facts of these rounds, PARALLEL logs at a time and the newest first, so what a slow server
+ * costs is the oldest rounds; in the order given, null for a log that cannot be read, is not
+ * the one the index names, or has a shape this site does not know. */
+async function factsFor(entries: readonly Entry[]): Promise<(RoundFacts | null)[]> {
+  const out: (RoundFacts | null)[] = [];
+  const order = [...entries].reverse();
+  for (let k = 0; k < order.length; k += PARALLEL) {
+    const batch = order.slice(k, k + PARALLEL).map(async (e) => {
       try {
         const read = await logRead(vpsUrl(), e.round, e.sha256);
         return read.rawSha256 === e.sha256 ? read.facts : null;
@@ -286,10 +299,57 @@ export async function getDesk(index: Live<RoundIndex>, stamps: readonly RoundSta
         return null;
       }
     });
-    for (const f of await Promise.all(batch)) if (f) facts.push(f);
+    out.push(...(await Promise.all(batch)));
   }
+  return out.reverse();
+}
+
+/** One block of older rounds, kept for good once built. A cached function cannot read other cached
+ * entries, so the logs are read outside it and handed over: a miss without them throws, and a
+ * throw is not cached. */
+const block = (entries: readonly Entry[], built: History | null) =>
+  unstable_cache(
+    async () => {
+      if (!built) throw new Error("not built yet");
+      return built;
+    },
+    ["ll-past-1", vpsUrl(), String(entries[0]!.round), entries.at(-1)!.sha256],
+    { revalidate: false },
+  )();
+
+/** The rounds after the committed record (`since`) that have left the live window, in blocks of
+ * DESK_ROUNDS. A block is built when its first round leaves the window, while its logs are still
+ * cached for the live rounds, so it costs the VPS nothing. At most one is built per request. */
+async function pastBlocks(entries: readonly Entry[], since: number): Promise<History[]> {
+  const live = entries.at(-DESK_ROUNDS)?.round ?? 0;
+  const out: History[] = [];
+  let build = 1;
+  for (let from = since + 1; from < live; from += DESK_ROUNDS) {
+    const part = entries.filter((e) => e.round >= from && e.round < from + DESK_ROUNDS);
+    if (part.length !== DESK_ROUNDS) continue; // a round is missing from the index
+    try {
+      out.push(await block(part, null));
+    } catch {
+      if (build-- <= 0) continue;
+      const facts = await factsFor(part);
+      const built = facts.every((f) => f !== null) ? pastOf(facts, roles) : null;
+      if (built) out.push(await block(part, built));
+    }
+  }
+  return out;
+}
+
+/** The live desk (lib/desk.ts): the newest DESK_ROUNDS published logs with their stamps, and the
+ * rounds between them and `since`, the last round of the committed record. A log that cannot be
+ * read is left out; the desk is null when there is nothing to draw. */
+export async function getDesk(index: Live<RoundIndex>, stamps: readonly RoundStamp[], since: number): Promise<Desk | null> {
+  if (!index.ok) return null;
+  const { entries } = index.data;
+  const facts = (await factsFor(entries.slice(-DESK_ROUNDS))).filter((f) => f !== null);
+  if (facts.length === 0) return null;
+  const past = await pastBlocks(entries, since);
   const words = new Map(stamps.map((x) => [x.round, x.basis === "unconfirmed" ? ("NOT CONFIRMED" as const) : x.stamp.word]));
-  return buildDesk({ index: index.data, fetchedAt: index.fetchedAt, facts, words, roles });
+  return buildDesk({ index: index.data, fetchedAt: index.fetchedAt, facts, words, roles, past });
 }
 
 /** The gateway's state (spec §6), from its /health:

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { byCondition, clockAt, countdown, type Desk, type History, everyone, opensAt, schemaName } from "@/lib/desk";
+import { byCondition, clockAt, countdown, type Desk, type History, everyone, opensAt, schemaName, totals } from "@/lib/desk";
 import { Cloud } from "./Cloud";
 import { colours } from "./color";
 import { LongChart } from "./LongChart";
@@ -15,35 +15,59 @@ const count = (n: number) => n.toLocaleString("en-US");
 const two = (n: number) => String(n).padStart(2, "0");
 const hhmm = (ms: number) => `${two(new Date(ms).getUTCHours())}:${two(new Date(ms).getUTCMinutes())}`;
 
+const FRESH_MS = 3 * 60_000; // the server reads the index about once a minute
+const HURRY_MS = 3000;
+
 /** The newest answer of /api/live, asked again every 30 s while the page is visible. A read that
- * fails keeps what is shown; its age is in the header. */
-function useDesk(initial: Desk): { desk: Desk; fresh: boolean } {
+ * fails keeps what is shown; its age is in the header. The page and the first answer can both come
+ * from a cache that nobody has woken for hours, so an old answer is asked for again in seconds, and
+ * `settled` is false until an answer is recent or a few tries have shown that none is. */
+function useDesk(initial: Desk): { desk: Desk; fresh: boolean; settled: boolean } {
   const [desk, setDesk] = useState(initial);
   const [fresh, setFresh] = useState(false);
+  const [settled, setSettled] = useState(false);
   const newest = useRef(initial.newest);
   useEffect(() => {
     let gone = false;
-    let timer: number | undefined;
+    let news: number | undefined;
+    let hurry: number | undefined;
     let busy = false;
+    let caughtUp = false;
+    let tries = 0;
     async function read() {
       if (document.hidden || busy) return;
       busy = true;
+      let age = Infinity;
       try {
         const res = await fetch("/api/live");
         if (!res.ok) return;
         const next = (await res.json()) as Desk;
-        if (gone || next.newest < newest.current) return;
+        if (gone) return;
+        age = Date.now() - Date.parse(next.fetchedAt);
+        if (next.newest < newest.current) return;
         if (next.newest > newest.current) {
           newest.current = next.newest;
-          setFresh(true);
-          window.clearTimeout(timer);
-          timer = window.setTimeout(() => setFresh(false), 60_000);
           setDesk(next);
-        } else setDesk((d) => (d.rounds.length === next.rounds.length ? { ...next, rounds: d.rounds, who: d.who } : next)); // same logs: keep the drawings still
+          if (caughtUp) {
+            // The page was up to date before this answer, so the round opened while it was open.
+            setFresh(true);
+            window.clearTimeout(news);
+            news = window.setTimeout(() => setFresh(false), 60_000);
+          }
+        } else {
+          // Same newest round: keep the drawings still, unless a log or a block that was missing came in.
+          setDesk((d) => (next.rounds.length > d.rounds.length || next.past.length > d.past.length ? next : { ...next, rounds: d.rounds, who: d.who, past: d.past }));
+        }
       } catch {
         // The next read may work; what is shown stays, with its time.
       } finally {
         busy = false;
+        if (!gone) {
+          tries += 1;
+          if (age < FRESH_MS) caughtUp = true;
+          if (caughtUp || tries >= 4) setSettled(true);
+          else hurry = window.setTimeout(read, HURRY_MS);
+        }
       }
     }
     void read();
@@ -52,11 +76,12 @@ function useDesk(initial: Desk): { desk: Desk; fresh: boolean } {
     return () => {
       gone = true;
       window.clearInterval(id);
-      window.clearTimeout(timer);
+      window.clearTimeout(news);
+      window.clearTimeout(hurry);
       document.removeEventListener("visibilitychange", read);
     };
   }, []);
-  return { desk, fresh };
+  return { desk, fresh, settled };
 }
 
 function Tiles({ desk, history }: { desk: Desk; history: History }) {
@@ -64,12 +89,11 @@ function Tiles({ desk, history }: { desk: Desk; history: History }) {
   const c = clockAt(desk.anchor, desk.newest, now);
   const left = c.nextAt - now;
   const period = desk.anchor.delta * 3000;
-  // The history file counts every answer up to its last round; the live rounds after it add theirs.
-  const joined = desk.rounds[0]!.r <= history.to + 1;
-  const answers = history.answers + desk.rounds.filter((r) => r.r > history.to).reduce((a, r) => a + r.m.length * r.d.length, 0);
+  const sum = useMemo(() => totals(desk, history), [desk, history]);
+  const plus = sum.whole ? "" : "+";
   const lead = desk.rounds.at(-1)!.m.reduce((a, b) => (b[1] > a[1] ? b : a));
   const who = desk.who[lead[0]]!;
-  const read = desk.match.ok + desk.match.bad; // a verdict that could not be read counts as neither
+  const unread = desk.match.of - desk.match.ok - desk.match.bad;
   return (
     <dl className={s.tiles}>
       <div className={s.tileMain}>
@@ -86,9 +110,15 @@ function Tiles({ desk, history }: { desk: Desk; history: History }) {
         <dd>A new one every 3 s, {count(c.nextPulse - c.pulse)} to go</dd>
       </div>
       <div>
-        <dt>Answers scored</dt>
-        <dd className={s.num}>{joined ? count(answers) : `${count(history.answers)}+`}</dd>
-        <dd>On {count(desk.published * 8)} documents with exact truth</dd>
+        <dt>Valid answers scored</dt>
+        <dd className={s.num}>
+          {count(sum.answers)}
+          {plus}
+        </dd>
+        <dd>
+          Of {count(sum.asked)}
+          {plus} requests, each with exact truth
+        </dd>
       </div>
       <div>
         <dt>Rounds published</dt>
@@ -99,14 +129,15 @@ function Tiles({ desk, history }: { desk: Desk; history: History }) {
         </dd>
       </div>
       <div>
-        <dt>Recomputed</dt>
-        <dd className={s.num}>{read === 0 ? "·" : `${desk.match.ok}/${read}`}</dd>
+        <dt>Validator&apos;s self-check</dt>
+        <dd className={s.num}>{unread === desk.match.of ? "·" : `${desk.match.ok}/${desk.match.of}`}</dd>
         <dd>
-          {read === 0 ? (
+          {unread === desk.match.of ? (
             "Reading the verdicts"
           ) : (
             <>
-              <code>MATCH</code>, {desk.match.bad} <code>MISMATCH</code>, newest rounds
+              <code>MATCH</code>, {desk.match.bad} <code>MISMATCH</code>
+              {unread > 0 && `, ${unread} not read yet`}
             </>
           )}
         </dd>
@@ -115,7 +146,7 @@ function Tiles({ desk, history }: { desk: Desk; history: History }) {
         <dt>Top skill</dt>
         <dd className={s.num}>{(lead[1] / 10_000).toFixed(4)}</dd>
         <dd>
-          uid {who.uid} {who.name}
+          uid {who.uid} {who.name}. 0 is plain OCR, 1 is perfect
         </dd>
       </div>
     </dl>
@@ -172,12 +203,20 @@ function Chain({ desk }: { desk: Desk }) {
   );
 }
 
-function Status({ desk, fresh }: { desk: Desk; fresh: boolean }) {
+function Status({ desk, fresh, settled }: { desk: Desk; fresh: boolean; settled: boolean }) {
   const now = useNow(Date.parse(desk.fetchedAt));
   const { late } = clockAt(desk.anchor, desk.newest, now);
   const age = Math.max(0, Math.round((now - Date.parse(desk.fetchedAt)) / 1000));
   const stale = age > 600;
   const ok = !late && !stale;
+  if (!ok && !settled)
+    return (
+      <p className={s.status} data-ok="wait">
+        <i aria-hidden="true" />
+        <b>Updating</b>
+        <span>asking for the newest round</span>
+      </p>
+    );
   return (
     <p className={s.status} data-ok={ok}>
       <i aria-hidden="true" />
@@ -217,14 +256,14 @@ function Conditions({ desk }: { desk: Desk }) {
               <th scope="row">{schemaName(x)}</th>
               {tiers.map((t) => {
                 const v = cell(x, t);
-                // The scale starts at 0.8 so the differences between conditions can be seen.
-                const heat = v ? Math.max(0, Math.min(1, (v.mean - 0.8) / 0.2)) : 0;
+                // The scale starts at 0.5, where a reader with skill rarely falls, so the hard column spreads.
+                const heat = v ? Math.max(0, Math.min(1, (v.mean - 0.5) / 0.5)) : 0;
                 return (
-                  <td key={t} style={v ? { background: `color-mix(in oklab, #FC6B33 ${Math.round(heat > 0.35 ? 70 + heat * 30 : 18 + heat * 60)}%, #1B1815)`, color: heat > 0.35 ? "#14110F" : "#F2EEE6" } : undefined}>
+                  <td key={t} style={v ? { background: `color-mix(in oklab, #FC6B33 ${Math.round(12 + heat * 88)}%, #1B1815)`, color: heat > 0.7 ? "#14110F" : "#F2EEE6" } : undefined}>
                     {v ? (
                       <>
                         <b>{v.mean.toFixed(3)}</b>
-                        <span>{v.n} read</span>
+                        <span>{v.n} asked</span>
                       </>
                     ) : (
                       "·"
@@ -277,7 +316,7 @@ function Params({ desk }: { desk: Desk }) {
       <dl className={s.facts}>
         {p.commitBlock !== null && (
           <div>
-            <dt>Committed on chain</dt>
+            <dt>Previous log committed</dt>
             <dd>block {count(p.commitBlock)}</dd>
           </div>
         )}
@@ -288,13 +327,16 @@ function Params({ desk }: { desk: Desk }) {
           </div>
         ))}
       </dl>
+      <p className={s.foot}>
+        <Link href="/docs/scoring">How the scoring rules work</Link>
+      </p>
     </section>
   );
 }
 
 /** The home page's live desk: the subnet as its public logs show it, now. */
 export function LiveDesk({ initial, history }: { initial: Desk; history: History }) {
-  const { desk, fresh } = useDesk(initial);
+  const { desk, fresh, settled } = useDesk(initial);
   const paint = useMemo(() => colours(everyone(desk, history)), [desk, history]);
   return (
     <>
@@ -302,11 +344,11 @@ export function LiveDesk({ initial, history }: { initial: Desk; history: History
         <div>
           <h2 id="h-live">The subnet, right now</h2>
           <p>
-            Every 30 minutes the validator makes 8 new documents, asks every miner to read them, and scores the answers. Every number
-            here comes from the public round logs.
+            Every 30 minutes the validator makes 8 new documents, asks every miner to read them, and scores the answers. Scores and
+            shares come from the public round logs, the clock from the schedule committed on chain.
           </p>
         </div>
-        <Status desk={desk} fresh={fresh} />
+        <Status desk={desk} fresh={fresh} settled={settled} />
       </div>
       <Tiles desk={desk} history={history} />
       <Chain desk={desk} />

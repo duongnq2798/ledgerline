@@ -67,7 +67,7 @@ export function roundFacts(log: unknown): RoundFacts | null {
   const { round, end_block, formula, docs, miners, baseline, skills, payout, clusters, anchor } = log;
   if (!intIn(round, 0, 1e9) || !intIn(end_block, 0, 1e12) || !isStr(formula, 64)) return null;
   if (!Array.isArray(docs) || docs.length === 0 || docs.length > MAX_DOCS) return null;
-  if (!Array.isArray(miners) || miners.length > MAX_MINERS || !Array.isArray(baseline)) return null;
+  if (!Array.isArray(miners) || miners.length === 0 || miners.length > MAX_MINERS || !Array.isArray(baseline)) return null;
   if (!isObj(anchor) || !intIn(anchor.r_start, 0, 1e12) || !intIn(anchor.delta, 1, 1e9)) return null;
   const kinds: [string, string][] = [];
   const ids: string[] = [];
@@ -135,8 +135,10 @@ function params(log: Record<string, unknown>): RoundParams {
   add("Winner pool", mech.winner_share, (n) => `${Math.round(n * 100)}%`);
   add("Skill power", mech.power, (n) => `skill^${n}`);
   add("Cluster window", mech.window, (n) => `${n} rounds`);
-  add("Copy threshold", mech.llr_tau, (n) => `LLR ≥ ${n.toFixed(2)}`);
-  add("Identity rule", mech.identity_share, (n) => `≥ ${Math.round(n * 100)}% same`);
+  const rare = isNum(mech.llr_min_informative) ? `, ${mech.llr_min_informative}+ rare errors` : "";
+  const docs = isNum(mech.identity_min_docs) ? ` of ${mech.identity_min_docs}+ docs` : "";
+  add("Copy test", mech.llr_tau, (n) => `LLR ≥ ${n.toFixed(2)}${rare}`);
+  add("Same answers", mech.identity_share, (n) => `≥ ${Math.round(n * 100)}%${docs}`);
   add("Answer deadline", query.timeout_s, (n) => `${n} s`);
   add("Calls in parallel", query.per_miner, (n) => `${n} per miner`);
   add("Tempo", hyper.tempo, (n) => `${n} blocks`);
@@ -165,11 +167,14 @@ export interface Who {
   kind: Kind;
 }
 
+// "baseline" is also what the validator's own OCR is called, so the miner that runs it gets another name.
+const FLOOR_NAME: Record<string, string> = { baseline: "OCR only", random: "random", prior: "guesser", oversize: "oversize" };
+
 /** A committed role, said plainly. A hotkey that is not in roles.json is not ours. */
 export function whoIs(uid: number, hotkey: string, roles: Readonly<Record<string, string>>): Who {
   const role = Object.hasOwn(roles, hotkey) ? roles[hotkey]! : null;
   if (role === null) return { uid, hotkey, name: "outside miner", kind: "outside" };
-  if (role.startsWith("floor: ")) return { uid, hotkey, name: role.slice(7), kind: "floor" };
+  if (role.startsWith("floor: ")) return { uid, hotkey, name: FLOOR_NAME[role.slice(7)] ?? role.slice(7), kind: "floor" };
   if (role.endsWith("copy")) return { uid, hotkey, name: role, kind: "copy" };
   return { uid, hotkey, name: role.replace(/^honest /, ""), kind: "honest" };
 }
@@ -200,6 +205,8 @@ export interface Desk {
   chain: [number, string, StampWord | "NOT CONFIRMED"][];
   match: { ok: number; bad: number; of: number };
   params: RoundParams;
+  /** Rounds after content/history.json and before `rounds`, in blocks, oldest first. */
+  past: History[];
 }
 
 export function buildDesk(input: {
@@ -208,8 +215,9 @@ export function buildDesk(input: {
   facts: readonly RoundFacts[]; // oldest first
   words: ReadonlyMap<number, StampWord | "NOT CONFIRMED">;
   roles: Readonly<Record<string, string>>;
+  past?: History[];
 }): Desk | null {
-  const { index, facts, words, roles } = input;
+  const { index, facts, words, roles, past = [] } = input;
   const last = facts.at(-1);
   if (!last || index.entries.length === 0) return null;
   const who: Who[] = [];
@@ -240,6 +248,7 @@ export function buildDesk(input: {
       .map((e) => [e.round, e.sha256, words.get(e.round) ?? "NOT CHECKED"]),
     match: { ok: said.filter((w) => w === "MATCH").length, bad: said.filter((w) => w === "MISMATCH").length, of: said.length },
     params: last.params,
+    past,
   };
 }
 
@@ -326,10 +335,13 @@ export function replay(round: DeskRound, lanes: number): { answers: Answer[]; le
 
 export type Metric = "score" | "skill" | "share";
 
-/** content/history.json (scripts/site_history.py): every published round up to `to`. */
+/** content/history.json (scripts/site_history.py): every published round up to `to`. Later rounds
+ * come in blocks of the same shape (pastOf). */
 export interface History {
   from: number;
   to: number;
+  /** Requests sent, and the valid answers among them. */
+  asked: number;
   answers: number;
   formulas: [number, string][];
   base: (number | null)[];
@@ -349,12 +361,15 @@ export interface LongChart {
   series: Series[];
 }
 
-/** Everyone the desk draws, once each: the miners in the record first, then the live rounds'. */
+/** Everyone the desk draws, once each: the miners in the record first, then the later ones. */
 export function everyone(desk: Desk, history: History): Who[] {
   const known = new Map(desk.who.map((w) => [w.hotkey, w]));
-  const all = history.miners.map((m) => known.get(m.hotkey) ?? whoIs(m.uid, m.hotkey, m.role === null ? {} : { [m.hotkey]: m.role }));
-  const seen = new Set(all.map((w) => w.hotkey));
-  return [...all, ...[...known.values()].filter((w) => !seen.has(w.hotkey))];
+  const all = new Map<string, Who>();
+  for (const h of [history, ...desk.past])
+    for (const m of h.miners)
+      if (!all.has(m.hotkey)) all.set(m.hotkey, known.get(m.hotkey) ?? whoIs(m.uid, m.hotkey, m.role === null ? {} : { [m.hotkey]: m.role }));
+  for (const w of desk.who) if (!all.has(w.hotkey)) all.set(w.hotkey, w);
+  return [...all.values()];
 }
 
 /** The member that stands for its cluster: an honest one if there is one, else the lowest uid. */
@@ -363,56 +378,109 @@ export function standsFor(members: readonly Who[]): Who {
   return [...members].sort((a, b) => rank(a) - rank(b) || a.uid - b.uid)[0]!;
 }
 
-/** Every round the desk can draw: the committed history, then the live rounds after it. Rounds that
- * are in neither stay null, so a gap is drawn as a gap. */
-export function longChart(desk: Desk, history: History | null, metric: Metric): LongChart {
-  const from = Math.min(history?.from ?? Infinity, desk.rounds[0]!.r);
-  const to = desk.newest;
-  const size = to - from + 1;
-  const blank = () => Array.from({ length: size }, (): number | null => null);
-  const base = blank();
-  const rows = new Map<string, Series>();
-  const row = (who: Who) => {
-    let s = rows.get(who.hotkey);
-    if (!s) rows.set(who.hotkey, (s = { who, values: blank() }));
-    return s.values;
-  };
-  const known = new Map(desk.who.map((w) => [w.hotkey, w]));
-  if (history) {
-    const k = metric === "score" ? 1000 : 10_000;
-    for (const m of history.miners) {
-      const who = known.get(m.hotkey) ?? whoIs(m.uid, m.hotkey, m.role === null ? {} : { [m.hotkey]: m.role });
-      const v = row(who);
-      m[metric].forEach((x, i) => {
-        if (x !== null && history.from + i <= to) v[history.from + i - from] = x / k;
-      });
-    }
-    history.base.forEach((x, i) => {
-      if (x !== null && history.from + i <= to) base[history.from + i - from] = x / 1000;
-    });
+interface Line {
+  who: Who;
+  score: number; // x1000
+  skill: number; // x10000
+  share: number; // x10000
+}
+
+/** One round's lines: a line per honest and outside miner. A miner and its copies count as one for
+ * the share: a cluster's whole share stands under one member, and a copy the rule has not linked
+ * yet still counts under its original. scripts/site_history.py does the same for older rounds. */
+function linesOf(miners: readonly { who: Who; skill: number; share: number; cluster: number; scores: readonly number[] }[]): Map<string, Line> {
+  const lines = new Map<string, Line>();
+  for (const m of miners)
+    if (m.who.kind === "honest" || m.who.kind === "outside")
+      lines.set(m.who.hotkey, { who: m.who, score: Math.round(mean([...m.scores])), skill: m.skill, share: 0 });
+  const original = miners.find((m) => m.who.kind === "honest" && m.who.name === "VLM")?.who;
+  for (const m of miners) {
+    const group = m.cluster < 0 ? [m.who] : miners.filter((x) => x.cluster === m.cluster).map((x) => x.who);
+    const lead = standsFor(group);
+    const line = lines.get((lead.kind === "copy" && original ? original : lead).hotkey);
+    if (line) line.share += m.share;
   }
-  const formulas = [...(history?.formulas ?? [])];
+  return lines;
+}
+
+/** A block of consecutive rounds in the shape of content/history.json, or null if there is a gap. */
+export function pastOf(facts: readonly RoundFacts[], roles: Readonly<Record<string, string>>): History | null {
+  const first = facts[0]?.round;
+  if (first === undefined || facts.some((f, i) => f.round !== first + i)) return null;
+  const blank = () => facts.map((): number | null => null);
+  const rows = new Map<string, History["miners"][number]>();
+  const formulas: [number, string][] = [];
+  let asked = 0;
+  let answers = 0;
+  facts.forEach((f, i) => {
+    if (formulas.at(-1)?.[1] !== f.formula) formulas.push([f.round, f.formula]);
+    for (const m of f.miners) {
+      asked += m.why.length;
+      answers += m.why.filter((w) => w === "").length;
+    }
+    for (const [hotkey, l] of linesOf(f.miners.map((m) => ({ ...m, who: whoIs(m.uid, m.hotkey, roles) })))) {
+      let row = rows.get(hotkey);
+      if (!row) rows.set(hotkey, (row = { uid: l.who.uid, hotkey, role: Object.hasOwn(roles, hotkey) ? roles[hotkey]! : null, score: blank(), skill: blank(), share: blank() }));
+      row.score[i] = l.score;
+      row.skill[i] = l.skill;
+      row.share[i] = l.share;
+    }
+  });
+  return { from: first, to: facts.at(-1)!.round, asked, answers, formulas, base: facts.map((f) => f.base), miners: [...rows.values()] };
+}
+
+/** Requests sent and valid answers since round `history.from`. `whole` is false when some rounds
+ * between the record and the live ones could not be read, so the true counts are higher. */
+export function totals(desk: Desk, history: History): { asked: number; answers: number; whole: boolean } {
+  let { asked, answers, to } = history;
+  let whole = true;
+  for (const p of desk.past) {
+    if (p.from <= to) continue;
+    if (p.from !== to + 1) whole = false;
+    asked += p.asked;
+    answers += p.answers;
+    to = p.to;
+  }
   for (const r of desk.rounds) {
-    const i = r.r - from;
-    base[i] = r.b / 1000;
-    if (formulas.at(-1)?.[1] !== r.f && r.r > (formulas.at(-1)?.[0] ?? -1)) formulas.push([r.r, r.f]);
-    const groups = new Map<number, DeskMiner[]>();
+    if (r.r <= to) continue;
+    if (r.r !== to + 1) whole = false;
     for (const m of r.m) {
-      const g = m[3] < 0 ? -1 - m[0] : m[3];
-      groups.set(g, [...(groups.get(g) ?? []), m]);
+      asked += m[4].length;
+      answers += m[6] === 0 ? m[4].length : m[6].filter((w) => w === "").length;
     }
-    for (const members of groups.values()) {
-      const lead = standsFor(members.map((m) => desk.who[m[0]]!));
-      if (metric === "share") {
-        if (lead.kind !== "floor") row(lead)[i] = members.reduce((a, m) => a + m[2], 0) / 10_000;
-        continue;
-      }
-      for (const m of members) {
-        const who = desk.who[m[0]]!;
-        if (who.kind !== "honest" && who.kind !== "outside") continue;
-        row(who)[i] = metric === "skill" ? m[1] / 10_000 : mean(m[4]) / 1000;
-      }
-    }
+    to = r.r;
+  }
+  return { asked, answers, whole };
+}
+
+/** Every round the desk can draw: the committed history, the blocks after it, then the live rounds.
+ * Rounds that are in none of them stay null, so a gap is drawn as a gap. */
+export function longChart(desk: Desk, history: History, metric: Metric): LongChart {
+  const from = Math.min(history.from, desk.rounds[0]!.r);
+  const to = desk.newest;
+  const blank = () => Array.from({ length: to - from + 1 }, (): number | null => null);
+  const base = blank();
+  const formulas: [number, string][] = [];
+  const mark = (r: number, f: string) => {
+    if (formulas.at(-1)?.[1] !== f && r > (formulas.at(-1)?.[0] ?? -1) && r <= to) formulas.push([r, f]);
+  };
+  const k = metric === "score" ? 1000 : 10_000;
+  const rows = new Map<string, Series>(everyone(desk, history).filter((w) => w.kind === "honest" || w.kind === "outside").map((who) => [who.hotkey, { who, values: blank() }]));
+  for (const h of [history, ...desk.past]) {
+    for (const m of h.miners)
+      m[metric].forEach((x, i) => {
+        if (x !== null && h.from + i <= to) rows.get(m.hotkey)!.values[h.from + i - from] = x / k;
+      });
+    h.base.forEach((x, i) => {
+      if (x !== null && h.from + i <= to) base[h.from + i - from] = x / 1000;
+    });
+    for (const [r, f] of h.formulas) mark(r, f);
+  }
+  for (const r of desk.rounds) {
+    base[r.r - from] = r.b / 1000;
+    mark(r.r, r.f);
+    for (const [hotkey, l] of linesOf(r.m.map((m) => ({ who: desk.who[m[0]]!, skill: m[1], share: m[2], cluster: m[3], scores: m[4] }))))
+      rows.get(hotkey)!.values[r.r - from] = l[metric] / k;
   }
   return { from, to, formulas, base, series: [...rows.values()].sort((a, b) => a.who.uid - b.who.uid) };
 }
@@ -436,7 +504,7 @@ export function byCondition(desk: Desk): { schemas: string[]; tiers: string[]; c
       const kind = desk.who[m[0]]!.kind;
       if (m[1] === 0 || kind === "copy" || kind === "floor") continue;
       m[4].forEach((x, d) => {
-        const key = r.d[d]!.join("|");
+        const key = `${family(r.d[d]![0])}|${r.d[d]![1]}`; // receipt.v1 and receipt.v2 share a row
         const s = sums.get(key) ?? [0, 0];
         sums.set(key, [s[0] + x / 1000, s[1] + 1]);
       });

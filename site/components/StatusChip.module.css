@@ -76,7 +76,7 @@
   background: var(--ink-raised);
   color: var(--paper-2);
   width: max-content;
-  max-width: calc(100vw - 2rem);
+  max-width: 100%; /* of the chip, so it never widens the page */
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--quick);
