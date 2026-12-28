@@ -2,6 +2,7 @@
 
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type Desk, schemaName } from "@/lib/desk";
+import { full } from "./codes";
 import s from "./LiveDesk.module.css";
 
 interface Dot {
@@ -112,7 +113,8 @@ export function Cloud({ desk, paint }: { desk: Desk; paint: ReadonlyMap<string, 
         <div>
           <h3 id="desk-cloud">{dots.length.toLocaleString("en-US")} requests, one dot each</h3>
           <p>
-            Rounds {first} to {desk.newest}. White rings mark the newest round.
+            {desk.rounds.length < desk.newest - first + 1 && `${desk.rounds.length} of the `}
+            {desk.rounds.length < desk.newest - first + 1 ? "rounds" : "Rounds"} {first} to {desk.newest}. White rings mark the newest round.
           </p>
         </div>
       </div>
@@ -125,7 +127,7 @@ export function Cloud({ desk, paint }: { desk: Desk; paint: ReadonlyMap<string, 
             <span>
               round {hit.round}, {hit.doc}
             </span>
-            <b>{hit.why ? `no valid answer (${hit.why})` : hit.y.toFixed(3)}</b>
+            <b>{hit.why ? `no valid answer (${full(hit.why)})` : hit.y.toFixed(3)}</b>
             <span>{hit.x.toFixed(2)} s</span>
           </>
         ) : (

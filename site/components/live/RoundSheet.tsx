@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Desk, type DeskMiner, replay, schemaName, schemaShort } from "@/lib/desk";
+import { code, full } from "./codes";
 import s from "./LiveDesk.module.css";
 import { useMotion } from "./useNow";
 
@@ -11,10 +12,6 @@ const PLAY_S = 13; // the replay takes about this long on screen until only floo
 const RUSH = 6; // and then runs this much faster
 const HOLD_S = 9; // and the finished round stays this long before it plays again
 
-const short: Record<string, string> = { timeout: "late", body_too_large: "size", schema: "form", connect: "down", http_error: "down", cap: "size" };
-// An HTTP status in a grid of three-digit scores would read as a score; the line below the grid has it.
-const code = (why: string) => short[why] ?? (/^\d+$/.test(why) ? "err" : why.slice(0, 4));
-const full = (why: string) => (/^\d+$/.test(why) ? `HTTP ${why}` : why.replaceAll("_", " "));
 const level = (score: number) => (score < 200 ? 0 : score < 500 ? 1 : score < 800 ? 2 : score < 950 ? 3 : 4);
 const avg = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
@@ -185,8 +182,8 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
                       <Spark values={skills.get(m[0])!} colour={colour} />
                     </td>
                     <td className={`${s.right} ${s.share}`} data-pending={pending}>
-                      <i style={{ width: `${m[2] / 100}%`, background: colour }} aria-hidden="true" />
-                      <span>{(m[2] / 100).toFixed(1)}%</span>
+                      <i style={{ width: `${m[2] / 10_000}%`, background: colour }} aria-hidden="true" />
+                      <span>{(m[2] / 10_000).toFixed(1)}%</span>
                     </td>
                   </tr>
                 );

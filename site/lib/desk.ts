@@ -9,8 +9,8 @@ export const DESK_ROUNDS = 48; // a day of rounds, the same 48 the self-check co
 const MAX_MINERS = 256;
 const MAX_DOCS = 64;
 
-/** One miner in one round. Scores are x1000, latencies in hundredths of a second, skill and share
- * x10000, all as integers so 48 rounds stay small. */
+/** One miner in one round. Scores are x1000, latencies in hundredths of a second, skill
+ * x10000 and share x1000000, all as integers so 48 rounds stay small. */
 export interface MinerFacts {
   uid: number;
   hotkey: string;
@@ -101,7 +101,7 @@ export function roundFacts(log: unknown): RoundFacts | null {
       uid: m.uid,
       hotkey: hk,
       skill: isNum(sk) ? int(sk, 10_000) : 0,
-      share: isNum(sh) ? int(sh, 10_000) : 0,
+      share: isNum(sh) ? int(sh, 1_000_000) : 0,
       cluster: groups.findIndex((g) => Array.isArray(g) && g.includes(hk)),
       scores,
       lat,
@@ -181,7 +181,7 @@ export function whoIs(uid: number, hotkey: string, roles: Readonly<Record<string
 
 /* ---------- the payload ---------- */
 
-/** [index into `who`, skill x10000, share x10000, cluster, scores x1000, latency x100, codes or 0] */
+/** [index into `who`, skill x10000, share x1000000, cluster, scores x1000, latency x100, codes or 0] */
 export type DeskMiner = [number, number, number, number, number[], number[], string[] | 0];
 
 export interface DeskRound {
@@ -400,6 +400,8 @@ function linesOf(miners: readonly { who: Who; skill: number; share: number; clus
     const line = lines.get((lead.kind === "copy" && original ? original : lead).hotkey);
     if (line) line.share += m.share;
   }
+  // Rounded once, after the sum: five equal shares rounded one by one would drift by a tenth of a percent.
+  for (const l of lines.values()) l.share = Math.round(l.share / 100);
   return lines;
 }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { byCondition, clockAt, countdown, type Desk, type History, everyone, opensAt, schemaName, totals } from "@/lib/desk";
+import { byCondition, clockAt, countdown, type Desk, DESK_ROUNDS, type History, everyone, opensAt, schemaName, totals } from "@/lib/desk";
 import { Cloud } from "./Cloud";
 import { colours } from "./color";
 import { LongChart } from "./LongChart";
@@ -18,6 +18,21 @@ const hhmm = (ms: number) => `${two(new Date(ms).getUTCHours())}:${two(new Date(
 const FRESH_MS = 3 * 60_000; // the server reads the index about once a minute
 const HURRY_MS = 3000;
 
+/** The answer to show: the new one, but a verdict this page has already read for the same log stays
+ * when the new answer could not read it, and drawings stay still while their logs are the same. */
+export function merge(old: Desk, next: Desk): Desk {
+  const had = new Map(old.chain.map(([r, sha, word]) => [`${r}:${sha}`, word]));
+  const said = (w: string | undefined) => w === "MATCH" || w === "MISMATCH";
+  const chain = next.chain.map(([r, sha, word]): Desk["chain"][number] => {
+    const before = had.get(`${r}:${sha}`);
+    return [r, sha, before && said(before) && !said(word) ? before : word];
+  });
+  const read = (m: Desk["match"]) => m.ok + m.bad;
+  const match = next.newest === old.newest && read(next.match) < read(old.match) ? old.match : next.match;
+  const more = next.newest > old.newest || next.rounds.length > old.rounds.length || next.past.length > old.past.length;
+  return { ...next, chain, match, ...(more ? {} : { rounds: old.rounds, who: old.who, past: old.past }) };
+}
+
 /** The newest answer of /api/live, asked again every 30 s while the page is visible. A read that
  * fails keeps what is shown; its age is in the header. The page and the first answer can both come
  * from a cache that nobody has woken for hours, so an old answer is asked for again in seconds, and
@@ -26,7 +41,7 @@ function useDesk(initial: Desk): { desk: Desk; fresh: boolean; settled: boolean 
   const [desk, setDesk] = useState(initial);
   const [fresh, setFresh] = useState(false);
   const [settled, setSettled] = useState(false);
-  const newest = useRef(initial.newest);
+  const shown = useRef(initial);
   useEffect(() => {
     let gone = false;
     let news: number | undefined;
@@ -44,20 +59,15 @@ function useDesk(initial: Desk): { desk: Desk; fresh: boolean; settled: boolean 
         const next = (await res.json()) as Desk;
         if (gone) return;
         age = Date.now() - Date.parse(next.fetchedAt);
-        if (next.newest < newest.current) return;
-        if (next.newest > newest.current) {
-          newest.current = next.newest;
-          setDesk(next);
-          if (caughtUp) {
-            // The page was up to date before this answer, so the round opened while it was open.
-            setFresh(true);
-            window.clearTimeout(news);
-            news = window.setTimeout(() => setFresh(false), 60_000);
-          }
-        } else {
-          // Same newest round: keep the drawings still, unless a log or a block that was missing came in.
-          setDesk((d) => (next.rounds.length > d.rounds.length || next.past.length > d.past.length ? next : { ...next, rounds: d.rounds, who: d.who, past: d.past }));
+        if (next.newest < shown.current.newest) return;
+        if (next.newest > shown.current.newest && caughtUp) {
+          // The page was up to date before this answer, so the round opened while it was open.
+          setFresh(true);
+          window.clearTimeout(news);
+          news = window.setTimeout(() => setFresh(false), 60_000);
         }
+        shown.current = merge(shown.current, next);
+        setDesk(shown.current);
       } catch {
         // The next read may work; what is shown stays, with its time.
       } finally {
@@ -66,19 +76,32 @@ function useDesk(initial: Desk): { desk: Desk; fresh: boolean; settled: boolean 
           tries += 1;
           if (age < FRESH_MS) caughtUp = true;
           if (caughtUp || tries >= 4) setSettled(true);
-          else hurry = window.setTimeout(read, HURRY_MS);
+          // A server that has just started reads the day's logs over a few requests.
+          const partial = shown.current.rounds.length < Math.min(DESK_ROUNDS, shown.current.published);
+          window.clearTimeout(hurry);
+          if (tries < (partial ? 10 : caughtUp ? 0 : 4)) hurry = window.setTimeout(read, HURRY_MS);
         }
       }
     }
+    function wake() {
+      if (document.hidden) return;
+      if (Date.now() - Date.parse(shown.current.fetchedAt) > FRESH_MS) {
+        // Back after a while: the first answer may be as old as the page, so start over.
+        caughtUp = false;
+        tries = 0;
+        setSettled(false);
+      }
+      void read();
+    }
     void read();
     const id = window.setInterval(read, POLL_MS);
-    document.addEventListener("visibilitychange", read);
+    document.addEventListener("visibilitychange", wake);
     return () => {
       gone = true;
       window.clearInterval(id);
       window.clearTimeout(news);
       window.clearTimeout(hurry);
-      document.removeEventListener("visibilitychange", read);
+      document.removeEventListener("visibilitychange", wake);
     };
   }, []);
   return { desk, fresh, settled };

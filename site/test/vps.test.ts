@@ -30,13 +30,28 @@ beforeEach(() => {
 });
 
 describe("getRecentStamps", () => {
-  it("a failed check read is unconfirmed with its reason, never 'not checked'", async () => {
+  it("a failed check read is unconfirmed with its reason, never 'not checked', and costs no other round", async () => {
     serve({ "round-000001.check.json": "throw", "round-000002.check.json": "404" });
-    const stamps = (await getRecentStamps(index)) as [RoundStamp, RoundStamp];
-    expect(stamps.map((s) => s.basis)).toEqual(["unconfirmed", "unconfirmed"]);
-    expect(stamps[0].stamp.word).toBe("NOT CHECKED");
-    expect(stamps[0].stamp.detail).toContain("not reachable");
-    expect(stamps.every((s) => s.fetchedAt === null && s.check === null)).toBe(true);
+    const [two, one] = (await getRecentStamps(index)) as [RoundStamp, RoundStamp]; // newest first
+    expect([two.basis, one.basis]).toEqual(["none", "unconfirmed"]);
+    expect(one.stamp.word).toBe("NOT CHECKED");
+    expect(one.stamp.detail).toContain("not reachable");
+    expect(one).toMatchObject({ fetchedAt: null, check: null });
+  });
+
+  it("asks once more for a file that failed", async () => {
+    let calls = 0;
+    vi.mocked(fetchBytes).mockImplementation(async (url: string) => {
+      if (url.endsWith("round-000001.check.json") && ++calls === 1) throw new FetchError("no answer within 5 s");
+      return url.endsWith("round-000001.check.json") ? file("match.check.json") : url.endsWith("round-000001.json.gz") ? file("round-000001.json.gz") : null;
+    });
+    expect((await getRecentStamps(index))[1]!.stamp.word).toBe("MATCH");
+    expect(calls).toBe(2);
+  });
+
+  it("every round is unconfirmed when no file answers", async () => {
+    serve({ ".check.json": "throw" });
+    expect((await getRecentStamps(index)).map((s) => s.basis)).toEqual(["unconfirmed", "unconfirmed"]);
   });
 
   it("a missing check file is 'none' and carries the time the files were read", async () => {

@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { code, full } from "@/components/live/codes";
 import { colours } from "@/components/live/color";
+import { merge } from "@/components/live/LiveDesk";
 import history from "@/content/history.json";
 import roles from "@/content/roles.json";
 import {
@@ -31,7 +33,7 @@ describe("roundFacts on a real log", () => {
     expect(b.skill).toBe(9336);
     expect(b.scores.reduce((x, y) => x + y, 0) / 8).toBeCloseTo(982.8, 0);
     // The shares are the whole of the miners' emission.
-    expect(real.miners.reduce((x, m) => x + m.share, 0)).toBeGreaterThan(9990);
+    expect(real.miners.reduce((x, m) => x + m.share, 0)).toBeGreaterThan(999_900);
     expect(real.miners.find((m) => m.uid === 14)!.why).toEqual(Array(8).fill("500"));
   });
   it("is null for a shape it does not know, and never throws", () => {
@@ -197,6 +199,21 @@ describe("the payload", () => {
   });
   it("is null when no log could be read", () => {
     expect(buildDesk({ index: index(1, 2), fetchedAt: "", facts: [], words: new Map(), roles })).toBeNull();
+  });
+  it("keeps a verdict it has read when the next answer could not read it", () => {
+    const old = desk([real], [[877, "MISMATCH"], [878, "MATCH"]]);
+    const next = desk([real], [[877, "NOT CONFIRMED"], [878, "NOT CONFIRMED"]]);
+    const got = merge(old, next);
+    expect(got.chain.slice(-2).map((c) => c[2])).toEqual(["MISMATCH", "MATCH"]);
+    expect(got.match).toEqual(old.match);
+    expect(got.rounds).toBe(old.rounds); // nothing to draw again
+    expect(merge(next, old).match).toEqual(old.match);
+    const other = { ...next, chain: next.chain.map(([r, , w]) => [r, "b".repeat(64), w] as Desk["chain"][number]) };
+    expect(merge(old, other).chain.at(-1)![2]).toBe("NOT CONFIRMED"); // another log: the old verdict is not its
+  });
+  it("says a reason in a word that cannot be taken for a score", () => {
+    expect(["500", "no_axon", "cap", "timeout", "anything_new"].map(code)).toEqual(["err", "down", "size", "late", "err"]);
+    expect(["504", "no_axon", "anything_new"].map(full)).toEqual(["HTTP 504", "no address on chain", "anything new"]);
   });
   it("averages by document and condition without the copies and floor miners", () => {
     const c = byCondition(desk([real]));

@@ -92,20 +92,30 @@ const checkFile = unstable_cache(
   { revalidate: MINUTE },
 );
 
+const isFailed = (x: Check | null | { failed: string }): x is { failed: string } => x !== null && "failed" in x && typeof x.failed === "string";
+
 /** The check files of the newest rounds as one cache entry, read PARALLEL at a time, shared by
  * the home page, /rounds and those rounds' own pages. One entry, so a refresh sends at most
  * PARALLEL requests at once, where one entry per round would refresh them all together, and
  * each file is read about once a minute however many pages show it. Older rounds' pages use
- * `checkFile`. */
+ * `checkFile`. A file that does not answer, twice, costs its own round's verdict and no other;
+ * when none answers the read throws, and Next keeps the last good one. */
 const checkFiles = unstable_cache(
-  async (base: string, rounds: number[]): Promise<Fresh<(Check | null)[]>> => {
-    const out: (Check | null)[] = [];
+  async (base: string, rounds: number[]): Promise<Fresh<(Check | null | { failed: string })[]>> => {
+    const read = (i: number) => readCheck(base, i).catch((e: unknown) => ({ failed: failure(e) }));
+    const out: (Check | null | { failed: string })[] = [];
     for (let k = 0; k < rounds.length; k += PARALLEL) {
-      out.push(...(await Promise.all(rounds.slice(k, k + PARALLEL).map((i) => readCheck(base, i)))));
+      out.push(...(await Promise.all(rounds.slice(k, k + PARALLEL).map(read))));
+      if (k === 0 && out.every(isFailed)) throw new FetchError(out[0]!.failed); // the newest files: the server is down
+    }
+    const again = rounds.flatMap((_, k) => (isFailed(out[k]!) ? [k] : []));
+    for (let k = 0; k < Math.min(again.length, 4 * PARALLEL); k += PARALLEL) {
+      const batch = again.slice(k, k + PARALLEL);
+      (await Promise.all(batch.map((j) => read(rounds[j]!)))).forEach((r, j) => (out[batch[j]!] = r));
     }
     return { data: out, fetchedAt: now() };
   },
-  ["ll-checks-2"],
+  ["ll-checks-3"],
   { revalidate: MINUTE },
 );
 
@@ -133,7 +143,7 @@ const logRead = unstable_cache(
     const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
     return { gzSha256: sha(gz), rawSha256: sha(raw), facts: factsOf(raw, i) };
   },
-  ["ll-log-read-1"],
+  ["ll-log-read-2"],
   { revalidate: DAY },
 );
 
@@ -248,7 +258,8 @@ export async function getStamp(index: RoundIndex, i: number): Promise<RoundStamp
     if (!index.entries.some((e) => e.round === i)) read = { check: null, fetchedAt: now() };
     else if (recent.includes(i)) {
       const r = await checkFiles(vpsUrl(), recent);
-      read = { check: r.data[recent.indexOf(i)] ?? null, fetchedAt: r.fetchedAt };
+      const x = r.data[recent.indexOf(i)] ?? null;
+      read = isFailed(x) ? x : { check: x, fetchedAt: r.fetchedAt };
     } else {
       const r = await checkFile(vpsUrl(), i);
       read = { check: r.data, fetchedAt: r.fetchedAt };
@@ -270,7 +281,10 @@ export async function getRecentStamps(index: RoundIndex): Promise<RoundStamp[]> 
   let reads: CheckRead[];
   try {
     const r = await checkFiles(vpsUrl(), rounds);
-    reads = rounds.map((_, k) => ({ check: r.data[k] ?? null, fetchedAt: r.fetchedAt }));
+    reads = rounds.map((_, k) => {
+      const x = r.data[k] ?? null;
+      return isFailed(x) ? x : { check: x, fetchedAt: r.fetchedAt };
+    });
   } catch (e) {
     reads = rounds.map(() => ({ failed: failure(e) }));
   }
