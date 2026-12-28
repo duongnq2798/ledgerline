@@ -21,6 +21,7 @@ const HURRY_MS = 3000;
 /** The answer to show: the new one, but a verdict this page has already read for the same log stays
  * when the new answer could not read it, and drawings stay still while their logs are the same. */
 export function merge(old: Desk, next: Desk): Desk {
+  if (next.open < old.open) return old;
   const had = new Map(old.chain.map(([r, sha, word]) => [`${r}:${sha}`, word]));
   const said = (w: string | undefined) => w === "MATCH" || w === "MISMATCH";
   const chain = next.chain.map(([r, sha, word]): Desk["chain"][number] => {
@@ -28,9 +29,9 @@ export function merge(old: Desk, next: Desk): Desk {
     return [r, sha, before && said(before) && !said(word) ? before : word];
   });
   const read = (m: Desk["match"]) => m.ok + m.bad;
-  const match = next.newest === old.newest && read(next.match) < read(old.match) ? old.match : next.match;
-  const more = next.newest > old.newest || next.rounds.length > old.rounds.length || next.past.length > old.past.length;
-  return { ...next, chain, match, ...(more ? {} : { rounds: old.rounds, who: old.who, past: old.past }) };
+  const match = next.open === old.open && read(next.match) < read(old.match) ? old.match : next.match;
+  const more = next.newest > old.newest || (next.newest === old.newest && (next.rounds.length > old.rounds.length || next.past.length > old.past.length));
+  return more ? { ...next, chain, match } : { ...old, fetchedAt: next.fetchedAt, open: next.open, published: next.published, chain, match };
 }
 
 /** The newest answer of /api/live, asked again every 30 s while the page is visible. A read that
@@ -59,8 +60,7 @@ function useDesk(initial: Desk): { desk: Desk; fresh: boolean; settled: boolean 
         const next = (await res.json()) as Desk;
         if (gone) return;
         age = Date.now() - Date.parse(next.fetchedAt);
-        if (next.newest < shown.current.newest) return;
-        if (next.newest > shown.current.newest && caughtUp) {
+        if (next.open > shown.current.open && caughtUp) {
           // The page was up to date before this answer, so the round opened while it was open.
           setFresh(true);
           window.clearTimeout(news);
@@ -109,7 +109,7 @@ function useDesk(initial: Desk): { desk: Desk; fresh: boolean; settled: boolean 
 
 function Tiles({ desk, history }: { desk: Desk; history: History }) {
   const now = useNow(Date.parse(desk.fetchedAt));
-  const c = clockAt(desk.anchor, desk.newest, now);
+  const c = clockAt(desk.anchor, desk.open, now);
   const left = c.nextAt - now;
   const period = desk.anchor.delta * 3000;
   const sum = useMemo(() => totals(desk, history), [desk, history]);
@@ -147,8 +147,8 @@ function Tiles({ desk, history }: { desk: Desk; history: History }) {
         <dt>Rounds published</dt>
         <dd className={s.num}>{count(desk.published)}</dd>
         <dd>
-          {desk.first} to {desk.newest}
-          {desk.newest - desk.first + 1 === desk.published && ", no gap"}
+          {desk.first} to {desk.open}
+          {desk.open - desk.first + 1 === desk.published && ", no gap"}
         </dd>
       </div>
       <div>
@@ -180,7 +180,7 @@ function Tiles({ desk, history }: { desk: Desk; history: History }) {
  * still sealed, and the round that has not started. */
 function Chain({ desk }: { desk: Desk }) {
   const now = useNow(Date.parse(desk.fetchedAt));
-  const c = clockAt(desk.anchor, desk.newest, now);
+  const c = clockAt(desk.anchor, desk.open, now);
   const strip = useRef<HTMLOListElement>(null);
   useEffect(() => {
     // On a narrow screen the strip scrolls: start where public meets sealed.
@@ -228,7 +228,7 @@ function Chain({ desk }: { desk: Desk }) {
 
 function Status({ desk, fresh, settled }: { desk: Desk; fresh: boolean; settled: boolean }) {
   const now = useNow(Date.parse(desk.fetchedAt));
-  const { late } = clockAt(desk.anchor, desk.newest, now);
+  const { late } = clockAt(desk.anchor, desk.open, now);
   const age = Math.max(0, Math.round((now - Date.parse(desk.fetchedAt)) / 1000));
   const stale = age > 600;
   const ok = !late && !stale;
@@ -245,7 +245,7 @@ function Status({ desk, fresh, settled }: { desk: Desk; fresh: boolean; settled:
       <i aria-hidden="true" />
       <b>{ok ? "Live" : "Behind"}</b>
       <span>
-        {late ? `newest public round is ${late} behind the clock` : fresh ? `round ${desk.newest} just opened` : `read ${age < 60 ? `${age} s` : `${Math.floor(age / 60)} min`} ago`}
+        {late ? `newest public round is ${late} behind the clock` : fresh ? `round ${desk.open} just opened` : `read ${age < 60 ? `${age} s` : `${Math.floor(age / 60)} min`} ago`}
       </span>
     </p>
   );

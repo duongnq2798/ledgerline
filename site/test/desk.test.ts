@@ -208,6 +208,10 @@ describe("the payload", () => {
     expect(got.match).toEqual(old.match);
     expect(got.rounds).toBe(old.rounds); // nothing to draw again
     expect(merge(next, old).match).toEqual(old.match);
+    // The newest log could not be read this time: its round is open all the same, the drawings stay.
+    const ahead = { ...next, open: 879, newest: 877, rounds: [] };
+    expect(merge(old, ahead)).toMatchObject({ open: 879, newest: 878 });
+    expect(merge(ahead, old)).toBe(ahead);
     const other = { ...next, chain: next.chain.map(([r, , w]) => [r, "b".repeat(64), w] as Desk["chain"][number]) };
     expect(merge(old, other).chain.at(-1)![2]).toBe("NOT CONFIRMED"); // another log: the old verdict is not its
   });

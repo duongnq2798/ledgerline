@@ -195,6 +195,8 @@ export interface DeskRound {
 export interface Desk {
   fetchedAt: string;
   first: number;
+  /** The newest round whose log is public, and the newest one that could be read (almost always the same). */
+  open: number;
   newest: number;
   published: number;
   anchor: Anchor;
@@ -237,13 +239,13 @@ export function buildDesk(input: {
   return {
     fetchedAt: input.fetchedAt,
     first: index.entries[0]!.round,
+    open: index.entries.at(-1)!.round,
     newest: last.round,
     published: index.entries.length,
     anchor: last.anchor,
     who,
     rounds,
     chain: index.entries
-      .filter((e) => e.round <= last.round)
       .slice(-5)
       .map((e) => [e.round, e.sha256, words.get(e.round) ?? "NOT CHECKED"]),
     match: { ok: said.filter((w) => w === "MATCH").length, bad: said.filter((w) => w === "MISMATCH").length, of: said.length },

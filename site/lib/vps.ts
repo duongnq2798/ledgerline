@@ -92,6 +92,7 @@ const checkFile = unstable_cache(
   { revalidate: MINUTE },
 );
 
+const CHECKS_MS = 20_000;
 const isFailed = (x: Check | null | { failed: string }): x is { failed: string } => x !== null && "failed" in x && typeof x.failed === "string";
 
 /** The check files of the newest rounds as one cache entry, read PARALLEL at a time, shared by
@@ -102,7 +103,10 @@ const isFailed = (x: Check | null | { failed: string }): x is { failed: string }
  * when none answers the read throws, and Next keeps the last good one. */
 const checkFiles = unstable_cache(
   async (base: string, rounds: number[]): Promise<Fresh<(Check | null | { failed: string })[]>> => {
-    const read = (i: number) => readCheck(base, i).catch((e: unknown) => ({ failed: failure(e) }));
+    // On a slow line the files not reached in CHECKS_MS stay unread until the next request.
+    const until = Date.now() + CHECKS_MS;
+    const read = async (i: number) =>
+      Date.now() > until ? { failed: "not read yet" } : readCheck(base, i).catch((e: unknown) => ({ failed: failure(e) }));
     const out: (Check | null | { failed: string })[] = [];
     for (let k = 0; k < rounds.length; k += PARALLEL) {
       out.push(...(await Promise.all(rounds.slice(k, k + PARALLEL).map(read))));
