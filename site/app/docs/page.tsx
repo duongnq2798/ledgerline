@@ -84,7 +84,7 @@ export default function DocsIndex() {
                     <th scope="row">Task</th>
                     <td>
                       Image of an invoice or receipt in, JSON out. Schemas <code>vn_einvoice.v1</code>,{" "}
-                      <code>commercial_invoice.v1</code>, <code>receipt.v1</code>.
+                      <code>commercial_invoice.v1</code>, <code>receipt.v2</code>.
                     </td>
                   </tr>
                   <tr>
@@ -94,7 +94,7 @@ export default function DocsIndex() {
                   <tr>
                     <th scope="row">Formula</th>
                     <td>
-                      <code>v5-hard-docs</code>, live since round 535 (<Link href="/docs/changelog">changelog</Link>).
+                      <code>v6-service-charge</code>, live since round 898 (<Link href="/docs/changelog">changelog</Link>).
                     </td>
                   </tr>
                   <tr>

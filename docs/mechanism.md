@@ -7,8 +7,9 @@ subnets. It takes about 10 minutes.
 Sources for every number below:
 
 - Code at this commit. The weight rule below is `v4-syn-llr`'s (`ledgerline/score/mechanism.py`,
-  `MECHANISMS`), live since round 46 ([mechanism-deploy.md](mechanism-deploy.md)). Since round 535
-  the live formula id is `v5-hard-docs`, which keeps that rule and adds the `hard` tier.
+  `MECHANISMS`), live since round 46 ([mechanism-deploy.md](mechanism-deploy.md)). Since round 898
+  the live formula id is `v6-service-charge`. It keeps that rule and the `hard` tier that
+  `v5-hard-docs` added at round 535, and it sends receipts as `receipt.v2`.
 - Published round logs, `https://ledgerline-subnet.vercel.app/data/rounds/`. At the read on
   2026-12-14, rounds 15 to 213 were published. Rounds 133 and 213 are quoted below.
 - Chain reads of netuid 697 on 2026-12-14 at 08:33 UTC:
@@ -275,9 +276,8 @@ In order of effect on the mechanism:
 1. A harder document tier as a new formula id, to restore ranking signal and LLR evidence.
    Live as `v5-hard-docs` (`ledgerline/gen/hard.py`, the `hard` tier) since round 535.
 2. A service charge field on receipts (`receipt.v2`), so that a charge is never read as tax and
-   two honest miners do not share that mistake. Built as `v6-service-charge`, not live;
-   the switch is [planned for 2026-12-28](https://github.com/duongnq2798/ledgerline/issues/39)
-   ([design](superpowers/specs/2026-12-22-receipt-v2-design.md)).
+   two honest miners do not share that mistake. Live as `v6-service-charge` since
+   round 898 ([design](superpowers/specs/2026-12-22-receipt-v2-design.md)).
 3. A CER-tolerant near-identity rule as a new formula id, to link the typo copy (row 4). Then
    flip the xfail test.
 4. A second validator on its own host with its own anchor, then liquid alpha on.

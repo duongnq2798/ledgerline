@@ -260,7 +260,7 @@ describe("verify page order", () => {
     expect(html).toContain("the seed&#x27;s hash-chain commitment and the drand pulse the chain stores");
     expect(html).not.toMatch(/weights against the chain|validator&#x27;s\s+commitment/);
     // Requirements (R15), compact (F31): one line for uv, the OS notes behind a disclosure.
-    expect(html).toMatch(/Needs <a href="https:\/\/docs\.astral\.sh\/uv\/getting-started\/installation\/">uv<\/a>; <code[^>]*>--python 3\.12<\/code> fetches Python 3\.12 if needed\./);
+    expect(html).toMatch(/Needs git and <a href="https:\/\/docs\.astral\.sh\/uv\/getting-started\/installation\/">uv<\/a>; <code[^>]*>--python 3\.12<\/code> fetches Python 3\.12 if needed\./);
     const req = html.slice(html.indexOf('id="requirements"'), html.indexOf('id="output"'));
     expect(req).toMatch(/<details[^>]*><summary>Linux, macOS and Windows<\/summary>/);
     expect(req).toMatch(/On Windows<\/strong> the extra installs nothing/);

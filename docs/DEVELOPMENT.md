@@ -44,7 +44,7 @@ CI runs `ruff check .` and `pytest` on Ubuntu for every push and pull request
 Deterministic document generator + scorer, no chain dependency. Installed and tested by the
 commands above.
 
-- `ledgerline.gen`: 32-byte seed → 8 documents (3 families × clean/scan/camera, plus `hard` under `v5-hard-docs`) with exact ground truth. The same seed gives byte-identical ground truth on any OS (`tests/golden/truth_v1.json`).
+- `ledgerline.gen`: 32-byte seed → 8 documents (3 families × clean/scan/camera, plus `hard` under `v5-hard-docs` and `v6-service-charge`) with exact ground truth. The same seed gives byte-identical ground truth on any OS (`tests/golden/truth_v1.json`).
 - `ledgerline.score`: typed field comparators (amounts exact, in minor units), Hungarian line-item F1, `doc_acc = 0.65·H + 0.35·F1_rows`, EMA with warm-up, baseline-relative skill, skill³ pool and a mirror of the SDK's u16 quantization (cross-checked against bittensor 11.3.8 in CI: tests/score/test_weights_sdk.py).
 - `ledgerline.protocol.caps`: response size/depth/NaN/string/row caps: the size and depth caps run before parsing, the string and row caps run after `json.loads`.
 

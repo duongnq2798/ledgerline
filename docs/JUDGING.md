@@ -54,7 +54,7 @@ Rounds 15 to 28 ran before the self-check existed.
 | Our miners | Two honest: `vlm` (uid 11) and `vlm-b` (uid 12). Four floor miners that should earn nothing: baseline, random, prior, oversize (uids 3 to 6). Four copiers of `vlm`: two exact, one perturbed, one noisy (uids 8, 9, 10, 13) |
 | Outside miner | uid 14, `5ERCDMWNsPvRKfmVk8Pk4xkuQ5EXmAynavpbmzHtakJw2Q1u`, on the board since round 277 |
 | A round | About every 30 minutes: 8 documents, 3 types, 4 image tiers. Weights are set every third round; logs are published about 2.5 hours later |
-| Live formula | `v5-hard-docs` since round 535 (2026-12-20). `v6-service-charge` is planned for 2026-12-28 ([notice](https://github.com/duongnq2798/ledgerline/issues/39)) |
+| Live formula | `v6-service-charge` since round 898 (2026-12-28 12:19 UTC, [notice](https://github.com/duongnq2798/ledgerline/issues/39)); `v5-hard-docs` for rounds 535 to 897 |
 | Live state | [leaderboard](https://ledgerlinesubnet.com/leaderboard), [rounds](https://ledgerlinesubnet.com/rounds), [raw files](http://77.216.230.5:8100/rounds/index.html) |
 | On-chain reads | [metagraph 2026-12-21](evidence/chain/metagraph-697-2026-12-21.txt), [2026-12-14](evidence/chain/metagraph-697.txt), [hyperparameters](evidence/chain/hyperparameters-697.txt) |
 | How it works | [ARCHITECTURE.md](ARCHITECTURE.md) |

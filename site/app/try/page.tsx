@@ -69,7 +69,7 @@ export default async function TryPage() {
   const curl = [
     'curl -H "Authorization: Bearer $KEY" -H "Content-Type: image/jpeg" \\',
     "  --data-binary @photo.jpg \\",
-    `  "${host}/v1/extract?schema_id=receipt.v1"`,
+    `  "${host}/v1/extract?schema_id=receipt.v2"`,
   ].join("\n");
   const d = facts.defaults;
   const live = gw.state === "open" && uploadsOpen();

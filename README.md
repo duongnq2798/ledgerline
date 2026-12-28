@@ -156,8 +156,8 @@ The full walk-through, with every formula, threshold and live example, is in
   trust the validator.
 - **Copy-resistant payout.** Three links put hotkeys in one cluster: a shared coldkey,
   identical answers on 90% of at least 20 shared documents, and a log-likelihood test on shared
-  rare mistakes. Live since round 46. *Why it matters:* a cluster splits one share, so registering
-  more linked hotkeys does not add pay. The simulator numbers are in
+  rare mistakes. Live since round 46. *Why it matters:* a cluster is paid once, whatever its
+  size. The simulator numbers are in
   [docs/JUDGING.md](docs/JUDGING.md).
 - **A harder document tier.** Since round 535 (2026-12-20) rounds include `hard` documents:
   longer, stamped, folded, often turned, with look-alike dates and numbers. *Why it matters:*
@@ -184,7 +184,7 @@ The full walk-through, with every formula, threshold and live example, is in
 
 ### Verify a live round (no checkout, no wallet)
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/):
+You need git and [uv](https://docs.astral.sh/uv/getting-started/installation/):
 
 ```bash
 uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798/ledgerline" ledgerline verify --round 135
@@ -250,7 +250,7 @@ Miners implement one endpoint, `POST /extract`: signed request in, signed JSON o
 call the gateway:
 
 ```bash
-curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
+curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v2" \
   -H "Authorization: Bearer $KEY" \
   --data-binary @receipt.jpg
 ```
@@ -287,7 +287,7 @@ The attacks, the defenses and the test for each are in the threat model in
 | **Done** | Copy defenses: coldkey, identity and rare-mistake links (`v4-syn-llr`, round 46) |
 | **Done** | Public gateway and API (trusted lane); public site with leaderboard and verify recipe |
 | **Done** | Harder document tier (`v5-hard-docs`, round 535) |
-| **In progress** | Service charge on receipts (`receipt.v2`, `v6-service-charge`): built, switch [planned for 2026-12-28](https://github.com/duongnq2798/ledgerline/issues/39) |
+| **Done** | Service charge on receipts (`receipt.v2`, `v6-service-charge`, round 898) |
 | **In progress** | Outside miners: the first (uid 14) joined in round 277 and was the best paid in rounds 443 to 518 ([its record](docs/evidence/outside-miner/README.md)); the goal is 3 or more |
 | **In progress** | Photo anchors: code built; next, about 120 phone photos of printed documents |
 | **Planned** | A second validator; customer interviews and a pilot; paying for pages; self-serve keys |

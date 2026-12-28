@@ -9,10 +9,10 @@ Ledgerline has two HTTP interfaces:
 
 Both carry the same output schemas: `commercial_invoice.v1`, `receipt.v1`, `receipt.v2` and
 `vn_einvoice.v1` (`ledgerline/schemas/`). `receipt.v2` is `receipt.v1` plus `service_charge`: a
-charge for service that the seller adds to the bill, never part of `tax_total`. Rounds send it once
-the formula `v6-service-charge` is live (planned for 2026-12-28); until then the gateway's answer for
-it carries no measured accuracy. After the switch it is `receipt.v1` that loses its figures, once
-its last documents leave the 20 newest published rounds.
+charge for service that the seller adds to the bill, never part of `tax_total`. Rounds have sent it
+in place of `receipt.v1` since round 898 (`v6-service-charge`, 2026-12-28). The gateway still accepts
+`receipt.v1`, but once its last documents leave the 20 newest published rounds, an answer for it
+carries no accuracy figures for that schema.
 
 ### Amounts
 
@@ -38,7 +38,7 @@ The miner guide shows how to run one: https://ledgerlinesubnet.com/docs/mining.
 ```json
 {
   "request_id": "ce21d9d365050e4152f892f0580698c7",
-  "schema_id": "receipt.v1",
+  "schema_id": "receipt.v2",
   "image": { "mime": "image/jpeg", "b64": "<base64 of the document image>" },
   "deadline_ms": 20000
 }
@@ -62,7 +62,7 @@ verifies them before reading the body and fails closed: a sender that is not in
 ```json
 {
   "request_id": "ce21d9d365050e4152f892f0580698c7",
-  "schema_id": "receipt.v1",
+  "schema_id": "receipt.v2",
   "result": { "...": "the schema's fields" },
   "confidence": {}
 }
@@ -91,7 +91,7 @@ https://ledgerlinesubnet.com/docs/gateway. In short:
 | `GET http://77.216.230.5:8101/health` | Liveness, the published round and today's budget |
 
 ```bash
-curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
+curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v2" \
   -H "Authorization: Bearer $KEY" \
   --data-binary @receipt.jpg
 ```
@@ -129,7 +129,7 @@ Read-only files, the same bytes on the validator and through the site's CDN:
 round. The self-check read it once, when it started on 2026-12-12, so results it wrote after the
 next deploy (2026-12-13) still say `10acf68` although newer code ran. The verdicts are not
 affected: each check is a new process on the code deployed at that time. We did not rewrite the old
-files. To recompute a round, use the current `main`; `10acf68` does not know `v5-hard-docs`, which
-rounds from 535 on use. The commit the validator itself ran is `generator.code_sha` in the round
+files. To recompute a round, use the current `main`; `10acf68` does not know `v5-hard-docs`
+(rounds 535 to 897) or `v6-service-charge` (from round 898). The commit the validator itself ran is `generator.code_sha` in the round
 log. Since the fix the commit is read for every check, and is `unknown` if a deploy happened during
 it.

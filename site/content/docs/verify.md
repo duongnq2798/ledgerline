@@ -6,7 +6,7 @@ prints one line per check, then a verdict.
 
 ## One command
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/). No checkout and no
+You need git and [uv](https://docs.astral.sh/uv/getting-started/installation/). No checkout and no
 wallet; `--python 3.12` makes uv fetch Python 3.12 if you do not have it:
 
 ```bash
@@ -17,6 +17,9 @@ uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798
 `rounds/index.json` from this site's copy (`/data/rounds`), checks each file against the sha256
 in the index, then runs `recompute` on them. A missing file or a hash mismatch stops it with exit
 2. Leave out `--round` for the newest published round.
+
+From your own clone, pull `main` first: code older than a round's formula stops with exit 2 and
+`no weight mechanism for formula ...`.
 
 Add `--chain` to also check the round against testnet netuid 697: the validator's identity, the
 seed's hash-chain commitment and the drand pulse the chain stores. It is read-only.

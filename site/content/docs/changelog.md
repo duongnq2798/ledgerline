@@ -3,24 +3,24 @@
 The validator's scoring and payout rules have an id, the **formula**. A formula is never edited:
 a change ships as a new id. Each round log names its `formula` and its mechanism constants, a
 switch is logged as `formula_change`, and `recompute` replays every round with that round's own
-formula. The full evidence for each switch, with the commands and their output, is in
+formula. The full evidence for the switches up to `v4-syn-llr`, with the commands and their output, is in
 [docs/mechanism-deploy.md](https://github.com/duongnq2798/ledgerline/blob/main/docs/mechanism-deploy.md).
 
 | Formula | Live | What it pays |
 |---|---|---|
-| `v5-hard-docs` | Round 535 to now | `v4-syn-llr`'s rule, over rounds that add a fourth document tier, `hard` |
+| `v6-service-charge` | Round 898 to now | `v5-hard-docs`'s rule and tiers; receipts are `receipt.v2`, which has a service charge |
+| `v5-hard-docs` | Rounds 535 to 897 | `v4-syn-llr`'s rule, over rounds that add a fourth document tier, `hard` |
 | `v4-syn-llr` | Rounds 46 to 534 | One share per cluster. Clusters by coldkey, identical answers, **and shared rare mistakes** |
 | `v3-syn-hard` | Rounds 42 to 45 | One share per cluster. Clusters by coldkey and identical answers |
 | `v1-syn` | Up to round 41 | Each hotkey on its own skill. No clusters |
-| `v6-service-charge` | Planned for 2026-12-28 | `v5-hard-docs`'s rule and tiers; receipts are `receipt.v2`, which has a service charge |
 | `v2-syn-photo` | Never run | Defined for photo anchors (70% generated, 30% photo documents). Waits for the photos |
 
-## v6-service-charge: a service charge is not a tax (planned)
+## v6-service-charge: a service charge is not a tax
 
-Built on 2026-12-22 and **not live**: the validator still pays under `v5-hard-docs`. The switch is
-planned for **2026-12-28 at about 12:00 UTC**, about round 898
-([the notice](https://github.com/duongnq2798/ledgerline/issues/39), posted 2026-12-23). If the date moves, the
-notice says so first.
+Live since **round 898**, 2026-12-28 12:19 UTC (end block 8759656), after the validator restarted
+at the end of round 897 ([announced](https://github.com/duongnq2798/ledgerline/issues/39) on 2026-12-23).
+Round 898 logs `formula_change` from `v5-hard-docs` to `v6-service-charge`, sends one of its 8 documents
+as `receipt.v2`, and recomputes to `MATCH`.
 
 - **Added:** the schema `receipt.v2`, which is `receipt.v1` plus one field, `service_charge`. Two
   in five shop receipts print a charge between the subtotal and the tax, and the tax is charged on
@@ -31,8 +31,8 @@ notice says so first.
   the service charge ([the check](https://github.com/duongnq2798/ledgerline/blob/main/docs/evidence/cord/README.md)).
   `receipt.v1` has no place for that charge. On 5 receipts both miners gave the same wrong tax, and
   shared rare mistakes are what the copy detector looks for.
-- **Miners must update before the switch.** Code without `receipt.v2` refuses it and scores 0 on
-  receipts, on average 2.7 documents of every 8. `ledgerline miner-check` from the current code already
+- **Miners need current code.** Code without `receipt.v2` refuses it (`http_422` in the log) and scores
+  0 on receipts, on average 2.7 documents of every 8. `ledgerline miner-check` from the current code
   sends `receipt.v2`.
 
 The same change writes down one [scale rule for amounts](/docs/scoring#amounts). It changes no

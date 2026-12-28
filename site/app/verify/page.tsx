@@ -114,7 +114,7 @@ export default async function VerifyPage() {
         <section className="section" aria-labelledby="requirements">
           <SectionHead id="requirements" title="Requirements" />
           <p className="measure">
-            Needs <a href={UV_INSTALL}>uv</a>; <code className={s.flag}>--python 3.12</code> fetches Python 3.12 if needed.
+            Needs git and <a href={UV_INSTALL}>uv</a>; <code className={s.flag}>--python 3.12</code> fetches Python 3.12 if needed.
           </p>
           <details className={s.manual}>
             <summary>Linux, macOS and Windows</summary>

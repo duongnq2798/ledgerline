@@ -2,7 +2,7 @@
 
 This page is the whole path from one answer to your share of the miners' emission. Every rule
 here is in the code the validator runs, and `ledgerline recompute` runs that same code on the
-published logs. The live formula is `v5-hard-docs` ([changelog](/docs/changelog)); its weight rule is
+published logs. The live formula is `v6-service-charge` ([changelog](/docs/changelog)); its weight rule is
 `v4-syn-llr`'s.
 
 > Passing the check is not enough to earn. Your skill is measured **above the validator's own OCR
