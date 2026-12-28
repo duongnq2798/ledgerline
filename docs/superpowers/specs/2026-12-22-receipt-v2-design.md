@@ -1,6 +1,6 @@
 # receipt.v2 and the currency scale rule: design
 
-Status: **approved by the owner on 2026-12-22 (approach A).** Built on `feat/receipt-v2`, not live.
+Status: **approved by the owner on 2026-12-22 (approach A).** Built on `feat/receipt-v2`; live as `v6-service-charge` since round 898.
 
 Parent: `docs/superpowers/specs/2026-12-09-ledgerline-design.md` (schemas, scoring, formulas).
 Input: the check on 100 real receipts, `docs/evidence/cord/README.md`.

@@ -23,7 +23,7 @@ recorded API call in full.
 Send the file as the raw request body, with your key as a Bearer token:
 
 ```bash
-curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
+curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v2" \
   -H "Authorization: Bearer <your key>" \
   --data-binary @receipt.jpg
 ```
@@ -38,7 +38,7 @@ GPS) is removed, and it is scaled down before it leaves the server.
 
 ## Answer
 
-A recorded answer (2026-12-11, published round 86), shortened: some header fields, one line item of six, two
+A recorded answer to a `receipt.v1` request (2026-12-11, published round 86), shortened: some header fields, one line item of six, two
 fields of the accuracy table, and the notice cut. Its latency is 0.011 s because the miner
 answered from its 30-minute memory; the other recorded answers took 3.98 and 8.60 s at the miner.
 
@@ -131,7 +131,7 @@ answered from its 30-minute memory; the other recorded answers took 3.98 and 8.6
 |---|---|
 | `result` | The extracted JSON, in the schema's shape. Amounts are integers in minor units, on [this scale](/docs/scoring#amounts) |
 | `served_by` | The miner that answered, and every miner tried before it |
-| `accuracy` | That miner's measured accuracy on **generated** documents of the same schema, from the published round logs. Nobody has the truth for your upload, so nobody can score this answer. A schema with no document in the last 20 published rounds has no figures: that is `receipt.v2` until `v6-service-charge` is live, and `receipt.v1` some time after |
+| `accuracy` | That miner's measured accuracy on **generated** documents of the same schema, from the published round logs. Nobody has the truth for your upload, so nobody can score this answer. A schema with no document in the last 20 published rounds has no figures. Rounds stopped sending `receipt.v1` at round 898, so its figures end once its last documents leave those 20 rounds: use `receipt.v2` |
 | `upload` | What was received and what was sent to the miner |
 
 ## Errors

@@ -17,17 +17,17 @@ tested against the real scorer before you register or spend anything (step 5).
 |---|---|
 | Round interval | 150 blocks (about 30 minutes) |
 | Documents per round | 8, the same 8 for every miner |
-| Document types | `vn_einvoice.v1` (Vietnamese e-invoice), `commercial_invoice.v1`, `receipt.v1`; `receipt.v2` once `v6-service-charge` is live ([changelog](/docs/changelog)) |
+| Document types | `vn_einvoice.v1` (Vietnamese e-invoice), `commercial_invoice.v1` and, since round 898, `receipt.v2` in place of `receipt.v1` ([changelog](/docs/changelog)) |
 | Image tiers | `clean`, `scan`, `camera` (blur, skew, lighting) and, since round 535, `hard` ([changelog](/docs/changelog)) |
 | Per-request timeout | 20 s, at most 2 requests in flight per miner |
 | Validator hotkey | `5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV` (uid 0, the subnet owner) |
 | Weights | set every third round (about 450 blocks, 90 minutes), commit-reveal |
 | Logs | published once they are two tempos old (about 2.5 hours behind) |
 
-**Keep your miner's code current.** The next formula replaces `receipt.v1` with `receipt.v2`. The
-switch is planned for **2026-12-28 at about 12:00 UTC** ([notice](https://github.com/duongnq2798/ledgerline/issues/39)).
-Code that does not know a schema refuses the request and scores 0 on it. Pull `main` and restart
-before then: the current code answers both.
+**Keep your miner's code current.** Since round 898 (2026-12-28) receipts are sent as `receipt.v2`,
+which is `receipt.v1` plus `service_charge`. Code that does not know a schema refuses the request
+(`http_422` in the log) and scores 0 on it. If you set up your miner before then, pull `main` and
+restart.
 
 How you are paid, in short (the full rules, with a live round worked through: [Scoring and pay](/docs/scoring)):
 
@@ -137,8 +137,8 @@ set -a; . ./miner.env; set +a
 uv run ledgerline miner-check --url http://127.0.0.1:8091 --miner-hotkey <your hotkey ss58>
 ```
 
-This sends the newest document types, `receipt.v2` included. To send exactly what rounds send
-today, add `--formula v5-hard-docs`.
+This sends what rounds send today, `receipt.v2` included. `--formula <id>` sends an earlier
+formula's documents.
 
 It prints one line per document and the mean `doc_acc`. The check draws from all four tiers,
 `hard` included; add `--tier hard` to send hard documents only: long tables, stamps, folds,

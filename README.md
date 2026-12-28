@@ -250,7 +250,7 @@ Miners implement one endpoint, `POST /extract`: signed request in, signed JSON o
 call the gateway:
 
 ```bash
-curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1" \
+curl -s -X POST "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v2" \
   -H "Authorization: Bearer $KEY" \
   --data-binary @receipt.jpg
 ```
@@ -287,7 +287,7 @@ The attacks, the defenses and the test for each are in the threat model in
 | **Done** | Copy defenses: coldkey, identity and rare-mistake links (`v4-syn-llr`, round 46) |
 | **Done** | Public gateway and API (trusted lane); public site with leaderboard and verify recipe |
 | **Done** | Harder document tier (`v5-hard-docs`, round 535) |
-| **In progress** | Service charge on receipts (`receipt.v2`, `v6-service-charge`): built, switch [planned for 2026-12-28](https://github.com/duongnq2798/ledgerline/issues/39) |
+| **Done** | Service charge on receipts (`receipt.v2`, `v6-service-charge`, round 898) |
 | **In progress** | Outside miners: the first (uid 14) joined in round 277 and was the best paid in rounds 443 to 518 ([its record](docs/evidence/outside-miner/README.md)); the goal is 3 or more |
 | **In progress** | Photo anchors: code built; next, about 120 phone photos of printed documents |
 | **Planned** | A second validator; customer interviews and a pilot; paying for pages; self-serve keys |

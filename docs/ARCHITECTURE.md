@@ -50,8 +50,8 @@ The steps in detail:
    give that round's seed to a miner, which would regenerate the exact truth from the public
    code. Nothing detects such a leak until honeypot fields exist, and they are not built.
 2. **Documents.** The seed generates 8 documents across three schemas (`commercial_invoice.v1`,
-   `receipt.v1`, `vn_einvoice.v1`) and three tiers (`clean`, `scan`, `camera`; and, since round 535,
-   `hard` with `v5-hard-docs`), rendered by
+   `receipt.v2`, `vn_einvoice.v1`; `receipt.v1` before round 898) and four tiers (`clean`, `scan`,
+   `camera` and, since round 535, `hard`), rendered by
    headless Chromium. About 10% are "defective": their arithmetic does not add up, and the truth
    says so. Every random draw comes from a SHAKE256 stream keyed by the seed and field path, so
    the same seed gives byte-identical truth on any OS (`tests/golden/truth_v1.json`).
@@ -67,8 +67,8 @@ The steps in detail:
    `skill = max(0, (A − A_ref)/(1 − A_ref))`, where `A_ref` is the EMA of the validator's own
    RapidOCR baseline on the same documents; a skill of 0.02 or less becomes 0. A latency factor
    goes from 1.00 (median ≤ 8 s over the last 20 rounds) down to 0.95 (20 s).
-5. **Mechanism integrity** (weight rule of `v4-syn-llr`, live since round 46; formula
-   `v5-hard-docs` since round 535 keeps it and adds the `hard` tier). Miners are grouped into
+5. **Mechanism integrity** (weight rule of `v4-syn-llr`, live since round 46; the live
+   formula, `v6-service-charge` since round 898, keeps it). Miners are grouped into
    clusters over the last 50 rounds by:
    - hard links: a shared coldkey, or canonically identical answers on ≥ 90% of ≥ 20 shared
      documents;
@@ -171,7 +171,7 @@ accuracy. Live address, latency and sample answers: [gateway.md](gateway.md).
 
 ```bash
 curl -H "Authorization: Bearer $KEY" -H "Content-Type: image/jpeg" \
-  --data-binary @photo.jpg "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v1"
+  --data-binary @photo.jpg "http://77.216.230.5:8101/v1/extract?schema_id=receipt.v2"
 ```
 
 - The answer: `result` (the schema's JSON), `confidence` (only if the miner gives one; ours do

@@ -18,6 +18,9 @@ uvx --python 3.12 --from "ledgerline[chain] @ git+https://github.com/duongnq2798
 in the index, then runs `recompute` on them. A missing file or a hash mismatch stops it with exit
 2. Leave out `--round` for the newest published round.
 
+From your own clone, pull `main` first: code older than a round's formula stops with exit 2 and
+`no weight mechanism for formula ...`.
+
 Add `--chain` to also check the round against testnet netuid 697: the validator's identity, the
 seed's hash-chain commitment and the drand pulse the chain stores. It is read-only.
 

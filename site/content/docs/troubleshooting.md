@@ -24,7 +24,7 @@ A reason is recorded per document. The first column is the exact text in the log
 | `timeout` | No answer in 20 s | Use a faster model or provider; check that the miner is not stuck. At most 2 requests are in flight per miner, so each one must finish well inside 20 s |
 | `http_401` | The miner refused the request's signature | Check `LEDGERLINE_ALLOWLIST`, and that `--miner-hotkey` (or your registered hotkey) is the miner's own |
 | `http_403` | The signing hotkey is not in the miner's allowlist | Add the validator hotkey `5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV` to `LEDGERLINE_ALLOWLIST` and restart |
-| `http_422` | The miner refused the request, most often because its code does not know the document's schema. Rounds send `receipt.v2` from the `v6-service-charge` switch, planned for 2026-12-28 | Pull `main` and restart the miner. In your own code, accept `receipt.v2`: `receipt.v1` plus `service_charge` |
+| `http_422` | The miner refused the request, most often because its code does not know the document's schema. Rounds have sent `receipt.v2` since round 898 | Pull `main` and restart the miner. In your own code, accept `receipt.v2`: `receipt.v1` plus `service_charge` |
 | `http_500` | The miner's model backend failed | Read the traceback in the miner's log. Usual causes: a bad or expired API key, no credit left, or the provider's rate limit |
 | `http_503` | The miner is overloaded | Raise `LEDGERLINE_MAX_CONCURRENCY` if your backend can take it |
 | `http_504` | The miner ran out of time waiting for its model | Use a faster model or provider |

@@ -22,14 +22,14 @@ One answer's score, between 0 and 1: `0.65 × header + 0.35 × line-item F1`
 ### Schema
 
 The JSON shape of an answer. Rounds use three today: `vn_einvoice.v1`,
-`commercial_invoice.v1` and `receipt.v1`. `receipt.v2` adds a service charge; it is built and comes
-with `v6-service-charge`.
+`commercial_invoice.v1` and `receipt.v2`, which is `receipt.v1` plus a service charge and replaced
+it at round 898 (`v6-service-charge`).
 
 ### Tier
 
 How a generated document looks: `clean`, `scan`, `camera` (blur, skew, lighting) or `hard`
-(longer, stamped, folded, often turned, with look-alike dates and numbers). `hard` comes with
-`v5-hard-docs`, live since round 535.
+(longer, stamped, folded, often turned, with look-alike dates and numbers). `hard` has been in
+rounds since round 535 (`v5-hard-docs`).
 
 ### Truth
 
