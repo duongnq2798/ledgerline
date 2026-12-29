@@ -3,7 +3,7 @@
 Written 2026-12-15, the day after submission. Covers 2026-12-15 to 2027-03-15. Every number below
 is from the live testnet subnet (netuid 697) or from `docs/pitch.md`; everything dated after
 that day is a plan. Re-read and re-date it every two weeks. Last re-read 2026-12-29: the counts in
-§1 and §2, and the scoreboard in §7.
+§1 and §2, items 1.3 and 1.4, and the scoreboard in §7.
 
 ## 1. The goal, stated so we can tell if we are failing
 
@@ -87,14 +87,15 @@ is better than the API they already pay for.
 
 ### Phase 1: win the hackathon (2026-12-15 to 2027-01-19)
 
-Closes: weaknesses 1, 3, 4 (partly), and starts 2.
+Closes: weakness 3, and starts 2. Weaknesses 1 and 4 wait for items 1.3 and 1.4, which moved on
+2026-12-29 to after the submission.
 
 | # | Work | Done when |
 |---|---|---|
 | 1.1 | Keep 697 up through 2027-01-23 (the Track 1 repo requires it) | No gap in published rounds; weights set every third round |
 | 1.2 | Outside miners | 3 or more hotkeys we don't run, each scoring above baseline in at least one round. Posts ready in `docs/social/outside-miners/posts.md` |
-| 1.3 | Photo anchors live | About 120 phone photos of printed documents in the scored pool; the leaderboard shows synthetic and photo accuracy side by side |
-| 1.4 | Second validator | A second hotkey sets weights; both MATCH on recompute |
+| 1.3 | Photo anchors live (moved after the submission; date to be set then) | About 120 phone photos of printed documents in the scored pool; the leaderboard shows synthetic and photo accuracy side by side |
+| 1.4 | Second validator (moved after the submission; date to be set then) | A second hotkey sets weights; both MATCH on recompute |
 | 1.5 | Customer discovery | 5 interviews logged in `docs/gtm/customer-discovery/evidence.md`, the "pages without XML" number from each |
 | 1.6 | Final submission refresh | README, pitch and HackQuest numbers re-read on 2027-01-16; submitted by 2027-01-17 |
 
@@ -107,7 +108,7 @@ Closes: weaknesses 1 and 2.
 | 2.1 | Pilot with 1 accounting firm or forwarder | One month of their non-XML pages through the trusted lane; an accuracy report against their own entry; a MISA/Fast import sheet |
 | 2.2 | Paid rail | Card or USDC payment for pages works end to end; 50% to `stake-burn` on a public ledger page (testnet first) |
 | 2.3 | Self-serve API keys | Sign-up without a hand-issued key; 500 free pages a month |
-| 2.4 | Weekly public report | Every Monday: rounds, MATCH count, outside miners, synthetic vs photo accuracy, pages served. Posted to X and the site |
+| 2.4 | Weekly public report | Every Monday: rounds, MATCH count, outside miners, synthetic accuracy (and photo accuracy once photos are scored), pages served. Posted to X and the site |
 | 2.5 | Miner retention | Each outside miner asked once what would make them stay; answers logged |
 
 ### Phase 3: mainnet readiness (2027-02-13 to 2027-03-15)
@@ -199,8 +200,8 @@ Posts go out only with the founder's OK, one by one. Numbers are refreshed on th
 |---|---|---|---|---|
 | Rounds checked, MATCH | 223 / 223 | 905 / 905 | all | all |
 | Outside miners active (7 days) | 0 | 1 queried (uid 14), skill 0 | 3 | 5 |
-| Validators setting weights | 1 | 1 | 2 | 2 |
-| Photo documents in the pool | 0 | 0 | about 120 | 300 or more |
+| Validators setting weights | 1 | 1 | 1 (was 2) | 2 |
+| Photo documents in the pool | 0 | 0 | 0 (was about 120) | 300 or more |
 | Customer interviews logged | 0 | 0 | 5 | 10 |
 | Paying customers | 0 | 0 | 0 | 1 |
 | Pages served through the API (cumulative) | small, own tests | not re-read | 1,000 | 50,000 |
