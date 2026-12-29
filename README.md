@@ -320,8 +320,8 @@ The attacks, the defenses and the test for each are in the threat model in
 | **Done** | Harder document tier (`v5-hard-docs`, round 535) |
 | **Done** | Service charge on receipts (`receipt.v2`, `v6-service-charge`, round 898) |
 | **In progress** | Outside miners: the first (uid 14) joined in round 277 and was the best paid in rounds 443 to 518 ([its record](docs/evidence/outside-miner/README.md)); the goal is 3 or more |
-| **In progress** | Photo anchors: code built; next, about 120 phone photos of printed documents |
-| **Planned** | A second validator; customer interviews and a pilot; paying for pages; self-serve keys |
+| **Planned** | Customer interviews and a pilot; paying for pages; self-serve keys |
+| **Planned** | After the submission: about 120 phone photos of printed documents in the scored pool (code built), and a second validator |
 | **Planned** | Mainnet, only when the [mainnet gate](https://ledgerlinesubnet.com/docs/roadmap) holds |
 
 Dates and "done when" for each: [ledgerlinesubnet.com/docs/roadmap](https://ledgerlinesubnet.com/docs/roadmap).

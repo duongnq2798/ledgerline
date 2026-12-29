@@ -215,12 +215,12 @@ Done since the first submission in December:
 
 Everything below is a plan.
 
-- **Dec 23 – Jan 16:** photo anchors, about 120 phone photos of printed documents with exact
-  truth. Waits on the photos; pool code, print PDF and guide exist.
-- **Jan 4–11:** second validator; gamma service and one testnet payment attempt; first
-  interviews. Not started.
+- **Jan 4–11:** gamma service and one testnet payment attempt; first interviews. Not started.
 - **Jan 17:** final submission refresh (the window closes 2027-01-19 23:59 UTC+8, moved from 2027-01-12;
   read on the hackathon page 2026-12-22).
+- **After the submission, dates to be set then:** photo anchors, about 120 phone photos of printed
+  documents with exact truth (pool code, print PDF and guide exist; the photos do not); a second
+  validator.
 - **Q1 2027:** 1–2 accounting firms and 1 forwarder as design partners, if they agree; card/USDC
   rail with a public buyback ledger.
 - **Q1–Q2 2027:** fund the mainnet lock, 220.65 TAO (about $32.8k on 2026-12-09;

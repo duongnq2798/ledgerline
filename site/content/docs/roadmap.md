@@ -23,9 +23,16 @@ What is live is described on the other pages. Plans move; this page changes when
 |---|---|
 | Keep netuid 697 up through 2027-01-23 | No gap in published rounds; weights set every third round |
 | Outside miners | 3 or more hotkeys we do not run, each scoring above the baseline in at least one round |
+| Customer discovery | 5 customer interviews recorded |
+
+## After the submission
+
+Moved here from Phase 1 on 2026-12-29. The dates will be set after 2027-01-19.
+
+| Work | Done when |
+|---|---|
 | Photo anchors live | About 120 phone photos of printed documents in the scored pool; the leaderboard shows generated and photo accuracy side by side |
 | A second validator | A second hotkey sets weights, and both validators' rounds recompute to `MATCH` |
-| Customer discovery | 5 customer interviews recorded |
 
 ## Phase 2: real documents, first customer (2027-01-20 to 2027-02-12)
 
@@ -34,7 +41,7 @@ What is live is described on the other pages. Plans move; this page changes when
 | A pilot with one accounting firm or forwarder | A month of their pages through the trusted lane, with an accuracy report against their own entry |
 | Paying for pages | Card or USDC payment for pages works end to end, on testnet first |
 | Self-serve API keys | Sign-up without a hand-issued key, with a free monthly allowance |
-| A weekly public report | Every Monday: rounds, `MATCH` count, outside miners, generated versus photo accuracy, pages served |
+| A weekly public report | Every Monday: rounds, `MATCH` count, outside miners, accuracy on generated documents (and on photos once they are scored), pages served |
 
 ## Phase 3: mainnet readiness (2027-02-13 to 2027-03-15)
 
