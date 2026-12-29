@@ -54,18 +54,21 @@ Why open competition fits:
 - It has worked once with a stranger: a miner we do not run held 55% to 61% of the miner weight
   for 76 rounds in a row (443 to 518), more than all of ours together. It has failed since round
   549 (`docs/evidence/outside-miner/README.md`).
+- The task can follow real documents. A check on real receipts showed both our miners reading a
+  service charge as tax. We added a field for it, and on 100 more real receipts that mistake went
+  from 13 to 0 (`docs/evidence/cord/validation/README.md`). It is live since round 898.
 - Buyers get a recomputable record; the only Vietnamese vendor accuracy figure we found is a
   marketing "up to 98%" (`GTM_MARKET_CHECK.md` §2).
 
-**Live now (read 2026-12-24, 12:13 UTC; current figures on https://ledgerlinesubnet.com/rounds):**
-rounds 15 to 700 published (686, no gap).
-Rounds 29 to 700 carry the validator's self-check stamp `MATCH` (672), none `MISMATCH`; 15 to 28
+**Live now (read 2026-12-29, 08:30 UTC; current figures on https://ledgerlinesubnet.com/rounds):**
+rounds 15 to 933 published (919, no gap).
+Rounds 29 to 933 carry the validator's self-check stamp `MATCH` (905), none `MISMATCH`; 15 to 28
 were never checked. Identical copies of a miner, and copies that differ only in whitespace, case
 or row order, form one cluster and split one share. A copy that changes values can still be
 caught by the statistical (LLR) link on shared rare mistakes: our `noisy` copier, which blanks a
 header field on about 20% of documents, is in the copied miner's cluster by that link alone in
-every published round from 133 to 213. In round 213 that cluster's
-five hotkeys split 71.1% of the weight and our second honest miner, `vlm-b`, gets 28.9% (round 213 log,
+every published round from 133 to 213, and again in round 933. In round 933 our second honest
+miner, `vlm-b`, gets 73.4% of the weight and that cluster's five hotkeys split 26.6% (round 933 log,
 `weights.float`). A copy that changes one character in every text field is not linked by either
 rule; that is an open limit (`docs/mechanism.md`). In the simulator, 8 exact-copy hotkeys get 0.421 of the weight, the same as one
 hotkey; `v1-syn` gave 0.735 (`docs/sim/results.md`). Of the 11 miners queried now, 10 are ours.
@@ -129,8 +132,15 @@ paid either price.
 **Unit economics.** Measured miner cost per call, one generated document image per call
 (`deploy/README.md` §8, 12 documents each, 2026-12-10, list prices):
 
-- Claude Haiku 5.5: $0.00093 per document, mean document accuracy 1.000.
-- DeepSeek flash: $0.00104 at peak, $0.00052 off-peak, accuracy 0.989.
+- Claude Haiku 5.5 (our miner `vlm`): $0.00093 per document.
+- DeepSeek flash (our miner `vlm-b`): $0.00104 at peak, $0.00052 off-peak.
+
+Accuracy of the same two miners, measured on far more documents than the cost:
+
+| Mean score | `vlm` | `vlm-b` | Source |
+|---|---|---|---|
+| 100 real receipts, 2026-12-22, labelled fields only | 0.869 | 0.920 | `docs/evidence/cord/README.md` |
+| Live rounds 884 to 933, 400 generated documents, a quarter of them `hard` | 0.863 | 0.906 | round logs, read 2026-12-29; an answer that is not valid counts 0 |
 
 Assumption: a one-page customer document costs about one call. Against the $0.004 page price:
 0.00093 / 0.004 = 23%; 0.00104 / 0.004 = 26%.
@@ -195,9 +205,16 @@ on it. Buy pressure from paid use (stake-burn and gamma) holds the alpha price.
 
 ## 8. Roadmap to mainnet
 
-Everything after Checkpoint #2 is a plan.
+Done since the first submission in December:
 
-- **Dec 14–22:** Checkpoint #2 on the live subnet.
+- **2026-12-20, round 535:** `v5-hard-docs`, a harder document tier.
+- **2026-12-24:** load test with 256 simulated miners: a round in about 6 minutes
+  (`docs/evidence/scale/README.md`).
+- **2026-12-28, round 898:** `v6-service-charge`, a service charge field on receipts, announced to
+  miners five days ahead ([notice](https://github.com/duongnq2798/ledgerline/issues/39)).
+
+Everything below is a plan.
+
 - **Dec 23 – Jan 16:** photo anchors, about 120 phone photos of printed documents with exact
   truth. Waits on the photos; pool code, print PDF and guide exist.
 - **Jan 4–11:** second validator; gamma service and one testnet payment attempt; first
@@ -218,10 +235,11 @@ Everything after Checkpoint #2 is a plan.
 - **Demand:** no customer, interview or letter of intent.
 - **Sim-to-real:** every scored document is synthetic; photo anchors not live. Measured once, on
   2026-12-22: on 100 real receipts (CORD v2, Indonesia) `vlm` scores 0.869 and `vlm-b` 0.920,
-  against 0.975 and 0.970 on generated receipts, same fields. The largest cause is a service
-  charge that `receipt.v1` has no field for (`docs/evidence/cord/README.md`).
+  against 0.975 and 0.970 on generated receipts, same fields. The largest cause was a
+  service charge read as tax (`docs/evidence/cord/README.md`). `receipt.v2` has a field for it: on
+  100 more real receipts that mistake went from 13 to 0, and it is live since round 898 (§2).
 - **Miner diversity:** 10 of the 11 queried miners are ours, on one shared VPS. The one outside
-  miner (uid 14, since round 277) had skill 0 on 2026-12-24: its server returns errors.
+  miner (uid 14, since round 277) has skill 0 in round 933 (read 2026-12-29).
 - **Copy detection:** both rules fire live, but only against our own copiers: the identity rule
   on three copiers, the statistical rule on the `noisy` copier from round 133. Replayed on the
   published logs, a copy of `vlm` that changes one character in every text field is linked by

@@ -1,8 +1,8 @@
 # Customer discovery: evidence log
 
 What has actually happened, kept current. Only facts the firm allowed us to publish (see the
-consent line in each private note under `ops/gtm/notes/`). As of 2026-12-14 nothing has happened
-yet: the kit was written that day.
+consent line in each private note under `ops/gtm/notes/`). Read on 2026-12-29: outreach has
+not started, so every count is 0.
 
 ## Counts
 

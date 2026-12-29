@@ -110,6 +110,9 @@ Round 213, read on 2026-12-14, from its published log:
 - The four floor miners (the OCR baseline, random, prior and oversize answers) have skill 0 and
   weight 0. The baseline's mean document score that round is 0.355.
 
+Round 213 ran before the hard tier. In round 933 (2026-12-29) `vlm-b` holds the winner pool and gets
+73.4% of the weight, and the five-hotkey cluster gets 26.6%.
+
 Before `noisy` was linked, in round 132, the same operator's hotkeys held 80.6% of the weight.
 The home page shows that change.
 
