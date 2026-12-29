@@ -1,6 +1,12 @@
 import asyncio
 import hashlib
 import json
+import logging
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -233,3 +239,128 @@ def test_request_cap_fits_the_largest_validator_request():
     assert len(big) <= MAX_REQUEST_BYTES <= 4_200_000
     r = client(Stub()).post("/extract", content=big, headers={"x-test-sender": "vali"})
     assert r.status_code == 200
+
+
+# -- the operator's log: one line per answer, and why a request was refused -------------------
+
+
+def _raw(**over):
+    """A request body with fields replaced, which `build_request` would refuse to build."""
+    return json.dumps({**json.loads(req_body()), **over}).encode()
+
+
+def _post(body, backend=None, caplog=None, level=logging.INFO):
+    """(response, the records the miner logged for it)."""
+    caplog.clear()
+    with caplog.at_level(level, logger="ledgerline.miner"):
+        r = client(backend or Stub()).post("/extract", content=body,
+                                           headers={"x-test-sender": "vali"})
+    return r, [x for x in caplog.records if x.name == "ledgerline.miner"]
+
+
+def test_an_answer_logs_one_info_line_without_its_content(caplog):
+    out = {"merchant_name": "SECRET-SHOP", "total": 987654321}
+    r, logged = _post(req_body(), Stub(out=out), caplog)
+    assert r.status_code == 200
+    assert [x.levelname for x in logged] == ["INFO"]
+    line = logged[0].getMessage()
+    assert re.match(r"answered receipt\.v1 in \d+\.\d\d s \(", line)
+    assert f"image {len(b'\x89PNG')} bytes, answer {len(r.content)} bytes" in line
+    sig = r.headers[SIG_HEADER]
+    for private in ("SECRET-SHOP", "987654321", "iVBORw", "iVBO", sig, RID, "vali"):
+        assert private not in line
+
+
+def test_an_unknown_schema_logs_its_name_and_says_to_update(caplog):
+    r, logged = _post(_raw(schema_id="receipt.v9"), caplog=caplog)
+    assert (r.status_code, r.content) == (422, b'{"error":"bad_request"}')
+    assert [x.levelname for x in logged] == ["WARNING"]
+    line = logged[0].getMessage()
+    assert "422" in line and "receipt.v9" in line
+    assert "does not know" in line and "current main" in line
+
+
+def test_a_known_schema_that_fails_to_parse_is_not_called_unknown(caplog):
+    r, logged = _post(_raw(deadline_ms=1), caplog=caplog)
+    assert r.status_code == 422 and [x.levelname for x in logged] == ["WARNING"]
+    line = logged[0].getMessage()
+    assert "receipt.v1" in line and "current main" in line and "does not know" not in line
+
+
+@pytest.mark.parametrize("body", [
+    b"", b"{{{", b"\xff\xfe\x00", b"[]", b"null", b'{"nope":1}', b"[" * 200_000,
+    b'{"schema_id":' + b"9" * 6000 + b"}",
+    b'{"schema_id":null}', b'{"schema_id":["receipt.v9"]}', b'{"schema_id":"\\u001b\\n"}',
+])
+def test_an_unreadable_request_still_gets_422_and_one_warning(body, caplog):
+    r, logged = _post(body, caplog=caplog)
+    assert (r.status_code, r.content) == (422, b'{"error":"bad_request"}')
+    assert [x.levelname for x in logged] == ["WARNING"]
+    line = logged[0].getMessage()
+    assert "names no schema" in line and "current main" in line and len(line) < 300
+
+
+def test_the_logged_schema_name_is_bounded_and_one_line(caplog):
+    evil = "x\r\n2026 ledgerline.miner INFO fake\x1b[31m\u202e\ud800%s" + "A" * 100_000
+    r, logged = _post(_raw(schema_id=evil), caplog=caplog)
+    assert r.status_code == 422 and len(logged) == 1
+    line = logged[0].getMessage()
+    assert len(line) < 300 and line.isascii() and line.isprintable()
+
+
+def test_a_missed_deadline_logs_one_warning(caplog):
+    r, logged = _post(req_body(deadline_ms=1_000), Stub(sleep=3.0), caplog)
+    assert (r.status_code, r.content) == (504, b'{"error":"deadline"}')
+    assert [x.levelname for x in logged] == ["WARNING"]
+    line = logged[0].getMessage()
+    assert "504" in line and "receipt.v1" in line
+
+
+def test_a_refused_sender_cannot_reach_the_422_line(caplog):
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="ledgerline.miner"):
+        r = client(Stub()).post("/extract", content=_raw(schema_id="receipt.v9"),
+                                headers={"x-test-sender": "stranger"})
+    assert r.status_code == 403
+    assert not [x for x in caplog.records if "receipt.v9" in x.getMessage()]
+
+
+# `ledgerline miner` in a clean process, with a stand-in wallet, verifier and backend. In place
+# of listening, uvicorn's own logging set-up runs and two requests are posted to the app.
+CLI_MINER = """
+import types
+import uvicorn
+from fastapi.testclient import TestClient
+import ledgerline.cli as cli
+import ledgerline.protocol.auth as auth
+from tests.miner.test_server import FakeSigner, FakeVerifier, Stub, _raw, req_body
+
+HK = "5" + "A" * 47
+hotkey = FakeSigner()
+hotkey.ss58_address = HK
+cli._wallet = lambda ws: types.SimpleNamespace(hotkey=hotkey)
+cli.make_backend = lambda *a: Stub()
+auth.BtRequestSigner = lambda w: None
+auth.BtRequestVerifier = lambda *a: FakeVerifier()
+
+def run(app, **kw):
+    uvicorn.Config(app, **kw)  # configures logging, as uvicorn.run does
+    c = TestClient(app)
+    for body in (req_body(), _raw(schema_id="receipt.v9")):
+        c.post("/extract", content=body, headers={"x-test-sender": HK})
+
+uvicorn.run = run
+raise SystemExit(cli.main(["miner", "--backend", "vlm"]))
+"""
+
+
+def test_the_lines_show_with_the_logging_of_the_miner_command():
+    root = Path(__file__).resolve().parents[2]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("LEDGERLINE_")}
+    env |= {"PYTHONPATH": str(root), "LEDGERLINE_ALLOWLIST": "5" + "A" * 47,
+            "LEDGERLINE_WALLET_NAME": "w", "LEDGERLINE_WALLET_HOTKEY": "h"}
+    r = subprocess.run([sys.executable, "-B", "-c", CLI_MINER], capture_output=True, text=True,
+                       timeout=120, env=env, cwd=root, check=False)
+    assert r.returncode == 0, r.stderr
+    assert "ledgerline.miner INFO answered receipt.v1 in " in r.stderr
+    assert "ledgerline.miner WARNING refused a request (422)" in r.stderr
