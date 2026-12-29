@@ -2,7 +2,8 @@
 
 Written 2026-12-15, the day after submission. Covers 2026-12-15 to 2027-03-15. Every number below
 is from the live testnet subnet (netuid 697) or from `docs/pitch.md`; everything dated after
-today is a plan. Re-read and re-date it every two weeks.
+that day is a plan. Re-read and re-date it every two weeks. Last re-read 2026-12-29: the counts in
+§1 and §2, and the scoreboard in §7.
 
 ## 1. The goal, stated so we can tell if we are failing
 
@@ -27,7 +28,7 @@ Stages 1 to 3 are in our hands. Stage 4 is earned from them; this plan does not 
 1. **Sim-to-real.** Every scored document is synthetic. Nobody has shown a high score here means
    good reading of a crumpled phone photo.
 2. **No revenue.** No customer, interview or letter of intent yet.
-3. **One outside miner** (uid 14, since round 277), failing since round 549 (read 2026-12-24). The
+3. **One outside miner** (uid 14, since round 277), failing since round 549 (read 2026-12-29). The
    other 10 queried miners are ours, on one shared VPS.
 4. **Single validator** that knows future seeds.
 5. **Solo team.** Uptime, miner support, sales and building compete for one person's day.
@@ -56,8 +57,8 @@ is better than the API they already pay for.
 - **Copies share one paycheck.** Hotkeys that answer the same, or repeat each other's rare
   mistakes, are linked into one cluster and split one share. Live: 5 hotkeys, 1 share.
 - **Anyone can check all of it.** Every round's documents, answers, scores and weights are
-  published; one command recomputes them and compares against the chain. 223 of 223 checked
-  rounds MATCH, 0 MISMATCH (2026-12-14).
+  published; one command recomputes them and compares against the chain. 905 of 905 checked
+  rounds MATCH, 0 MISMATCH (2026-12-29).
 
 ### Three audiences, one story
 
@@ -194,12 +195,12 @@ Posts go out only with the founder's OK, one by one. Numbers are refreshed on th
 
 ## 7. The scoreboard we check every Monday
 
-| Metric | 2026-12-14 | 2027-01-19 target | 2027-03-15 target |
-|---|---|---|---|
-| Rounds checked, MATCH | 223 / 223 | all | all |
-| Outside miners active (7 days) | 0 | 3 | 5 |
-| Validators setting weights | 1 | 2 | 2 |
-| Photo documents in the pool | 0 | about 120 | 300 or more |
-| Customer interviews logged | 0 | 5 | 10 |
-| Paying customers | 0 | 0 | 1 |
-| Pages served through the API (cumulative) | small, own tests | 1,000 | 50,000 |
+| Metric | 2026-12-14 | 2026-12-29 | 2027-01-19 target | 2027-03-15 target |
+|---|---|---|---|---|
+| Rounds checked, MATCH | 223 / 223 | 905 / 905 | all | all |
+| Outside miners active (7 days) | 0 | 1 queried (uid 14), skill 0 | 3 | 5 |
+| Validators setting weights | 1 | 1 | 2 | 2 |
+| Photo documents in the pool | 0 | 0 | about 120 | 300 or more |
+| Customer interviews logged | 0 | 0 | 5 | 10 |
+| Paying customers | 0 | 0 | 0 | 1 |
+| Pages served through the API (cumulative) | small, own tests | not re-read | 1,000 | 50,000 |

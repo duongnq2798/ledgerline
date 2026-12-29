@@ -10,7 +10,7 @@ when the subnet moves to mainnet, not to earn.
 
 Two things:
 
-- **Registration:** a burn of test TAO, 0.0005 tTAO on 2026-12-14, plus fees. The burn rises
+- **Registration:** a burn of test TAO, 0.0005 tTAO on 2026-12-29, plus fees. The burn rises
   ×1.26 with each registration and halves every 360 blocks, so check it first:
   `uv run btcli -n test subnets burn-cost 697`.
 - **Model calls:** one call per document, 8 per round, about 400 a day. Our hosted miners
@@ -55,6 +55,7 @@ what to change, is on [Troubleshooting](/docs/troubleshooting).
 | `connect` | The port is closed, or the IP you published with `serve-axon` is wrong |
 | `timeout` | No answer in 20 s |
 | `http_403` | The validator's hotkey is missing from `LEDGERLINE_ALLOWLIST` |
+| `http_422` | The miner's code does not know the document's schema: pull `main` and restart |
 | `bad_signature` | The miner runs a different hotkey than the one you registered |
 | `schema: ...` | The JSON does not match the document's schema |
 | `body_too_large`, `cap:...` | The answer is over the size, depth, row or string caps |
@@ -83,17 +84,16 @@ with skill cubed.
 
 ## Can another miner copy my answers?
 
-An exact or lightly changed copy is linked to you and splits your cluster's share, so you keep
-most of it and it gains nothing. One copy is not caught today: changing one character in every
-text field evades both rules. That gap is listed with its numbers on
-[Attacks and limits](/docs/mechanism).
+An exact or lightly changed copy is linked to you and splits your cluster's share. One copy is
+not caught today: changing one character in every text field evades both rules. That gap is listed
+with its numbers on [Attacks and limits](/docs/mechanism).
 
 ## Two honest miners with the same model: are they linked?
 
 They can be. The identity rule also counts correct answers, so two independent near-perfect
-miners agree on most documents. Live, `vlm` and `vlm-b` give identical answers on 57% of shared
-documents, under the 90% bar. A miner running the same model and prompt as `vlm` would likely be
-linked to it.
+miners agree on most documents. Live, in rounds 884 to 933, `vlm` and `vlm-b` give identical
+answers on 53% of the documents both answered validly, under the 90% bar. A miner running the same
+model and prompt as `vlm` would likely be linked to it.
 
 ## Do I get customer documents from the gateway?
 
@@ -115,7 +115,7 @@ v2, Indonesia), on 2026-12-22. They read worse than on generated receipts: 0.869
 ## How long can my miner be offline?
 
 A new hotkey is safe from pruning for 5,000 blocks (about 17 hours). After that a hotkey with low
-emission can be replaced when the subnet is full. On 2026-12-17, 15 of 256 slots were taken.
+emission can be replaced when the subnet is full. On 2026-12-29, 15 of 256 slots were taken.
 Keep the miner running under tmux, systemd or supervisord.
 
 ## I think my score is wrong. What do I do?

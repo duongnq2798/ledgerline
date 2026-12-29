@@ -32,6 +32,37 @@ no model judge, and publishes every round so anyone can recompute the weights it
 Built for the 2026 Bittensor Global Hackathon, Track 1 "Build a Subnet". Live on testnet as
 **netuid 697**; the first live rounds were recorded on 2026-12-10.
 
+## Results
+
+| Result | Evidence |
+|---|---|
+| 905 of 905 checked rounds recompute to the weights we logged (rounds 29 to 933, read 2026-12-29), and anyone can repeat the check | [See the record](docs/JUDGING.md), [verify a round](https://ledgerlinesubnet.com/verify) |
+| A miner we do not run was the best paid for 76 rounds in a row, 443 to 518 | [Its record, round by round](docs/evidence/outside-miner/README.md) |
+| Our miner `vlm-b` scored 0.920 on 100 photographs of real receipts | [Method and intervals](docs/evidence/cord/README.md) |
+| A round with 256 simulated miners took about 6 minutes; rounds are 30 minutes apart | [Load test](docs/evidence/scale/README.md) |
+
+## On chain
+
+Bittensor testnet, **netuid 697**, as read on 2026-12-29
+([metagraph](docs/evidence/chain/metagraph-697-2026-12-29.txt)).
+
+| uid | Role | Run by | Hotkey |
+|---|---|---|---|
+| 0 | Validator and subnet owner | Ledgerline | `5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV` |
+| 11 | Honest miner `vlm` | Ledgerline | `5Fc21cpq6qfVkJ1pQQm8V9qrqQKQWWR5cTY3ySTNNGzWoRau` |
+| 12 | Honest miner `vlm-b` | Ledgerline | `5HEKPcmbsbhmV1VJxHBYNYUPVnAfuHGCVoghxoBHb6PyYT6C` |
+| 8 | Test copier of `vlm`, exact | Ledgerline | `5H3sCUWoFUdQK8TXZpMh8CTTyUXJaPhb4N1adKvrt9X18zFD` |
+| 9 | Test copier of `vlm`, exact | Ledgerline | `5H6vz2JZMG8Ap6wfQ8nSZBfGxqEsZA4x7944JrSmdVfzF3np` |
+| 10 | Test copier of `vlm`, perturbed | Ledgerline | `5HVrRuvhBEwoV8HDUvs5KX2XhQBgu2nbLjinUVMn985zuGgo` |
+| 13 | Test copier of `vlm`, noisy | Ledgerline | `5Cg6JVvyt7PgjHfjqZKSJzGaLaFSwDEWmpbvTN73kVKbNmiu` |
+| 3 | Floor miner: OCR baseline | Ledgerline | `5Dc6CjMqpvZTdvFeLce8fhUYuubwNHcePjHfULodC9iWZzxq` |
+| 4 | Floor miner: random answers | Ledgerline | `5Ey8Hz3NBS7zHLzA9h3VZXjgUp3mAXnpBqMgY5aXanSpzKef` |
+| 5 | Floor miner: prior (one fixed answer per form) | Ledgerline | `5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ` |
+| 6 | Floor miner: oversize answers | Ledgerline | `5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W` |
+| 14 | Outside miner | Someone else, on their own host | `5ERCDMWNsPvRKfmVk8Pk4xkuQ5EXmAynavpbmzHtakJw2Q1u` |
+
+Uids 1, 2 and 7 are registered but not queried.
+
 ---
 
 ## What is Ledgerline?
@@ -312,6 +343,8 @@ privately, as described on the [security page](https://ledgerlinesubnet.com/docs
 ## License and credits
 
 MIT, see [LICENSE](LICENSE).
+
+## Hackathon disclosure
 
 The repository starts with commit `778f9db` on 2026-12-09 16:11 UTC+7 (09:11 UTC), during the
 hackathon (Phase 3, the core building sprint, ran Dec 7 to 18). That first commit holds the

@@ -1,8 +1,9 @@
 """Cheater end to end (organizer checklist: an e2e cheater test).
 
 Honest miners, copiers and spam play 6 rounds of 8 documents through the real miner apps over
-ASGI, the real validator loop, the live formula `v4-syn-llr` and FakeChain. Then `recompute`
-replays every round from the published logs alone.
+ASGI, the real validator loop, the live formula `v6-service-charge` and FakeChain. Then
+`recompute` replays every round from the published logs alone. `v6-service-charge` keeps
+`v4-syn-llr`'s weight rule, so the printed table calls its share "v4 share".
 
 The actors (every hotkey on its own coldkey unless noted):
 
@@ -51,7 +52,7 @@ from scripts.copy_replay import typo_result
 from tests.fakes import TRUTH, HeaderVerifier, KeyedSigner, Router, make_docs, verify
 
 ROUNDS = 6
-FORMULA = "v4-syn-llr"
+FORMULA = "v6-service-charge"  # the live formula; its weight rule is v4-syn-llr's
 SECRET = hashlib.sha256(b"ledgerline cheater e2e").digest()  # fixed: the same run every time
 COPIERS = ("copy", "perturb", "noisy")  # the copies the mechanism links today
 FLOOR = ("floor", "prior", "random", "oversize")

@@ -1,7 +1,7 @@
 # Can miners keep a service charge out of the tax? Not at first, then yes (2026-12-22)
 
 Attempt 1 did not pass the bar. After one change to `vlm-b`, attempt 2 passed it, on 24 new receipts
-and with the same bar. `v6-service-charge` is still off.
+and with the same bar. `v6-service-charge` was still off that day; it is live since round 898 (2026-12-28).
 
 ## Attempt 1: not passed
 

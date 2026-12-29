@@ -1,5 +1,7 @@
 # Ledgerline: Checkpoint #2 evidence
 
+Kept as recorded: the checkpoint closed on 2026-12-22. Current figures are in [JUDGING.md](JUDGING.md).
+
 Ledgerline is a Bittensor subnet for document extraction, running on testnet as **netuid 697**. Checkpoint #2 ("Working Prototype") runs from Dec 14 to Dec 22 (UTC+8). This file has four parts: a short state on 2026-12-14 with the form text to submit, a short state on 2026-12-13, the state on 2026-12-12, then the evidence first observed on 2026-12-10. The three older parts are kept as recorded.
 
 ## State on 2026-12-14

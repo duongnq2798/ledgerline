@@ -1,12 +1,12 @@
 # Customer discovery kit
 
-The README's judge table states the gap plainly: no paying customer, no design partner and no
-recorded customer interview. This kit is how we close the cheapest part of it before the final
-submission on 2027-01-19: real conversations with the two beachhead segments in
-`docs/pitch.md` §3, written down so a judge can check what was asked and what was said.
+[JUDGING.md](../../JUDGING.md) states the gap plainly: no customer, no pilot and no interview yet.
+This kit is how we close the cheapest part of it before the final submission on 2027-01-19: real
+conversations with the two beachhead segments in `docs/pitch.md` §3, written down so a judge can
+check what was asked and what was said.
 
-Written 2026-12-14. Nothing in it has been used yet; [evidence.md](evidence.md) is the log of
-what actually happens.
+Written 2026-12-14, re-dated 2026-12-29. Outreach has not started; [evidence.md](evidence.md) is
+the log of what actually happens.
 
 ## Goal
 
@@ -40,13 +40,15 @@ not something to publish about them.
 
 ## Plan
 
-| When | Do |
+The steps run in this order, up to the final submission.
+
+| Step | Do |
 |---|---|
-| Dec 15–19 | Send the first message to 10 firms per segment (20 in all). Log each send |
-| Dec 18–23 | Follow up once where there was no reply. Hold the first calls |
-| Dec 24 – Jan 1 | Slow weeks (year end). Run any sample pages received; send results |
-| Jan 2–9 | Calls with the rest; ask the firms that saw results about a letter of intent |
-| Jan 16–17 | Fill [evidence.md](evidence.md); update the README judge table and `docs/pitch.md` §1, §3 and §9 with what was learned, including results that cut against the pitch |
+| 1 | Send the first message to 10 firms per segment (20 in all). Log each send |
+| 2 | Follow up once where there was no reply. Hold the first calls |
+| 3 | Run any sample pages received; send results |
+| 4 | Calls with the rest; ask the firms that saw results about a letter of intent |
+| 5, by Jan 17 | Fill [evidence.md](evidence.md); update `docs/JUDGING.md` and `docs/pitch.md` §1, §3 and §9 with what was learned, including results that cut against the pitch |
 
 Year-end and quarter-end are the busiest weeks for accounting firms. Ask for the call early, keep
 it to 15 minutes, and offer a time outside their month-end close.
