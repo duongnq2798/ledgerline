@@ -1,6 +1,6 @@
 /* "Watch demo" and its modal. The button itself takes the hero's secondary pill (home.module.css). */
 .glyph {
-  margin-right: 0.5rem;
+  flex: none;
   color: var(--verified);
 }
 
@@ -57,7 +57,7 @@
   width: 2.75rem;
   height: 2.75rem;
   border: 1px solid var(--rule-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: inherit;
   cursor: pointer;

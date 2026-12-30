@@ -1,38 +1,63 @@
-/* The mast (design/v2/c): ink ground, the wordmark set large, links on a hairline. */
+/* The mast (design/v2/c): ink ground, the pages in four groups, then the wordmark set large. */
 .mast {
   margin-top: var(--section-gap-s);
-  padding-block: var(--space-3xl) var(--space-xl);
+  padding-block: var(--space-2xl) var(--space-xl);
   background: var(--color-ink);
   color: var(--color-on-ink);
 }
 
-.word {
-  max-width: none;
-  font: 600 clamp(4rem, 13vw, 12rem) / 0.9 var(--serif);
-  letter-spacing: -0.045em;
-  overflow-wrap: break-word;
+.top {
+  display: grid;
+  gap: var(--space-xl) var(--gap-columns);
 }
 
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2xs) var(--space-xl);
-  margin: var(--space-2xl) 0 0;
-  padding: var(--space-lg) 0 0;
-  border-top: 1px solid var(--color-ink-line);
+.about {
+  display: grid;
+  align-content: start;
+  gap: var(--space-sm);
+}
+
+.about p {
+  max-width: 30ch;
+  font: 600 var(--fs-title) / 1.25 var(--serif);
+  letter-spacing: -0.02em;
+}
+
+.about .net {
+  font: 400 var(--fs-sm) / 1.4 var(--sans);
+  letter-spacing: 0;
+  color: var(--color-on-ink-muted);
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xl) var(--gap-columns);
+}
+
+.groups h2 {
+  margin-bottom: var(--space-xs);
+  font: 500 var(--fs-sm) / 1.4 var(--sans);
+  letter-spacing: 0;
+  color: var(--color-on-ink-muted);
+}
+
+.groups ul {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.links a {
+.groups a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 40px;
   color: var(--color-on-ink);
   text-decoration: none;
   transition: color var(--dur-short) var(--ease-out);
 }
 
-.links a:hover {
+.groups a:hover {
   color: var(--color-accent);
 }
 
@@ -40,16 +65,38 @@
   outline-color: var(--color-accent);
 }
 
+.word {
+  max-width: none;
+  margin-top: var(--space-xl);
+  font: 600 clamp(4rem, 13vw, 12rem) / 0.9 var(--serif);
+  letter-spacing: -0.045em;
+  overflow-wrap: break-word;
+}
+
 .legal {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-sm) var(--space-xl);
-  margin-top: var(--space-xl);
+  margin-top: var(--space-2xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-ink-line);
   font-size: var(--fs-sm);
   color: var(--color-on-ink-muted);
 }
 
 .legal a {
   color: var(--color-on-ink);
+}
+
+@media (min-width: 48rem) {
+  .groups {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 68rem) {
+  .top {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
 }

@@ -447,7 +447,7 @@ export default async function Home() {
                 </Link>
                 {VIDEO_FILE !== "" && (
                   <DemoVideo
-                    className={s.btn}
+                    className={`${s.btn} ${s.quiet}`}
                     src={VIDEO_FILE}
                     poster={VIDEO_POSTER}
                     captions={VIDEO_CAPTIONS}

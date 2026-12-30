@@ -320,7 +320,7 @@ function Params({ desk }: { desk: Desk }) {
             Formula <code>{formula}</code>
           </p>
         </div>
-        <Link className={s.ctl} href="/verify">
+        <Link className={s.ctl} href={`/rounds/${desk.newest}#yourself`}>
           Recompute it
         </Link>
       </div>

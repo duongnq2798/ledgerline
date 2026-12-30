@@ -38,7 +38,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm) var(--space-lg);
+  gap: var(--space-sm);
 }
 
 .btn {
@@ -47,8 +47,8 @@
   justify-content: center;
   gap: var(--space-xs);
   min-height: 48px;
-  padding: 0 var(--space-lg);
-  border: 1px solid var(--color-grid-strong);
+  padding: 0 20px;
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-pill);
   background: var(--color-paper-2);
   color: var(--color-ink);
@@ -79,6 +79,14 @@
 
 .primary:hover {
   background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink));
+}
+
+/* The third choice in a row of buttons: the same height, no box. */
+.quiet {
+  padding-inline: var(--space-sm);
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
 }
 
 .tlink {
@@ -137,14 +145,14 @@
 }
 
 .hero h1 {
-  grid-column: 1 / 9;
+  grid-column: 1 / 8;
   max-width: none;
   font-size: var(--fs-display);
   line-height: 1;
 }
 
 .heroSide {
-  grid-column: 9 / 13;
+  grid-column: 8 / 13;
   display: grid;
   justify-items: start;
   gap: var(--space-lg);
@@ -152,7 +160,7 @@
 }
 
 .heroSide .lead {
-  max-width: 38ch;
+  max-width: 46ch;
   font-size: var(--fs-md);
 }
 
@@ -1214,6 +1222,17 @@
 
   .run {
     padding-top: var(--space-lg);
+  }
+}
+
+/* Just above the fold point the side column is at its narrowest: the three stay on one row. */
+@media (min-width: 75.01rem) and (max-width: 84rem) {
+  .actions {
+    gap: var(--space-xs);
+  }
+
+  .actions .btn {
+    padding-inline: 14px;
   }
 }
 

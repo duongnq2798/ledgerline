@@ -10,7 +10,7 @@ import { Stamp } from "@/components/Stamp";
 import { VpsDown } from "@/components/VpsDown";
 import { dataUrl, vpsUrl } from "@/lib/config";
 import { formatUtc } from "@/lib/format";
-import { downloadRecipe, logName, stem } from "@/lib/judge";
+import { downloadRecipe, logName, stem, verifyCommand } from "@/lib/judge";
 import { getRoundIndex, getStamp } from "@/lib/vps";
 import s from "./round.module.css";
 
@@ -132,16 +132,24 @@ export default async function RoundPage({ params }: Props) {
         <section className="section" aria-labelledby="yourself">
           <h2 id="yourself">Check it yourself</h2>
           <CommandBlock
-            caption={`Round ${i}: download this log, the rounds it depends on and the index, then recompute against the chain`}
-            text={downloadRecipe(i, rounds, dataUrl())}
-            copyLabel={`the commands for round ${i}`}
+            caption={`Round ${i}: one command downloads its files, checks them and recomputes the scores. It needs uv, no wallet and no checkout.`}
+            text={verifyCommand(i)}
+            copyLabel={`the command for round ${i}`}
           />
+          <details className={s.byHand}>
+            <summary>Do the same step by step, against the chain</summary>
+            <CommandBlock
+              caption={`Round ${i}: download this log, the rounds it depends on and the index, then recompute against the chain`}
+              text={downloadRecipe(i, rounds, dataUrl())}
+              copyLabel={`the commands for round ${i}`}
+            />
+          </details>
           <p className="small muted">
             The files come through this site&apos;s CDN; the validator serves the same files at{" "}
             <code>{base}</code>.
           </p>
           <p className="small muted">
-            Raw files: <a href={`${base}/rounds/${logName(i)}`}>{logName(i)}</a> and the validator&apos;s
+            Raw files: <a href={`${dataUrl()}/rounds/${logName(i)}`}>{logName(i)}</a> and the validator&apos;s
             own page, <a href={`${base}/rounds/${stem(i)}.html`}>{stem(i)}.html</a>.
           </p>
         </section>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MINING_URL, REPO_URL } from "@/lib/config";
+import { FoldMenu } from "./FoldMenu";
 import { Mark } from "./Mark";
 import s from "./SiteHeader.module.css";
 
@@ -10,7 +11,7 @@ const LINKS: [Exclude<Section, "home">, string, string][] = [
   ["rounds", "/rounds", "Rounds"],
   ["verify", "/verify", "Verify"],
   ["try", "/try", "Try an invoice"],
-  ["miner", "/be-the-miner", "Be the miner"],
+  ["miner", "/be-the-miner", "Score an answer"],
   ["docs", "/docs", "Docs"],
 ];
 
@@ -34,11 +35,12 @@ function Links({ current }: { current: Section }) {
 }
 
 /** The slab: an ink bar across the top of every page (design/v2/c). Rendered by each page (not the
- * layout) so the current page is marked without client JS. The wordmark shows at every width;
- * below 68rem the links fold into a native <details> menu, so the menu needs no script either. */
+ * layout) so the current page is marked without client JS. It stays in reach while the page scrolls,
+ * except on /be-the-miner, whose document and button bar already hold the top and the bottom. The
+ * wordmark shows at every width; below 68rem the links fold into a native <details> menu. */
 export function SiteHeader({ current }: { current: Section }) {
   return (
-    <header className={s.slab}>
+    <header className={current === "miner" ? s.slab : `${s.slab} ${s.stay}`} data-stay={current === "miner" ? undefined : ""}>
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -56,17 +58,20 @@ export function SiteHeader({ current }: { current: Section }) {
         <a className={s.cta} href={MINING_URL}>
           Run a miner
         </a>
-        <details className={s.menu}>
-          <summary>Menu</summary>
+        <FoldMenu className={s.menu}>
+          <summary>
+            <span className={s.whenShut}>Menu</span>
+            <span className={s.whenOpen}>Close</span>
+          </summary>
           <nav aria-label="Main, folded">
             <ul>
               <Links current={current} />
-              <li>
+              <li className={s.main}>
                 <a href={MINING_URL}>Run a miner</a>
               </li>
             </ul>
           </nav>
-        </details>
+        </FoldMenu>
       </div>
     </header>
   );

@@ -328,7 +328,7 @@
   /* The document stays in view while its rows are read. */
   .left > * {
     position: sticky;
-    top: var(--space-md);
+    top: calc(var(--slab) + var(--space-md));
   }
 
   .left > .own {
@@ -336,6 +336,6 @@
   }
 
   .photo img {
-    --tall: calc(100vh - 2 * var(--space-lg));
+    --tall: calc(100vh - var(--slab) - 2 * var(--space-lg));
   }
 }

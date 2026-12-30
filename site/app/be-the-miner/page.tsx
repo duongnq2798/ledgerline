@@ -9,7 +9,7 @@ import { COMPARED, DOCS, PAY, ours, score3 } from "@/lib/miner-desk";
 import s from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "Be the miner",
+  title: "Score an answer",
   description: "Correct a real miner's answer to a published document and score it by the validator's own rules.",
 };
 
@@ -21,7 +21,7 @@ export default function BeTheMiner() {
     <>
       <SiteHeader current="miner" />
       <main id="main" className="wrap">
-        <PageHead title="Be the miner">
+        <PageHead title="Score an answer">
           Read a document, fix a real miner&apos;s answer to it, and see what the validator would score yours.
         </PageHead>
 

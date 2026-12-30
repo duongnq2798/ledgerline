@@ -33,3 +33,15 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.byHand {
+  min-width: 0;
+}
+
+.byHand summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 0.625rem;
+  font-weight: 500;
+  cursor: pointer;
+}
