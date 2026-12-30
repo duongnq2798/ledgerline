@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StampWordTag } from "@/components/Stamp";
 import { VpsDown } from "@/components/VpsDown";
-import { vpsUrl } from "@/lib/config";
+import { dataUrl, vpsUrl } from "@/lib/config";
 import { shortSha } from "@/lib/format";
 import { logName } from "@/lib/judge";
 import { getRecentStamps, getRoundIndex, RECENT } from "@/lib/vps";
@@ -32,27 +32,9 @@ export default async function RoundsPage() {
         </PageHead>
         {index.ok ? (
           <section className="section" aria-label="Published rounds">
-            <p className="muted small">
-              MATCH or MISMATCH is the self-check&apos;s own result for the log&apos;s current bytes. NOT
-              CHECKED means there is no such result yet: the self-check has not run, has not reached a
-              verdict, or ran on other bytes. NOT CONFIRMED means this site could not confirm it: the check
-              or the log could not be read, or the log does not match its index entry, so nothing is
-              claimed either way.
-              {unconfirmed > 0 && ` ${unconfirmed} of the rounds below could not be confirmed.`}
-            </p>
             <LedgerTable
               name="Newest published rounds"
-              caption={
-                <>
-                  <span className="line">
-                    From {index.url}, <AsOf at={index.fetchedAt} />
-                  </span>
-                  <span className="line">
-                    Self-check results from the check files under {base}/rounds/,{" "}
-                    {checkedAt ? <AsOf at={checkedAt} /> : "which could not be read."}
-                  </span>
-                </>
-              }
+              caption="Open a round for its hashes, its self-check and the command that recomputes it."
               head={
                 <tr>
                   <th scope="col" className="n">Round</th>
@@ -78,12 +60,29 @@ export default async function RoundsPage() {
                       <StampWordTag word={stamp.word} label={basis === "unconfirmed" ? "NOT CONFIRMED" : undefined} />
                     </td>
                     <td>
-                      <a href={`${base}/rounds/${logName(round)}`}>{logName(round)}</a>
+                      <a href={`${dataUrl()}/rounds/${logName(round)}`}>{logName(round)}</a>
                     </td>
                   </tr>
                 );
               })}
             </LedgerTable>
+            <p className="muted small">
+              MATCH or MISMATCH is the self-check&apos;s own result for the log&apos;s current bytes. NOT
+              CHECKED means there is no such result yet: the self-check has not run, has not reached a
+              verdict, or ran on other bytes. NOT CONFIRMED means this site could not confirm it: the check
+              or the log could not be read, or the log does not match its index entry, so nothing is
+              claimed either way.
+              {unconfirmed > 0 && ` ${unconfirmed} of the rounds below could not be confirmed.`}
+            </p>
+            <p className="muted small">
+              <span className="line">
+                From {index.url}, <AsOf at={index.fetchedAt} />
+              </span>
+              <span className="line">
+                Self-check results from the check files under {base}/rounds/,{" "}
+                {checkedAt ? <AsOf at={checkedAt} /> : "which could not be read."}
+              </span>
+            </p>
           </section>
         ) : (
           <VpsDown url={index.url} reason={index.reason} />

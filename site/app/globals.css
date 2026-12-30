@@ -83,6 +83,7 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-micro: 120ms;
   --dur-short: 220ms;
+  --slab: 64px;
   --container: 1440px;
   --gutter: 64px;
   --gap-columns: 32px;
@@ -138,6 +139,11 @@ html {
   font-family: var(--sans);
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 1rem;
+}
+
+/* A jump lands clear of the header that stays (SiteHeader). */
+html:has([data-stay]) {
+  scroll-padding-top: calc(var(--slab) + 1rem);
 }
 
 body {

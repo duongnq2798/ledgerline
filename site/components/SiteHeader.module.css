@@ -5,11 +5,18 @@
   color: var(--color-on-ink);
 }
 
+/* In reach on long pages; the offsets that follow it use --slab (globals.css). */
+.stay {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
 .bar {
   display: flex;
   align-items: center;
   gap: var(--space-xl);
-  min-height: 64px;
+  min-height: var(--slab);
 }
 
 .brand {
@@ -124,6 +131,16 @@
   display: none;
 }
 
+/* The word on the button says what a press does. */
+.whenOpen,
+.menu[open] .whenShut {
+  display: none;
+}
+
+.menu[open] .whenOpen {
+  display: inline;
+}
+
 .menu ul {
   position: absolute;
   right: 0;
@@ -131,8 +148,11 @@
   z-index: 100;
   flex-direction: column;
   gap: 0;
-  min-width: 13rem;
-  padding: var(--space-xs) var(--space-sm);
+  min-width: 15rem;
+  max-height: calc(100dvh - var(--slab) - var(--space-md));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-xs) var(--space-md) var(--space-md);
   background: var(--color-ink);
   border: 1px solid var(--color-ink-line);
   border-radius: var(--radius-card);
@@ -141,6 +161,22 @@
 .menu ul a {
   font-size: var(--fs-md);
   width: 100%;
+}
+
+/* The one action, last and filled. */
+.menu .main {
+  margin-top: var(--space-xs);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-ink-line);
+}
+
+.menu .main a,
+.menu .main a:hover {
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 @media (max-width: 75rem) {

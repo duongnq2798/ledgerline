@@ -104,7 +104,7 @@
   .full {
     display: block;
     position: sticky;
-    top: var(--space-lg);
+    top: calc(var(--slab) + var(--space-lg));
   }
 }
 
@@ -116,7 +116,7 @@
   .toc {
     display: block;
     position: sticky;
-    top: var(--space-lg);
+    top: calc(var(--slab) + var(--space-lg));
     align-self: start;
     font-size: var(--text-sm);
   }

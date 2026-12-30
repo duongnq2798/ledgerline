@@ -266,3 +266,37 @@ describe("commandSegments (F14: a long command wraps at its flags)", () => {
     expect(commandSegments("")).toBeNull();
   });
 });
+
+describe("the menu and the footer", () => {
+  it("name each page once and send every miner link to the guide", async () => {
+    const { SiteHeader } = await import("@/components/SiteHeader");
+    const { SiteFooter } = await import("@/components/SiteFooter");
+    const { MINING_URL } = await import("@/lib/config");
+    const head = renderToStaticMarkup(h(SiteHeader, { current: "home" }));
+    const foot = renderToStaticMarkup(h(SiteFooter));
+    for (const out of [head, foot]) {
+      expect(out).toMatch(/href="\/be-the-miner"[^>]*>Score an answer</);
+      expect(out).toMatch(new RegExp(`href="${MINING_URL}"[^>]*>Run a miner<`));
+      expect(out).not.toMatch(/Be the miner|Miner guide/);
+    }
+    const hrefs = [...foot.matchAll(/<li><a[^>]*href="([^"]+)"/g)].map((m) => m[1]!);
+    expect(hrefs.length).toBeGreaterThan(12);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  it("every docs link in the footer is a page that exists", async () => {
+    const { SiteFooter } = await import("@/components/SiteFooter");
+    const { DOCS } = await import("@/lib/docs");
+    const slugs = [...renderToStaticMarkup(h(SiteFooter)).matchAll(/href="\/docs\/([^"#]+)"/g)].map((m) => m[1]!);
+    expect(slugs.length).toBeGreaterThan(4);
+    for (const slug of slugs) expect(DOCS.map((d) => d.slug)).toContain(slug);
+  });
+
+  it("the header stays in reach, except where the page holds its own bars; the menu needs no script", async () => {
+    const { SiteHeader } = await import("@/components/SiteHeader");
+    expect(renderToStaticMarkup(h(SiteHeader, { current: "docs" }))).toContain("data-stay");
+    const miner = renderToStaticMarkup(h(SiteHeader, { current: "miner" }));
+    expect(miner).not.toContain("data-stay");
+    expect(miner).toContain("<details");
+  });
+});
