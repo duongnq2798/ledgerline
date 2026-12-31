@@ -35,9 +35,9 @@ def test_env_changes_only_the_lines_that_change(tmp_path):
 @pytest.mark.skipif(os.name != "posix", reason="Windows has no file modes")
 def test_env_is_private_even_when_it_was_not(tmp_path):
     f = tmp_path / "miner.env"
-    f.write_text("A=1\n")
+    f.write_text("A='1'\n")
     f.chmod(0o644)
-    assert not envfile.write(f, {"A": "1"})
+    assert not envfile.write(f, {"A": "1"})  # nothing to change but the mode
     assert stat.S_IMODE(f.stat().st_mode) == 0o600
     f.chmod(0o644)
     assert envfile.write(f, {"A": "2"}) and stat.S_IMODE(f.stat().st_mode) == 0o600
