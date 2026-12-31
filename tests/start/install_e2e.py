@@ -176,6 +176,35 @@ def main() -> None:
     assert t.end(5) == 0
     assert "over 6 documents (6 valid answers)" in t.seen and t.seen.count("  1.000  ") == 3
 
+    # A miner that was started by hand holds the port. Without a person it is left alone; after a yes
+    # the service takes its place.
+    if root:
+        old = subprocess.Popen(["bash", "-c", "set -a; . ./miner.env; LEDGERLINE_VLM_MODEL=old/model; "
+                                "exec .venv/bin/ledgerline miner --backend vlm"], cwd=clone, env=env,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            for _ in range(120):
+                try:
+                    urllib.request.urlopen("http://127.0.0.1:8091/health", timeout=3).close()
+                    break
+                except OSError:
+                    assert old.poll() is None, "the miner started by hand ended"
+                    time.sleep(0.5)
+            t = install("--status")
+            t.end(3)
+            assert f"(process {old.pid})" in t.seen and "running (systemd)" not in t.seen
+            t = install("--yes")
+            assert t.end(5) == 4 and "It was left alone" in t.seen and old.poll() is None
+            t = install()
+            t.answer("Stop it, and run the miner from here instead, as a service?", "", 5)
+            t.answer("Enter: look again, q: stop", "q", 3)
+            assert t.end(1) == 4 and "Its model is old/model" in t.seen
+            assert old.wait(10) is not None and "Starting it as a systemd service" in t.seen
+        finally:
+            old.kill()
+            old.wait()
+            subprocess.run(["systemctl", "disable", "--now", "ledgerline-miner"], check=False)
+
     # The whole command without a yes: it starts the miner and stops at the port, which is closed
     # on this machine. Nothing is registered.
     t = install("--yes")

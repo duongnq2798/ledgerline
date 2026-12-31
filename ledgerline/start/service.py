@@ -9,6 +9,7 @@ import logging.handlers
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -57,6 +58,86 @@ def healthy(port: int) -> bool:
         return r.status_code == 200 and r.json() == {"ok": True}
     except (httpx.HTTPError, ValueError):
         return False
+
+
+@dataclass(frozen=True)
+class Holder:
+    """The process that listens on a port."""
+
+    pid: int
+    argv: tuple[str, ...]
+    born: str  # its start time in clock ticks: with the pid it names one process, for good
+    settings: Mapping[str, str]  # the ones in SHOWN that it was started with
+
+    @property
+    def miner(self) -> bool:
+        """It runs `ledgerline miner`, through the script, `uv run` or `python -m`."""
+        return any(Path(a).name in ("ledgerline", "ledgerline.cli") and b == "miner"
+                   for a, b in zip(self.argv, self.argv[1:], strict=False))
+
+    @property
+    def command(self) -> str:
+        return " ".join(self.argv)
+
+
+# What we read of another process's environment. Its model key is there too, and stays there.
+SHOWN = ("LEDGERLINE_VLM_MODEL", "LEDGERLINE_WALLET_NAME", "LEDGERLINE_WALLET_HOTKEY")
+
+
+def _process(pid: int, proc: Path) -> Holder | None:
+    def parts(name: str) -> tuple[str, ...]:
+        text = (proc / str(pid) / name).read_bytes().decode("utf-8", "replace")
+        return tuple(text.rstrip("\0").split("\0"))
+
+    try:
+        # The name, in brackets, may hold spaces. The start time is field 22, the 20th after it.
+        born = (proc / str(pid) / "stat").read_text(encoding="utf-8", errors="replace")
+        settings = dict(s.split("=", 1) for s in parts("environ") if s.split("=", 1)[0] in SHOWN)
+        return Holder(pid, parts("cmdline"), born.rpartition(")")[2].split()[19], settings)
+    except (OSError, IndexError):
+        return None
+
+
+def holder(port: int, proc: Path = Path("/proc")) -> Holder | None:
+    """Who listens on this port. None when that cannot be told: not Linux, another user's process,
+    or more than one."""
+    inodes = set()
+    for table in ("tcp", "tcp6"):
+        try:
+            rows = (proc / "net" / table).read_text(encoding="ascii").splitlines()[1:]
+        except OSError:
+            continue
+        for row in rows:
+            f = row.split()
+            if len(f) > 9 and f[3] == "0A" and int(f[1].rpartition(":")[2], 16) == port:
+                inodes.add(f"socket:[{f[9]}]")
+    found = []
+    for d in proc.iterdir() if inodes else ():
+        if d.name.isdigit():
+            try:
+                if any(os.readlink(fd) in inodes for fd in (d / "fd").iterdir()):
+                    found.append(int(d.name))
+            except OSError:  # it ended, or it is another user's
+                continue
+    return _process(found[0], proc) if len(found) == 1 else None
+
+
+def stop_holder(h: Holder, port: int, seconds: float = 20, proc: Path = Path("/proc")) -> bool:
+    """Ask that process, and no other, to end, as Ctrl-C would. True once the port is free."""
+    if _process(h.pid, proc) != h:  # the number belongs to another process by now
+        return port_free(port)
+    try:
+        os.kill(h.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    except OSError:
+        return False
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if port_free(port):
+            return True
+        time.sleep(0.5)
+    return False
 
 
 def wait_healthy(port: int, alive: Callable[[], bool], seconds: float = 90) -> bool:
