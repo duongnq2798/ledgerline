@@ -25,7 +25,7 @@ from typing import Any
 import httpx
 
 from .. import minercheck
-from ..config import ConfigError, miner_settings, vlm_config
+from ..config import ConfigError, miner_settings, vlm_config, wallet_settings
 from ..config import _url as checked_url
 from ..validator.chain import ChainFailure
 from . import envfile, models, pages, reach, rounds, service, wallets
@@ -39,6 +39,7 @@ ONE_LINE = f"{DOWNLOAD} | bash"
 FEES_RAO = 2_000_000  # 0.002 test TAO kept for the fees of the two transactions
 LOW_SCORE = 0.6  # under this, ask before going on: our two honest miners average 0.86 and 0.91
 BASELINE = 0.28  # the OCR baseline's average at round 933, when the site cannot be read
+BACK_AGAIN_S = 12  # how long we watch whether something starts a stopped miner again
 VLM = "LEDGERLINE_VLM_"
 BASE_URL = VLM + "BASE_URL"
 KEY_CHARS = re.compile(r"[!-&(-\[\]-~]+")  # printable ASCII, without a space, a quote or a backslash
@@ -91,7 +92,7 @@ class Start:
         self.sd: service.Systemd | None = None
         self._shelf: dict[str, models.Listed] | None = None
         self.serving = False  # this run left the service running
-        self.hand_made = False  # a miner that somebody started by hand holds the port
+        self.hand_made = False  # an older miner, not started by this command, keeps the port
         self.wallet: wallets.WalletFiles | None = None
         self.given = {k: v.strip() for k in FROM_ENVIRONMENT if (v := self.environ.get(k))}
         self.ui.hide(self.given.get(VLM + "API_KEY", ""))
@@ -517,8 +518,12 @@ class Start:
                        f"or first remove its service: {sd.command('disable', '--now', service.NAME)}; "
                        f"rm {shlex.quote(str(sd.unit))}")
         active = sd.active()
+        if service.healthy(self.port) and not self.is_service(sd, self.port):
+            if not self.replace_old():
+                return
+            active = False
         if not active and service.healthy(self.port):
-            return self.by_hand()
+            raise self.other_login()
         if not active and not service.port_free(self.port):
             raise self.port_taken()
         now = {"code": self.code(), "env": self.env_stamp()}
@@ -538,6 +543,8 @@ class Start:
             if not service.wait_healthy(self.port, sd.active):
                 self.show_tail(sd.log_lines("-5min")[-8:])
                 raise Stop("the service did not start: the lines above say why.", FAILED)
+            if (now_on := service.holder(self.port)) and not now_on.service:
+                raise self.back_again()
             self.remember(service=now)
         self.serving = True
         stays = not sd.user or service.lingers(self.run) or self.linger()
@@ -564,11 +571,92 @@ class Start:
         self.ui.say("   Until you run it, the miner stops when you log out.")
         return False
 
-    def by_hand(self) -> None:
+    def is_service(self, sd: service.Systemd | None, port: int) -> bool:
+        """What answers on this port is the service, of this login or another. Active is not enough:
+        a service that cannot have its port is active for some seconds of every try."""
+        h = service.holder(port)
+        return h.service if h else bool(sd and sd.active())
+
+    def replace_old(self) -> bool:
+        """A miner that this command did not start answers on our port. True once it is stopped,
+        after a yes from a person: without a terminal nothing is stopped. False: it stays, and the
+        run may go on with it. Stops the run when its answers would not be this miner's."""
+        ui, port, old = self.ui, self.port, service.holder(self.port)
+        ui.say(f"   An older miner already answers on port {port}. This command did not start it. It "
+               "keeps the code and")
+        ui.say("   settings that it was started with, so what you set up above does not reach it.")
+        if old and old.miner:
+            wallet, model = self.show_old(old)
+            how = "as a service" if self.sd else "in this terminal"
+            if ui.interactive and ui.yes(f"Stop it, and run the miner from here instead, {how}?",
+                                         default=wallet and self.sd is not None):
+                self.stop_old(old)
+                return True
+            ui.say("   It was left alone. To replace it: stop it with  "
+                   f"kill {old.pid}  and run the same command again.")
+            if not (wallet and model):
+                raise Stop(f"the validator would get that miner's answers from port {port}, not the ones "
+                           "of the miner that you set up here. Nothing was registered or published.")
+        else:
+            ui.say("   It was left alone. To replace it: stop it where you started it, and run the "
+                   "same command again.")
         self.hand_made = True
-        self.ui.say(f"   A miner already answers on port {self.port}, started by hand. It keeps its "
-                    "old code and settings")
-        self.ui.say("   until you stop it. Stop it and run this again to have it managed here.")
+        return False
+
+    def like_ours(self, old: service.Holder) -> tuple[bool, bool]:
+        """Whether it was started with the wallet and with the model that miner.env names now."""
+        env, then = self.env(), old.settings
+
+        def place(settings: Mapping[str, str], home: str) -> tuple[str, str, str]:
+            w = wallet_settings(settings)
+            path = home + w.path[1:] if w.path.startswith("~/") else w.path
+            return w.name, w.hotkey, os.path.normpath(path)
+
+        try:
+            wallet = place(then, then.get("HOME", "~")) == place(env, str(self.home))
+        except ConfigError:  # it does not say which hotkey it has
+            wallet = False
+        return wallet, then.get(VLM + "MODEL") == env.get(VLM + "MODEL")
+
+    def show_old(self, old: service.Holder) -> tuple[bool, bool]:
+        ui, then = self.ui, old.settings
+        wallet, model = self.like_ours(old)
+        ui.say(f"   Process {old.pid}: {old.command[:200]}")
+        if not model:
+            ui.say(f"   Its model is {then.get(VLM + 'MODEL', 'not known')}. You chose "
+                   f"{self.env().get(VLM + 'MODEL')}.")
+        if not wallet:
+            named = [then[k] for k in ("LEDGERLINE_WALLET_NAME", "LEDGERLINE_WALLET_HOTKEY",
+                                       "LEDGERLINE_WALLET_PATH") if then.get(k)]
+            ui.say(f"   It may answer for another wallet: {' / '.join(named) or 'not known'}. If you "
+                   "want to keep both miners,")
+            ui.say(f"   say no here, and give this one its own port: LEDGERLINE_PORT in {self.env_file}.")
+        return wallet, model
+
+    def other_login(self) -> Stop:
+        return Stop(f"the service {service.NAME} already runs a miner on port {self.port}, and this login "
+                    "does not manage that service. Log in with ssh as the user who set it up (after su or "
+                    "sudo it is not the same), and run the same command there.")
+
+    def back_again(self) -> Stop:
+        return Stop(f"the old miner is back on port {self.port}: something on this machine starts it "
+                    "again, such as a service, a loop in a script or tmux. Stop that, then run the "
+                    "same command.")
+
+    def stop_old(self, old: service.Holder) -> None:
+        ui, port = self.ui, self.port
+        ui.say("   Stopping it ...")
+        if self.sd:  # ours may be trying for the same port
+            self.sd.ctl("stop", service.NAME)
+        if not service.stop_holder(old, port):
+            raise Stop(f"process {old.pid} still holds port {port}. Stop it yourself, then run the "
+                       "same command.")
+        for _ in range(BACK_AGAIN_S):  # a service or a loop of the user's may start it again
+            if not service.port_free(port):
+                raise self.back_again()
+            self.sleep(1)
+        ui.say("   It is stopped. If a script or a crontab line of yours starts it at boot, remove "
+               "that line.")
 
     def port_taken(self) -> Stop:
         return Stop(f"another program uses port {self.port}. Stop it, or choose a port: put "
@@ -576,7 +664,10 @@ class Start:
 
     def run_here(self) -> None:
         if service.healthy(self.port):
-            return self.by_hand()
+            if self.is_service(None, self.port):
+                raise self.other_login()
+            if not self.replace_old():
+                return
         if not service.port_free(self.port):
             raise self.port_taken()
         self.ui.say("   Starting the miner ...")
@@ -584,6 +675,8 @@ class Start:
         if not service.wait_healthy(self.port, self.child.alive):
             self.show_tail(list(self.child.tail)[-8:])
             raise Stop("the miner did not start: the lines above say why.", FAILED)
+        if (now_on := service.holder(self.port)) and now_on.pid != self.child.pid:
+            raise self.back_again()
         self.ui.say("   There is no systemd here, so the miner runs inside this terminal. It stops "
                     "when you close it" if not service.has_systemd() else
                     "   This login cannot use systemd (after su or sudo -u it cannot), so the miner "
@@ -594,7 +687,6 @@ class Start:
             self.ui.say("   Until then it stops when you close the terminal")
         self.ui.say("   or press Ctrl-C. To keep it, run this inside tmux, and keep the machine "
                     "awake.")
-        return None
 
     # --- 6: the port ---------------------------------------------------------------------------
 
@@ -880,6 +972,9 @@ class Start:
         port, sd = env.get("LEDGERLINE_PORT", "8091"), self.systemd()
         if sd is None:
             line("5 run    ", False, "run the miner in this terminal (no systemd here)")
+        elif service.healthy(int(port)) and not self.is_service(sd, int(port)):
+            line("5 run    ", False, f"ask whether to stop the older miner on port {port}, which this "
+                                     f"command did not start, then write {sd.unit} and start it")
         elif sd.active() and self.state().get("service") == {"code": self.code(),
                                                               "env": self.env_stamp()}:
             line("5 run    ", True, "the service runs this code and these settings")
@@ -901,10 +996,22 @@ class Start:
             raise Stop(f"nothing is set up here yet. Start with: {ONE_LINE}", FAILED)
         w = self.choose_wallet(ask=False)
         port, hotkey, sd = int(env.get("LEDGERLINE_PORT", "8091")), w.hotkey_ss58(), self.systemd()
-        up = service.healthy(port)
-        by = " (systemd)" if sd and sd.active() else ""
-        ui.say(f"service     {'running' + by if up else 'NOT running'} on port {port}, model "
-               f"{env.get(VLM + 'MODEL')}")
+        up, model = service.healthy(port), env.get(VLM + "MODEL")
+        ours = up and self.is_service(sd, port)
+        old = service.holder(port) if up and not ours else None
+        # With systemd, whatever else answers is not ours. Without it, what differs from miner.env.
+        stray = up and not ours and (bool(sd) or bool(old and self.like_ours(old) != (True, True)))
+        if stray:
+            ui.say(f"service     NOT running. An older miner answers on port {port}"
+                   + (f" (process {old.pid})." if old else "."))
+            then = old.settings.get(VLM + "MODEL", "not known") if old else model
+            ui.say("            It keeps the code and settings that it was started with"
+                   + (f": model {then}, not {model}." if then != model else "."))
+            ui.say(f"            To replace it: {self.one_line()}   (it asks first)")
+        else:
+            by = "" if not ours else " (systemd)" if sd and sd.active() else (
+                " (systemd, the service of another login)")
+            ui.say(f"service     {'running' + by if up else 'NOT running'} on port {port}, model {model}")
         if not up:
             ui.say(f"            To start it: {self.one_line()}")
         got = self.look(port)
@@ -925,9 +1032,10 @@ class Start:
         lines = sd.log_lines() if sd else (
             log.read_text(encoding="utf-8", errors="replace").splitlines() if log.exists() else [])
         good, bad, last = service.last_answers(lines)
-        ui.say(f"last 24 h   {good} answered, {bad} not" if sd else
+        ui.say("last 24 h   not known: the older miner writes its log where it was started" if stray
+               else f"last 24 h   {good} answered, {bad} not" if sd else
                f"in the log  {good} answered, {bad} not")
-        if last:
+        if last and not stray:
             ui.say(f"            {last[:200]}")
         try:
             newest = self.newest()
@@ -938,7 +1046,7 @@ class Start:
                    "2.5 hours old)")
         except rounds.FetchError as e:
             ui.say(f"last score  not known: {e}")
-        return DONE if up else WAITING
+        return DONE if up and not stray else WAITING
 
 
 def main(opts: Options, *, status: bool = False, dry_run: bool = False) -> int:

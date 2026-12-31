@@ -120,6 +120,9 @@ To see if the miner runs, if its port is open, its uid, its last answers and its
 ~/ledgerline/.venv/bin/ledgerline start --status
 ```
 
+- **An older miner on this machine:** if you started one by hand before, it keeps the port, its old
+  model and its old key. On Linux, `--status` says so. Run the one command again: it shows you that process and
+  asks before it stops it.
 - **Update:** run the one command again. It gets the new code and restarts the miner.
 - **Change the model:** `~/ledgerline/.venv/bin/ledgerline start --new-model`
 - **Score it on new pages:** `~/ledgerline/.venv/bin/ledgerline start --check` draws 8 pages as a

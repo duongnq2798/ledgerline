@@ -80,6 +80,8 @@ class Machine:
         self.wallets, self.chain = tmp / "home" / ".bittensor" / "wallets", chain
         self.ran: list[list[str]] = []
         self.active, self.linger, self.btcli_works = False, True, True
+        self.old: service.Holder | None = None  # a miner that the command did not start
+        self.stopped: list[int] = []
 
     def __call__(self, argv, **kw):
         argv = [Path(argv[0]).stem, *argv[1:]]
@@ -102,6 +104,8 @@ class Machine:
                 return ok(argv, "active\n" if self.active else "inactive\n")
             if "restart" in argv:
                 self.active = True
+            if "stop" in argv:
+                self.active = False
         elif argv[0] == "loginctl" and "show-user" in argv:
             return ok(argv, f"Linger={'yes' if self.linger else 'no'}\n")
         return ok(argv)
@@ -138,10 +142,19 @@ def world(tmp_path, monkeypatch):
         calls["model"].append(dict(env))
         return models.Tried(True, 2.0, 0.95, status=200, tokens=(2000, 1000))
 
+    def stop_holder(old, port):
+        assert old == machine.old
+        machine.stopped.append(old.pid)
+        machine.old = None
+        return True
+
     # the service, once systemd says it is active, answers on its port
     monkeypatch.setattr(service, "miner_argv", lambda: ["/x/bin/python", "-m", "ledgerline.cli"])
-    monkeypatch.setattr(service, "healthy", lambda port: machine.active)
-    monkeypatch.setattr(service, "port_free", lambda port, host="": not machine.active)
+    monkeypatch.setattr(service, "healthy", lambda port: machine.active or bool(machine.old))
+    monkeypatch.setattr(service, "port_free",
+                        lambda port, host="": not (machine.active or machine.old))
+    monkeypatch.setattr(service, "holder", lambda port: machine.old)
+    monkeypatch.setattr(service, "stop_holder", stop_holder)
     monkeypatch.setattr(service.time, "sleep", lambda s: None)
     monkeypatch.setattr(reach, "is_wsl", lambda: False)
     monkeypatch.setattr(reach, "firewall_commands", lambda port, **kw: [])
