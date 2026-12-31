@@ -154,6 +154,28 @@ def test_a_failed_model_call_is_explained_and_changes_nothing(world):
     assert stop(s).code == FAILED
 
 
+def test_enter_after_a_model_that_is_gone_leads_to_another_one(world):
+    """A miner.env from last month can name a model that the provider has retired since."""
+    s = world("", "", check_only=True)  # Enter, then Enter for the first model on the list
+    s.save_env({"LEDGERLINE_VLM_PROVIDER": "openai", "LEDGERLINE_VLM_API_KEY": KEY,
+                "LEDGERLINE_VLM_BASE_URL": "https://openrouter.ai/api/v1",
+                "LEDGERLINE_VLM_MODEL": "old/retired-1"})
+    works, asked = s.call_model, []
+
+    def call(env, page):
+        asked.append(env["LEDGERLINE_VLM_MODEL"])
+        if asked[-1] == "old/retired-1":
+            return models.Tried(False, 0.2, 0.0, "the provider does not have the model", 404)
+        return works(env, page)
+
+    s.call_model = call
+    assert s.go() == DONE
+    assert asked[0] == "old/retired-1" and asked[1] in models.SUGGESTED and len(asked) == 2
+    env = envfile.read(s.env_file)
+    assert env["LEDGERLINE_VLM_MODEL"] == asked[1] and env["LEDGERLINE_VLM_API_KEY"] == KEY
+    assert "try again" not in s.person.text
+
+
 def test_an_unknown_key_is_asked_about_never_guessed(world):
     s = world("sk-abcdefabcdef", "5", "https://api.example.com/v1/", "big-vision", check_only=True)
     s.go()
