@@ -36,15 +36,29 @@ Built for the 2026 Bittensor Global Hackathon, Track 1 "Build a Subnet". Live on
 
 | Result | Evidence |
 |---|---|
-| 905 of 905 checked rounds recompute to the weights we logged (rounds 29 to 933, read 2026-12-29), and anyone can repeat the check | [See the record](docs/JUDGING.md), [verify a round](https://ledgerlinesubnet.com/verify) |
+| 1,008 of 1,008 checked rounds recompute to the weights we logged (newest: round 1037, read 2026-12-31), and anyone can repeat the check | [See every round](https://ledgerlinesubnet.com/rounds), [verify one](https://ledgerlinesubnet.com/verify) |
+| One command sets up a miner, scores it with the validator's own scorer and registers it. It is tested on clean Linux and macOS machines | [Miner guide](https://ledgerlinesubnet.com/docs/mining), [test runs](https://github.com/duongnq2798/ledgerline/actions/workflows/install.yml) |
+| Two more miners that we do not run (uids 15 and 16) registered on 2026-12-31, the day that command went live | [On chain](docs/evidence/chain/metagraph-697-2026-12-31.txt) |
 | A miner we do not run was the best paid for 76 rounds in a row, 443 to 518 | [Its record, round by round](docs/evidence/outside-miner/README.md) |
 | Our miner `vlm-b` scored 0.920 on 100 photographs of real receipts | [Method and intervals](docs/evidence/cord/README.md) |
 | A round with 256 simulated miners took about 6 minutes; rounds are 30 minutes apart | [Load test](docs/evidence/scale/README.md) |
+| About 1,500 Python tests and more than 430 site tests run on every push | [CI runs](https://github.com/duongnq2798/ledgerline/actions/workflows/ci.yml) |
+
+## Mine in one command
+
+On Linux, macOS or WSL2, with an API key for any model that reads images:
+
+```bash
+curl -fsSL https://ledgerlinesubnet.com/miner.sh | bash
+```
+
+It tests your model, scores your miner before you register, checks your port from outside and asks
+before anything goes on chain. More in [Run a miner](#run-a-miner).
 
 ## On chain
 
-Bittensor testnet, **netuid 697**, as read on 2026-12-29
-([metagraph](docs/evidence/chain/metagraph-697-2026-12-29.txt)).
+Bittensor testnet, **netuid 697**, as read on 2026-12-31
+([metagraph](docs/evidence/chain/metagraph-697-2026-12-31.txt)).
 
 | uid | Role | Run by | Hotkey |
 |---|---|---|---|
@@ -60,6 +74,8 @@ Bittensor testnet, **netuid 697**, as read on 2026-12-29
 | 5 | Floor miner: prior (one fixed answer per form) | Ledgerline | `5FgVxE617WGSNrCP6228BoD4JshnkpebeHEe37x828kyiZPJ` |
 | 6 | Floor miner: oversize answers | Ledgerline | `5ChfdCuGECAytHfo7c8XePGrugxdeHf1wMgsJCJ75ekhRU9W` |
 | 14 | Outside miner | Someone else, on their own host | `5ERCDMWNsPvRKfmVk8Pk4xkuQ5EXmAynavpbmzHtakJw2Q1u` |
+| 15 | Outside miner | Someone else, on their own host | `5GRdz8ndkwbRZBFhBoqgypxgvPDjQYw4o21biLRaPFV8VdeZ` |
+| 16 | Outside miner | Someone else, on their own host | `5G4PH9R5PN4FrHLiGL7VBVmBsbFK7gJy9sbm7cF3rqLVn8Vo` |
 
 Uids 1, 2 and 7 are registered but not queried.
 
@@ -193,6 +209,9 @@ The full walk-through, with every formula, threshold and live example, is in
 - **A harder document tier.** Since round 535 (2026-12-20) rounds include `hard` documents:
   longer, stamped, folded, often turned, with look-alike dates and numbers. *Why it matters:*
   it gives strong miners something to compete on.
+- **One command to mine.** It connects your model, runs a scored test, keeps the miner running and
+  registers it after your yes. *Why it matters:* a new miner needs a model key and one line, not a
+  day of setup.
 - **Test before you register.** `ledgerline miner-check` scores your running miner on generated
   documents exactly as a round would, with no registration and no stake.
 - **A product surface.** The gateway returns JSON with the serving miner's measured accuracy,
@@ -330,7 +349,8 @@ The attacks, the defenses and the test for each are in the threat model in
 | **Done** | Public gateway and API (trusted lane); public site with leaderboard and verify recipe |
 | **Done** | Harder document tier (`v5-hard-docs`, round 535) |
 | **Done** | Service charge on receipts (`receipt.v2`, `v6-service-charge`, round 898) |
-| **In progress** | Outside miners: the first (uid 14) joined in round 277 and was the best paid in rounds 443 to 518 ([its record](docs/evidence/outside-miner/README.md)); the goal is 3 or more |
+| **Done** | One command to set up a miner (2026-12-31) |
+| **In progress** | Outside miners: uid 14 joined in round 277 and was the best paid in rounds 443 to 518 ([its record](docs/evidence/outside-miner/README.md)); uids 15 and 16 registered on 2026-12-31. The goal is 3 or more that each beat the OCR baseline |
 | **Planned** | Customer interviews and a pilot; paying for pages; self-serve keys |
 | **Planned** | After the submission: about 120 phone photos of printed documents in the scored pool (code built), and a second validator |
 | **Planned** | Mainnet, only when the [mainnet gate](https://ledgerlinesubnet.com/docs/roadmap) holds |
