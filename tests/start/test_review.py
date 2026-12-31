@@ -42,6 +42,24 @@ def test_the_service_reads_a_hand_written_file_as_the_test_did(world):
     assert f.read_bytes() == before
 
 
+def test_remove_never_deletes_a_wallet_or_another_folder(world):
+    inside = world.clone / "wallets"
+    make_wallet(inside)
+    s = world(KEY, "", "", environ={"LEDGERLINE_WALLET_PATH": str(inside)})
+    s.go()
+    remove = next(x for x in s.person.heard if x.strip().startswith("remove"))
+    assert "rm -rf" not in remove and "whatever you remove" not in s.person.text
+    assert "Move" in s.person.text
+
+
+def test_commands_to_copy_are_quoted(world, tmp_path):
+    s = world(KEY, "", "")
+    s.go()
+    s.root = Path("/srv/my miner")
+    said = dict(s.commands())
+    assert "rm -rf /srv/my miner" not in said["remove"].replace("\\", "/")
+
+
 def test_a_lock_file_is_not_a_hotkey(tmp_path):
     make_wallet(tmp_path, "old", "h1")
     (tmp_path / "old" / "hotkeys" / "h1.lock").write_text("")

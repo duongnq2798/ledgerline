@@ -711,7 +711,11 @@ class Start:
         ui.say("")
         for name, command in self.commands():
             ui.say(f"   {name:<8} {command}")
-        ui.say(f"   Your wallet stays in {self.wallet.path}, whatever you remove.")
+        if self.wallet_inside():
+            ui.say(f"   Your wallet is inside that folder, in {self.wallet.path}. Move it out before you "
+                   "delete the folder.")
+        else:
+            ui.say(f"   Your wallet stays in {self.wallet.path}, whatever you remove.")
 
     def one_line(self) -> str:
         """The install command, for the folder that this miner is in."""
@@ -719,19 +723,28 @@ class Start:
             return ONE_LINE
         return f"{DOWNLOAD} | LEDGERLINE_DIR={shlex.quote(str(self.root))} bash"
 
+    def wallet_inside(self) -> bool:
+        """The wallet lies in the clone (~/ledgerline/wallets is this project's old default)."""
+        return self.wallet.path.resolve().is_relative_to(self.root.resolve())
+
     def commands(self) -> list[tuple[str, str]]:
-        out = [("status", f"{Path(sys.executable).with_name('ledgerline')} start --status"),
+        """Lines to copy into a shell. None of them deletes a wallet."""
+        q = shlex.quote
+        delete = f"rm -rf {q(str(self.root))}" if not self.wallet_inside() else (
+            f"then move your wallet out of {self.root} and delete that folder")
+        program = q(str(Path(sys.executable).with_name("ledgerline")))
+        out = [("status", f"{program} start --status"),
                ("update", f"{self.one_line()}   (the same command)")]
         if self.hand_made:
             return out
         if sd := self.sd:
             return [("log", sd.journal("-f")), *out,
                     ("stop", sd.command("stop", service.NAME)),
-                    ("remove", (f"{sd.command('disable', '--now', service.NAME)}; rm {sd.unit}; "
-                               f"rm -rf {self.root}"))]
+                    ("remove", (f"{sd.command('disable', '--now', service.NAME)}; "
+                               f"rm {q(str(sd.unit))}; {delete}"))]
         return [("log", str(self.work / "miner.log")), *out,
                 ("stop", "Ctrl-C in the terminal where it runs"),
-                ("remove", f"stop it, then rm -rf {self.root}")]
+                ("remove", f"stop it, then {delete.removeprefix('then ')}")]
 
     def stay(self) -> int:
         """No systemd: the miner is a child of this process, so this process stays."""
