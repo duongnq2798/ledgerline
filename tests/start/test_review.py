@@ -73,3 +73,17 @@ def test_a_price_that_rose_while_the_question_was_open_is_asked_again(world):
     s.chain.burn_rao = lambda: next(prices)
     s.go()
     assert not s.machine.count("btcli", "register") and "0.0009" in s.person.text
+
+
+def test_a_key_and_a_model_are_enough_when_the_prefix_is_known(world):
+    s = world(environ={"LEDGERLINE_VLM_API_KEY": KEY, "LEDGERLINE_VLM_MODEL": "a/b"},
+              interactive=False, check_only=True)
+    make_wallet(world.machine.wallets)
+    assert s.go() == DONE
+    env = envfile.read(s.env_file)
+    assert env["LEDGERLINE_VLM_BASE_URL"] == "https://openrouter.ai/api/v1"
+    assert env["LEDGERLINE_VLM_MODEL"] == "a/b"
+    # and again, for a new model, with the same environment
+    s = world(environ={"LEDGERLINE_VLM_API_KEY": KEY}, interactive=False, check_only=True,
+              new_model=True)
+    assert s.go() == DONE

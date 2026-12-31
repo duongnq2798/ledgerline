@@ -153,10 +153,11 @@ class Start:
                 self.ui.say(f"   {env[VLM + 'MODEL']}, tested before.")
                 return
         else:
-            env = {}
+            env = given
         block = {k: env[k] for k in env if k.startswith(VLM)}
         while True:
-            if not (block.get(VLM + "MODEL") and block.get(VLM + "API_KEY")):
+            if not (block.get(VLM + "MODEL") and block.get(VLM + "API_KEY") and (
+                    block.get(VLM + "BASE_URL") or block.get(VLM + "PROVIDER") == "anthropic")):
                 block = self.pick_model(block)
             if self.test_model(block):
                 return
