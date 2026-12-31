@@ -4,6 +4,7 @@ installer let it be, and every page of its rounds failed while `--status` said "
 import os
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -21,15 +22,16 @@ def stop(s):
     return e.value
 
 
-def old_miner(**settings):
+def old_miner(settings, **other):
     argv = ("/x/python", "/root/ledgerline/.venv/bin/ledgerline", "miner", "--backend", "vlm")
-    return service.Holder(280902, argv, "77", settings)
+    return service.Holder(280902, argv, "77", {k: v for k, v in {**settings, **other}.items() if v})
 
 
 def set_up(world, *answers, **options):
     """Set up once, up to the score. Then an older miner answers on the port."""
-    world(KEY, "", check_only=True).go()
-    world.machine.old = old_miner(**{MODEL: "claude-sonnet-4-5"})
+    first = world(KEY, "", check_only=True)
+    first.go()
+    world.machine.old = old_miner(first.env(), **{MODEL: "claude-sonnet-4-5"})
     return world(*answers, **options)
 
 
@@ -43,27 +45,90 @@ def test_after_a_yes_the_old_miner_makes_way_for_the_service(world):
     assert "Starting it as a systemd service" in said
 
 
-def test_after_a_no_the_old_miner_is_left_alone(world):
+def untouched(world):
+    m = world.machine
+    return not m.stopped and not m.active and not m.count("register") and not m.count("serve-axon")
+
+
+def test_after_a_no_nothing_is_registered_for_a_miner_with_another_model(world):
+    s = set_up(world, "n")
+    assert stop(s).code == WAITING
+    assert untouched(world) and "kill 280902" in s.person.text
+
+
+def test_after_a_no_a_miner_with_the_same_settings_may_go_on(world):
     s = set_up(world, "n", "y")
-    assert s.go() == DONE
-    assert not world.machine.stopped and not world.machine.active and s.hand_made
-    assert "kill 280902" in s.person.text
+    world.machine.old = old_miner(s.env())
+    assert s.go() == DONE and s.hand_made
+    assert not world.machine.stopped and world.machine.count("serve-axon")
 
 
 @pytest.mark.parametrize("options", [{}, {"yes": True}, {"yes": True, "register": True}])
 def test_without_a_person_nothing_is_stopped(world, options):
     s = set_up(world, interactive=False, **options)
-    s.go()
-    assert not world.machine.stopped and not world.machine.active
-    assert "left alone" in s.person.text
+    assert stop(s).code == WAITING
+    assert untouched(world) and "left alone" in s.person.text
 
 
-def test_a_miner_of_another_wallet_is_not_stopped_by_enter(world):
+@pytest.mark.parametrize("other", [
+    {"LEDGERLINE_WALLET_HOTKEY": "second"},
+    {"LEDGERLINE_WALLET_PATH": "/home/you/.bittensor/wallets"},  # the same names in another folder
+    {"LEDGERLINE_WALLET_NAME": ""},  # it was not set, so that miner took the default name
+    {"LEDGERLINE_WALLET_HOTKEY": ""}])
+def test_a_miner_of_another_wallet_is_not_stopped_by_enter(world, other):
+    s = set_up(world, "")
+    world.machine.old = old_miner(s.env(), **other)
+    stop(s)
+    assert untouched(world)
+    assert "another wallet" in s.person.text and "LEDGERLINE_PORT" in s.person.text
+
+
+def test_a_wallet_path_in_the_home_folder_is_the_same_path(world):
+    s = set_up(world)
+    env = s.env()
+    home = s.home.as_posix()
+    assert env["LEDGERLINE_WALLET_PATH"].startswith(home + "/")
+    short = "~" + env["LEDGERLINE_WALLET_PATH"][len(home):]
+    old = old_miner(env, LEDGERLINE_WALLET_PATH=short, HOME=home)
+    assert s.like_ours(old) == (True, True)
+    assert s.like_ours(old_miner(env, LEDGERLINE_WALLET_PATH=short, HOME="/home/b")) == (False, True)
+
+
+def test_our_own_service_does_not_hide_an_old_miner(world, monkeypatch):
+    """The old one has the port. Our service fails to get it and is `active` during every try."""
+    monkeypatch.setattr(flow.Start, "newest", lambda self: {"round": 1, "miners": []})
     s = set_up(world, "", "y")
-    world.machine.old = old_miner(LEDGERLINE_WALLET_HOTKEY="second")
-    s.go()
-    assert not world.machine.stopped
-    assert "another wallet: second" in s.person.text and "LEDGERLINE_PORT" in s.person.text
+    world.machine.active = True
+    assert world().status() == WAITING
+    assert s.go() == DONE
+    ran = [a for a in world.machine.ran if a[0] == "systemctl"]
+    assert world.machine.stopped == [280902]
+    stops, starts = (next(i for i, a in enumerate(ran) if w in a) for w in ("stop", "restart"))
+    assert stops < starts
+
+
+def test_an_old_miner_that_takes_the_port_first_stops_the_run(world, monkeypatch):
+    s = set_up(world, "")
+    old = world.machine.old
+
+    def wait(port, alive):
+        world.machine.old = old  # its own service was slower than our watch
+        return True
+
+    monkeypatch.setattr(service, "wait_healthy", wait)
+    assert "is back on port 8091" in str(stop(s))
+    assert not s.state().get("service") and "It runs, and starts again" not in s.person.text
+
+
+@pytest.mark.parametrize("systemd", [True, False])
+def test_the_service_of_another_login_is_not_an_old_miner(world, monkeypatch, systemd):
+    """After `su - user`, or as root when a user's service runs the miner."""
+    monkeypatch.setattr(flow.Start, "newest", lambda self: {"round": 1, "miners": []})
+    s = set_up(world, systemd=systemd)
+    world.machine.old = replace(world.machine.old, service=True)
+    assert "does not manage that service" in str(stop(s)) and untouched(world)
+    s = world(systemd=systemd)
+    assert s.status() == DONE and "the service of another login" in s.person.text
 
 
 def test_a_process_that_cannot_be_named_is_not_offered_to_stop(world, monkeypatch):
@@ -94,9 +159,18 @@ def test_an_old_miner_that_does_not_end_stops_the_run(world, monkeypatch):
 
 
 def test_without_systemd_enter_leaves_the_old_miner_alone(world):
-    s = set_up(world, "", "y", systemd=False)
-    s.go()
-    assert not world.machine.stopped and "in this terminal" in s.person.text
+    s = set_up(world, "", systemd=False)
+    stop(s)
+    assert untouched(world) and "in this terminal" in s.person.text
+
+
+def test_status_without_systemd_tells_an_old_miner_by_its_settings(world, monkeypatch):
+    monkeypatch.setattr(flow.Start, "newest", lambda self: {"round": 1, "miners": []})
+    s = set_up(world, systemd=False)
+    assert s.status() == WAITING and "NOT running. An older miner" in s.person.text
+    world.machine.old = old_miner(s.env())
+    s = world(systemd=False)
+    assert s.status() == DONE and "running on port 8091" in s.person.text
 
 
 def test_status_does_not_call_an_old_miner_ours(world, monkeypatch):
@@ -108,7 +182,7 @@ def test_status_does_not_call_an_old_miner_ours(world, monkeypatch):
     said = s.person.text
     chosen = s.env()[MODEL]
     for part in ("service     NOT running", "(process 280902)", f"claude-sonnet-4-5, not {chosen}",
-                 "run this and say yes", "last 24 h   not known", "0 of 8 answers valid (http_500)"):
+                 "(it asks first)", "last 24 h   not known", "0 of 8 answers valid (http_500)"):
         assert part in said
     assert "running (systemd)" not in said and not world.machine.stopped
 
@@ -160,7 +234,8 @@ def real(tmp_path):
 def test_the_holder_of_a_port_is_found_and_stopped(real):
     p, port = real
     old = service.holder(port)
-    assert old.pid == p.pid and old.miner and dict(old.settings) == {MODEL: "old/model"}
+    assert old.pid == p.pid and old.miner and not old.service
+    assert old.settings[MODEL] == "old/model" and set(old.settings) <= set(service.SHOWN)
     assert KEY not in repr(old)
     other = service.Holder(old.pid, old.argv, "1", old.settings)  # the same number, another process
     assert not service.stop_holder(other, port) and p.poll() is None

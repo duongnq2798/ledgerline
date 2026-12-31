@@ -68,6 +68,7 @@ class Holder:
     argv: tuple[str, ...]
     born: str  # its start time in clock ticks: with the pid it names one process, for good
     settings: Mapping[str, str]  # the ones in SHOWN that it was started with
+    service: bool = False  # systemd runs it as `ledgerline-miner`, for this login or another
 
     @property
     def miner(self) -> bool:
@@ -81,7 +82,8 @@ class Holder:
 
 
 # What we read of another process's environment. Its model key is there too, and stays there.
-SHOWN = ("LEDGERLINE_VLM_MODEL", "LEDGERLINE_WALLET_NAME", "LEDGERLINE_WALLET_HOTKEY")
+SHOWN = ("LEDGERLINE_VLM_MODEL", "LEDGERLINE_WALLET_NAME", "LEDGERLINE_WALLET_HOTKEY",
+         "LEDGERLINE_WALLET_PATH", "HOME")
 
 
 def _process(pid: int, proc: Path) -> Holder | None:
@@ -93,7 +95,8 @@ def _process(pid: int, proc: Path) -> Holder | None:
         # The name, in brackets, may hold spaces. The start time is field 22, the 20th after it.
         born = (proc / str(pid) / "stat").read_text(encoding="utf-8", errors="replace")
         settings = dict(s.split("=", 1) for s in parts("environ") if s.split("=", 1)[0] in SHOWN)
-        return Holder(pid, parts("cmdline"), born.rpartition(")")[2].split()[19], settings)
+        return Holder(pid, parts("cmdline"), born.rpartition(")")[2].split()[19], settings,
+                      f"/{NAME}.service" in "".join(parts("cgroup")))
     except (OSError, IndexError):
         return None
 
@@ -174,6 +177,10 @@ class Child:
             self._log.emit(logging.makeLogRecord({"msg": "%s", "args": (line,)}))
             if self.on_line:
                 self.on_line(line)
+
+    @property
+    def pid(self) -> int:
+        return self._p.pid
 
     def alive(self) -> bool:
         return self._p.poll() is None

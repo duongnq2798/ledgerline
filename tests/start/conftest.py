@@ -104,6 +104,8 @@ class Machine:
                 return ok(argv, "active\n" if self.active else "inactive\n")
             if "restart" in argv:
                 self.active = True
+            if "stop" in argv:
+                self.active = False
         elif argv[0] == "loginctl" and "show-user" in argv:
             return ok(argv, f"Linger={'yes' if self.linger else 'no'}\n")
         return ok(argv)

@@ -70,9 +70,14 @@ class Talk:
         print(text[self.printed:], end="", flush=True)
         self.printed = max(self.printed, len(text))
 
-    def answer(self, prompt: str, text: str, minutes: float = 1) -> None:
+    def answer(self, prompt: str, text: str, minutes: float = 1, skip: str = "") -> None:
+        """Answer this prompt. Enter goes to a `skip` prompt, if that one comes first."""
         end = time.monotonic() + minutes * MINUTE
         while (i := self.seen.find(prompt, self.at)) < 0:
+            if skip and (j := self.seen.find(skip, self.at)) >= 0:
+                self.at = j + len(skip)
+                os.write(self.fd, b"\n")
+                continue
             assert self._more(end), f"it ended before it asked: {prompt}"
         self.at = i + len(prompt)
         time.sleep(0.5)  # a hidden question first switches the echo off
@@ -179,8 +184,9 @@ def main() -> None:
     # A miner that was started by hand holds the port. Without a person it is left alone; after a yes
     # the service takes its place.
     if root:
-        old = subprocess.Popen(["bash", "-c", "set -a; . ./miner.env; LEDGERLINE_VLM_MODEL=old/model; "
-                                "exec .venv/bin/ledgerline miner --backend vlm"], cwd=clone, env=env,
+        by_hand = ("set -a; . ./miner.env; LEDGERLINE_VLM_MODEL=old/model; "
+                   "exec .venv/bin/ledgerline miner --backend vlm")
+        old = subprocess.Popen(["bash", "-c", by_hand], cwd=clone, env=env,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             for _ in range(120):
@@ -197,7 +203,7 @@ def main() -> None:
             assert t.end(5) == 4 and "It was left alone" in t.seen and old.poll() is None
             t = install()
             t.answer("Stop it, and run the miner from here instead, as a service?", "", 5)
-            t.answer("Enter: look again, q: stop", "q", 3)
+            t.answer("Enter: look again, q: stop", "q", 3, skip="Your public IPv4 address")
             assert t.end(1) == 4 and "Its model is old/model" in t.seen
             assert old.wait(10) is not None and "Starting it as a systemd service" in t.seen
         finally:
