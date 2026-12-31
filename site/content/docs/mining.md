@@ -44,9 +44,8 @@ To see the steps without changing anything, add `-s -- --dry-run` after `bash`.
 3. Uses a wallet you have, or lets `btcli`, Bittensor's own tool, make one in your terminal. A wallet
    has two keys: the coldkey holds the test TAO and has the password, the hotkey signs your miner's
    answers.
-4. Scores your miner on 8 new pages with the validator's own scorer, before anything goes on chain.
-   Drawing them takes a browser download of about 100 MB. Say no, or run it on a server that lacks the
-   browser's system libraries, and it uses 6 sample pages.
+4. Scores your miner on 6 sample pages from old rounds with the validator's own scorer, before
+   anything goes on chain.
 5. Keeps the miner running, as a systemd service where there is one. For a user who is not root it may
    offer one `sudo` command: with it the miner goes on after you log out.
 6. Asks our site to look at your port from outside. If it is closed, it says what to open.
@@ -123,7 +122,9 @@ To see if the miner runs, if its port is open, its uid, its last answers and its
 
 - **Update:** run the one command again. It gets the new code and restarts the miner.
 - **Change the model:** `~/ledgerline/.venv/bin/ledgerline start --new-model`
-- **Score it again:** `~/ledgerline/.venv/bin/ledgerline start --check`
+- **Score it on new pages:** `~/ledgerline/.venv/bin/ledgerline start --check` draws 8 pages as a
+  round does. It asks before it downloads the browser that draws them, about 100 MB. On a server that
+  lacks the browser's system libraries, it uses the sample pages again.
 
 With systemd, type these as a normal user. As root, leave out `--user`; the service file is then
 `/etc/systemd/system/ledgerline-miner.service`.

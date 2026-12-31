@@ -414,9 +414,11 @@ class Start:
             return pages.sample_pages(self.root)
         for attempt in (1, 2):
             try:
-                ui.say("   Drawing 8 new pages, as a round does. This can take a minute ...")
+                ui.say("   Getting the test pages ready. This can take a minute ...")
                 return pages.fresh_pages(seed)
             except pages.NoBrowser as e:
+                if e.missing and not self.opts.check:
+                    break  # a first score needs no download and no question
                 if e.missing and attempt == 1:
                     ui.say("   New pages are drawn with Chromium: a download of about 100 MB into "
                            "your user cache.")
@@ -432,6 +434,9 @@ class Start:
         got = pages.sample_pages(self.root)
         ui.say(f"   {len(got)} sample pages from old rounds. Rounds now also send receipts with a "
                "service charge.")
+        if not self.opts.check:
+            ui.say("   To draw new pages later: "
+                   f"{Path(sys.executable).with_name('ledgerline')} start --check")
         return got
 
     def score_once(self) -> float:
@@ -862,8 +867,8 @@ class Start:
         if old and not self.opts.check:
             line("4 score  ", True, f"{old['mean']:.3f} over {old['pages']} pages on {old['on']}")
         else:
-            line("4 score  ", False, "start the miner on 127.0.0.1 and score it on 8 pages (8 paid "
-                                     "calls); ask before downloading Chromium")
+            line("4 score  ", False, "start the miner on 127.0.0.1 and score it on 6 to 8 pages "
+                                     "(one paid call each)")
         if self.opts.check_only:
             ui.say("  and stop there (--check-only).")
             return DONE

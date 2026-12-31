@@ -141,17 +141,16 @@ def main() -> None:
     t.answer("Model id", fake_model.MODEL)
     t.answer("Enter password", PASSWORD, 3)
     t.answer("Retype password", PASSWORD)
-    t.answer("Download it?", "y", 2)
-    t.answer("Enter: go on with it", "", 8)  # the fake model reads new pages badly
+    t.answer("Enter: go on with it", "", 5)  # the fake model knows three of the six pages
     assert t.end(1) == 0
-    assert "over 8 documents (8 valid answers)" in t.seen
+    assert "over 6 documents (6 valid answers)" in t.seen and "Download it?" not in t.seen
     assert "no service, nothing registered" in t.seen
     env_file, wallet = clone / "miner.env", home / ".bittensor" / "wallets" / "ll-miner"
     assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
     assert (wallet / "hotkeys" / "default").is_file()
     state = (clone / ".start" / "state.json").read_text()
     log = (clone / ".start" / "test.log").read_text()
-    assert fake_model.KEY not in state + log and calls() == 9
+    assert fake_model.KEY not in state + log and calls() == 7
 
     # The same command again: nobody answers, nothing changes, no model call is paid for.
     def snapshot() -> tuple:
@@ -165,6 +164,12 @@ def main() -> None:
     assert "is up to date" in t.seen and "tested before" in t.seen and "Scored before" in t.seen
     state = (clone / ".start" / "state.json").read_text()
     assert snapshot() == first, "the second run changed something"
+
+    # New pages, on request: this is where the browser comes in.
+    t = install("--check-only", "--check")
+    t.answer("Download it?", "y", 2)
+    t.answer("Enter: go on with it", "", 8)
+    assert t.end(1) == 0 and "over 8 documents (8 valid answers)" in t.seen
 
     # The sample pages: the fake model knows three of them exactly.
     t = install("--check-only", "--yes", "--check", "--sample-pages")

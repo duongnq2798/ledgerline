@@ -2,7 +2,7 @@
 
 import pytest
 
-from ledgerline.start import flow, reach
+from ledgerline.start import flow, pages, reach
 from ledgerline.start.ui import WAITING, Stop
 from tests.start.conftest import IP, KEY
 
@@ -76,3 +76,15 @@ def test_status_says_how_to_start_a_miner_that_is_down(world, monkeypatch):
     world.machine.active = False
     s = world()
     assert s.status() == WAITING and "miner.sh" in s.person.text
+
+
+def test_a_first_score_asks_for_no_download(world, monkeypatch):
+    def none(seed):
+        raise pages.NoBrowser("Chromium is not downloaded", True)
+
+    monkeypatch.setattr(pages, "fresh_pages", none)
+    monkeypatch.setattr(pages, "get_chromium", lambda run: pytest.fail("a download nobody asked for"))
+    first = world()
+    assert len(first.draw_pages(b"")) == 6 and "start --check" in first.person.text
+    again = world("n", check=True)  # on request it asks, and no is fine
+    assert len(again.draw_pages(b"")) == 6 and "about 100 MB" in again.person.text
