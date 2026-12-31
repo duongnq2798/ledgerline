@@ -4,7 +4,11 @@ import os
 import signal
 from pathlib import Path
 
-from ledgerline.start import envfile, flow, wallets
+import httpx
+import pytest
+
+from ledgerline.config import ConfigError
+from ledgerline.start import envfile, flow, models, wallets
 from ledgerline.start.ui import DONE
 from tests.start.conftest import HOT, KEY, make_wallet
 
@@ -127,3 +131,34 @@ def test_status_of_a_file_without_a_wallet_path(world):
     s = world()
     s.status()
     assert HOT in s.person.text
+
+
+def test_a_key_is_never_sent_without_encryption(world):
+    """The list of models was asked for before anything looked at the address."""
+    asked = []
+
+    def web(request):
+        asked.append((str(request.url), request.headers.get("authorization")))
+        return httpx.Response(404)
+
+    s = world("sk-abcdefabcdef", "5", "http://api.example.com/v1", "5", "https://api.example.com/v1",
+              "big-vision", check_only=True)
+    s.http = httpx.Client(transport=httpx.MockTransport(web))
+    assert s.go() == DONE and "https" in s.person.text
+    assert not [a for a in asked if a[0].startswith("http://") and a[1]]
+    s = world(environ={"LEDGERLINE_VLM_API_KEY": "sk-abcdefabcdef",
+                       "LEDGERLINE_VLM_BASE_URL": "http://api.example.com/v1"}, interactive=False)
+    s.http = httpx.Client(transport=httpx.MockTransport(web))
+    with pytest.raises(ConfigError, match="https"):
+        s.go()
+    assert not [a for a in asked if a[0].startswith("http://") and a[1]]
+
+
+@pytest.mark.parametrize("key", ["sk-or-v1-\u00e9\u00e9\u00e9\u00e9\u00e9", "sk-or-v1 with a space"])
+def test_a_key_that_cannot_be_a_key_is_refused_in_words(world, key):
+    s = world(environ={"LEDGERLINE_VLM_API_KEY": key, "LEDGERLINE_VLM_MODEL": "a/b"},
+              interactive=False)
+    s.call_model = models.try_model
+    with pytest.raises(ConfigError, match="LEDGERLINE_VLM_API_KEY") as e:
+        s.go()
+    assert key not in str(e.value) and key not in s.person.text

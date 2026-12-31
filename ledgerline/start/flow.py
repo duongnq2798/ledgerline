@@ -26,6 +26,7 @@ import httpx
 
 from .. import minercheck
 from ..config import ConfigError, miner_settings, vlm_config
+from ..config import _url as checked_url
 from ..validator.chain import ChainFailure
 from . import envfile, models, pages, reach, rounds, service, wallets
 from .ui import DONE, FAILED, WAITING, Stop, Ui
@@ -39,6 +40,8 @@ FEES_RAO = 2_000_000  # 0.002 test TAO kept for the fees of the two transactions
 LOW_SCORE = 0.6  # under this, ask before going on: our two honest miners average 0.86 and 0.91
 BASELINE = 0.28  # the OCR baseline's average at round 933, when the site cannot be read
 VLM = "LEDGERLINE_VLM_"
+BASE_URL = VLM + "BASE_URL"
+KEY_CHARS = re.compile(r"[!-&(-\[\]-~]+")  # printable ASCII, without a space, a quote or a backslash
 # Settings that belong to one model and must not outlive it.
 MODEL_KEYS = tuple(VLM + k for k in ("PROVIDER", "BASE_URL", "MODEL", "API_KEY", "JSON_MODE",
                                      "REASONING_EFFORT", "EFFORT", "WORKSPACE_ID", "MAX_TOKENS"))
@@ -148,6 +151,8 @@ class Start:
         self.ui.step("1. The model that reads the pages")
         env = self.env()
         given = {k: v for k, v in self.given.items() if k.startswith(VLM)}
+        if not KEY_CHARS.fullmatch(given.get(VLM + "API_KEY", "x")):
+            raise ConfigError(f"{VLM}API_KEY holds a space or another character that keys do not have")
         if any(env.get(k) != v for k, v in given.items()):
             env = models.merge({k: v for k, v in env.items() if k.startswith(VLM)}, given)
         elif env.get(VLM + "MODEL") and env.get(VLM + "API_KEY") and not self.opts.new_model:
@@ -186,7 +191,7 @@ class Start:
             ui.say("   gives one key for many models.")
             while not key:
                 key = ui.ask_hidden("API key (hidden while you paste)", otherwise=NO_KEY)
-                if key and not re.fullmatch(r"[!-&(-\[\]-~]{8,}", key):
+                if key and (len(key) < 8 or not KEY_CHARS.fullmatch(key)):
                     ui.say("   That is not a key: it is too short, or holds a space or another "
                            "character that keys do not have.")
                     key = ""
@@ -195,6 +200,8 @@ class Start:
         p = known or (models.provider_of(key) if not base else None) or self.pick_provider(
             base, have.get(VLM + "PROVIDER", ""))
         ui.say(f"   Provider: {p.name}. Reading its list of models ...")
+        if p.base_url:
+            checked_url({BASE_URL: p.base_url}, BASE_URL, https_only=True)  # before the key goes there
         shelf = self.shelf()
         try:
             offer = models.choices(self.http, p, key, shelf)
@@ -239,6 +246,12 @@ class Start:
                 return ps[int(a) - 1]
             if a == str(len(ps) + 1):
                 base = self.ui.ask("Its base URL, such as https://api.example.com/v1").rstrip("/")
+                try:
+                    checked_url({BASE_URL: base}, BASE_URL, https_only=True)
+                except ConfigError:
+                    self.ui.say("   The key would go there, so it must start with https:// (http:// only "
+                                "on this machine).")
+                    continue
                 return models.Provider("other", base, "openai", base)
 
     def pick_id(self, offer: list[models.Choice]) -> str:
