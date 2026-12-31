@@ -64,3 +64,12 @@ def test_a_lock_file_is_not_a_hotkey(tmp_path):
     make_wallet(tmp_path, "old", "h1")
     (tmp_path / "old" / "hotkeys" / "h1.lock").write_text("")
     assert [w.hotkey for w in wallets.find_wallets(tmp_path)] == ["h1"]
+
+
+def test_a_price_that_rose_while_the_question_was_open_is_asked_again(world):
+    make_wallet(world.machine.wallets)
+    s = world(KEY, "", "y", "n")
+    prices = iter([500_000, 900_000, 900_000])
+    s.chain.burn_rao = lambda: next(prices)
+    s.go()
+    assert not s.machine.count("btcli", "register") and "0.0009" in s.person.text

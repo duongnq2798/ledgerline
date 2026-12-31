@@ -680,7 +680,12 @@ class Start:
             ui.say(f"   holds {tao(have)} test TAO. Registering burns {tao(burn)} now, plus a small "
                    "fee. Test TAO has no market value.")
             if have >= burn + FEES_RAO:
-                return self.agree(f"Register this hotkey and burn about {tao(burn)} test TAO?")
+                if not self.agree(f"Register this hotkey and burn about {tao(burn)} test TAO?"):
+                    return False
+                if chain.burn_rao() <= burn:  # it only falls until somebody else registers
+                    return True
+                ui.say("   The price rose since that question. Nothing was sent yet.")
+                continue
             ui.say(f"   That is not enough: have at least {tao(burn + FEES_RAO)}. Free test TAO: "
                    f"{FAUCET}")
             ui.say("   Paste the coldkey address above there. This can take a while.")
