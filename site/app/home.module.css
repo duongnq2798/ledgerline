@@ -982,6 +982,29 @@
   padding-block: var(--section-gap-s);
 }
 
+/* The one command, above the three steps it takes: the text, then its button on the same row. */
+.startCmd {
+  margin-bottom: var(--space-xl);
+}
+
+.startCmd .cmdsHead a {
+  color: inherit;
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+
+.startCmd .cmd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.startCmd pre {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
 .steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

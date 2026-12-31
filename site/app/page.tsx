@@ -18,7 +18,7 @@ import realReceipts from "@/content/real-receipts.json";
 import record from "@/content/record.json";
 import recorded from "@/content/recorded-call.json";
 import { boardView, pct } from "@/lib/board";
-import { dataUrl, MINING_URL, PITCH_VIDEO_LENGTH, PITCH_VIDEO_URL, REPO_URL, VIDEO_CAPTIONS, VIDEO_FILE, VIDEO_LENGTH, VIDEO_LINK, VIDEO_MADE, VIDEO_POSTER, VIDEO_URL, vpsUrl } from "@/lib/config";
+import { dataUrl, MINER_COMMAND, MINING_URL, PITCH_VIDEO_LENGTH, PITCH_VIDEO_URL, REPO_URL, VIDEO_CAPTIONS, VIDEO_FILE, VIDEO_LENGTH, VIDEO_LINK, VIDEO_MADE, VIDEO_POSTER, VIDEO_URL, vpsUrl } from "@/lib/config";
 import { roles, shareStory, specimen } from "@/lib/content";
 import { fixed4 } from "@/lib/format";
 import type { History } from "@/lib/desk";
@@ -32,7 +32,6 @@ import s from "./home.module.css";
 export const revalidate = 60;
 
 const doc = (path: string) => `${REPO_URL}/blob/main/${path}`;
-const MINER_CHECK = "uv run ledgerline miner-check --url http://127.0.0.1:8091 --miner-hotkey <your hotkey ss58>";
 
 /** Facts read from the published round-135 log (clusters.links, weights.u16, chain_value, drand_*,
  * seed) on 2026-12-17; the run card's recorded runs print the same u16 vector. */
@@ -894,33 +893,41 @@ export default async function Home() {
         <section className={s.start} aria-labelledby="h-start">
           <div className="container">
             <div className={`${s.headblock} ${s.headSplit}`}>
-              <h2 id="h-start">Start mining in about 30 minutes</h2>
-              <p className={s.lead}>No GPU needed with an API model. Score your miner before you spend test TAO on registering it.</p>
+              <h2 id="h-start">Start mining with one command</h2>
+              <p className={s.lead}>No GPU needed with an API model. The command scores your miner first, and asks before it spends test TAO on registering it.</p>
+            </div>
+            <div className={`${s.cmds} ${s.startCmd} notebook`}>
+              <div className={s.cmdsHead}>
+                <b>Linux, macOS or WSL2</b>
+                <a href="/miner.sh">Read the script</a>
+              </div>
+              <div className={s.cmd}>
+                <pre>
+                  <code>{MINER_COMMAND}</code>
+                </pre>
+                <CopyButton text={MINER_COMMAND} label="the command that sets up a miner" />
+              </div>
             </div>
             <ol className={s.steps}>
               <li className={s.step}>
                 <span className={s.stepN}>1</span>
                 <h3>Connect any vision model</h3>
-                <p>An OpenAI-compatible API, Claude, or a server on your own machine.</p>
+                <p>Paste the key of a hosted model, or use one on your own machine. It is tested on one page.</p>
                 <pre className={`${s.stepCode} notebook`}>
                   <code>
-                    <span className={s.c}># any API that reads images</span>
-                    {"\n"}LEDGERLINE_VLM_PROVIDER=openai{"\n"}LEDGERLINE_VLM_MODEL=…{"\n"}LEDGERLINE_VLM_API_KEY=…{"\n"}
-                    <span className={s.c}># Claude: PROVIDER=anthropic</span>
+                    <span className={s.c}>== 1. The model that reads the pages</span>
+                    {"\n"}API key (hidden while you paste):{"\n"}Testing … on one page ...
                   </code>
                 </pre>
               </li>
               <li className={s.step}>
                 <span className={s.stepN}>2</span>
                 <h3>Score it before you register</h3>
-                <p>miner-check runs the validator&apos;s own scoring on fresh documents and never touches the chain.</p>
+                <p>A test round on your machine, with the validator&apos;s own scoring. It never touches the chain.</p>
                 <pre className={`${s.stepCode} notebook`}>
                   <code>
-                    $ uv run ledgerline miner --backend vlm{"\n"}
-                    <span className={s.c}># a second shell</span>
-                    {"\n"}$ uv run ledgerline miner-check \{"\n"}
-                    {"    "}--url http://127.0.0.1:8091 \{"\n"}
-                    {"    "}--miner-hotkey 5F…
+                    <span className={s.c}>== 4. A test round on this machine</span>
+                    {"\n"}Your mean is …{"\n"}A round pays for what is above our OCR baseline
                   </code>
                 </pre>
               </li>
@@ -1100,7 +1107,7 @@ export default async function Home() {
             <div className={`${s.cmds} notebook`}>
               <div className={s.cmdsHead}>
                 <b>Two commands</b>
-                <span>Linux or macOS</span>
+                <span>Linux, macOS or WSL2</span>
               </div>
               <div className={s.cmd}>
                 <div className={s.cmdTop}>
@@ -1116,13 +1123,15 @@ export default async function Home() {
               </div>
               <div className={s.cmd}>
                 <div className={s.cmdTop}>
-                  <b>Score your miner before you register</b>
-                  <CopyButton text={MINER_CHECK} label="the miner-check command" />
+                  <b>Run a miner</b>
+                  <CopyButton text={MINER_COMMAND} label="the command that sets up a miner" />
                 </div>
                 <pre>
-                  <code>{MINER_CHECK}</code>
+                  <code>{MINER_COMMAND}</code>
                 </pre>
-                <p className={s.note}>From a checkout of the repository, with your miner running on port 8091.</p>
+                <p className={s.note}>
+                  It asks before it registers. <a className={s.tlink} href="/miner.sh">Read the script</a> first.
+                </p>
               </div>
             </div>
           </div>

@@ -18,8 +18,8 @@ const ROLES = [
     href: "/docs/mining",
     want: "I want to mine",
     title: "Run a miner",
-    text: "Install, point it at a vision model, score it against the real scorer, then register. No test TAO is spent until the last step.",
-    note: "About 30 minutes with an API key",
+    text: "Copy one command. It installs the miner, connects your vision model, scores it with the real scorer, then asks before it registers.",
+    note: "One command, on Linux, macOS or WSL2",
   },
   {
     href: "/docs/scoring",

@@ -7,6 +7,7 @@ Ledgerline is only at these addresses. Anything else using the name is not us.
 | What | Where |
 |---|---|
 | Site and docs | `ledgerlinesubnet.com` |
+| The miner's set-up script | `https://ledgerlinesubnet.com/miner.sh`, the same file as [site/public/miner.sh](https://github.com/duongnq2798/ledgerline/blob/main/site/public/miner.sh) |
 | Round files mirror | `ledgerline-subnet.vercel.app/data` |
 | Code | `github.com/duongnq2798/ledgerline` |
 | Validator logs and gateway | `77.216.230.5`, ports 8100 (logs) and 8101 (gateway) |

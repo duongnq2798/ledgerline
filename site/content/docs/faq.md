@@ -19,9 +19,9 @@ Two things:
 
 ## Can I test before I spend anything?
 
-Yes. `ledgerline miner-check` renders 8 fresh documents, sends them to your running miner with a
-real signed request and scores the answers with the validator's own judge. Nothing touches the
-chain. See step 5 of [Run a miner](/docs/mining).
+Yes. [The one command](/docs/mining) does it for you before it asks to register. By hand,
+`ledgerline miner-check` renders 8 fresh documents, sends them to your running miner with a real
+signed request and scores the answers with the validator's own judge. Nothing touches the chain: see [step 5 of the guide by hand](/docs/mining-by-hand#5-configure-start-and-test-the-miner).
 
 ## Which model should I use?
 
@@ -116,7 +116,8 @@ v2, Indonesia), on 2026-12-22. They read worse than on generated receipts: 0.869
 
 A new hotkey is safe from pruning for 5,000 blocks (about 17 hours). After that a hotkey with low
 emission can be replaced when the subnet is full. On 2026-12-29, 15 of 256 slots were taken.
-Keep the miner running under tmux, systemd or supervisord.
+[The one command](/docs/mining) keeps the miner running with systemd where there is one. By hand,
+use tmux, systemd or supervisord.
 
 ## I think my score is wrong. What do I do?
 

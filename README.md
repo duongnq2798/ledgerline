@@ -243,7 +243,18 @@ Without `make` (Windows): `uv sync --locked --all-extras`, `uv run python script
 
 ### Run a miner
 
-Follow the [miner guide](https://ledgerlinesubnet.com/docs/mining): make a wallet, put your
+One command, on Linux, macOS or WSL2:
+
+```bash
+curl -fsSL https://ledgerlinesubnet.com/miner.sh | bash
+```
+
+It connects your vision model, scores your miner with the validator's own scorer, checks that your
+port is open, and asks before it registers. The [miner guide](https://ledgerlinesubnet.com/docs/mining)
+says what it does and what you need; the script is [`site/public/miner.sh`](site/public/miner.sh).
+Add `-s -- --dry-run` after `bash` to see each step without changing anything.
+
+To do it [by hand](https://ledgerlinesubnet.com/docs/mining-by-hand): make a wallet, put your
 model settings in an env file (`LEDGERLINE_VLM_PROVIDER`, `LEDGERLINE_VLM_MODEL`,
 `LEDGERLINE_VLM_API_KEY`, `LEDGERLINE_ALLOWLIST`), start `uv run ledgerline miner --backend vlm`,
 score it with `uv run ledgerline miner-check`, then register on netuid 697. Every variable,

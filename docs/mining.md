@@ -2,8 +2,8 @@
 
 The miner guide now lives on the site, with the rest of the docs:
 
-- **Read it:** https://ledgerlinesubnet.com/docs/mining
-- **Its source:** [site/content/docs/mining.md](../site/content/docs/mining.md) (the site renders this file)
+- **One command:** https://ledgerlinesubnet.com/docs/mining (source: [site/content/docs/mining.md](../site/content/docs/mining.md))
+- **Every step by hand:** https://ledgerlinesubnet.com/docs/mining-by-hand (source: [site/content/docs/mining-by-hand.md](../site/content/docs/mining-by-hand.md))
 
 The other pages: [scoring and pay](https://ledgerlinesubnet.com/docs/scoring),
 [miner FAQ](https://ledgerlinesubnet.com/docs/faq),

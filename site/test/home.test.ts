@@ -3,6 +3,7 @@ import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import record from "@/content/record.json";
 import { pct } from "@/lib/board";
+import { MINER_COMMAND } from "@/lib/config";
 import { parseShareStory, parseSpecimen, roles, shareStory, specimen, type ShareStory } from "@/lib/content";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
@@ -345,6 +346,11 @@ describe("the home page with the VPS down", () => {
     const firstPrimary = html.match(/<a class="[^"]*primary[^"]*" href="([^"]+)">([^<]+)<\/a>/);
     expect(firstPrimary?.[1]).toBe("/docs/mining");
     expect(firstPrimary?.[2]).toBe("Run a miner");
+    // The one command, where the page tells people how to start, with its button and the script to read.
+    const start = html.slice(html.indexOf('id="h-start"'), html.indexOf('id="h-evidence"'));
+    expect(start).toContain(`<code>${MINER_COMMAND}</code>`);
+    expect(start).toContain('aria-label="Copy the command that sets up a miner"');
+    expect(start).toContain('href="/miner.sh"');
 
     // The signature: the recorded run with --chain, its excerpt in the tool's words, the whole run's counts.
     expect(text).toContain(`${verifyCommand(135)} --chain`);
