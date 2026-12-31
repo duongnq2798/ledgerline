@@ -10,8 +10,10 @@ asks you before it registers.
 curl -fsSL https://ledgerlinesubnet.com/miner.sh | bash
 ```
 
-Run it in a terminal on Linux, macOS or WSL2: it asks a few questions. On Windows, install WSL2
-first (`wsl --install` in PowerShell) and run it in the Ubuntu window.
+Run it in a terminal on Linux, macOS or WSL2. On Windows, install WSL2 first (`wsl --install` in
+PowerShell) and run it in the Ubuntu window. With a new wallet you paste a model key, press Enter for
+the model, choose a wallet password, press Enter for the test pages, type `y` to register, and type
+the password once more.
 
 You can [read the script](/miner.sh) first, or
 [read it on GitHub](https://github.com/duongnq2798/ledgerline/blob/main/site/public/miner.sh). It is
@@ -26,21 +28,27 @@ To see the steps without changing anything, add `-s -- --dry-run` after `bash`.
    OpenAI-compatible API, or use a model on your own machine (Ollama, vLLM). Our hosted miners paid
    about $0.001 for each page, measured on 2026-12-10: about $0.40 a day. The command shows what
    your model costs.
-2. **A little test TAO** to register: 0.0005 on 2026-12-29, plus fees. The command shows today's
-   price, your address and the [faucet](https://taoswap.org/testnet-faucet) that gives test TAO. It
-   has no market value.
+2. **A little test TAO** to register. The price was 0.0005 on 2026-12-29, and the command wants 0.002
+   more on the wallet for fees. It shows today's price, your address and the
+   [faucet](https://taoswap.org/testnet-faucet) that gives test TAO. If the faucet does not work, the
+   hackathon admins hand it out on request in the hackathon Telegram group. Test TAO has no market
+   value.
 3. **An open port.** The validator connects to you, so TCP port 8091 must be reachable from the
-   internet. A small Linux server with a public IP is the easy way. At home, forward the port on
-   your router.
+   internet. If another program uses 8091, the command takes the next free port and names it. A small
+   Linux server with a public IP is the easy way. At home, forward the port on your router.
 
 ## What it does
 
 1. Gets [uv](https://docs.astral.sh/uv/) if you do not have it, and puts the code in `~/ledgerline`.
-2. Asks for your model and tests it on one real page.
-3. Uses a wallet you have, or lets `btcli` make one in your terminal.
+2. Asks for your model and tests it on one sample page.
+3. Uses a wallet you have, or lets `btcli`, Bittensor's own tool, make one in your terminal. A wallet
+   has two keys: the coldkey holds the test TAO and has the password, the hotkey signs your miner's
+   answers.
 4. Scores your miner on 8 new pages with the validator's own scorer, before anything goes on chain.
-   Drawing them takes a browser download of about 100 MB. Say no, and it uses 6 sample pages.
-5. Keeps the miner running, as a systemd service where there is one.
+   Drawing them takes a browser download of about 100 MB. Say no, or run it on a server that lacks the
+   browser's system libraries, and it uses 6 sample pages.
+5. Keeps the miner running, as a systemd service where there is one. For a user who is not root it may
+   offer one `sudo` command: with it the miner goes on after you log out.
 6. Asks our site to look at your port from outside. If it is closed, it says what to open.
 7. Shows the price and your balance, and asks if you want to register. After your yes it registers
    you and publishes your address.
@@ -67,6 +75,9 @@ These are the main lines, with your own values left out:
    Published: the validator now sends pages to <your IP>:8091.
 == What happens next
 ```
+
+The OCR baseline is a plain text reader that we run on the same pages. The price is burned: you do not
+get it back. More words are in the [glossary](/docs/glossary).
 
 ## What it does not do
 
@@ -113,7 +124,8 @@ To see if the miner runs, if its port is open, its uid, its last answers and its
 - **Change the model:** `~/ledgerline/.venv/bin/ledgerline start --new-model`
 - **Score it again:** `~/ledgerline/.venv/bin/ledgerline start --check`
 
-With systemd, as a normal user (as root, leave out `--user`):
+With systemd, as a normal user. As root, leave out `--user`; the service file is then
+`/etc/systemd/system/ledgerline-miner.service`.
 
 | To | Type |
 |---|---|

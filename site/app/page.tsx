@@ -952,7 +952,7 @@ export default async function Home() {
                     </dl>
                   </>
                 ) : (
-                  <p>Burn test TAO for a uid on netuid 697, serve your axon, and the next round scores you.</p>
+                  <p>Type y: it burns the test TAO for a place on netuid 697 and publishes your address. The next round scores you.</p>
                 )}
                 <p>
                   The board is open: in rounds {outsideRun[0]} to {outsideRun[1]}, a miner we do not run held more of the

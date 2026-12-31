@@ -277,9 +277,11 @@ export LEDGERLINE_VLM_API_KEY='<your key>'
 curl -fsSL https://ledgerlinesubnet.com/miner.sh | bash -s -- --yes
 ```
 
-The settings have the names of step 5. A key alone is enough for OpenRouter and Anthropic. To choose
-the model yourself, also set `LEDGERLINE_VLM_PROVIDER`, `LEDGERLINE_VLM_BASE_URL` (not for Claude) and
-`LEDGERLINE_VLM_MODEL`. `--check-only` stops after the score, before the miner is set up to stay.
+The settings have the names of step 5. A key alone is enough for OpenRouter, Anthropic, Google and
+OpenAI project keys. To choose the model yourself, also set `LEDGERLINE_VLM_MODEL`. Any other
+provider needs `LEDGERLINE_VLM_MODEL` and `LEDGERLINE_VLM_BASE_URL`. `--check-only` stops after the score, before the miner is
+set up to stay. Exit code 4 means that you have something to do first, such as opening the port: the
+last lines say what.
 
 ## Known limits
 
