@@ -219,6 +219,12 @@ def test_dry_run_only_prints(world):
     assert "btcli -n test subnets register --netuid 697" in s.person.text
 
 
+def test_dry_run_asks_nothing(world):
+    make_wallet(world.machine.wallets, "old", "h1")
+    s = world()  # a question would fail the test
+    assert s.plan() == DONE and "ask which to use" in s.person.text
+
+
 def test_status_reads_and_changes_nothing(world, monkeypatch):
     world(KEY, "", "y").go()
     log = {"round": 1032, "miners": [{"hotkey": HOT, "results": [

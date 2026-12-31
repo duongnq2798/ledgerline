@@ -286,7 +286,7 @@ class Start:
 
     # --- 2: the wallet -------------------------------------------------------------------------
 
-    def choose_wallet(self) -> wallets.WalletFiles:
+    def choose_wallet(self, ask: bool = True) -> wallets.WalletFiles:
         env = {**self.env(), **self.given}
         path = Path(env.get("LEDGERLINE_WALLET_PATH") or self.home / ".bittensor" / "wallets")
         path = Path(os.path.abspath(path.expanduser()))
@@ -295,7 +295,7 @@ class Start:
             return wallets.WalletFiles(path, name or "ll-miner", hotkey or "default")
         ours = wallets.WalletFiles(path, "ll-miner", "default")
         found = wallets.find_wallets(path)
-        if ours.has_hotkey() or not found:
+        if ours.has_hotkey() or not found or not ask:
             return ours
         self.ui.say("   Wallets on this machine:")
         for i, w in enumerate(found, 1):
@@ -781,10 +781,11 @@ class Start:
         else:
             line("1 model  ", False, "ask for an API key or a local model, test it on one page (one "
                                      "paid call), then save it")
-        w = self.choose_wallet() if ui.interactive or env.get("LEDGERLINE_WALLET_NAME") else \
-            wallets.WalletFiles(self.home / ".bittensor" / "wallets", "ll-miner", "default")
+        w = self.choose_wallet(ask=False)
         if w.has_hotkey():
             line("2 wallet ", True, f"{w.name} / {w.hotkey} exists")
+        elif others := wallets.find_wallets(w.path):
+            line("2 wallet ", False, f"ask which to use: one of the {len(others)} here, or a new one")
         else:
             line("2 wallet ", False, f"let btcli make it: {wallets.shown(wallets.create_argv(w))}")
         ready = env.get("LEDGERLINE_ALLOWLIST") == VALIDATOR and "LEDGERLINE_WALLET_NAME" in env
