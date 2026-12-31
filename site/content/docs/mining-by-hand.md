@@ -270,10 +270,11 @@ know the document's schema: pull `main` and restart), `bad_signature`
 
 `--yes` asks nothing: it takes the defaults, and your settings from the environment. It does not
 register unless you add `--register`, which allows the transactions that spend test TAO. Make the
-wallet first (step 4): `btcli` needs a terminal for that.
+wallet first (step 4): `btcli` needs a terminal for that. `read -rs` keeps the key out of your shell's
+history.
 
 ```bash
-export LEDGERLINE_VLM_API_KEY='<your key>'
+read -rs LEDGERLINE_VLM_API_KEY && export LEDGERLINE_VLM_API_KEY   # paste the key, then Enter
 curl -fsSL https://ledgerlinesubnet.com/miner.sh | bash -s -- --yes
 ```
 
