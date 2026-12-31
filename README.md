@@ -36,7 +36,7 @@ Built for the 2026 Bittensor Global Hackathon, Track 1 "Build a Subnet". Live on
 
 | Result | Evidence |
 |---|---|
-| 1,008 of 1,008 checked rounds recompute to the weights we logged (newest: round 1037, read 2026-12-31), and anyone can repeat the check | [See every round](https://ledgerlinesubnet.com/rounds), [verify one](https://ledgerlinesubnet.com/verify) |
+| 1,014 of 1,014 checked rounds recompute to the weights we logged (newest: round 1043, read 2026-12-31), and anyone can repeat the check | [See every round](https://ledgerlinesubnet.com/rounds), [verify one](https://ledgerlinesubnet.com/verify) |
 | One command sets up a miner, scores it with the validator's own scorer and registers it. It is tested on clean Linux and macOS machines | [Miner guide](https://ledgerlinesubnet.com/docs/mining), [test runs](https://github.com/duongnq2798/ledgerline/actions/workflows/install.yml) |
 | Two more miners that we do not run (uids 15 and 16) registered on 2026-12-31, the day that command went live. In its first round, 1043, uid 16 scored 1.000 on all 8 documents; our own two readers averaged 0.905 and 0.798 | [Round 1043](https://ledgerlinesubnet.com/rounds/1043), [on chain](docs/evidence/chain/metagraph-697-2026-12-31.txt) |
 | A miner we do not run was the best paid for 76 rounds in a row, 443 to 518 | [Its record, round by round](docs/evidence/outside-miner/README.md) |
