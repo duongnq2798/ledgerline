@@ -7,10 +7,12 @@ import time
 import httpx
 import pytest
 
+from ledgerline.gen.round import build_truth, families_for, plan_round
 from ledgerline.miner.backends import Job
 from ledgerline.miner.backends.vlm import (
     VlmBackend,
     VlmConfig,
+    adds_up,
     build_messages,
     parse_json_object,
     repair,
@@ -63,6 +65,59 @@ def test_repair():
                  "line_items": [{"amount": 5}]}
     assert repair("receipt.v1", {"line_items": "none"})["line_items"] is None
     assert repair("receipt.v1", {"total": 12.5})["total"] == 12.5  # not integral: left for the validator
+
+
+GOOD = {"line_items": [{"amount": 300}, {"amount": 700}], "subtotal": 1000, "service_charge": 50,
+        "tax_total": 105, "total": 1155}
+
+
+@pytest.mark.parametrize("change, expected", [
+    ({}, True),
+    ({"total": 1156}, False),
+    ({"line_items": [{"amount": 300}, {"amount": 701}]}, False),
+    ({"service_charge": None, "total": 1105}, True),  # an amount that is not printed counts as 0
+    ({"service_charge": None, "tax_total": None, "total": 1000}, True),
+    ({"service_charge": None}, False),
+    ({"tax_total": 1.5}, False),  # not a whole number: left for the validator
+    ({"subtotal": None}, False),
+    ({"total": None}, False),
+    ({"total": "1155"}, False),
+    ({"line_items": [{"amount": 300}, {"amount": None}]}, False),
+    ({"line_items": [{"amount": 1000}, {"description": "no amount"}]}, False),
+    ({"line_items": []}, False),
+    ({"line_items": None}, False),
+    ({"line_items": [], "subtotal": 0, "service_charge": 0, "tax_total": 0, "total": 0}, False),
+    ({"line_items": [{"amount": True}], "subtotal": 1, "service_charge": 0, "tax_total": 0,
+      "total": 1}, False)])
+def test_adds_up_needs_every_amount_and_an_exact_sum(change, expected):
+    assert adds_up({**GOOD, **change}) is expected
+
+
+@pytest.mark.parametrize("formula", ["v5-hard-docs", "v6-service-charge"])
+def test_adds_up_agrees_with_the_truth_of_generated_documents(formula):
+    seen = set()
+    for i in range(12):
+        for plan in plan_round(bytes([i]) * 32, k=8, families=families_for(formula)):
+            truth = build_truth(plan).truth
+            assert adds_up(truth) is truth["arithmetic_consistent"]
+            seen.add(truth["arithmetic_consistent"])
+    assert seen == {True, False}
+
+
+@pytest.mark.parametrize("said, total, expected", [
+    (False, 1155, True),  # the model read every amount right and misjudged the sum
+    (None, 1155, True),
+    (True, 1155, True),
+    (True, 1156, True),  # one amount may be misread, so the model's word stands
+    (False, 1156, False),
+    (None, 1156, None)])
+def test_a_sum_that_adds_up_corrects_the_model_and_one_that_does_not_is_left(said, total, expected):
+    async def handler(req):
+        return reply(json.dumps({**GOOD, "total": total, "arithmetic_consistent": said}))
+
+    job = Job("ab" * 16, "receipt.v2", b"\x89PNG", "image/png", 20.0)
+    out = asyncio.run(VlmBackend(CFG, httpx.MockTransport(handler)).extract(job))
+    assert out == {**GOOD, "total": total, "arithmetic_consistent": expected}
 
 
 def test_success_first_try_and_request_shape():
