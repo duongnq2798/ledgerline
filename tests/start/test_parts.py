@@ -107,6 +107,15 @@ def test_only_models_that_exist_and_take_images_are_offered():
     assert [c.model for c in got] == ["new/a"]
 
 
+def test_enter_never_takes_a_dear_model():
+    prices = ("0.000005", "0.0000002", "0.000004", "0.0000001", "0.0000003", "0.000003")
+    http = web(lambda r: httpx.Response(200, json={"data": [
+        row(m, price=p) for m, p in zip(models.SUGGESTED, prices, strict=True)]}))
+    shelf = models.catalog(http)
+    first = {models.choices(http, models.PROVIDERS[0], KEY, shelf)[0].model for _ in range(200)}
+    assert first == {models.SUGGESTED[i] for i in (1, 3, 4)}  # the three cheapest, each in turn
+
+
 def test_a_provider_list_is_met_with_the_public_one():
     shelf = models.catalog(web(lambda r: httpx.Response(200, json={"data": [
         row("google/gemini-x"), row("openai/r1", params=("reasoning",)), row("openai/plain"),

@@ -51,7 +51,8 @@ WHY_NOT_OURS = ("Our own miners run Claude Haiku 5.5 and DeepSeek Flash with thi
                 "model gives the same answers, and miners with the same answers share one payment.")
 # Fast, cheap OpenRouter models that took images when this list was made (2026-12-31). Each is
 # looked up in the public catalog again before it is offered. The first offer is drawn at random,
-# so that people who press Enter do not all end up with the same model, and one shared payment.
+# from the three cheapest, so that people who press Enter do not all end up with the same model, and
+# one shared payment.
 SUGGESTED = ("openai/gpt-6-luna", "qwen/qwen3.8-flash", "mistralai/mistral-5-flash",
              "z-ai/glm-5.3-flash", "google/gemini-3.1-flash-lite", "minimax/minimax-m3.1-flash")
 OFFER = 5
@@ -167,6 +168,8 @@ def choices(http: httpx.Client, p: Provider, key: str, shelf: Mapping[str, Liste
                    and "response_format" in m.params and 0.0002 <= m.page_cost() <= 0.002]
         fit = [m for m in fit if not runs_like_ours(m.id)]
         shuffle(fit)
+        low = sorted(m.page_cost() for m in fit)[:3]
+        fit.sort(key=lambda m: m.page_cost() > low[-1])  # stable: the draw decides among the cheap
         return [Choice(m.id, m) for m in fit[:OFFER]]
     rows = _model_rows(http, p, key)
     if p.id == "anthropic":  # its own list says what a model can do
