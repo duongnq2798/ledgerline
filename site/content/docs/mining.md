@@ -120,7 +120,7 @@ With systemd, as a normal user (as root, leave out `--user`):
 | Read the log | `journalctl --user -u ledgerline-miner -f` |
 | Stop it | `systemctl --user stop ledgerline-miner` |
 | Start it again | `systemctl --user start ledgerline-miner` |
-| Stop it for good | `systemctl --user disable --now ledgerline-miner`, then delete `~/ledgerline` |
+| Remove it | `systemctl --user disable --now ledgerline-miner`, then delete `~/ledgerline` and `~/.config/systemd/user/ledgerline-miner.service` |
 
 On macOS, and on WSL2 without systemd, the miner runs in your terminal and stops with it. Run it
 inside `tmux` and keep the machine awake. The command prints the right lines for your machine when

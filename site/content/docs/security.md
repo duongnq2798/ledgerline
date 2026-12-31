@@ -31,7 +31,8 @@ Nothing else is needed.
 
 - **Keep the coldkey off the miner's server.** The miner signs with its hotkey only. Register
   from a machine you trust, then copy only the hotkey file and the public `coldkeypub.txt` to
-  the server.
+  the server. [The one command](/docs/mining) makes the wallet on the miner's machine when you have
+  none there: that is fine for a wallet that holds only test TAO.
 - **Lock down the env file.** `chmod 600 miner.env`: it holds your model API key.
 - **Allowlist only the validator.** `LEDGERLINE_ALLOWLIST` should hold the validator's hotkey.
   Remove your own hotkey after testing with `miner-check`.
