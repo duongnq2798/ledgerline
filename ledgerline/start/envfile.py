@@ -40,18 +40,17 @@ def check_value(key: str, value: str) -> str:
 
 
 def write(path: Path, changes: Mapping[str, str], remove: Iterable[str] = ()) -> bool:
-    """Set `changes`, drop `remove`, keep every other line. The file is replaced in one move and
-    is never readable by others, not even for a moment. False: nothing had to change."""
+    """Set `changes`, drop `remove`, keep every other line. Every setting of ours is left as a plain
+    KEY='value' line: systemd takes `export` and a comment behind a value for a part of it, so a
+    file that a shell reads well can start another miner there. The file is replaced in one move
+    and is never readable by others, not even for a moment. False: nothing had to change."""
     now = read(path)
     gone = {k for k in remove if k in now and k not in changes}
-    new = {k: v for k, v in changes.items() if now.get(k) != v}
-    if not gone and not new and path.exists():
-        with contextlib.suppress(OSError):
-            path.chmod(0o600)
-        return False
+    new = {k: v for k, v in now.items() if k.startswith("LEDGERLINE_") and k not in gone}
+    new.update(changes)
     text = path.read_text(encoding="utf-8") if path.exists() else (
         "# Written by `ledgerline start`. It holds your model key: keep it private.\n")
-    lines, left = [], dict(new)
+    lines, left = [], {k: f"{k}='{check_value(k, v)}'" for k, v in new.items()}
     for line in text.splitlines():
         m = _KEY.match(line)
         key = m.group(1) if m else None
@@ -59,10 +58,14 @@ def write(path: Path, changes: Mapping[str, str], remove: Iterable[str] = ()) ->
             continue
         if key in new:
             if key in left:
-                lines.append(f"{key}='{check_value(key, left.pop(key))}'")
+                lines.append(left.pop(key))
             continue  # a second line for the same key would win: drop it
         lines.append(line)
-    lines += [f"{k}='{check_value(k, v)}'" for k, v in left.items()]
+    lines += left.values()
+    if path.exists() and lines == text.splitlines():
+        with contextlib.suppress(OSError):
+            path.chmod(0o600)
+        return False
     tmp = path.with_name(path.name + ".new")
     tmp.unlink(missing_ok=True)
     path.parent.mkdir(parents=True, exist_ok=True)
