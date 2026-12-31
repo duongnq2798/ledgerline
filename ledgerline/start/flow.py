@@ -166,10 +166,15 @@ class Start:
             if not (block.get(VLM + "MODEL") and block.get(VLM + "API_KEY") and (
                     block.get(VLM + "BASE_URL") or block.get(VLM + "PROVIDER") == "anthropic")):
                 block = self.pick_model(block)
-            if self.test_model(block):
+            got = self.test_model(block)
+            if got.ok:
                 return
-            a = self.ui.ask("Enter: try again, m: another model, k: another key, q: stop",
+            gone = got.status == 404  # asking for the same model again cannot help
+            a = self.ui.ask("Enter: choose another model, k: another key, q: stop" if gone else
+                            "Enter: try again, m: another model, k: another key, q: stop",
                             otherwise="the model test failed. Nothing was changed.").lower()
+            if gone and a not in ("k", "q"):
+                a = "m"
             if a == "q":
                 raise Stop("Stopped at the model. Run the same command to go on.")
             if a == "m":
@@ -272,7 +277,7 @@ class Start:
             if m:
                 return envfile.check_value(VLM + "MODEL", m)
 
-    def test_model(self, block: dict[str, str]) -> bool:
+    def test_model(self, block: dict[str, str]) -> models.Tried:
         ui = self.ui
         vlm_config(block)  # a wrong setting is a sentence, not a failed call
         ui.say(f"   Testing {block[VLM + 'MODEL']} on one page ...")
@@ -285,7 +290,7 @@ class Start:
             say=lambda s: ui.say("   " + s))
         if not got.ok:
             ui.say(f"   It did not work: {got.problem}")
-            return False
+            return got
         ui.say(f"   It read the page in {got.seconds:.1f} s and got {got.score:.0%} of it right.")
         if got.slow:
             ui.say("   That is slow: a round allows 20 seconds for each page.")
@@ -298,7 +303,7 @@ class Start:
                    "pages a day: multiply by your provider's prices.")
         self.save_env(block, tuple(k for k in MODEL_KEYS if k not in block))
         self.remember(env_stamp=self.env_stamp(), tested=block[VLM + "MODEL"], scored=None)
-        return True
+        return got
 
     # --- 2: the wallet -------------------------------------------------------------------------
 
