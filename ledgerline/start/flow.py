@@ -500,6 +500,12 @@ class Start:
             return self.run_here()
         sd, ui = self.sd, self.ui
         text = service.unit_text(sd, self.root, self.env_file)
+        other = service.folder_of(sd.unit)
+        if other and other != self.root and other.is_dir():
+            raise Stop(f"the service {service.NAME} runs the miner in {other}, and one machine has one such "
+                       "service. Nothing was changed there. Set that miner up again from its own folder, "
+                       f"or first remove its service: {sd.command('disable', '--now', service.NAME)}; "
+                       f"rm {shlex.quote(str(sd.unit))}")
         active = sd.active()
         if not active and service.healthy(self.port):
             return self.by_hand()

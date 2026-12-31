@@ -201,6 +201,15 @@ WantedBy={"default.target" if s.user else "multi-user.target"}
 """
 
 
+def folder_of(unit: Path) -> Path | None:
+    """The clone that a service we wrote runs from."""
+    try:
+        m = re.search(r"^WorkingDirectory=(.+)$", unit.read_text(encoding="utf-8"), re.MULTILINE)
+    except OSError:
+        return None
+    return Path(m[1].replace("%%", "%")) if m else None
+
+
 def lingers(run: Run = subprocess.run) -> bool:
     """Whether this user's services go on after logout and start at boot."""
     r = run(["loginctl", "show-user", getpass.getuser(), "-p", "Linger"], capture_output=True,

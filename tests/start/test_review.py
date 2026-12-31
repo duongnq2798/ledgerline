@@ -9,7 +9,7 @@ import pytest
 
 from ledgerline.config import ConfigError
 from ledgerline.start import envfile, flow, models, wallets
-from ledgerline.start.ui import DONE
+from ledgerline.start.ui import DONE, Stop
 from tests.start.conftest import HOT, KEY, make_wallet
 
 
@@ -162,3 +162,21 @@ def test_a_key_that_cannot_be_a_key_is_refused_in_words(world, key):
     with pytest.raises(ConfigError, match="LEDGERLINE_VLM_API_KEY") as e:
         s.go()
     assert key not in str(e.value) and key not in s.person.text
+
+
+def test_a_second_folder_does_not_take_over_the_service_of_the_first(world, tmp_path):
+    """LEDGERLINE_DIR gives another folder, and there is one service name."""
+    world(KEY, "", "y").go()
+    unit = tmp_path / "units" / "ledgerline-miner.service"
+    other = tmp_path / "first miner"
+    other.mkdir()
+    theirs = unit.read_text(encoding="utf-8").replace(
+        f"WorkingDirectory={world.clone}", f"WorkingDirectory={other}")
+    unit.write_text(theirs, encoding="utf-8")
+    restarts = world.machine.count("restart")
+    with pytest.raises(Stop, match="first miner"):
+        world().go()
+    assert unit.read_text(encoding="utf-8") == theirs
+    assert world.machine.count("restart") == restarts
+    other.rmdir()  # a folder that is gone holds nothing back
+    assert world().go() == DONE and world.machine.count("restart") == restarts + 1
