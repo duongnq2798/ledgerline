@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -888,7 +889,14 @@ def main(opts: Options, *, status: bool = False, dry_run: bool = False) -> int:
     ui = Ui(interactive=has_terminal() and not opts.yes)
     if not (root / "site" / "public" / "miner.sh").is_file():
         raise ConfigError(f"`ledgerline start` runs from a clone of the repository. Use: {ONE_LINE}")
-    s = Start(root, ui, opts)
+    # The model key is read here once. btcli, Chromium, systemctl and sudo do not get it.
+    environ = dict(os.environ)
+    os.environ.pop(VLM + "API_KEY", None)
+    s = Start(root, ui, opts, environ)
+    for name in ("SIGTERM", "SIGHUP"):  # a kill cleans up as Ctrl-C does, or the miner stays behind
+        n = getattr(signal, name, None)
+        if n is not None and signal.getsignal(n) == signal.SIG_DFL:  # nohup's choice stands
+            signal.signal(n, signal.default_int_handler)
     try:
         return s.status() if status else s.plan() if dry_run else s.go()
     except Stop as e:

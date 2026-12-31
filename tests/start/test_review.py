@@ -1,8 +1,10 @@
 """Faults found in review: each of these failed before its fix."""
 
+import os
+import signal
 from pathlib import Path
 
-from ledgerline.start import envfile, wallets
+from ledgerline.start import envfile, flow, wallets
 from ledgerline.start.ui import DONE
 from tests.start.conftest import HOT, KEY, make_wallet
 
@@ -87,6 +89,36 @@ def test_a_key_and_a_model_are_enough_when_the_prefix_is_known(world):
     s = world(environ={"LEDGERLINE_VLM_API_KEY": KEY}, interactive=False, check_only=True,
               new_model=True)
     assert s.go() == DONE
+
+
+def test_the_key_does_not_reach_other_programs(monkeypatch, tmp_path):
+    monkeypatch.setenv("LEDGERLINE_VLM_API_KEY", KEY)
+    seen = {}
+    monkeypatch.setattr(flow.Start, "plan", lambda s: seen.update(
+        given=dict(s.given), env=dict(os.environ)) or 0)
+    assert flow.main(flow.Options(yes=True), dry_run=True) == 0
+    assert seen["given"]["LEDGERLINE_VLM_API_KEY"] == KEY
+    assert "LEDGERLINE_VLM_API_KEY" not in seen["env"]
+
+
+def test_kill_stops_the_miner_too(monkeypatch):
+    """SIGTERM must run the clean-up that Ctrl-C runs, or the miner child stays behind."""
+    before = signal.getsignal(signal.SIGTERM)
+    done = []
+
+    def go(self):
+        try:
+            signal.raise_signal(signal.SIGTERM)
+        finally:
+            done.append("cleaned")
+
+    monkeypatch.setattr(flow.Start, "go", go)
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    try:
+        assert flow.main(flow.Options(yes=True)) == 130
+    finally:
+        signal.signal(signal.SIGTERM, before)
+    assert done == ["cleaned"]
 
 
 def test_status_of_a_file_without_a_wallet_path(world):
