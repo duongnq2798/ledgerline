@@ -9,7 +9,7 @@
 #   3. clones https://github.com/duongnq2798/ledgerline into ~/ledgerline, or updates it;
 #   4. installs its Python packages into that folder;
 #   5. starts `ledgerline start` there, which asks the questions and does the rest.
-# It never runs sudo without asking you first. Your keys are not read or sent by this script.
+# It never runs sudo without asking you first. This script does not show, save or send your keys.
 #
 # Options go after `bash -s --`, for example:
 #   curl -fsSL https://ledgerlinesubnet.com/miner.sh | bash -s -- --dry-run
@@ -93,7 +93,9 @@ get_code() {
   fi
   origin=$(git -C "$dir" config --local --get remote.origin.url 2>/dev/null || true)
   case "$origin" in
-    "$repo" | *[:/]duongnq2798/ledgerline | *[:/]duongnq2798/ledgerline.git) ;;
+    "$repo" | https://github.com/duongnq2798/ledgerline | https://github.com/duongnq2798/ledgerline.git) ;;
+    git@github.com:duongnq2798/ledgerline | git@github.com:duongnq2798/ledgerline.git) ;;
+    ssh://git@github.com/duongnq2798/ledgerline | ssh://git@github.com/duongnq2798/ledgerline.git) ;;
     *) die "$dir exists and is not a clone of Ledgerline. Nothing was changed. Choose another folder: curl -fsSL https://ledgerlinesubnet.com/miner.sh | LEDGERLINE_DIR=~/ledgerline-miner bash" ;;
   esac
   if [ -n "$(git -C "$dir" status --porcelain --untracked-files=no)" ]; then
@@ -103,7 +105,7 @@ get_code() {
   elif ! git -C "$dir" fetch --quiet origin "$ref" </dev/null; then
     say "GitHub could not be reached: going on with the code that is here."
   else
-    before=$(git -C "$dir" rev-parse HEAD)
+    before=$(git -C "$dir" rev-parse --verify --quiet HEAD || true) # none after a clone that was cut off
     if ! git -C "$dir" merge --quiet --ff-only FETCH_HEAD >/dev/null 2>&1; then
       say "$dir has commits of yours: the code is kept as it is, and not updated."
     elif [ "$before" = "$(git -C "$dir" rev-parse HEAD)" ]; then
@@ -117,12 +119,15 @@ get_code() {
 installed() { [ -x "$dir/.venv/bin/ledgerline" ] && [ -f "$dir/ledgerline/start/flow.py" ]; }
 
 start() {
+  if [ -n "$key" ]; then export LEDGERLINE_VLM_API_KEY="$key"; fi
   if terminal; then exec "$dir/.venv/bin/ledgerline" start "$@" </dev/tty; fi
   exec "$dir/.venv/bin/ledgerline" start "$@" </dev/null
 }
 
 main() {
   [ -n "${HOME:-}" ] || die "HOME is not set."
+  key=${LEDGERLINE_VLM_API_KEY:-}
+  unset LEDGERLINE_VLM_API_KEY # only the last step gets it: not git, uv or its installer
   dir=${LEDGERLINE_DIR:-$HOME/ledgerline}
   repo=${LEDGERLINE_REPO_URL:-https://github.com/duongnq2798/ledgerline.git}
   ref=${LEDGERLINE_REF:-main}
@@ -156,7 +161,7 @@ main() {
   get_uv
   get_code
   [ -f "$dir/ledgerline/start/flow.py" ] ||
-    die "the code in $dir is from before this command, and it was not updated (see the line above). Run: cd $dir && git status"
+    die "the code in $dir is from before this command, and it was not updated (see the line above). Run: git -C \"$dir\" status"
   say "Installing the Python packages (the first time takes a minute or two) ..."
   (cd "$dir" && "$uv" sync --quiet --locked --no-dev --extra chain --extra claude </dev/null) ||
     die "the packages did not install. If uv is old, update it (uv self update), then run the same command again."

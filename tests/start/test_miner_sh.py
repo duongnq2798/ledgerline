@@ -229,6 +229,44 @@ def test_the_script_never_uses_sudo_unasked_and_is_plain_text():
     assert text.isascii() and "\r" not in text and "eval" not in text
 
 
+def test_a_clone_from_another_host_is_not_ours(box):
+    """Its code would be fetched and run."""
+    box.clone.mkdir()
+    git("init", "-q", "-b", "main", cwd=box.clone)
+    git("remote", "add", "origin", "https://evil.example/duongnq2798/ledgerline", cwd=box.clone)
+    r = box.with_uv().run()
+    assert r.returncode == 1 and "is not a clone of Ledgerline" in r.text and not r.calls
+
+
+def test_a_clone_that_was_cut_off_is_finished(box):
+    """git clears up after Ctrl-C, but not after a power cut: a remote and no commit yet."""
+    box.clone.mkdir()
+    git("init", "-q", "-b", "main", cwd=box.clone)
+    git("remote", "add", "origin", box.remote.as_uri(), cwd=box.clone)
+    r = box.with_uv().run()
+    assert r.returncode == 0, r.text
+    assert box.head() == git("rev-parse", "HEAD", cwd=box.remote) and r.calls[-1] == "ledgerline start"
+
+
+def test_only_the_last_step_gets_the_model_key(box):
+    note = 'echo "%s sees ${LEDGERLINE_VLM_API_KEY:-no key}" >> "$CALLS"\n'
+    box.put("curl", CURL.replace("\n", "\n" + note % "curl", 1).replace(
+        "> \"$2\"", "> \"$2\"\nprintf '\\n%s\\n' '" + (note % "installer").strip() + "' >> \"$2\""))
+    (box.tmp / "uv-stub").write_text(UV.replace("\n", "\n" + note % "uv", 1).replace(
+        'echo "ledgerline $*"', 'echo "ledgerline sees $LEDGERLINE_VLM_API_KEY"'), newline="\n")
+    r = box.run(LEDGERLINE_VLM_API_KEY="sk-or-secret")
+    assert r.returncode == 0, r.text
+    assert [c for c in r.calls if " sees " in c] == [
+        "curl sees no key", "installer sees no key", "uv sees no key", "ledgerline sees sk-or-secret"]
+    assert "sk-or-secret" not in r.text
+
+
+def test_a_folder_with_a_space(box):
+    r = box.with_uv().run(LEDGERLINE_DIR=(box.tmp / "my miner").as_posix().replace("C:", "/c"))
+    assert r.returncode == 0 and r.calls[-1] == "ledgerline start", r.text
+    assert (box.tmp / "my miner" / "ledgerline").is_dir()
+
+
 def test_an_unknown_option_changes_nothing(box):
     for option in ("--help", "--chek"):
         r = box.run(option)
