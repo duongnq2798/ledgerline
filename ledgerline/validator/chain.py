@@ -293,6 +293,14 @@ class BittensorChain:
         return Snapshot(block=int(mg.block), tempo=int(mg.tempo),
                         neurons=tuple(neuron_from(n) for n in mg.neurons))
 
+    def balance_rao(self, coldkey: str) -> int:
+        """Free balance of an address, in rao (1e-9 TAO). Read-only."""
+        return _wrap(lambda: int(self._client.balances.get(coldkey).rao))
+
+    def burn_rao(self) -> int:
+        """What registering one hotkey costs right now, in rao, without fees. Read-only."""
+        return _wrap(lambda: int(self._client.subnets.burn(self.netuid).rao))
+
     def hyperparameters(self) -> Hyper:
         d = _wrap(lambda: self._client.read("subnet_hyperparameters", netuid=self.netuid))
         if d is None:
