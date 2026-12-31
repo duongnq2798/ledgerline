@@ -25,3 +25,6 @@ runs/
 *.log
 out/
 deploy/env/*.env
+# written by `ledgerline start`: the model key, state and logs
+/miner.env*
+/.start/

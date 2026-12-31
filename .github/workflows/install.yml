@@ -1,0 +1,53 @@
+# Run the one-line install (site/public/miner.sh) as a new user would, on clean machines: real curl,
+# uv, packages, btcli, Chromium and terminal, and a fake model server. tests/start/install_e2e.py
+# says what is checked. No secret is used, no model call is paid for and nothing is registered.
+# The weekly run is there because uv, Chromium and the machines change without a commit of ours.
+name: one-line install
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/public/miner.sh
+      - ledgerline/**
+      - tests/start/**
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/install.yml
+  pull_request:
+    paths:
+      - site/public/miner.sh
+      - ledgerline/**
+      - tests/start/**
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/install.yml
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: install-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  install:
+    name: ${{ matrix.os }} as ${{ matrix.user }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, user: runner}
+          - {os: ubuntu-latest, user: root}
+          - {os: macos-latest, user: runner}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The installer clones a branch, and a pull request is checked out without one.
+      - run: git switch -c install-test
+      - if: matrix.user == 'runner'
+        run: python3 tests/start/install_e2e.py
+      - if: matrix.user == 'root'
+        run: sudo env "PATH=$PATH" python3 tests/start/install_e2e.py

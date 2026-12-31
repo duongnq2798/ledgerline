@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // The miner's set-up script: shown in a browser, so people can read it before they run it.
+      { source: "/miner.sh", headers: [{ key: "Content-Type", value: "text/plain; charset=utf-8" }] },
     ];
   },
 };

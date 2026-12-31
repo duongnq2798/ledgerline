@@ -19,7 +19,7 @@ export const DOCS: DocPage[] = [
   {
     slug: "mining",
     title: "Run a miner",
-    summary: "From an empty machine to a scored miner on testnet netuid 697, tested against the real scorer before you register.",
+    summary: "One command takes a machine to a scored miner on testnet netuid 697. It tests your miner against the real scorer before you register.",
     group: "Mine",
   },
   {
@@ -38,6 +38,12 @@ export const DOCS: DocPage[] = [
     slug: "troubleshooting",
     title: "Troubleshooting",
     summary: "Every reason a document can score 0, what it means and what to change, plus the setups that most often fail.",
+    group: "Mine",
+  },
+  {
+    slug: "mining-by-hand",
+    title: "Run a miner by hand",
+    summary: "The same way to a scored miner without the one command: every step, setting and check, typed by you.",
     group: "Mine",
   },
   {

@@ -1,7 +1,7 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { MINING_URL } from "@/lib/config";
+import { MINER_COMMAND, MINING_URL } from "@/lib/config";
 import { DOCS, docMarkdown, llmsTxt, renderDoc, slugify } from "@/lib/docs";
 
 const DIR = path.join(process.cwd(), "content", "docs");
@@ -55,6 +55,41 @@ describe("docs", () => {
       });
     });
   }
+
+  const ids = (slug: string) =>
+    [...renderDoc(docMarkdown(slug)).blocks.map((b) => (b.kind === "html" ? b.html : "")).join("").matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+
+  it("opens the miner page with the one command, and links the script it runs", () => {
+    const { blocks, toc } = renderDoc(docMarkdown("mining"));
+    const first = blocks.find((b) => b.kind === "code");
+    expect(first).toMatchObject({ text: MINER_COMMAND, lang: "bash", caption: toc[0]!.text });
+    expect(docMarkdown("mining")).toContain("](/miner.sh)");
+    const url = MINER_COMMAND.match(/https:\S+/)![0];
+    expect(new URL(url).pathname).toBe("/miner.sh");
+    expect(readFileSync(path.join(process.cwd(), "public", "miner.sh"), "utf8")).toMatch(/^#!.*sh\n/);
+  });
+
+  it("serves the script as plain text, so a browser shows it instead of saving it", async () => {
+    const { default: config } = await import("@/next.config");
+    const rules = await config.headers!();
+    expect(rules.find((r) => r.source === "/miner.sh")?.headers).toContainEqual({ key: "Content-Type", value: "text/plain; charset=utf-8" });
+  });
+
+  it("keeps the old miner guide's anchors: each one leads to the same step by hand", () => {
+    // The h2s and h3s of /docs/mining before the one command took its place (2026-12-31).
+    const old = [
+      "1-what-a-round-looks-like", "2-what-you-need", "3-install", "4-make-a-wallet", "5-configure-start-and-test-the-miner",
+      "6-check-that-your-port-is-reachable", "7-register-and-publish-your-address", "8-see-your-scores", "9-going-further", "known-limits",
+    ];
+    const here = ids("mining");
+    const there = ids("mining-by-hand");
+    expect(new Set(here).size).toBe(here.length);
+    for (const id of old) {
+      expect(here).toContain(id);
+      expect(there).toContain(id);
+      expect(docMarkdown("mining")).toContain(`](/docs/mining-by-hand#${id})`);
+    }
+  });
 
   it("lists every page in llms.txt", () => {
     const txt = llmsTxt("https://example.test");

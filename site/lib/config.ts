@@ -6,6 +6,9 @@ export const REPO_URL = "https://github.com/duongnq2798/ledgerline";
 /** The miner guide: the site's main call to action (design/BRIEF.md, "Run a miner"), on the site's
  * own docs since 2026-12-17 (the GitHub copy, docs/mining.md, points here). */
 export const MINING_URL = "/docs/mining";
+/** The one command that sets a miner up: site/public/miner.sh, which hands over to `ledgerline
+ * start`. Written out in full, because the reader runs it on another machine. */
+export const MINER_COMMAND = "curl -fsSL https://ledgerlinesubnet.com/miner.sh | bash";
 export const VPS_DEFAULT = "http://77.216.230.5:8100";
 /** The demo video (2:04, made 2026-12-26), served by this site from public/video (a web encode, with
  * its captions as a separate track). Empty: the home page shows no video button. */

@@ -1,6 +1,12 @@
 # Troubleshooting
 
-Start with `miner-check`: it scores your running miner the way the validator will, prints one
+**You used [the one command](/docs/mining)?** Look at the miner with
+`~/ledgerline/.venv/bin/ledgerline start --status`, and score it again with the same command and
+`--check`. Where this page says to pull `main`, to change `miner.env` or to restart, do the change
+and run the one command again. The log is in `journalctl --user -u ledgerline-miner` (as root,
+without `--user`), or in `~/ledgerline/.start/miner.log` where there is no systemd.
+
+By hand, start with `miner-check`: it scores your running miner the way the validator will, prints one
 line per document and, under the table, what each failure usually means. Nothing in it touches
 the chain.
 
@@ -88,12 +94,15 @@ A reason is recorded per document. The first column is the exact text in the log
 - **A miner behind NAT, or in WSL2.** The validator connects to you. Forward the port on your
   router and, for WSL2, from Windows to WSL2, or run on a small Linux server with a public IP.
   `miner-check` on `127.0.0.1` does not test this: see
-  [step 6 of the guide](/docs/mining#6-check-that-your-port-is-reachable).
+  [step 6 of the guide by hand](/docs/mining-by-hand#6-check-that-your-port-is-reachable).
 - **`http://` to a remote model.** Plain `http://` is accepted only for loopback
   (`127.0.0.1`); a remote model URL must be `https://`.
 - **The same model and prompt as our miners.** You are scored fine but linked into their
   cluster, where you split its share. See the [FAQ](/docs/faq#which-model-should-i-use).
 - **Windows.** The bittensor SDK has no Windows wheels; run the miner on Linux, macOS or WSL2.
+- **A firewall that lets only the validator in.** The one command asks our site to look at your
+  port, and the site has another address than the validator, so it reads your port as closed. Open
+  the port to everyone before you register.
 - **Chromium missing on a bare server.** `miner-check` renders test documents with Chromium:
   `uv run playwright install chromium`, and on Linux `uv run playwright install-deps chromium`
   (needs root). The miner itself does not need Chromium.

@@ -126,6 +126,18 @@ def cmd_miner_check(args: argparse.Namespace) -> int:
     return 0 if mean_score(js) > 0 else 1
 
 
+def cmd_start(args: argparse.Namespace) -> int:
+    """Set up, update or look at a miner on this machine (docs/mining.md)."""
+    from .start.flow import Options
+    from .start.flow import main as start
+
+    logging.getLogger().setLevel(logging.WARNING)  # the steps speak for themselves
+    return start(Options(yes=args.yes, register=args.register, check=args.check,
+                         check_only=args.check_only, new_model=args.new_model,
+                         sample_pages=args.sample_pages),
+                 status=args.status, dry_run=args.dry_run)
+
+
 def miner_server_limits(s) -> dict[str, int]:
     """uvicorn limits for a miner (reviews I7, N1): its port is public on chain. Excess
     connections get a 503 instead of growing memory; idle keep-alive connections close after
@@ -774,6 +786,22 @@ MINER_CHECK_TIERS = ("clean", "scan", "camera", "hard")
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="ledgerline", description="Ledgerline subnet node")
     sub = p.add_subparsers(dest="cmd", required=True)
+    st = sub.add_parser("start", help="set up a miner on this machine, one step at a time; run it "
+                                      "again to go on, update or check")
+    st.add_argument("--status", action="store_true", help="show the service, the port, the chain and "
+                                                          "the newest score; change nothing")
+    st.add_argument("--dry-run", action="store_true", help="print what a run would do")
+    st.add_argument("--yes", action="store_true", help="ask nothing: take the defaults and the "
+                    "LEDGERLINE_* variables in the environment. Never registers by itself")
+    st.add_argument("--register", action="store_true", help="allow the transactions that register "
+                    "the hotkey and publish its address (they spend test TAO)")
+    st.add_argument("--check-only", action="store_true", help="stop after the local score: no "
+                                                              "service, nothing registered")
+    st.add_argument("--check", action="store_true", help="score the miner again")
+    st.add_argument("--new-model", action="store_true", help="choose the model and key again")
+    st.add_argument("--sample-pages", action="store_true", help="score on the sample pages in the "
+                                                                "repository: no Chromium needed")
+    st.set_defaults(fn=cmd_start)
     m = sub.add_parser("miner", help="run a miner (POST /extract)")
     m.add_argument("--backend", required=True, choices=BACKENDS)
     m.set_defaults(fn=cmd_miner)

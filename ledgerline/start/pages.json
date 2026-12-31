@@ -1,0 +1,409 @@
+[
+ {
+  "image": "site/public/specimen/round-000135-doc-0.webp",
+  "round": 135,
+  "doc_index": 0,
+  "formula": "v4-syn-llr",
+  "seed": "f0b8328675f8fae5b96635fdac1334fa5a7371285037af688d6cd9f97a030887",
+  "truth": {
+   "invoice_number": "2026-EXP-61192",
+   "issue_date": "2026-08-21",
+   "currency": "USD",
+   "seller": {
+    "name": "Summit Components GmbH",
+    "address": "9 Haeun-daero, Busan 48939, South Korea",
+    "tax_id": "980-97-60026"
+   },
+   "buyer": {
+    "name": "Golden Logistics LLC",
+    "address": "440 Ocean Blvd, Seattle, WA 98104, United States",
+    "tax_id": null
+   },
+   "incoterms": "FAS",
+   "port_of_loading": "Busan",
+   "port_of_discharge": "Los Angeles",
+   "country_of_origin": "KR",
+   "subtotal": 21417675,
+   "tax_total": 0,
+   "total": 21417675,
+   "arithmetic_consistent": true,
+   "line_items": [
+    {
+     "description": "Robusta coffee beans, green",
+     "hs_code": "0901.11",
+     "quantity": 8363.118,
+     "unit_price": 422,
+     "amount": 3529236
+    },
+    {
+     "description": "Wooden dining chairs",
+     "hs_code": "9401.61",
+     "quantity": 3609,
+     "unit_price": 3598,
+     "amount": 12985182
+    },
+    {
+     "description": "Jasmine rice, 5% broken",
+     "hs_code": "1006.30",
+     "quantity": 77.336,
+     "unit_price": 63402,
+     "amount": 4903257
+    }
+   ]
+  }
+ },
+ {
+  "image": "site/public/samples/round-000691-doc-1.webp",
+  "round": 691,
+  "doc_index": 1,
+  "formula": "v5-hard-docs",
+  "seed": "2ac36aec16817ed8c0bae8810a86518bf085992cb7ea332c9593e7b9672827d8",
+  "truth": {
+   "invoice_number": "HD831290",
+   "issue_date": "2026-08-24",
+   "currency": "VND",
+   "seller": {
+    "name": "Công ty TNHH Xuất nhập khẩu Nam Á",
+    "address": "Số 468 Trần Hưng Đạo, Phường Ba Đình, Tỉnh Đồng Nai",
+    "tax_id": null
+   },
+   "payment_method": "card",
+   "subtotal": 1778000,
+   "tax_total": 142240,
+   "total": 1920240,
+   "arithmetic_consistent": true,
+   "line_items": [
+    {
+     "description": "Nước suối 500ml",
+     "quantity": 2,
+     "unit_price": 8000,
+     "amount": 16000
+    },
+    {
+     "description": "Trà đào cam sả",
+     "quantity": 4,
+     "unit_price": 45000,
+     "amount": 180000
+    },
+    {
+     "description": "Phở bò tái",
+     "quantity": 1,
+     "unit_price": 55000,
+     "amount": 55000
+    },
+    {
+     "description": "Nước rửa chén 750ml, hàng tặng kèm theo chương trình",
+     "quantity": 3,
+     "unit_price": 38000,
+     "amount": 114000
+    },
+    {
+     "description": "Bánh mì thịt nướng",
+     "quantity": 3,
+     "unit_price": 25000,
+     "amount": 75000
+    },
+    {
+     "description": "Bạc xỉu",
+     "quantity": 4,
+     "unit_price": 32000,
+     "amount": 128000
+    },
+    {
+     "description": "Sữa tươi tiệt trùng 1L",
+     "quantity": 2,
+     "unit_price": 32000,
+     "amount": 64000
+    },
+    {
+     "description": "Cơm tấm sườn bì chả, hàng khuyến mãi, tối đa 2 sản phẩm/khách",
+     "quantity": 1,
+     "unit_price": 50000,
+     "amount": 50000
+    },
+    {
+     "description": "Nước suối 500ml",
+     "quantity": 2,
+     "unit_price": 8000,
+     "amount": 16000
+    },
+    {
+     "description": "Cà phê sữa đá",
+     "quantity": 1,
+     "unit_price": 29000,
+     "amount": 29000
+    },
+    {
+     "description": "Khăn giấy hộp",
+     "quantity": 4,
+     "unit_price": 22000,
+     "amount": 88000
+    },
+    {
+     "description": "Cà phê sữa đá",
+     "quantity": 4,
+     "unit_price": 29000,
+     "amount": 116000
+    },
+    {
+     "description": "Trứng gà (vỉ 10 quả), mua kèm giảm giá, áp dụng đến hết tháng",
+     "quantity": 3,
+     "unit_price": 35000,
+     "amount": 105000
+    },
+    {
+     "description": "Cà phê sữa đá",
+     "quantity": 3,
+     "unit_price": 29000,
+     "amount": 87000
+    },
+    {
+     "description": "Bút bi xanh (hộp 20 cây)",
+     "quantity": 2,
+     "unit_price": 60000,
+     "amount": 120000
+    },
+    {
+     "description": "Nước suối 500ml",
+     "quantity": 4,
+     "unit_price": 8000,
+     "amount": 32000
+    },
+    {
+     "description": "Giấy in A4 70gsm (ram), hàng tặng kèm theo chương trình",
+     "quantity": 4,
+     "unit_price": 68000,
+     "amount": 272000
+    },
+    {
+     "description": "Cà phê sữa đá",
+     "quantity": 3,
+     "unit_price": 29000,
+     "amount": 87000
+    },
+    {
+     "description": "Pin AA (vỉ 4 viên), hàng khuyến mãi, tối đa 2 sản phẩm/khách",
+     "quantity": 3,
+     "unit_price": 48000,
+     "amount": 144000
+    }
+   ]
+  }
+ },
+ {
+  "image": "site/public/samples/round-000691-doc-3.webp",
+  "round": 691,
+  "doc_index": 3,
+  "formula": "v5-hard-docs",
+  "seed": "2ac36aec16817ed8c0bae8810a86518bf085992cb7ea332c9593e7b9672827d8",
+  "truth": {
+   "ky_hieu": "1K26MNL",
+   "invoice_number": "816306",
+   "issue_date": "2026-03-23",
+   "ma_cqt": null,
+   "currency": "VND",
+   "seller": {
+    "name": "Công ty TNHH Xuất nhập khẩu Việt Hoàng",
+    "tax_id": "2700166883",
+    "address": "Số 485 Lê Duẩn, Phường Thủ Dầu Một, TP. Hồ Chí Minh"
+   },
+   "buyer": {
+    "name": "Công ty TNHH MTV Dược phẩm Phú Hưng",
+    "tax_id": "6004583205",
+    "address": "Số 415 Cách Mạng Tháng Tám, Phường Bến Thành, Tỉnh Bắc Ninh"
+   },
+   "subtotal": 1330564000,
+   "tax_total": 66528200,
+   "total": 1397092200,
+   "arithmetic_consistent": true,
+   "line_items": [
+    {
+     "description": "Máy in laser đen trắng",
+     "unit": "cái",
+     "quantity": 11,
+     "unit_price": 4250000,
+     "amount": 46750000,
+     "tax_rate": "5"
+    },
+    {
+     "description": "Dịch vụ vận chuyển nội địa",
+     "unit": "chuyến",
+     "quantity": 48,
+     "unit_price": 3500000,
+     "amount": 168000000,
+     "tax_rate": "5"
+    },
+    {
+     "description": "Thép cuộn cán nóng",
+     "unit": "tấn",
+     "quantity": 71.988,
+     "unit_price": 15500000,
+     "amount": 1115814000,
+     "tax_rate": "5"
+    }
+   ]
+  }
+ },
+ {
+  "image": "site/public/samples/round-000691-doc-4.webp",
+  "round": 691,
+  "doc_index": 4,
+  "formula": "v5-hard-docs",
+  "seed": "2ac36aec16817ed8c0bae8810a86518bf085992cb7ea332c9593e7b9672827d8",
+  "truth": {
+   "invoice_number": "2026-EXP-20063",
+   "issue_date": "2026-02-27",
+   "currency": "EUR",
+   "seller": {
+    "name": "Silverline Industries Inc.",
+    "address": "786 Le Loi St, Hanoi 100000, Vietnam",
+    "tax_id": "0838098463"
+   },
+   "buyer": {
+    "name": "Crescent Industries GmbH",
+    "address": "398 Steinstrasse, Hamburg 20457, Germany",
+    "tax_id": null
+   },
+   "incoterms": "CIP",
+   "port_of_loading": "Ho Chi Minh City (Cat Lai)",
+   "port_of_discharge": "Hamburg",
+   "country_of_origin": "VN",
+   "subtotal": 140928724,
+   "tax_total": 0,
+   "total": 135291576,
+   "arithmetic_consistent": false,
+   "line_items": [
+    {
+     "description": "Polyester filament yarn 150D",
+     "hs_code": "5402.33",
+     "quantity": 17820.422,
+     "unit_price": 153,
+     "amount": 2726525
+    },
+    {
+     "description": "Stainless steel kitchen sinks",
+     "hs_code": "7324.10",
+     "quantity": 16679,
+     "unit_price": 5139,
+     "amount": 85713381
+    },
+    {
+     "description": "Stainless steel kitchen sinks",
+     "hs_code": "7324.10",
+     "quantity": 1572,
+     "unit_price": 4774,
+     "amount": 7504728
+    },
+    {
+     "description": "Nitrile examination gloves",
+     "hs_code": "4015.19",
+     "quantity": 8557,
+     "unit_price": 3842,
+     "amount": 32875994
+    },
+    {
+     "description": "Stainless steel kitchen sinks",
+     "hs_code": "7324.10",
+     "quantity": 2548,
+     "unit_price": 4752,
+     "amount": 12108096
+    }
+   ]
+  }
+ },
+ {
+  "image": "site/public/miner-desk/round-000721-doc-7.webp",
+  "round": 721,
+  "doc_index": 7,
+  "formula": "v5-hard-docs",
+  "seed": "a7b26ba275d6063f21f1256f2fdbf19e8427d279af8dda5dcf135d29a7bbcc48",
+  "truth": {
+   "invoice_number": "CI-2025-34401",
+   "issue_date": "2025-06-27",
+   "currency": "USD",
+   "seller": {
+    "name": "Golden Components Pte. Ltd.",
+    "address": "489 Vo Van Kiet Ave, Hanoi 100000, Vietnam",
+    "tax_id": "9202165935-935"
+   },
+   "buyer": {
+    "name": "Summit Trading Inc.",
+    "address": "77 Umeda 2-chome, Yokohama 231-0002, Japan",
+    "tax_id": "T5684117512785"
+   },
+   "incoterms": "EXW",
+   "port_of_loading": "Ho Chi Minh City (Cat Lai)",
+   "port_of_discharge": "Yokohama",
+   "country_of_origin": "VN",
+   "subtotal": 13356447,
+   "tax_total": 1335645,
+   "total": 16014372,
+   "arithmetic_consistent": false,
+   "line_items": [
+    {
+     "description": "Cashew nuts, shelled W320",
+     "hs_code": "0801.32",
+     "quantity": 15160.07,
+     "unit_price": 624,
+     "amount": 9459884
+    },
+    {
+     "description": "Bicycle tires 26 inch",
+     "hs_code": "4011.50",
+     "quantity": 3733,
+     "unit_price": 664,
+     "amount": 2478712
+    },
+    {
+     "description": "Phone cases, TPU",
+     "hs_code": "3926.90",
+     "quantity": 9267,
+     "unit_price": 153,
+     "amount": 1417851
+    }
+   ]
+  }
+ },
+ {
+  "image": "site/public/miner-desk/round-000730-doc-2.webp",
+  "round": 730,
+  "doc_index": 2,
+  "formula": "v5-hard-docs",
+  "seed": "6f6fb4973da14b98bdbb0b306ff41bfdafd92ccde5c462ab382bb98084a63b48",
+  "truth": {
+   "invoice_number": "#81493",
+   "issue_date": "2025-08-08",
+   "currency": "VND",
+   "seller": {
+    "name": "Công ty TNHH Dược phẩm Hòa Bình",
+    "address": "Số 184 Hoàng Diệu, Phường Ninh Kiều, TP. Cần Thơ",
+    "tax_id": "9043340281"
+   },
+   "payment_method": "cash",
+   "subtotal": 229000,
+   "tax_total": null,
+   "total": 219840,
+   "arithmetic_consistent": false,
+   "line_items": [
+    {
+     "description": "Bánh mì thịt nướng",
+     "quantity": 1,
+     "unit_price": 25000,
+     "amount": 25000
+    },
+    {
+     "description": "Nước rửa chén 750ml",
+     "quantity": 3,
+     "unit_price": 38000,
+     "amount": 114000
+    },
+    {
+     "description": "Trà đào cam sả",
+     "quantity": 2,
+     "unit_price": 45000,
+     "amount": 90000
+    }
+   ]
+  }
+ }
+]

@@ -7,6 +7,7 @@ Ledgerline is only at these addresses. Anything else using the name is not us.
 | What | Where |
 |---|---|
 | Site and docs | `ledgerlinesubnet.com` |
+| The miner's set-up script | `https://ledgerlinesubnet.com/miner.sh`, the same file as [site/public/miner.sh](https://github.com/duongnq2798/ledgerline/blob/main/site/public/miner.sh) |
 | Round files mirror | `ledgerline-subnet.vercel.app/data` |
 | Code | `github.com/duongnq2798/ledgerline` |
 | Validator logs and gateway | `77.216.230.5`, ports 8100 (logs) and 8101 (gateway) |
@@ -30,7 +31,8 @@ Nothing else is needed.
 
 - **Keep the coldkey off the miner's server.** The miner signs with its hotkey only. Register
   from a machine you trust, then copy only the hotkey file and the public `coldkeypub.txt` to
-  the server.
+  the server. [The one command](/docs/mining) makes the wallet on the miner's machine when you have
+  none there: that is fine for a wallet that holds only test TAO.
 - **Lock down the env file.** `chmod 600 miner.env`: it holds your model API key.
 - **Allowlist only the validator.** `LEDGERLINE_ALLOWLIST` should hold the validator's hotkey.
   Remove your own hotkey after testing with `miner-check`.

@@ -276,3 +276,16 @@ def test_wrap_passes_typed_failures_through_and_names_empty_os_errors():
     assert got.value is mine
     with pytest.raises(ChainUnavailable, match="ConnectionRefusedError"):
         _wrap(_raiser(ConnectionRefusedError()))
+
+
+def test_balance_and_burn_are_read_in_rao():
+    from ledgerline.validator.chain import BittensorChain
+
+    c = object.__new__(BittensorChain)
+    c.netuid = 697
+    c._client = NS(balances=NS(get=lambda a: NS(rao=5 if a == "5C" else 0)),
+                   subnets=NS(burn=lambda n: NS(rao=500_000 if n == 697 else 0)))
+    assert (c.balance_rao("5C"), c.burn_rao()) == (5, 500_000)
+    c._client = NS(balances=NS(get=lambda _a: _raiser(ConnectionError("down"))()))
+    with pytest.raises(ChainUnavailable):
+        c.balance_rao("5C")

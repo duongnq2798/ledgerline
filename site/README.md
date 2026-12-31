@@ -53,6 +53,15 @@ shown only when it is for the current bytes of the round's log: the site checks 
 gzip sha256 against the check and its gunzipped sha256 against `rounds/index.json`. The site
 never computes a verdict itself.
 
+## The miner's one command
+
+`public/miner.sh` is what `curl -fsSL https://ledgerlinesubnet.com/miner.sh | bash` runs: it hands
+over to `ledgerline start` (`ledgerline/start/`). `next.config.ts` serves it as plain text, so a
+browser shows it. `POST /api/reach {"port": 8091}` answers whether a miner is reachable at the
+caller's own public IPv4 address, and connects nowhere else (`lib/reach.ts`). It trusts
+`x-forwarded-for` because Vercel writes that header itself: check this before using another host.
+The miner page quotes the command's own lines, and `test/start-page.test.ts` compares the two.
+
 ## Deploy
 
 Vercel project `ledgerline-subnet`, root directory `site/`, the three variables above, Production
