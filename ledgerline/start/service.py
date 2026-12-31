@@ -152,6 +152,11 @@ class Systemd:
         return []
 
 
+def has_systemd() -> bool:
+    """systemd runs this machine, whether or not this login can use it."""
+    return Path("/run/systemd/system").is_dir()
+
+
 def find_systemd(*, run: Run = subprocess.run, home: Path | None = None,
                  root: bool | None = None, booted: Path = Path("/run/systemd/system"),
                  which: Callable[[str], str | None] = shutil.which) -> Systemd | None:

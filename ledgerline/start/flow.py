@@ -87,6 +87,7 @@ class Start:
         self.child: service.Child | None = None
         self.sd: service.Systemd | None = None
         self._shelf: dict[str, models.Listed] | None = None
+        self.serving = False  # this run left the service running
         self.hand_made = False  # a miner that somebody started by hand holds the port
         self.wallet: wallets.WalletFiles | None = None
         self.given = {k: v.strip() for k in FROM_ENVIRONMENT if (v := self.environ.get(k))}
@@ -193,7 +194,7 @@ class Start:
         known = next((p for p in models.PROVIDERS if p.base_url and p.base_url == base), None)
         p = known or (models.provider_of(key) if not base else None) or self.pick_provider(
             base, have.get(VLM + "PROVIDER", ""))
-        ui.say(f"   Provider: {p.name}")
+        ui.say(f"   Provider: {p.name}. Reading its list of models ...")
         shelf = self.shelf()
         try:
             offer = models.choices(self.http, p, key, shelf)
@@ -319,10 +320,14 @@ class Start:
                            f"a terminal: {' '.join(argv)}")
             self.ui.say(f"   No wallet {w.name} / {w.hotkey} yet. Bittensor's own tool, btcli, now "
                         "makes it here in this")
-            self.ui.say("   terminal. It asks for a password and shows secret words: write the "
-                        "words down on")
-            self.ui.say("   paper. Nobody from Ledgerline will ever ask for them. This program does "
-                        "not see them.")
+            self.ui.say("   terminal. It has two keys: the coldkey holds your test TAO, the hotkey "
+                        "signs your miner's")
+            self.ui.say("   answers. " + ("btcli" if w.has_coldkey() else "Choose a password for the "
+                        "coldkey: you need it again to register. btcli")
+                        + " also shows secret")
+            self.ui.say("   words: write them down on paper. Nobody from Ledgerline will ever ask for "
+                        "them. This program")
+            self.ui.say("   does not see them.")
             self.ui.say(f"   {wallets.shown(argv)}\n")
             if not wallets.hand_over(argv, self.run) or not w.has_hotkey():
                 raise Stop("btcli did not make the wallet. Run the same command to try again.")
@@ -363,7 +368,8 @@ class Start:
         old = self.knows("scored")
         if old and not self.opts.check:
             self.ui.say(f"   Scored before: {old['mean']:.3f} over {old['pages']} pages on "
-                        f"{old['on']}. Add --check to score again.")
+                        f"{old['on']}. To score again:")
+            self.ui.say(f"   {Path(sys.executable).with_name('ledgerline')} start --check")
             if self.ui.interactive:
                 return
         while True:
@@ -395,7 +401,7 @@ class Start:
             return pages.sample_pages(self.root)
         for attempt in (1, 2):
             try:
-                ui.say("   Drawing 8 new pages, as a round does ...")
+                ui.say("   Drawing 8 new pages, as a round does. This can take a minute ...")
                 return pages.fresh_pages(seed)
             except pages.NoBrowser as e:
                 if e.missing and attempt == 1:
@@ -434,13 +440,14 @@ class Start:
             if not service.wait_healthy(port, trial.alive):
                 self.show_tail(list(trial.tail))
                 raise Stop("the miner did not start: the lines above say why.", FAILED)
-            ui.say(f"   Asking it to read {len(docs)} pages, signed and timed as in a round ...")
+            ui.say(f"   Asking it to read {len(docs)} pages, signed and timed as in a round: at most "
+                   f"{len(docs) * 10} seconds ...")
             signer = BtRequestSigner(_wallet(wallet_settings(env)))
             js = minercheck.check_miner(f"http://127.0.0.1:{port}", hotkey, docs, seed, signer)
         finally:
             trial.stop()
         ui.say("")
-        for line in minercheck.report(docs, js, seed).splitlines():
+        for line in minercheck.report(docs, js, seed).splitlines()[2:]:  # without the seed
             ui.say("   " + line)
         if any(j.reason for j in js):
             self.show_tail([s for s in trial.tail if " ERROR " in s or " WARNING " in s
@@ -487,7 +494,8 @@ class Start:
             raise self.port_taken()
         now = {"code": self.code(), "env": self.env_stamp()}
         same = sd.unit.exists() and sd.unit.read_text(encoding="utf-8") == text
-        if active and same and self.state().get("service") == now:
+        started = not (active and same and self.state().get("service") == now)
+        if not started:
             ui.say("   The service is running this code and these settings. Nothing to change.")
         else:
             ui.say(f"   {'Restarting' if active else 'Starting'} it as a systemd service: {sd.unit}")
@@ -502,25 +510,30 @@ class Start:
                 self.show_tail(sd.log_lines("-5min")[-8:])
                 raise Stop("the service did not start: the lines above say why.", FAILED)
             self.remember(service=now)
-            ui.say("   It runs, and starts again after a crash or a reboot.")
-        if sd.user and not service.lingers(self.run):
-            self.linger()
+        self.serving = True
+        stays = not sd.user or service.lingers(self.run) or self.linger()
+        if started:
+            ui.say("   It runs, and starts again after a crash or a reboot." if stays else
+                   "   It runs, and starts again after a crash.")
         if reach.is_wsl():
             ui.say("   WSL2 stops when Windows shuts it down, and the miner stops with it.")
 
-    def linger(self) -> None:
+    def linger(self) -> bool:
+        """Let this user's services run without a login. True when they do."""
         user = getpass.getuser()
         self.run(["loginctl", "--no-ask-password", "enable-linger", user], capture_output=True,
                  check=False)
         if service.lingers(self.run):
-            return
+            return True
         argv = ["sudo", "loginctl", "enable-linger", user]
-        self.ui.say("   Your system stops a user's services at logout. One command, as root, changes "
-                    f"that for you: {' '.join(argv)}")
+        self.ui.say("   Your system runs your services only while you are logged in. One command, as "
+                    f"root, changes that for you: {' '.join(argv)}")
         if self.ui.yes("Run it now? (sudo may ask for your password)", default=False):
             self.run(argv, check=False)
-        if not service.lingers(self.run):
-            self.ui.say("   Until then the miner stops when you log out.")
+        if service.lingers(self.run):
+            return True
+        self.ui.say("   Until you run it, the miner stops when you log out.")
+        return False
 
     def by_hand(self) -> None:
         self.hand_made = True
@@ -537,12 +550,19 @@ class Start:
             return self.by_hand()
         if not service.port_free(self.port):
             raise self.port_taken()
+        self.ui.say("   Starting the miner ...")
         self.child = service.Child(self.env(), self.work / "miner.log", self.root)
         if not service.wait_healthy(self.port, self.child.alive):
             self.show_tail(list(self.child.tail)[-8:])
             raise Stop("the miner did not start: the lines above say why.", FAILED)
         self.ui.say("   There is no systemd here, so the miner runs inside this terminal. It stops "
-                    "when you close it")
+                    "when you close it" if not service.has_systemd() else
+                    "   This login cannot use systemd (after su or sudo -u it cannot), so the miner "
+                    "runs inside this terminal.")
+        if service.has_systemd():
+            self.ui.say("   To get a service, stop here with Ctrl-C, log in as this user with ssh and "
+                        "run the same command.")
+            self.ui.say("   Until then it stops when you close the terminal")
         self.ui.say("   or press Ctrl-C. To keep it, run this inside tmux, and keep the machine "
                     "awake.")
         return None
@@ -554,6 +574,7 @@ class Start:
         ui, port = self.ui, self.port
         ui.step("6. Can the validator reach it?")
         while True:
+            ui.say(f"   Asking our site to look at port {port} from outside ...")
             got = self.look(port)
             if got.ok:
                 ui.say(f"   Yes: our site reached your miner at {got.ip}:{port}.")
@@ -615,7 +636,7 @@ class Start:
         hotkey's row, or None. When btcli says it failed, two looks are enough."""
         self.ui.say(f"   {wallets.shown(argv)}\n")
         ok = wallets.hand_over(argv, self.run)
-        self.ui.say("\n   Waiting for the chain to show it ...")
+        self.ui.say("\n   Waiting for the chain to show it: up to two minutes ...")
         for i in range(10 if ok else 2):
             if i:
                 self.sleep(12)
@@ -629,6 +650,7 @@ class Start:
         ui, w = self.ui, self.wallet
         ui.step("7. Register on testnet netuid 697")
         want = f"{ip}:{self.port}"
+        ui.say("   Reading the subnet from the testnet ...")
         try:
             chain = self.open_chain()
         except Exception as e:  # noqa: BLE001 - the SDK's connection errors vary
@@ -690,7 +712,8 @@ class Start:
                 continue
             ui.say(f"   That is not enough: have at least {tao(burn + FEES_RAO)}. Free test TAO: "
                    f"{FAUCET}")
-            ui.say("   Paste the coldkey address above there. This can take a while.")
+            ui.say("   Paste the coldkey address above there. This can take a while. If it gives "
+                   f"none: {SITE}/docs/mining#what-you-need")
             if ui.ask("Enter: look again, q: stop and go on later", code=WAITING, otherwise="the "
                       "coldkey needs more test TAO. Nothing was registered.").lower() == "q":
                 raise Stop("Nothing was registered. When the test TAO is there, run the same "
@@ -777,6 +800,11 @@ class Start:
             done = self.step_register(self.step_reach())
             self.step_next(done)
             return self.stay() if self.child else DONE
+        except (Stop, KeyboardInterrupt, EOFError):
+            if self.serving:
+                ui.say("\n   The miner keeps running as a service. To stop it: "
+                       + self.sd.command("stop", service.NAME))
+            raise
         finally:
             if self.child:
                 self.child.stop()
@@ -848,6 +876,8 @@ class Start:
         by = " (systemd)" if sd and sd.active() else ""
         ui.say(f"service     {'running' + by if up else 'NOT running'} on port {port}, model "
                f"{env.get(VLM + 'MODEL')}")
+        if not up:
+            ui.say(f"            To start it: {self.one_line()}")
         got = self.look(port)
         ui.say("port        " + (f"reachable at {got.ip}:{port}" if got.ok else
                                  "not known: our site could not look" if got.reason == "unknown"
