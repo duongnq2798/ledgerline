@@ -841,8 +841,7 @@ class Start:
         ui, env = self.ui, self.env()
         if not env.get("LEDGERLINE_WALLET_NAME"):
             raise Stop(f"nothing is set up here yet. Start with: {ONE_LINE}", FAILED)
-        w = wallets.WalletFiles(Path(env["LEDGERLINE_WALLET_PATH"]), env["LEDGERLINE_WALLET_NAME"],
-                                env.get("LEDGERLINE_WALLET_HOTKEY", "default"))
+        w = self.choose_wallet(ask=False)
         port, hotkey, sd = int(env.get("LEDGERLINE_PORT", "8091")), w.hotkey_ss58(), self.systemd()
         up = service.healthy(port)
         by = " (systemd)" if sd and sd.active() else ""

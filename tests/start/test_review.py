@@ -4,7 +4,7 @@ from pathlib import Path
 
 from ledgerline.start import envfile, wallets
 from ledgerline.start.ui import DONE
-from tests.start.conftest import KEY, make_wallet
+from tests.start.conftest import HOT, KEY, make_wallet
 
 
 def systemd_reads(path: Path) -> dict[str, str]:
@@ -87,3 +87,11 @@ def test_a_key_and_a_model_are_enough_when_the_prefix_is_known(world):
     s = world(environ={"LEDGERLINE_VLM_API_KEY": KEY}, interactive=False, check_only=True,
               new_model=True)
     assert s.go() == DONE
+
+
+def test_status_of_a_file_without_a_wallet_path(world):
+    make_wallet(world.machine.wallets)
+    (world.clone / "miner.env").write_text("LEDGERLINE_WALLET_NAME='ll-miner'\n")
+    s = world()
+    s.status()
+    assert HOT in s.person.text
