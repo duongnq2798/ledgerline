@@ -187,6 +187,16 @@ def repair(schema_id: str, obj: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def adds_up(obj: dict[str, Any]) -> bool:
+    """Every amount was read, the lines sum to the subtotal, and the parts sum to the total."""
+    rows = obj.get("line_items") or []
+    lines = [row.get("amount") for row in rows]
+    parts = [obj.get("subtotal"), *(obj.get(k) or 0 for k in ("service_charge", "tax_total"))]
+    if not lines or any(type(v) is not int for v in (*lines, *parts, obj.get("total"))):
+        return False
+    return sum(lines) == parts[0] and sum(parts) == obj["total"]
+
+
 class VlmBase:
     """Provider-neutral extraction loop. A provider implements `_user_turn` and `_complete`."""
 
@@ -232,6 +242,10 @@ class VlmBase:
                 errors = ["the reply was not a JSON object"]
             else:
                 best = repair(job.schema_id, obj)
+                if adds_up(best):
+                    # Models misjudge sums that they read right. An exact match settles it. A mismatch
+                    # does not: one amount may be misread, so then the model's own word stands.
+                    best["arithmetic_consistent"] = True
                 errors = validate(job.schema_id, best)
                 if not errors:
                     return best
