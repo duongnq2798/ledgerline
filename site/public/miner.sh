@@ -61,7 +61,13 @@ get_git() {
   fi
   if [ "$(id -u)" != 0 ]; then install="sudo $install"; fi
   confirm "git is missing. Install it now with: $install ?" || die "git is missing. Install it with: $install"
-  $install </dev/tty || die "git did not install. Run: $install"
+  if ! $install </dev/tty; then
+    # A new Debian or Ubuntu machine often has no package lists yet.
+    update="${install% install *} update"
+    has apt-get && confirm "That failed. Get the package lists and try once more, with: $update ?" ||
+      die "git did not install. Install it yourself, then run the same command again."
+    $update </dev/tty && $install </dev/tty || die "git did not install. Install it yourself, then run the same command again."
+  fi
 }
 
 get_uv() {
@@ -141,6 +147,8 @@ main() {
         say "  - keep it running, and check its port from outside"
         say "  - ask for a yes, then register it on testnet netuid 697 and publish its address"
         exit 0 ;;
+      --check-only | --yes | --register | --check | --new-model | --sample-pages) ;;
+      *) die "unknown option $option. Nothing was changed. The options: --status --dry-run --check-only --yes --register --check --new-model --sample-pages" ;;
     esac
   done
 

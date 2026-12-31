@@ -1,6 +1,7 @@
 """site/public/miner.sh with a real git remote and stand-ins for uv, curl and uname."""
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -226,3 +227,47 @@ def test_the_script_never_uses_sudo_unasked_and_is_plain_text():
     body = text[text.index("get_git()"):text.index("get_uv()")]
     assert body.index('confirm "git is missing') < body.index("$install </dev/tty")
     assert text.isascii() and "\r" not in text and "eval" not in text
+
+
+def test_an_unknown_option_changes_nothing(box):
+    for option in ("--help", "--chek"):
+        r = box.run(option)
+        assert r.returncode == 1 and f"unknown option {option}" in r.text and "--status" in r.text
+        assert not r.calls and not any(box.home.iterdir())
+
+
+def test_the_script_knows_every_option_of_the_command():
+    from ledgerline.cli import build_parser
+
+    sub = next(a for a in build_parser()._actions if getattr(a, "choices", None))
+    options = {o for a in sub.choices["start"]._actions for o in a.option_strings} - {"-h", "--help"}
+    text = SCRIPT.read_text(encoding="utf-8")
+    listed = text[text.index("The options:"):].split('"')[0].split()[2:]
+    assert set(listed) == options
+    for o in options:
+        assert re.search(rf"^      ({o}\)|.*{o} \||.*\| {o}\))", text, re.MULTILINE), o
+
+
+@pytest.mark.parametrize("answers", ["yy", "yn", "n"])
+def test_git_on_a_machine_without_package_lists(tmp_path, answers):
+    """Every command that runs was shown in a question first and got a yes."""
+    text = SCRIPT.read_text(encoding="utf-8")
+    functions = text[:text.index("# Everything above only defines")].replace("</dev/tty", "")
+    fake = """
+has() { [ "$1" = apt-get ]; }
+uname() { echo Linux; }
+id() { echo 1000; }
+confirm() { echo "asked: $1"; a=${answers%"${answers#?}"}; answers=${answers#?}; [ "$a" = y ]; }
+sudo() { echo "ran: sudo $*"; case "$*" in *update) lists=1 ;; *) [ "$lists" = 1 ] ;; esac; }
+lists=0; answers=ANSWERS
+get_git && echo "git is there"
+""".replace("ANSWERS", answers)
+    r = subprocess.run([BASH, "-s"], input=(functions + fake).encode(), capture_output=True,
+                       check=False, cwd=tmp_path)
+    said = r.stdout.decode()
+    ran = [s[5:] for s in said.splitlines() if s.startswith("ran: ")]
+    asked = [s for s in said.splitlines() if s.startswith("asked: ")]
+    assert ran == ["sudo apt-get install -y git", "sudo apt-get update",
+                   "sudo apt-get install -y git"][:{"yy": 3, "yn": 1, "n": 0}[answers]]
+    assert all(any(c in q for q in asked) for c in ran)
+    assert (r.returncode == 0) == (answers == "yy") == ("git is there" in said)
