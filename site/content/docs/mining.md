@@ -91,9 +91,10 @@ get it back. More words are in the [glossary](/docs/glossary).
 
 The wallet is on the machine that runs the miner. That is fine for one that holds only test TAO. If
 yours holds more, keep the coldkey on another machine:
-[register there by hand](/docs/mining-by-hand#7-register-and-publish-your-address), copy only the
-hotkey file and `coldkeypub.txt` to the miner's machine, and run the command there. It sees that you
-are registered.
+[register there by hand](/docs/mining-by-hand#7-register-and-publish-your-address) with the
+`subnets register` line only, copy the hotkey file and `coldkeypub.txt` to the same folders on the
+miner's machine, and run the command there. It sees that you are registered, and asks before it
+publishes your address.
 
 ## Pick your own model
 
@@ -124,7 +125,7 @@ To see if the miner runs, if its port is open, its uid, its last answers and its
 - **Change the model:** `~/ledgerline/.venv/bin/ledgerline start --new-model`
 - **Score it again:** `~/ledgerline/.venv/bin/ledgerline start --check`
 
-With systemd, as a normal user. As root, leave out `--user`; the service file is then
+With systemd, type these as a normal user. As root, leave out `--user`; the service file is then
 `/etc/systemd/system/ledgerline-miner.service`.
 
 | To | Type |
