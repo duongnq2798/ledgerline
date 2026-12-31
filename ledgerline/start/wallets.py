@@ -77,7 +77,7 @@ def find_wallets(path: Path) -> list[WalletFiles]:
     out = []
     for cold in sorted(path.glob("*/coldkeypub.txt")):
         for hot in sorted((cold.parent / "hotkeys").glob("*")):
-            if hot.is_file() and not hot.name.endswith("pub.txt"):
+            if hot.is_file() and not hot.name.endswith(("pub.txt", ".lock")):  # as the SDK does
                 try:
                     out.append(WalletFiles(path, cold.parent.name, hot.name))
                 except ConfigError:

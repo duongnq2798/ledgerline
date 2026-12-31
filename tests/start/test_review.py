@@ -40,3 +40,9 @@ def test_the_service_reads_a_hand_written_file_as_the_test_did(world):
     before = f.read_bytes()
     world().go()
     assert f.read_bytes() == before
+
+
+def test_a_lock_file_is_not_a_hotkey(tmp_path):
+    make_wallet(tmp_path, "old", "h1")
+    (tmp_path / "old" / "hotkeys" / "h1.lock").write_text("")
+    assert [w.hotkey for w in wallets.find_wallets(tmp_path)] == ["h1"]
