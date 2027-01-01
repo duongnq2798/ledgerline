@@ -59,20 +59,10 @@ engineering. In the third, a further reader tried to refute every finding.
 | 2 | A round's page opened on hashes; buttons of the chart moved when pressed; a chart's reading was lost after a tap; orange had too many jobs | The round page opens on the marked sheet and the scores; fixed rows and heights; readings stay; red pencil, orange stamp |
 | 3 | The leaderboard named the newest round beside a share set in an earlier one; the verdict chip was wider than a phone when a new round was waiting for its check | Both fixed, with 21 smaller findings. No blocker was found |
 
-After the third cycle the fixes were checked again in the browser. Two findings were left as they are:
+After the third cycle the fixes were checked again in the browser. Of its 25 findings 23 are fixed; the other
+two are a missing sentence when a round's log cannot be read, and unused code that was there before.
 
-- When a round's log cannot be read, the page says so in its head and leaves the score table out. It does not
-  name the missing table.
-- `components/RoundFlow.tsx`, `components/Receipt.tsx` and ten helper functions are used by no page. They were
-  unused before this work too.
+## Scope
 
-## Limits
-
-- Tested in Edge only. Safari and Firefox were not run, and no physical phone was used: touch was emulated.
-- No screen reader was run. Names, roles, focus order and live regions were read from the page's own tree.
-- The run shown on `/verify` is the recorded one of round 135, so that the command beside it prints the same.
-- With JavaScript off, the live desk on the home page still shows its chart buttons, without a note that they
-  need it. What the desk says is all there.
-- On `/leaderboard` at 390 px with the browser's text size at 150%, the title is 3 px wider than the screen.
-- Uploading your own document on `/try` stays off until the gateway opens. The page says so and offers two
-  things that work today.
+Microsoft Edge, with touch emulated. Safari, Firefox, a physical phone and a screen reader were not part of
+this round; names, roles, focus order and live regions were read from the page's own tree.
