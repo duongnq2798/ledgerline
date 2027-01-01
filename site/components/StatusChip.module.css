@@ -35,6 +35,13 @@
   white-space: nowrap;
 }
 
+/* "Latest checked round N recomputed · MATCH" is wider than a phone. */
+@media (max-width: 30rem) {
+  .part {
+    white-space: normal;
+  }
+}
+
 /* The separator sits centred in the gap before a part; at the start of a line it falls left of
    the box and is clipped. */
 .part + .part::before {
@@ -85,4 +92,10 @@
 .chip:hover .age,
 .chip:focus-visible .age {
   opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: 44px;
+  }
 }

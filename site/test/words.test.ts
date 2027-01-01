@@ -82,7 +82,7 @@ describe("shareLegend and shareMoral (F3: the share bars' words and their meanin
       ["operator", "vlm, the honest VLM, and its four copies, all run by one operator, whether linked to vlm or not"],
       ["vlm-b", "our second honest VLM, a different model"],
       ["noisy", "the copy that changes some of its answers, so only the LLR link on shared rare mistakes can catch it"],
-      ["floor", "the four floor miners, whose answers are no better than the validator's OCR baseline"],
+      ["floor", "the four floor miners, whose answers are no better than the validator’s OCR baseline"],
     ]);
   });
 
@@ -90,7 +90,7 @@ describe("shareLegend and shareMoral (F3: the share bars' words and their meanin
     const pts = ((shareStory.before.operatorShare - shareStory.after.operatorShare) * 100).toFixed(1);
     expect(pts).toBe("9.7");
     expect(shareMoral(shareStory)).toBe(
-      `Linking noisy moved ${pts} points of the miners' emission from the operator to vlm-b, our second honest miner.`,
+      `Linking the noisy copy moved ${pts} points of the miners’ emission from the operator to vlm\u2011b, our second honest miner.`,
     );
   });
 
@@ -98,10 +98,10 @@ describe("shareLegend and shareMoral (F3: the share bars' words and their meanin
     const s = structuredClone(shareStory) as ShareStory;
     s.after = { ...s.after, operatorShare: 0.6, vlmBShare: 0.4 };
     s.before = { ...s.before, operatorShare: 0.8, vlmBShare: 0.2 };
-    expect(shareMoral(s)).toMatch(/^Linking noisy moved 20\.0 points /);
+    expect(shareMoral(s)).toMatch(/^Linking the noisy copy moved 20\.0 points /);
     // The points did not all go to vlm-b: no claim that they did.
     s.after = { ...s.after, operatorShare: 0.6, vlmBShare: 0.3 };
-    expect(shareMoral(s)).toBe("Linking noisy cut the operator's share by 20.0 points.");
+    expect(shareMoral(s)).toBe("Linking the noisy copy cut the operator’s share by 20.0 points.");
     // Not a before/after of the link, or the operator did not lose share: no moral.
     expect(shareMoral({ ...s, before: { ...s.before, noisyLinked: true } })).toBeNull();
     expect(shareMoral({ ...s, after: { ...s.after, operatorShare: 0.9, vlmBShare: 0.1 } })).toBeNull();

@@ -29,6 +29,7 @@
 }
 
 .regroup {
+  font-size: var(--text-sm);
   color: var(--paper);
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -40,10 +41,7 @@
 }
 
 .sort {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.25rem;
-  min-height: 1.75rem;
+  line-height: inherit;
   text-decoration: underline dotted;
   text-decoration-color: var(--rule-strong);
   text-underline-offset: 0.25em;
@@ -54,9 +52,32 @@
   text-decoration-color: currentColor;
 }
 
+.word {
+  position: relative;
+}
+
+/* Out of the flow, so the word ends where the figures end. */
 .arrow {
-  display: inline-block;
-  min-width: 0.75em;
+  position: absolute;
+  right: 100%;
+  margin-right: 0.125rem;
+}
+
+/* A target for a finger; the word keeps its place at the bottom of the head. */
+@media (max-width: 60rem) {
+  .sort {
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin-top: -0.55rem;
+  }
+
+  .regroup {
+    min-height: 2.75rem;
+    margin-block: -0.75rem;
+  }
 }
 
 /* One tbody per cluster: the subtotal row names the group, member rows follow. */
@@ -95,8 +116,8 @@
 /* Someone else's miner: the filled chip, so a row that is not ours is found at a glance. */
 .outside {
   border-color: var(--color-ink);
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
 }
 
 .muted .chip:not(.outside) {

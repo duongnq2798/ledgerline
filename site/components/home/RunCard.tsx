@@ -98,7 +98,7 @@ export function RunCard({ run, where, href }: { run: RunView; where: string; hre
       </div>
       <figcaption className={s.foot}>
         <span>
-          An excerpt in the tool&apos;s own words, recorded {run.captured}. <a href={href}>The whole run</a>
+          An excerpt in the tool&rsquo;s own words, recorded {run.captured}. <a href={href}>The whole run</a>
         </span>
         <output>{run.count}</output>
       </figcaption>

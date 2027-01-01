@@ -13,17 +13,17 @@ import { statusText } from "@/lib/words";
 
 describe("statusText", () => {
   it("names the network, the subnet, the latest round and the verdict (F7: never a bare \"round N\" beside the receipt's)", () => {
-    expect(statusText(135, "MATCH")).toBe("Live on testnet · netuid 697 · latest round 135 · MATCH");
-    expect(statusText(9, "MISMATCH")).toBe("Live on testnet · netuid 697 · latest round 9 · MISMATCH");
+    expect(statusText(135, "MATCH")).toBe("Latest round 135 recomputed · MATCH");
+    expect(statusText(9, "MISMATCH")).toBe("Latest round 9 recomputed · MISMATCH");
   });
 
   it("says not checked when there is no current verdict", () => {
-    expect(statusText(135, null)).toBe("Live on testnet · netuid 697 · latest round 135 · not checked");
-    expect(statusText(135, "NOT CHECKED")).toBe("Live on testnet · netuid 697 · latest round 135 · not checked");
+    expect(statusText(135, null)).toBe("Latest round 135 · not checked");
+    expect(statusText(135, "NOT CHECKED")).toBe("Latest round 135 · not checked");
   });
 
   it("says latest checked round when a newer round is published but not checked yet", () => {
-    expect(statusText(148, "MATCH", false)).toBe("Live on testnet · netuid 697 · latest checked round 148 · MATCH");
+    expect(statusText(148, "MATCH", false)).toBe("Latest checked round 148 recomputed · MATCH");
   });
 });
 
@@ -100,7 +100,7 @@ describe("shell components", () => {
   it("PageHead with only a title and a lead renders the h1 and the lead, no status", () => {
     const out = html(h(PageHead, { title: "Rounds" }, "Every published round."));
     expect(out).toMatch(/<h1[^>]*>Rounds<\/h1>/);
-    expect(out).toContain('<p class="lead">Every published round.</p>');
+    expect(out).toContain(">Every published round.</p>");
     expect(out).not.toContain("<a ");
   });
 
@@ -108,13 +108,13 @@ describe("shell components", () => {
     const status = h(StatusChip, { round: 135, word: "MATCH", href: "/rounds/135", fetchedAt: null });
     const out = html(h(PageHead, { title: "Leaderboard", status }));
     expect(out).toMatch(/<h1[^>]*>Leaderboard<\/h1>/);
-    expect(text(out)).toContain("latest round 135 · MATCH");
+    expect(text(out)).toContain("Latest round 135 recomputed · MATCH");
   });
 
   it("StatusChip links to its round and carries the check time in its text", () => {
     const out = html(h(StatusChip, { round: 135, word: null, href: "/rounds/135", fetchedAt: "2026-12-13T16:39:00Z" }));
     expect(out).toMatch(/^<a [^>]*href="\/rounds\/135"/);
-    expect(text(out)).toContain("Live on testnet · netuid 697 · latest round 135 · not checked, checked 2026-12-13 16:39 UTC");
+    expect(text(out)).toContain("Latest round 135 · not checked, checked 2026-12-13 16:39 UTC");
     expect(out).not.toContain("aria-live");
   });
 
@@ -220,10 +220,10 @@ describe("the site's title (F16: the same line as the home H1)", () => {
     const layout = readFileSync("app/layout.tsx", "utf8");
     const og = readFileSync("app/opengraph-image.tsx", "utf8");
     const home = readFileSync("app/page.tsx", "utf8");
-    expect(layout).toContain(`default: "Ledgerline: check the validator's math"`);
-    expect(og).toContain(`alt = "Ledgerline: check the validator's math.`);
-    expect(og).toContain("Check the validator&apos;s math.");
-    expect(home).toContain("Check the validator&apos;s math.</h1>");
+    expect(layout).toContain(`default: "Ledgerline: check the validator’s math"`);
+    expect(og).toContain(`alt = "Ledgerline: check the validator’s math.`);
+    expect(og).toContain("Check the validator’s math.");
+    expect(home).toContain("Check the validator’s math.</h1>");
   });
 });
 
@@ -239,7 +239,7 @@ describe("the header at phone widths (F6: the wordmark is never hidden, so the m
 describe("chipParts (the chip never leaves its verdict alone on a line)", () => {
   it("keeps the round and the verdict in one part", async () => {
     const { chipParts } = await import("@/components/StatusChip");
-    expect(chipParts(statusText(150, "MATCH"))).toEqual(["Live on testnet", "netuid 697", "latest round 150 · MATCH"]);
+    expect(chipParts(statusText(150, "MATCH"))).toEqual(["Latest round 150 recomputed · MATCH"]);
     expect(chipParts("a")).toEqual(["a"]);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { byCondition, clockAt, countdown, type Desk, DESK_ROUNDS, type History, everyone, opensAt, schemaName, totals } from "@/lib/desk";
 import { Cloud } from "./Cloud";
 import { colours } from "./color";
@@ -152,7 +152,7 @@ function Tiles({ desk, history }: { desk: Desk; history: History }) {
         </dd>
       </div>
       <div>
-        <dt>Validator&apos;s self-check</dt>
+        <dt>Validator&rsquo;s self-check</dt>
         <dd className={s.num}>{unread === desk.match.of ? "·" : `${desk.match.ok}/${desk.match.of}`}</dd>
         <dd>
           {unread === desk.match.of ? (
@@ -282,7 +282,7 @@ function Conditions({ desk }: { desk: Desk }) {
                 // The scale starts at 0.5, where a reader with skill rarely falls, so the hard column spreads.
                 const heat = v ? Math.max(0, Math.min(1, (v.mean - 0.5) / 0.5)) : 0;
                 return (
-                  <td key={t} style={v ? { background: `color-mix(in oklab, #FC6B33 ${Math.round(12 + heat * 88)}%, #1B1815)`, color: heat > 0.7 ? "#14110F" : "#F2EEE6" } : undefined}>
+                  <td key={t} style={v ? { background: `color-mix(in oklab, #FC6B33 ${Math.round(12 + heat * 88)}%, #1B1815)`, color: heat > 0.72 ? "#000" : "#fff" } : undefined}>
                     {v ? (
                       <>
                         <b>{v.mean.toFixed(3)}</b>
@@ -357,10 +357,22 @@ function Params({ desk }: { desk: Desk }) {
   );
 }
 
+interface Drawn {
+  desk: Desk;
+  paint: ReadonlyMap<string, string>;
+}
+/** merge() hands on the same `rounds` while the logs are the same, so the large panels are drawn
+ * again only for a new log, not for every answer of /api/live. */
+const sameLogs = (a: Drawn, b: Drawn) => a.desk.rounds === b.desk.rounds && a.paint === b.paint;
+const Chart = memo(LongChart, sameLogs);
+const Dots = memo(Cloud, sameLogs);
+const Sheet = memo(RoundSheet, sameLogs);
+
 /** The home page's live desk: the subnet as its public logs show it, now. */
 export function LiveDesk({ initial, history }: { initial: Desk; history: History }) {
   const { desk, fresh, settled } = useDesk(initial);
-  const paint = useMemo(() => colours(everyone(desk, history)), [desk, history]);
+  const paint = useMemo(() => colours(everyone(desk, history)), [desk.rounds, history]);
+  const [all, setAll] = useState(false); // on a phone three panels wait behind a button
   return (
     <>
       <div className={s.head}>
@@ -375,14 +387,17 @@ export function LiveDesk({ initial, history }: { initial: Desk; history: History
       </div>
       <Tiles desk={desk} history={history} />
       <Chain desk={desk} />
-      <div className={s.grid}>
-        <LongChart desk={desk} history={history} paint={paint} />
-        <Cloud desk={desk} paint={paint} />
-      </div>
-      <RoundSheet desk={desk} paint={paint} />
-      <div className={s.grid2}>
-        <Conditions desk={desk} />
-        <Params desk={desk} />
+      <div className={s.grid} data-all={all}>
+        <Chart desk={desk} history={history} paint={paint} />
+        <Sheet desk={desk} paint={paint} />
+        <button className={`${s.ctl} ${s.more}`} type="button" aria-expanded={all} aria-controls="desk-more" onClick={() => setAll(!all)}>
+          {all ? "Show fewer panels" : "Show three more panels"}
+        </button>
+        <div id="desk-more" className={s.rest}>
+          <Dots desk={desk} paint={paint} />
+          <Conditions desk={desk} />
+          <Params desk={desk} />
+        </div>
       </div>
     </>
   );

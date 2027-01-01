@@ -19,7 +19,7 @@ describe("selfCheckTitle (F3, F5: the latest rounds, not a lifetime count)", () 
     expect(selfCheckTitle(1, 2)).toBe("1 of the latest 2 rounds, recomputed by the validator itself");
   });
   it("falls back to a plain title with no verdict", () => {
-    expect(selfCheckTitle(0, 5)).toBe("The validator's self-check");
+    expect(selfCheckTitle(0, 5)).toBe("The validator’s self-check");
   });
 });
 
@@ -38,17 +38,17 @@ describe("receiptExplainer (F1, F2: what the stamp is about, and what the table 
     expect(receiptExplainer(specimen, { kind: "stamp", word: "MATCH", sha })).toBe(
       `The receipt is from the specimen round (${specimen.round}): one document, what miner ${specimen.miner.uid} (one of the ` +
         "competing models) read from it, and the truth the validator generated it from. " +
-        `The stamp means the validator replayed round ${specimen.round}'s published log and got the same scores and weights; ` +
+        `The stamp means the validator replayed round ${specimen.round}’s published log and got the same scores and weights; ` +
         `the table is how one miner read this one document (document score ${specimen.docScore.toFixed(3)}, one field partly wrong).`,
     );
     expect(specimen.docScore.toFixed(3)).toBe("0.997");
   });
   it("never says MATCH's words for another verdict", () => {
     expect(receiptExplainer(specimen, { kind: "stamp", word: "MISMATCH", sha })).toContain(
-      `The stamp means the validator replayed round ${specimen.round}'s published log and at least one check failed; the table`,
+      `The stamp means the validator replayed round ${specimen.round}’s published log and at least one check failed; the table`,
     );
     expect(receiptExplainer(specimen, { kind: "stamp", word: "NOT CHECKED", label: "NOT CONFIRMED", sha })).toContain(
-      `The stamp means this site could not confirm round ${specimen.round}'s self-check; the table`,
+      `The stamp means this site could not confirm round ${specimen.round}’s self-check; the table`,
     );
     const none = receiptExplainer(specimen, { kind: "none", note: "n" });
     expect(none).not.toContain("The stamp");
@@ -67,7 +67,7 @@ describe("the gaming section's words (F18, F19, F3)", () => {
   it("adds floor to the legend, counted from the story", () => {
     const legend = shareLegend(shareStory);
     expect(legend.map(([t]) => t)).toEqual(["operator", "vlm-b", "noisy", "floor"]);
-    expect(legend.at(-1)![1]).toBe("the four floor miners, whose answers are no better than the validator's OCR baseline");
+    expect(legend.at(-1)![1]).toBe("the four floor miners, whose answers are no better than the validator’s OCR baseline");
   });
   it("names the perturbed copy instead of counting it as exact", () => {
     expect(exactCopyEvidence(shareStory.before)).toBe(

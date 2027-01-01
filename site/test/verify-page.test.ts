@@ -214,13 +214,14 @@ describe("transcriptExcerpt", () => {
 });
 
 describe("verify page order", () => {
-  it("puts the command and its output directly under the lede, then Requirements, steps, stamps, late logs, manual download (F31, F4)", async () => {
+  it("puts the command and its run directly under the lede, with Requirements and the manual download in the same section, then steps, stamps, late logs (F31, F4)", async () => {
     const { default: VerifyPage } = await import("@/app/verify/page");
     const html = renderToStaticMarkup(await VerifyPage());
     expect(html).not.toContain('id="output"');
-    const ids = ["command", "requirements", "steps", "words", "late", "download"].map((id) => html.indexOf(`id="${id}"`));
+    const ids = ["command", "requirements", "download", "steps", "words", "late"].map((id) => html.indexOf(`id="${id}"`));
     expect(ids.every((i) => i >= 0)).toBe(true);
     expect([...ids].sort((a, b) => a - b)).toEqual(ids);
+    expect(html.slice(0, html.indexOf("</main>")).match(/<h2/g)).toHaveLength(4); // the two folded parts are no sections of their own
   });
   it("shows both commands in tabs that work without script, each for the recorded round, beside its own run (F12)", async () => {
     const { default: VerifyPage } = await import("@/app/verify/page");
@@ -229,7 +230,7 @@ describe("verify page order", () => {
     // The text with the tags taken out: a command shown as flag groups (F14) reads whole.
     const shown = (h: string) => h.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"');
     // F12: the commands are for round 135, the round both recorded runs are of, so command and
-    // output match exactly; the latest round (8 here) is named once, under the tabs.
+    // output match exactly; the latest round (8 here) has its own command in each tab.
     expect(html).toContain('type="radio"');
     // F27: tab names say what each command is and where it runs.
     expect(html).toMatch(/<label[^>]*>Quick check \(any OS\)<\/label>/);
@@ -239,8 +240,18 @@ describe("verify page order", () => {
     const [quick, chain] = panels as [string, string];
     expect(quick.startsWith("plain")).toBe(true);
     expect(shown(quick)).toContain(verifyCommand(135));
-    expect(quick).not.toContain("--chain");
-    expect(shown(quick)).not.toContain(verifyCommand(8));
+    expect(shown(quick)).not.toMatch(/--round \d+ --chain/);
+    expect(shown(quick)).toContain("The newest public round, 8.");
+    expect(shown(quick)).toContain(verifyCommand(8));
+    expect(shown(chain)).toContain(`${verifyCommand(8)} --chain`);
+    // Each tab's run card is of its own recorded run, stamped, and links to the whole of it.
+    for (const [panel, file] of [[quick, "verify-transcript-nochain.json"], [chain, "verify-transcript.json"]] as const) {
+      expect(panel).toContain("A recorded run of ledgerline verify on round 135");
+      expect(panel).toMatch(/data-word="MATCH"[^>]*>MATCH</);
+      expect(panel).toContain(`/blob/main/site/content/${file}"`);
+      expect(panel).toContain("<summary>The output as text</summary>");
+    }
+    expect(quick).toContain("31 checks: 24 ok, 7 skip, 0 FAIL");
     expect(quick).toContain("Recorded run of this command, 2026-12-13 03:40 UTC, Linux.");
     expect(quick).toContain("  ok   signatures: verified, 80 responses");
     expect(quick).not.toContain("chain_validator");
@@ -249,17 +260,14 @@ describe("verify page order", () => {
     expect(chain).toContain("ok   chain_validator: log: uid 0");
     expect(chain).toContain("Recorded run of this command, 2026-12-12 19:44 UTC, Linux.");
     expect(html).not.toContain("yours prints its own numbers");
-    const after = html.slice(html.lastIndexOf('data-tab="chain"'));
-    expect(after).toContain("The newest public round, 8."); // its own command, ready to copy
-    expect(after).toContain("the command that verifies round 8");
     expect(html).toMatch(/…\d+ more lines…/);
     expect(html).not.toContain("more check lines");
     const { gapNote } = await import("@/lib/transcript");
     expect(html).toContain(gapNote("the quick run"));
     expect(html).toContain("https://docs.astral.sh/uv/getting-started/installation/");
     // --chain claims only what runs for a concrete round (I1): no weights, no log commitment.
-    expect(html).toContain("the seed&#x27;s hash-chain commitment and the drand pulse the chain stores");
-    expect(html).not.toMatch(/weights against the chain|validator&#x27;s\s+commitment/);
+    expect(html).toContain("the seed’s hash-chain commitment and the drand pulse the chain stores");
+    expect(html).not.toMatch(/weights against the chain|validator’s\s+commitment/);
     // Requirements (R15), compact (F31): one line for uv, the OS notes behind a disclosure.
     expect(html).toMatch(/Needs git and <a href="https:\/\/docs\.astral\.sh\/uv\/getting-started\/installation\/">uv<\/a>; <code[^>]*>--python 3\.12<\/code> fetches Python 3\.12 if needed\./);
     const req = html.slice(html.indexOf('id="requirements"'), html.indexOf('id="output"'));

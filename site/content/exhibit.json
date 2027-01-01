@@ -13,6 +13,7 @@
  "truth_sha256": "47c397177dd78cdfb927b4f7fb2b20a3d634ff9bb32e9f49adb4507a8e57a34c",
  "values": 166,
  "rows": 30,
+ "chain_anchor": "f6de040eed385425dff9422cc156a8cdae6191e16f60d6dbbc392dbd23365dc0",
  "chain_value": "5e98432d07c69e72519125950bdfdd8284b71e383a7581ec35906e260e508bc5",
  "drand_round": 35305908,
  "drand_randomness": "f644f91e3f2a1da66d4a8eb2f7130cb62598344eb3aed9b60aff7e877a122e40",

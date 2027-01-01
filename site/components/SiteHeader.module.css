@@ -206,3 +206,17 @@
     display: none;
   }
 }
+
+/* A phone on its side: two columns, so the action at the end is on the screen. */
+@media (max-height: 30rem) {
+  .menu ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-lg);
+    min-width: 22rem;
+  }
+
+  .menu .main {
+    grid-column: 1 / -1;
+  }
+}

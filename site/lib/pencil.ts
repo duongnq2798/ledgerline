@@ -15,8 +15,8 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 export function loop([x, y, w, h]: Box, pass = 0): string {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const rx = w / 2 + 9 + pass * 2;
-  const ry = h / 2 + 5 + pass;
+  const rx = w / 2 + 8 + pass * 2;
+  const ry = h / 2 + 2.5 + pass * 0.5;
   const steps = 10;
   const from = -2.5 + pass * 0.35;
   const points = Array.from({ length: steps + 2 }, (_, i) => {
@@ -32,4 +32,13 @@ export function loop([x, y, w, h]: Box, pass = 0): string {
     d += `C${r1(p1[0] + (p2[0] - p0[0]) / 6)} ${r1(p1[1] + (p2[1] - p0[1]) / 6)} ${r1(p2[0] - (p3[0] - p1[0]) / 6)} ${r1(p2[1] - (p3[1] - p1[1]) / 6)} ${r1(p2[0])} ${r1(p2[1])}`;
   }
   return d;
+}
+
+/** A line drawn under a box, for print too tight for a loop. `pass` 0 and 1 give the two strokes. */
+export function underline([x, y, w, h]: Box, pass = 0): string {
+  const n = x + y * 3 + pass * 101;
+  const at = y + h + 1.5 + pass * 2;
+  const from = x - 2 + pass * 7;
+  const to = x + w + 5 - pass * 4;
+  return `M${r1(from)} ${r1(at + wobble(n) * 0.6)}Q${r1((from + to) / 2)} ${r1(at - 0.9 + wobble(n + 1) * 0.5)} ${r1(to)} ${r1(at + wobble(n + 2) * 0.8)}`;
 }

@@ -3,6 +3,7 @@
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type Desk, schemaName } from "@/lib/desk";
 import { full } from "./codes";
+import { QUIET } from "./color";
 import s from "./LiveDesk.module.css";
 
 interface Dot {
@@ -47,6 +48,8 @@ export function Cloud({ desk, paint }: { desk: Desk; paint: ReadonlyMap<string, 
     // Quiet dots first, the newest round last, so what matters is never covered.
     return out.sort((p, q) => Number(p.fresh) - Number(q.fresh) || Number(q.quiet) - Number(p.quiet));
   }, [desk, paint]);
+
+  useEffect(() => setHit(null), [dots]); // a reading kept after a tap belongs to its logs
 
   useEffect(() => {
     const el = canvas.current;
@@ -131,7 +134,7 @@ export function Cloud({ desk, paint }: { desk: Desk; paint: ReadonlyMap<string, 
             <span>{hit.x.toFixed(2)} s</span>
           </>
         ) : (
-          <span className={s.when}>Point at a dot to read it</span>
+          <span className={s.when}>Point at a dot, or tap it, to read it</span>
         )}
       </p>
       <div className={s.plot}>
@@ -146,10 +149,10 @@ export function Cloud({ desk, paint }: { desk: Desk; paint: ReadonlyMap<string, 
           ref={canvas}
           className={s.canvas}
           role="img"
-          aria-label={`Score against response time for ${dots.length} requests in rounds ${first} to ${desk.newest}. The newest round's scores are in the round sheet below, the others in the public logs.`}
+          aria-label={`Score against response time for ${dots.length} requests in rounds ${first} to ${desk.newest}. The newest round’s scores are in the round sheet, the others in the public logs.`}
           onPointerMove={find}
           onPointerDown={find}
-          onPointerLeave={() => setHit(null)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setHit(null)} // a finger lifts, its reading stays
         />
       </div>
       <div className={s.xAxis} aria-hidden="true">
@@ -160,7 +163,7 @@ export function Cloud({ desk, paint }: { desk: Desk; paint: ReadonlyMap<string, 
         ))}
       </div>
       <figcaption className={s.foot}>
-        Up: more accurate, 0 when there is no valid answer. Left: faster. Grey: floor miners{desk.who.some((w) => w.kind === "copy") && "; faint blue: copies of VLM"}.
+        Up: more accurate, 0 when there is no valid answer. Left: faster. Grey: floor miners{desk.who.some((w) => w.kind === "outside" && paint.get(w.hotkey) === QUIET) && " and the newest outside miners"}{desk.who.some((w) => w.kind === "copy") && "; faint blue: copies of VLM"}.
       </figcaption>
     </figure>
   );

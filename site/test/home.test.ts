@@ -68,10 +68,10 @@ describe("payoutSentence (F1: why the operator keeps its share)", () => {
     // ledgerline/score/weights.py winner_pool_weights: 40% to the top cluster, 60% by cluster
     // skill^3, a cluster's skill is its best member's, members split equally.
     expect(payoutSentence(shareStory)).toBe(
-      "Why the operator still has 70.9%: a cluster is paid once, at its best member's skill. The top cluster gets 40% of " +
-        "the miners' emission, and the other 60% is split across clusters in proportion to skill cubed. vlm's cluster has " +
-        "the highest skill and is the top one; its five hotkeys split what one of them would earn alone, so, at the " +
-        "precision shown, the four copies add nothing.",
+      "Why the operator kept 70.9% in round 135: a cluster is paid once, at its best member’s skill. The top cluster gets 40% of " +
+        "the miners’ emission, and the other 60% is split across clusters in proportion to skill cubed. vlm’s cluster had " +
+        "the highest skill then and was the top one; its five hotkeys split what one of them would have earned alone, so, at the " +
+        "precision shown, the four copies added nothing.",
     );
   });
 
@@ -99,8 +99,8 @@ describe("shareSentence", () => {
     if (!story.ok) return;
     const b = raw.before, a = raw.after;
     expect(shareSentence(story.data)).toBe(
-      `When noisy was linked, the operator's total share fell from ${pct(b.operator_share)} to ${pct(a.operator_share)}, ` +
-        `and vlm-b's rose from ${pct(b.vlm_b_share)} to ${pct(a.vlm_b_share)}.`,
+      `When noisy was linked, the operator’s total share fell from ${pct(b.operator_share)} to ${pct(a.operator_share)}, ` +
+        `and vlm-b’s rose from ${pct(b.vlm_b_share)} to ${pct(a.vlm_b_share)}.`,
     );
     // The module's parsed copy is the same file.
     expect(shareSentence(shareStory)).toBe(shareSentence(story.data));
@@ -111,10 +111,10 @@ describe("shareSentence", () => {
     s.before = { ...s.before, operatorShare: 0.5, vlmBShare: 0.5, noisyLinked: true };
     s.after = { ...s.after, operatorShare: 0.6, vlmBShare: 0.4 };
     expect(shareSentence(s)).toBe(
-      `From round ${s.before.round} to round ${s.after.round}, the operator's total share rose from 50.0% to 60.0%, and vlm-b's fell from 50.0% to 40.0%.`,
+      `From round ${s.before.round} to round ${s.after.round}, the operator’s total share rose from 50.0% to 60.0%, and vlm-b’s fell from 50.0% to 40.0%.`,
     );
     s.after = { ...s.after, operatorShare: 0.5, vlmBShare: 0.5 };
-    expect(shareSentence(s)).toMatch(/operator's total share stayed at 50\.0%, and vlm-b's stayed at 50\.0%\.$/);
+    expect(shareSentence(s)).toMatch(/operator’s total share stayed at 50\.0%, and vlm-b’s stayed at 50\.0%\.$/);
   });
 });
 
@@ -338,11 +338,11 @@ describe("the home page with the VPS down", () => {
     vi.doUnmock("@/lib/vps");
     const text = shown(html);
 
-    // The story first, then (past the live desk, which is down here) the checks, the rules, the business, the start.
-    const ids = ["h-hero", "h-record", "h-rules", "h-try", "h-start", "h-close"].map((id) => html.indexOf(`id="${id}"`));
+    // The story first, then (past the live desk, which is down here) the checks, the business, the start.
+    const ids = ["h-hero", "h-record", "h-try", "h-start", "h-close"].map((id) => html.indexOf(`id="${id}"`));
     expect(ids.every((i) => i >= 0)).toBe(true);
     expect([...ids].sort((a, b) => a - b)).toEqual(ids);
-    expect(html).toContain(">Check the validator&#x27;s math.</h1>");
+    expect(html).toContain(">Check the validator’s math.</h1>");
     // The brief's main action is Run a miner: the first filled button.
     const firstPrimary = html.match(/<a class="[^"]*primary[^"]*" href="([^"]+)">([^<]+)<\/a>/);
     expect(firstPrimary?.[1]).toBe("/docs/mining");
@@ -358,9 +358,12 @@ describe("the home page with the VPS down", () => {
     expect(text).toContain("INV/25/8733 (wrong)");
     expect(text).toContain("166 of 166");
     expect(text).toContain("0.417");
-    expect(text).toContain("Round 1043, page 4 of 8, drawn again from the round's seed.".replace("'", "&#x27;"));
-    expect(text).toContain("The published check of this round: 27 ok, 3 skipped, 0 failed.");
-    expect(text).toContain("They are our own test copies");
+    expect(text).toContain("Round 1043, document 4 of 8, one of its hard ones, drawn again from the seed.");
+    expect(text).toContain("own check of this round, chain included: 27 ok, 3 skipped, 0 failed.");
+    // What the chain holds and what the round revealed are two values, each under its own name.
+    expect(text).toContain(`Committed on chain${exhibit.chainAnchor.slice(0, 16)}…`);
+    expect(text).toContain(`${exhibit.chainValue.slice(0, 16)}…`);
+    expect(text).toContain("Uid 11 is our miner and the other four are test copies of it");
 
     // A real run on GitHub's machine, in the tool's words, with the whole run's counts and its page.
     expect(text).toContain(`${verifyCommand(null)} --chain`);
@@ -369,22 +372,18 @@ describe("the home page with the VPS down", () => {
     expect(text).toMatch(/recorded 20\d\d-\d\d-\d\d \d\d:\d\d UTC, Linux/);
     expect(html).toContain(`href="${githubRunUrl}"`);
 
-    // The rules: every number from the published round the story follows.
     expect(text).toContain(`${exhibit.seed.slice(0, 16)}…`);
-    expect(text).toContain("At least 90% identical on at least 20 shared documents in the last 50 rounds");
-    expect(text).toContain(`${exhibit.links.llr.mistakes} shared rare mistakes`);
-    expect(html).toContain("<mark>3</mark>");
 
-    // The try window: the recorded gateway call, labelled as recorded.
-    expect(text).toContain("Recorded call · testnet");
-    expect(text).toContain("uid 11 honest VLM");
-    expect(text).toContain("no ground truth for an upload");
+    // The business: a published round's document and the answer a miner gave to it, labelled as ours.
+    expect(html).toContain('src="/samples/round-000691-doc-3.webp"');
+    expect(text).toContain("Công ty TNHH Xuất nhập khẩu Việt Hoàng");
+    expect(text).toContain("read by miner 12, ours,");
     expect(text).toContain("Path to revenue: gateway (not open yet) → API keys (when the gateway opens)");
     expect(text).toContain("our two miners scored 0.920 and 0.869; on generated ones, 0.970 and 0.975");
 
     // Down: the notice in place of the live desk and the strip; no live chip, no live figure.
-    expect(html.match(/The validator&#x27;s public files are not reachable/g)).toHaveLength(2);
-    expect(text).not.toContain("Live on testnet");
+    expect(html.match(/The validator’s public files are not reachable/g)).toHaveLength(2);
+    expect(text).not.toMatch(/Latest (checked )?round \d/);
     expect(text).not.toContain("Rounds published");
     expect(text).not.toContain("Top skill");
     // Limits at every width: the close's limits line is plain text.
@@ -422,12 +421,12 @@ describe("the home page with the VPS up", () => {
     vi.doUnmock("@/lib/vps");
     const text = shown(html);
 
-    expect(html).toMatch(/> · <\/span>latest checked round 135 · MATCH<\/span>/);
+    expect(text).toContain("Latest checked round 135 recomputed · MATCH");
     expect(html).toContain('aria-label="Round 135: MATCH"');
     expect(html).toContain('aria-label="Round 136: NOT CHECKED"');
     expect(text).toContain("MISMATCH in rounds 135–136");
     expect(text).toContain("Miners and skill. http://vps.test/leaderboard.json could not be read (fetch failed).");
-    expect(html).not.toContain("The validator&#x27;s public files are not reachable");
+    expect(html).not.toContain("The validator’s public files are not reachable");
     // The live desk is in the first HTML, so it is there before (and without) any script.
     expect(text).toContain("The subnet, right now");
     expect(html).toContain('href="/rounds/878"');
@@ -479,8 +478,8 @@ describe("receiptVerdictFor (stamps only for real verdicts)", () => {
   });
 
   it("presses no stamp when the round has no verdict yet, and says why", () => {
-    const v = receiptVerdictFor(135, index, { ...stamp(135, "NOT CHECKED", "none"), stamp: { word: "NOT CHECKED", detail: "The validator's self-check has no result for this round yet" } });
-    expect(v).toEqual({ kind: "none", note: "Round 135 has no self-check verdict: the validator's self-check has no result for this round yet." });
+    const v = receiptVerdictFor(135, index, { ...stamp(135, "NOT CHECKED", "none"), stamp: { word: "NOT CHECKED", detail: "The validator’s self-check has no result for this round yet" } });
+    expect(v).toEqual({ kind: "none", note: "Round 135 has no self-check verdict: the validator’s self-check has no result for this round yet." });
   });
 
   it("presses no stamp when the index is down or lacks the round", () => {

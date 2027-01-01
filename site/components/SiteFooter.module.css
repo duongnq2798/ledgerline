@@ -1,4 +1,4 @@
-/* The mast (design/v2/c): ink ground, the pages in four groups, then the wordmark set large. */
+/* The mast (design/v2/c): ink ground, the pages in four groups. */
 .mast {
   margin-top: var(--section-gap-s);
   padding-block: var(--space-2xl) var(--space-xl);
@@ -51,7 +51,7 @@
 .groups a {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   color: var(--color-on-ink);
   text-decoration: none;
   transition: color var(--dur-short) var(--ease-out);
@@ -63,20 +63,6 @@
 
 .mast :focus-visible {
   outline-color: var(--color-accent);
-}
-
-.wordBox {
-  container-type: inline-size;
-  margin-top: var(--space-2xl);
-}
-
-/* The name runs from margin to margin at every width: 22.4 is 100 over its width in ems. */
-.word {
-  max-width: none;
-  margin-left: -0.06em;
-  font: 600 22.4cqi / 0.9 var(--serif);
-  letter-spacing: -0.045em;
-  overflow-wrap: break-word;
 }
 
 .legal {

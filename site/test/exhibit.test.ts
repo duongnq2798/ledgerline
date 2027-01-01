@@ -4,7 +4,7 @@ import raw from "@/content/exhibit.json";
 import history from "@/content/history.json";
 import roles from "@/content/roles.json";
 import { exhibit, FIELD_LABEL, parseExhibit } from "@/lib/exhibit";
-import { loop } from "@/lib/pencil";
+import { loop, underline } from "@/lib/pencil";
 
 type Raw = typeof raw;
 const bad = (change: (x: Raw) => void): (() => unknown) => {
@@ -56,6 +56,15 @@ describe("the pencil", () => {
     expect(loop(box)).toBe(loop(box));
     expect(loop(box, 1)).not.toBe(loop(box));
     expect(loop(box)).toMatch(/^M[\d. -]+(C[\d. -]+)+$/);
+  });
+  it("underlines a value below its print, in two strokes", () => {
+    for (const { box } of exhibit.marks) {
+      for (const pass of [0, 1]) {
+        const ys = underline(box, pass).match(/-?\d+(\.\d+)?/g)!.map(Number).filter((_, i) => i % 2 === 1);
+        expect(Math.min(...ys)).toBeGreaterThanOrEqual(box[1] + box[3] - 1);
+      }
+      expect(underline(box, 1)).not.toBe(underline(box));
+    }
   });
   it("goes round the value, not through it", () => {
     for (const { box } of exhibit.marks) {

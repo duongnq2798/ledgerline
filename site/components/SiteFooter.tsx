@@ -3,7 +3,7 @@ import { dataUrl, MINING_URL, REPO_URL, VIDEO_LINK } from "@/lib/config";
 import s from "./SiteFooter.module.css";
 
 /** The mast (design/v2/c): what the site is, its pages in four groups by what a visitor came to do,
- * then the wordmark large on ink and the credit. Each page says where its own data came from. */
+ * then the credit. Each page says where its own data came from. */
 export function SiteFooter() {
   return (
     <footer className={s.mast}>
@@ -86,9 +86,6 @@ export function SiteFooter() {
               </ul>
             </div>
           </nav>
-        </div>
-        <div className={s.wordBox} aria-hidden="true">
-          <p className={s.word}>Ledgerline</p>
         </div>
         <div className={s.legal}>
           <p>

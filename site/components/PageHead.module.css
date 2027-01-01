@@ -8,8 +8,15 @@
   display: flex;
 }
 
+.head > .lead {
+  max-width: 46ch;
+  font-size: var(--fs-lead);
+  line-height: 1.45;
+  color: var(--color-ink-2);
+}
+
 @media (min-width: 48rem) {
   .head {
-    padding-block: 3.5rem 2.5rem;
+    padding-block: var(--space-2xl) 2.5rem;
   }
 }

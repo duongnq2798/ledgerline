@@ -64,6 +64,26 @@ for (const [name, theme] of [["dark", dark], ["light", light]]) {
     console.log(`${ok ? "ok  " : "FAIL"} ${name.padEnd(5)} --${fg} on --${bg}: ${r.toFixed(2)} (>= ${min}, ${use})`);
   }
 }
+
+// The tokens every new part uses, in the pairs the pages draw them in.
+const site = {};
+for (const m of css.matchAll(/--(color-[a-z0-9-]+):\s*(#[0-9a-f]{6});/gi)) site[m[1]] ??= m[2];
+const used = [
+  ...["ink", "ink-2", "muted", "skip", "accent-text", "green", "error"].flatMap((fg) => ["paper", "paper-2"].map((bg) => [fg, bg])),
+  ["ink", "paper-3"],
+  ["ink", "accent-soft"],
+  ["accent-ink", "accent"],
+  ["paper-2", "error"],
+  ["on-ink", "ink"],
+  ["on-ink-muted", "ink"],
+  ...["desk", "desk-lit", "desk-deep"].map((bg) => ["on-ink", bg]),
+];
+for (const [fg, bg] of used) {
+  const r = ratio(rgba(site[`color-${fg}`]), rgba(site[`color-${bg}`]));
+  const ok = r >= TEXT;
+  if (!ok) failed += 1;
+  console.log(`${ok ? "ok  " : "FAIL"} site  --color-${fg} on --color-${bg}: ${r.toFixed(2)} (>= ${TEXT}, text)`);
+}
 if (failed) {
   console.error(`${failed} pair(s) below their minimum`);
   process.exit(1);

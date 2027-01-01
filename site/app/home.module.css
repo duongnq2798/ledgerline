@@ -1,5 +1,4 @@
-/* The home page: the auditor's working paper (design/v2/c, the owner's pick), with A's try window
-   and field diff and B's leaderboard window, emission window and mining steps. */
+/* The home page below its opening scene. */
 
 .grid {
   display: grid;
@@ -9,16 +8,6 @@
 
 .grid > * {
   min-width: 0;
-}
-
-.mono {
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 .lead {
@@ -81,13 +70,23 @@
   background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink));
 }
 
-/* The third choice in a row of buttons: the same height, no box. */
+/* The round's own verdict, and the film: a line of text beside it, not a third button. */
+.aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-lg);
+}
 
 .quiet {
-  padding-inline: var(--space-sm);
-  border-color: transparent;
-  background: none;
-  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--color-ink);
+  text-decoration-color: var(--color-hatch);
+  text-underline-offset: 0.22em;
 }
 
 .tlink {
@@ -113,7 +112,7 @@
 .recordLeft h2,
 .tryText h2 {
   max-width: 22ch;
-  font-size: var(--fs-section);
+  font-size: min(var(--fs-section), 3.25rem);
   line-height: 1.05;
   letter-spacing: -0.035em;
 }
@@ -141,6 +140,7 @@
 /* A command in one line of text, with its copy button. */
 .command {
   display: flex;
+  flex-wrap: wrap; /* a refused copy says so on its own row */
   align-items: center;
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
@@ -149,8 +149,12 @@
   background: var(--color-sheet);
 }
 
+.command [role="status"]:not(:global(.visually-hidden)) {
+  flex: 0 0 100%;
+}
+
 .command code {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   font-size: var(--fs-sm);
   line-height: 1.5;
@@ -170,69 +174,7 @@
   font-size: var(--fs-title);
 }
 
-/* ---------- rules ---------- */
-
-.rules {
-  padding-block: var(--section-gap-s);
-}
-
-.rules h3 {
-  max-width: 22ch;
-  font-size: var(--fs-2xl);
-}
-
-.rules p {
-  max-width: 56ch;
-  color: var(--color-ink-2);
-}
-
-.rules .note {
-  color: var(--color-muted);
-}
-
-/* ---------- B's leaderboard window ---------- */
-
-.tryWin {
-  margin: 0;
-  border-radius: var(--radius-card);
-  background: var(--color-sheet);
-  box-shadow: 0 0 0 1px var(--color-ink), var(--shadow-card);
-  overflow: hidden;
-}
-
-.winBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-xs) var(--space-md);
-  padding: var(--space-sm) var(--space-md);
-  background: var(--color-ink);
-  color: var(--color-on-ink-muted);
-  font-size: var(--fs-sm);
-}
-
-.winBar b {
-  font-weight: 500;
-  color: var(--color-on-ink);
-}
-
-.winBar i {
-  font-style: normal;
-  padding-inline: var(--space-2xs);
-}
-
-.winFoot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-xs) var(--space-md);
-  padding: var(--space-sm) var(--space-md);
-  font-size: var(--fs-sm);
-  color: var(--color-muted);
-}
-
-/* ---------- A's try window ---------- */
+/* ---------- the business ---------- */
 
 .tryS {
   padding-block: var(--section-gap-s);
@@ -249,17 +191,65 @@
   gap: var(--space-lg);
 }
 
-.tryWin {
+.paper {
   grid-column: 6 / 13;
+  margin: 0;
+  background: var(--color-sheet);
+  box-shadow: 0 0 0 1px var(--color-rule), var(--shadow-lift);
 }
 
-.testChip {
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: var(--color-accent);
+.paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-xl);
+  margin: 0;
+  padding: var(--space-sm) var(--space-lg);
+  border-top: 2px solid var(--color-ink);
+  font-size: var(--fs-sm);
+}
+
+.fields > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-block: var(--space-xs);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.fields > div:first-child {
+  grid-column: 1 / -1;
+}
+
+.fields > div:nth-last-child(1) {
+  border-bottom: 0;
+}
+
+.fields dt {
+  color: var(--color-muted);
+  font-family: var(--mono);
+}
+
+.fields dd {
+  margin: 0;
+  font-family: var(--mono);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.paper figcaption {
+  padding: 0 var(--space-lg) var(--space-md);
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+}
+
+.paper figcaption a {
   color: var(--color-ink);
-  font-size: var(--fs-xs);
-  font-weight: 500;
 }
 
 .market {
@@ -283,106 +273,9 @@
   color: var(--color-ink-2);
 }
 
-.served {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-sm) var(--space-lg);
-  padding: var(--space-md);
-  border-bottom: 1px solid var(--color-rule);
-}
-
-.servedLbl {
-  font-size: var(--fs-xs);
-  color: var(--color-muted);
-}
-
-.servedUid {
-  font: 600 var(--fs-xl) / 1.1 var(--serif);
-}
-
-.servedUid span {
-  margin-left: var(--space-xs);
-  font: 400 var(--fs-sm) / 1 var(--sans);
-  color: var(--color-muted);
-}
-
-.servedSkill {
-  display: grid;
-  justify-items: end;
-}
-
-.servedSkill b {
-  font: 500 var(--fs-xl) / 1 var(--mono);
-}
-
-.servedSkill span {
-  font-size: var(--fs-xs);
-  color: var(--color-muted);
-}
-
-.servedFacts {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs) var(--space-xl);
-  margin: 0;
-}
-
-.servedFacts dt {
-  font-size: var(--fs-xs);
-  color: var(--color-muted);
-}
-
-.servedFacts dd {
-  margin: 0;
-  font-family: var(--mono);
-  font-weight: 500;
-}
-
 /* A Vietnamese name: our mono has no stacked accents, so one system mono sets the whole value. */
-.local {
+.fields .local {
   font-family: Consolas, Menlo, "DejaVu Sans Mono", monospace;
-}
-
-.tryTable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--fs-sm);
-}
-
-.tryTable th,
-.tryTable td {
-  padding: var(--space-xs) var(--space-sm);
-  border-bottom: 1px solid var(--color-rule);
-  text-align: left;
-  vertical-align: baseline;
-}
-
-.tryTable thead th {
-  color: var(--color-muted);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.tryTable tbody th {
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-.tryTable td {
-  overflow-wrap: anywhere;
-}
-
-.tryTable .num {
-  text-align: right;
-}
-
-.tryTable tr > :first-child {
-  padding-left: var(--space-md);
-}
-
-.tryTable tr > :last-child {
-  padding-right: var(--space-md);
 }
 
 /* ---------- self-check record ---------- */
@@ -416,7 +309,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- B's mining steps ---------- */
+/* ---------- start mining ---------- */
 
 .start {
   padding-block: var(--section-gap-s);
@@ -426,6 +319,7 @@
 
 .startCmd {
   margin-bottom: var(--space-xl);
+  background: var(--color-sheet);
 }
 
 .startCmd .cmdsHead a {
@@ -446,115 +340,77 @@
   min-width: 0;
 }
 
+/* What the command does, in its own order: the sentence, then the lines it prints. */
 .steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--gap-columns);
-  margin: 0 0 var(--space-xl);
+  margin: 0;
   padding: 0;
   list-style: none;
+  counter-reset: step;
 }
 
-.step {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1.1fr);
+  column-gap: var(--space-lg);
+  row-gap: var(--space-xs);
   padding: var(--space-lg);
-  border-radius: var(--radius-card);
-  background: var(--color-sheet);
-  box-shadow: 0 0 0 1px var(--color-rule), var(--shadow-card);
-  transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+  border-top: 1px solid var(--color-rule);
 }
 
-.step:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 0 1px var(--color-grid-strong), var(--shadow-lift);
+.steps li::before {
+  content: counter(step);
+  grid-row: 1 / span 2;
+  font: 600 var(--fs-2xl) / 1 var(--serif);
+  letter-spacing: -0.04em;
 }
 
-.stepN {
-  display: inline-grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-ink);
-  background: var(--color-accent);
-  font: 500 var(--fs-sm) / 1 var(--mono);
-}
-
-.step h3 {
+.steps h3 {
   font-size: var(--fs-title);
 }
 
-.step p {
+.steps p {
+  grid-column: 2;
+  max-width: 46ch;
   color: var(--color-ink-2);
 }
 
-.stepCode {
-  margin: auto 0 0;
-  padding: var(--space-md);
-  border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 1px var(--color-rule);
-  font-size: var(--fs-xs);
-  line-height: 1.6;
+.steps pre,
+.steps dl {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  margin: 0;
+  font: 400 var(--fs-sm) / 1.65 var(--mono);
+  color: var(--color-ink-2);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.stepCode code {
+.steps code {
   font-size: inherit;
 }
 
-.c {
-  color: var(--color-muted);
-}
-
-.outsideCard {
-  display: grid;
-  gap: var(--space-xs);
-  background: var(--color-paper-2);
-  font-family: var(--mono);
-}
-
-.outsideCard dt {
+.steps b {
   font-weight: 500;
+  color: var(--color-ink);
 }
 
-.outsideCard dd {
-  margin: 0;
-  color: var(--color-ink-2);
+.steps dl {
+  white-space: normal;
 }
 
-/* ---------- close ---------- */
-
-.close {
-  padding-block: var(--section-gap-s) 0;
-  border-top: 1px solid var(--color-ink);
-}
-
-.closeRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--space-lg) var(--space-xl);
-}
-
-.closeRow h2 {
-  font-size: var(--fs-section);
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-}
-
-.closeRow .limits {
-  flex-basis: 100%;
-  max-width: none;
-}
-
-.limits {
-  max-width: 46ch;
-  font-size: var(--fs-sm);
+.steps dt {
+  font-family: var(--sans);
   color: var(--color-muted);
+}
+
+.steps dd {
+  margin: 0;
+}
+
+.steps dd span {
+  font-weight: 500;
+  color: var(--color-ink);
 }
 
 .cmds {
@@ -578,18 +434,10 @@
   font-weight: 500;
 }
 
-.cmdsHead span {
-  color: var(--color-on-ink-muted);
-}
-
 .cmd {
   display: grid;
   gap: var(--space-sm);
   padding: var(--space-lg);
-}
-
-.cmd + .cmd {
-  border-top: 1px solid var(--color-ink);
 }
 
 .cmd pre {
@@ -602,10 +450,6 @@
   overflow-wrap: anywhere;
   font-size: var(--fs-sm);
   line-height: 1.55;
-}
-
-.cmd .note {
-  margin: 0;
 }
 
 /* Just above the fold point the side column is at its narrowest: the three stay on one row. */
@@ -626,7 +470,7 @@
   }
 
   .tryText,
-  .tryWin {
+  .paper {
     grid-column: 1 / 13;
   }
 
@@ -650,8 +494,16 @@
     row-gap: var(--space-md);
   }
 
-  .steps {
-    grid-template-columns: minmax(0, 1fr);
+  .steps li {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    column-gap: var(--space-md);
+  }
+
+  .steps pre,
+  .steps dl {
+    grid-column: 2;
+    grid-row: auto;
+    margin-top: var(--space-xs);
   }
 }
 
@@ -664,14 +516,26 @@
     padding: var(--space-md);
   }
 
-  /* Field names never break mid-word; the value column takes the wrap. */
-
-  .tryTable tbody th code {
-    font-size: var(--fs-xs);
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--space-md);
   }
 
-  .tryTable th,
-  .tryTable td {
-    padding-right: var(--space-xs);
+  .steps li {
+    padding-inline: var(--space-md);
+  }
+
+  .paper figcaption {
+    padding-inline: var(--space-md);
+  }
+}
+
+/* On a phone, what is far below the opening scene is not painted while the scene plays. */
+@media (max-width: 60rem) {
+  .record,
+  .tryS,
+  .start {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1000px;
   }
 }

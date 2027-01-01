@@ -1,36 +1,60 @@
-.top {
-  display: grid;
-  gap: 2rem;
+p.verdict.verdict {
+  max-width: 64ch;
+  font-size: var(--fs-md);
+  color: var(--color-muted);
+}
+
+/* The heading and its note beside the table. The head above ends on its own line. */
+.marks {
+  border-top: 0;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: var(--space-lg) var(--space-2xl);
   align-items: start;
 }
 
-@media (min-width: 48rem) {
-  .top {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 3rem;
-  }
+.marks > div {
+  min-width: 0;
 }
 
-.side {
+.marks h2 + p {
+  max-width: 42ch;
+  margin-top: var(--space-md);
+  color: var(--color-muted);
+}
+
+.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2xl);
+  align-items: start;
+}
+
+.pair > section {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--space-lg);
   min-width: 0;
 }
 
 .facts {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.375rem 1.25rem;
+  grid-template-columns: 9rem minmax(0, 1fr);
   margin: 0;
-  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--color-rule);
+  font-size: var(--fs-sm);
+}
+
+.facts dt,
+.facts dd {
+  margin: 0;
+  padding-block: var(--space-xs);
+  border-top: 1px solid var(--color-rule);
 }
 
 .facts dt {
-  color: var(--paper-2);
+  padding-right: var(--space-md);
+  color: var(--color-muted);
 }
 
 .facts dd {
-  margin: 0;
   overflow-wrap: anywhere;
 }
 
@@ -44,4 +68,11 @@
   padding-block: 0.625rem;
   font-weight: 500;
   cursor: pointer;
+}
+
+@media (max-width: 68rem) {
+  .marks,
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

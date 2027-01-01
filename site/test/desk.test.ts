@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { code, full } from "@/components/live/codes";
 import { colours } from "@/components/live/color";
-import { merge } from "@/components/live/LiveDesk";
+import { LiveDesk, merge } from "@/components/live/LiveDesk";
+import { states } from "@/components/live/RoundSheet";
 import history from "@/content/history.json";
 import roles from "@/content/roles.json";
 import {
@@ -239,6 +242,31 @@ describe("the payload", () => {
   });
 });
 
+describe("the desk on the page", () => {
+  it("opens the three panels its button names, after the button", () => {
+    const html = renderToStaticMarkup(createElement(LiveDesk, { initial: desk([real]), history: past }));
+    const at = (x: string) => {
+      expect(html.split(x).length, x).toBe(2);
+      return html.indexOf(x);
+    };
+    expect(html).toContain("Show three more panels");
+    const order = [at('id="desk-long"'), at('id="desk-sheet"'), at('aria-controls="desk-more"'), at('id="desk-more"'), at('id="desk-cloud"'), at('id="desk-cond"'), at('id="desk-params"')];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+  it("shows the finished round before any script runs", () => {
+    const html = renderToStaticMarkup(createElement(LiveDesk, { initial: desk([real]), history: past }));
+    expect(html).toContain('data-state="in"');
+    expect(html).not.toMatch(/data-state="(asking|waiting)"/);
+  });
+  it("gives a row of the replay new props only when one of its answers moves", () => {
+    const row = [{ row: 0, doc: 0, start: 0, end: 4 }, { row: 0, doc: 1, start: 0, end: 2 }, { row: 0, doc: 2, start: 2, end: 5 }];
+    expect(states(row, 1)).toBe("asking asking waiting");
+    expect(states(row, 1.9)).toBe(states(row, 1));
+    expect(states(row, 2)).toBe("asking in asking");
+    expect(states(row, null)).toBe("in in in");
+  });
+});
+
 describe("the desk's colours", () => {
   const css = readFileSync("components/live/LiveDesk.module.css", "utf8");
   const token = (n: string) => new RegExp(`--d-${n}: (#[0-9A-F]{6})`).exec(css)![1]!;
@@ -251,6 +279,11 @@ describe("the desk's colours", () => {
   it("text reaches 4.5:1 on every surface, and the lines' colours 3:1 on the card", () => {
     for (const bg of ["bg", "card", "raise"]) for (const fg of ["text", "muted", "hot", "good", "bad"]) expect(ratio(token(fg), token(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     for (const c of colours(everyone(desk([real]), past)).values()) expect(ratio(c, token("card")), c).toBeGreaterThanOrEqual(3);
+  });
+  it("gives every answer still to come the same ink, whatever it will score", () => {
+    const rule = /\.cell\[data-state="waiting"\],\s*\.table \.cell\[data-state="asking"\] \{([^}]*)\}/.exec(css)!;
+    expect(rule[1]).toContain("color: var(--d-text)");
+    expect(rule.index).toBeGreaterThan(css.indexOf('.cell[data-level="none"]')); // equal weight, so the later rule wins
   });
   it("scores can be read on every step of the heat scale", () => {
     const steps = [...css.matchAll(/data-level="(\d)"\] \{\s*background: (#[0-9A-F]{6});(?:\s*color: (#[0-9A-F]{6});)?/g)];

@@ -80,9 +80,11 @@ export function SortableBoard({
     <th scope="col" className={numeric ? "n" : undefined} aria-sort={view.aria[key]}>
       {hydrated ? (
         <button type="button" className={s.sort} onClick={() => setSort(key)} ref={key === "uid" ? first : undefined}>
-          {label}
-          <span aria-hidden="true" className={s.arrow}>
-            {sort === key ? (key === "uid" ? "↑" : "↓") : ""}
+          <span className={s.word}>
+            {label}
+            <span aria-hidden="true" className={s.arrow}>
+              {sort === key ? (key === "uid" ? "↑" : "↓") : ""}
+            </span>
           </span>
         </button>
       ) : (

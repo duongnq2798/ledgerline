@@ -10,8 +10,8 @@ export function chipParts(text: string): string[] {
   return parts.length < 2 ? parts : [...parts.slice(0, -2), parts.slice(-2).join(" · ")];
 }
 
-/** The live status chip (spec §3.1): "Live on testnet · netuid 697 · latest round 140 · MATCH", a link
- * to that round. `word` is the round's current verdict; null (stale or missing data) reads "not
+/** The live status chip (spec §3.1): "Latest round 140 recomputed · MATCH", a link to that
+ * round. `word` is the round's current verdict; null (stale or missing data) reads "not
  * checked". The check's age shows on hover and focus, and is part of the link's text. The square
  * repeats the verdict's colour; the word always carries it. */
 export function StatusChip({

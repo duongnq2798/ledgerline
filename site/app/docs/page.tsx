@@ -13,34 +13,31 @@ export const metadata: Metadata = {
 
 const VALIDATOR = "5G71dYGY4sZX6KLgt6sVgMA6pc6oyVMcaLBn8ypNUhf4fLrV";
 
+/** What a reader comes for, and the page that answers it. */
 const ROLES = [
   {
     href: "/docs/mining",
     want: "I want to mine",
     title: "Run a miner",
-    text: "Copy one command. It installs the miner, connects your vision model, scores it with the real scorer, then asks before it registers.",
-    note: "One command, on Linux, macOS or WSL2",
+    text: "One command on Linux, macOS or WSL2. It scores your miner with the real scorer, then asks before it registers.",
   },
   {
     href: "/docs/scoring",
     want: "I want to know how I am paid",
     title: "Scoring and pay",
     text: "Field scores, skill above the OCR baseline, clusters and the 40/60 split, with a live round worked through.",
-    note: "Exact rules, real numbers",
   },
   {
     href: "/docs/verify",
     want: "I want to check the validator",
     title: "Recompute a round",
-    text: "Download a published round and recompute its scores and weights. No wallet, no checkout; add --chain to check it against testnet.",
-    note: "One command",
+    text: "One command recomputes the scores and weights of a published round. No wallet, no checkout.",
   },
   {
     href: "/docs/mechanism",
     want: "I am judging the subnet",
     title: "Attacks and limits",
-    text: "Fifteen attacks, the code path that answers each, the live evidence and the test, then the limits that are still open.",
-    note: "Two known gaps, stated",
+    text: "Fifteen attacks, and for each one the code that answers it, the live evidence and the test.",
   },
 ];
 
@@ -51,7 +48,6 @@ export default function DocsIndex() {
       <main id="main">
         <DocsShell current="">
           <header className={s.head}>
-            <p className={s.kicker}>Docs</p>
             <h1 className={s.title}>Start here</h1>
             <p className="lead">
               Ledgerline is a Bittensor subnet on testnet (netuid {NETUID}). Miners turn invoice and receipt images into
@@ -63,10 +59,11 @@ export default function DocsIndex() {
             {ROLES.map((r) => (
               <li key={r.href}>
                 <Link className={s.role} href={r.href}>
-                  <em>{r.want}</em>
-                  <b>{r.title}</b>
-                  <span>{r.text}</span>
-                  <em>{r.note}</em>
+                  <span>{r.want}</span>
+                  <span>
+                    <b>{r.title}</b>
+                    <span className={s.roleText}>{r.text}</span>
+                  </span>
                 </Link>
               </li>
             ))}

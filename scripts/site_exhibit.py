@@ -149,6 +149,12 @@ def main() -> int:
     with Renderer() as renderer:
         rendered = render_logged(log, renderer)
     check_truth(rendered, log["docs"])
+    revealed = bytes.fromhex(log["chain_value"])
+    for _ in range(a.round):  # the page says this, so it is checked here too
+        revealed = hashlib.sha256(revealed).digest()
+    if revealed.hex() != log["anchor"]["s0"]:
+        print("the chain value does not hash to the committed anchor", file=sys.stderr)
+        return 1
     page, doc = rendered[a.doc], log["docs"][a.doc]
 
     picture = Image.open(io.BytesIO(page.image)).convert("RGB")
@@ -178,7 +184,7 @@ def main() -> int:
         "image_matches_log": page.image_sha256 == doc["image_sha256"],
         "truth_sha256": doc["truth_sha256"], "values": len(truth),
         "rows": len(page.truth["line_items"]),
-        "chain_value": log["chain_value"], "drand_round": log["drand_round"],
+        "chain_anchor": log["anchor"]["s0"], "chain_value": log["chain_value"], "drand_round": log["drand_round"],
         "drand_randomness": log["drand_randomness"], "seed": log["seed"],
         "log_sha256": index[str(a.round)]["sha256"],
         "check": {"verdict": check["verdict"], **check["counts"]},

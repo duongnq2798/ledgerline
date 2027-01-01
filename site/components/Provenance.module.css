@@ -18,6 +18,13 @@
   text-underline-offset: 0.2em;
 }
 
+@media (pointer: coarse) {
+  .details summary {
+    display: block;
+    line-height: 44px;
+  }
+}
+
 .details summary:hover {
   text-decoration-color: currentColor;
 }

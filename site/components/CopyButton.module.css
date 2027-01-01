@@ -42,6 +42,23 @@
   color: var(--paper);
 }
 
+/* A finger gets 44 px; the glyph stays small. */
+@media (pointer: coarse) {
+  .button {
+    min-height: 44px;
+  }
+
+  .icon {
+    position: relative;
+  }
+
+  .icon::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+
 /* Not yet hydrated: the box is there, nothing shows, nothing can be reached. */
 .pending {
   visibility: hidden;

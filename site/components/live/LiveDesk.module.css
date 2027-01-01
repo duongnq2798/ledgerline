@@ -116,7 +116,6 @@
 .tiles .big {
   font-size: 2.75rem;
   letter-spacing: -0.04em;
-  color: var(--d-hot);
 }
 
 .tiles .num {
@@ -242,16 +241,29 @@
 
 /* ---------- cards ---------- */
 .grid,
-.pair,
-.grid2 {
+.pair {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--space-md);
-  margin-bottom: var(--space-md);
 }
 
-.grid2 {
-  margin-bottom: 0;
+.pair,
+.more {
+  grid-column: 1 / -1;
+}
+
+/* The panels a phone keeps behind its button. With room, they take their places in the grid. */
+.rest {
+  display: contents;
+}
+
+.pair {
+  order: 1;
+}
+
+.cond,
+.params {
+  order: 2;
 }
 
 .long,
@@ -327,6 +339,20 @@
   gap: var(--space-xs);
 }
 
+/* The words wrap inside their own column and always take two lines, so the switches never move. */
+.long .cardHead > div:first-child {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.long .cardHead p {
+  min-height: 2.9em;
+}
+
+.long .switches {
+  flex: none;
+}
+
 .seg {
   display: inline-flex;
   border: 1px solid var(--d-line);
@@ -345,6 +371,10 @@
   cursor: pointer;
 }
 
+button.more {
+  display: none;
+}
+
 .seg button + button {
   border-left: 1px solid var(--d-line);
 }
@@ -356,7 +386,7 @@
 }
 
 .seg button[aria-pressed="true"] {
-  background: var(--d-hot);
+  background: var(--d-text);
   color: #14110F;
 }
 
@@ -468,6 +498,7 @@
   position: absolute;
   inset: 0 6px 0 2.75rem;
   cursor: crosshair;
+  touch-action: pan-y;
 }
 
 .area svg {
@@ -521,7 +552,7 @@
   border-left: 1px dashed var(--d-muted);
 }
 
-.formula span {
+.formula > span {
   position: absolute;
   bottom: 4px;
   left: 2px;
@@ -532,7 +563,7 @@
   color: var(--d-muted);
 }
 
-.formula[data-flip] span {
+.formula[data-flip] > span {
   right: 2px;
   left: auto;
 }
@@ -565,7 +596,7 @@
   border: 1px solid var(--d-line);
   border-radius: 4px;
   cursor: pointer;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 .brush svg {
@@ -579,13 +610,14 @@
   position: absolute;
   inset-block: -1px;
   min-width: 14px;
-  border: 1px solid var(--d-hot);
+  border: 1px solid var(--d-text);
   border-radius: 4px;
-  background: rgba(252, 107, 51, 0.14);
+  background: rgba(242, 238, 230, 0.1);
   cursor: grab;
 }
 
 .pane[data-full] {
+  cursor: default;
   border-color: var(--d-line);
   background: transparent;
 }
@@ -597,8 +629,15 @@
   height: 24px;
   margin-top: -12px;
   border-radius: 3px;
-  background: var(--d-hot);
+  background: var(--d-text);
   cursor: ew-resize;
+}
+
+/* The handle is small, its target is not. */
+.edge::after {
+  content: "";
+  position: absolute;
+  inset: -11px -12px;
 }
 
 .edge[data-edge="from"] {
@@ -611,9 +650,18 @@
 
 /* ---------- the round sheet ---------- */
 .timer {
+  min-width: 19ch;
+  text-align: right;
   font: 400 var(--fs-xs) / 1 var(--mono);
   font-variant-numeric: tabular-nums;
   color: var(--d-muted);
+}
+
+/* One line with its height kept, so pointing at a score moves nothing. */
+.sheet .reading {
+  max-width: none;
+  min-height: 1.5em;
+  margin-bottom: var(--space-xs);
 }
 
 .scroll {
@@ -757,9 +805,10 @@
 .table .cell[data-state="waiting"],
 .table .cell[data-state="asking"] {
   background: #211D1A;
+  color: var(--d-text);
 }
 
-/* Still to come in the replay: the number stays, faint, so the table never looks empty. */
+/* Still to come in the replay: every number stays, equally faint, so the table never looks empty. */
 .table .cell[data-state="waiting"] span,
 .table .cell[data-state="asking"] span {
   opacity: 0.28;
@@ -834,7 +883,7 @@
 .tape ol {
   display: grid;
   grid-auto-rows: 28px;
-  min-height: calc(13 * 28px);
+  min-height: calc(19 * 28px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -996,9 +1045,6 @@
     animation: asking 0.9s ease-in-out infinite alternate;
   }
 
-  .tape li[data-moving] {
-    animation: land var(--dur-short) var(--ease-out);
-  }
 }
 
 @keyframes breathe {
@@ -1021,13 +1067,6 @@
 @keyframes asking {
   from {
     opacity: 0.45;
-  }
-}
-
-@keyframes land {
-  from {
-    transform: translateY(-10px);
-    opacity: 0;
   }
 }
 
@@ -1092,6 +1131,10 @@
   .cloud,
   .tape {
     grid-column: 1 / -1;
+  }
+
+  .tape li:nth-child(n + 14) {
+    display: none;
   }
 }
 
@@ -1159,8 +1202,74 @@
     max-height: calc(8 * 28px);
   }
 
+  /* A phone shows the clock, the chart and the replay first. */
+  :global(html.js) button.more {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--d-line);
+    border-radius: var(--radius-pill);
+    color: var(--d-text);
+  }
+
+  :global(html.js) [data-all="false"] > .rest {
+    display: none;
+  }
+
+  /* One column: the order of the page is the order on the screen. */
+  .pair,
+  .cond,
+  .params {
+    order: 0;
+  }
+
+  /* Two lines, in the narrower face so that the longest reading fits them. */
+  .sheet .reading {
+    column-gap: var(--space-xs);
+    align-content: start;
+    min-height: calc(3em + 2px);
+    font-family: var(--sans);
+  }
+
+  .timer {
+    text-align: left;
+  }
+
+  .long .switches {
+    flex: 0 1 auto;
+  }
+
   .seg button,
   .ctl {
-    min-height: 40px;
+    min-height: 44px;
+  }
+}
+
+/* One miner per line: a line each and one for the round, whichever of the three is shown. */
+@media (max-width: 30rem) {
+  .long .readout {
+    min-height: calc(var(--lines) * (1.5em + 2px));
+  }
+}
+
+/* The label stands just left of the newest dots: on a phone "v6" says it. */
+@media (max-width: 40rem) {
+  .rules {
+    display: none;
+  }
+}
+
+@media (max-width: 22rem) {
+  .xAxis span:nth-child(even) {
+    display: none;
+  }
+}
+
+/* A phone on its side: the reading follows the table, above its sticky names. */
+@media (max-height: 30rem) {
+  .sheet .reading {
+    position: sticky;
+    top: var(--slab);
+    z-index: 2;
+    background: var(--d-card);
   }
 }

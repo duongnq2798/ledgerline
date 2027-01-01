@@ -2,19 +2,17 @@
    what a reader without JavaScript or with reduced motion sees. Everything that moves is in the last
    block, and moves only transform, opacity and the pencil's dash. */
 .story {
-  --desk: #494A31;
-  --desk-lit: #5D5D40;
-  --desk-deep: #34361F;
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+  container-type: inline-size; /* 100cqw leaves the scrollbar out, as the header's container does */
   border-bottom: 1px solid var(--color-ink);
 }
 
 .hero,
 .beats {
   grid-column: 1;
-  padding-left: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+  padding-left: max(var(--gutter), calc((100cqw - var(--container)) / 2 + var(--gutter)));
   padding-right: var(--space-2xl);
 }
 
@@ -29,7 +27,7 @@
 }
 
 .hero h1 {
-  font-size: clamp(2.75rem, 5.4vw, 5.5rem);
+  font-size: clamp(2.75rem, 5.4vw, 4.875rem);
   line-height: 0.98;
   letter-spacing: -0.045em;
 }
@@ -82,7 +80,7 @@
   height: calc(100svh - var(--slab));
   margin: 0;
   overflow: clip;
-  background: radial-gradient(120% 90% at 30% 10%, var(--desk-lit), var(--desk) 46%, var(--desk-deep));
+  background: radial-gradient(120% 90% at 30% 10%, var(--color-desk-lit), var(--color-desk) 46%, var(--color-desk-deep));
   color: var(--color-on-ink);
 }
 
@@ -96,9 +94,8 @@
 
 .stage figcaption {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  padding: var(--space-xs) var(--space-md);
+  inset: auto 0 0;
+  padding: var(--space-xs) var(--space-lg);
   background: var(--color-ink);
   font-size: var(--fs-xs);
   line-height: 1.4;
@@ -114,7 +111,7 @@
   --ox: 0cqw;
   --oy: 0cqh;
   position: relative;
-  width: calc(min(96cqh, 96cqw) * 788 / 1380);
+  width: min(calc(min(96cqh, 96cqw) * 788 / 1380), 34rem);
   aspect-ratio: 788 / 1380;
   transform: translate(var(--ox), var(--oy)) rotate(var(--r)) scale(var(--k))
     translate(calc((0.5 - var(--x)) * 100%), calc((0.5 - var(--y)) * 100%));
@@ -138,9 +135,10 @@
 .shadow::before {
   content: "";
   position: absolute;
-  inset: 1.4% 2% 5% 2.5%;
-  background: rgba(20, 17, 10, 0.55);
-  filter: blur(14px);
+  inset: -1% -3% 2% -1%;
+  background:
+    linear-gradient(90deg, transparent, rgba(20, 17, 10, 0.5) 7%, rgba(20, 17, 10, 0.5) 93%, transparent);
+  mask: linear-gradient(transparent, #000 4%, #000 95%, transparent);
 }
 
 .pencil {
@@ -153,13 +151,14 @@
 
 .pencil path {
   fill: none;
-  stroke: var(--color-accent);
-  stroke-width: 2.6;
-  stroke-linecap: butt;
+  stroke: var(--color-error);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-opacity: 0.86;
 }
 
 .pencil path + path {
-  stroke-width: 1.7;
+  stroke-width: 1.5;
 }
 
 /* ---------- the slip: three answers ---------- */
@@ -221,10 +220,10 @@
 }
 
 .wrong mark {
-  padding: 0 0.08em;
-  border-radius: 2px;
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
+  padding: 0 0.04em;
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 -2px 0 var(--color-error);
+  color: var(--color-ink);
 }
 
 .none {
@@ -234,8 +233,9 @@
 /* ---------- the stamp ---------- */
 .stamp {
   position: absolute;
-  right: 9%;
-  bottom: 15%;
+  left: 84%;
+  top: 95.5%;
+  --at: translate(-50%, -50%);
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -244,16 +244,82 @@
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  transform: rotate(-6deg);
+  transform: var(--at) rotate(-6deg);
 }
 
 .stamp b {
-  font: 600 clamp(2rem, 7cqw, 3.5rem) / 1 var(--serif);
+  font: 600 clamp(1.5rem, 6.6cqw, 3.25rem) / 1 var(--serif);
   letter-spacing: 0.01em;
 }
 
 .stamp span {
   font: 500 var(--fs-sm) / 1.2 var(--mono);
+}
+
+/* ---------- the last scene ---------- */
+.close {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+  container-type: inline-size;
+  margin-bottom: calc(-1 * var(--section-gap-s)); /* the footer follows at once */
+  overflow: clip;
+  background: radial-gradient(90% 120% at 78% 20%, var(--color-desk-lit), var(--color-desk) 46%, var(--color-desk-deep));
+  color: var(--color-on-ink);
+}
+
+.closeText {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-lg);
+  min-height: min(44rem, 84svh);
+  padding-block: var(--space-2xl);
+  padding-left: max(var(--gutter), calc((100cqw - var(--container)) / 2 + var(--gutter)));
+}
+
+.closeText h2 {
+  max-width: 9ch;
+  font-size: var(--fs-display);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+.closeText p {
+  max-width: 46ch;
+  font-size: var(--fs-sm);
+  color: var(--color-on-ink);
+}
+
+.closeText :focus-visible {
+  outline-color: var(--color-on-ink);
+}
+
+.closeDesk {
+  container-type: size;
+  position: relative;
+}
+
+.closeDesk > .stamp {
+  left: auto;
+  right: 9%;
+  top: auto;
+  bottom: 15%;
+  --at: translate(0, 0);
+}
+
+.closeDesk > .stamp b {
+  font-size: clamp(2rem, 7cqw, 3.5rem);
+}
+
+/* The page lies across the desk, nearer than its edges. */
+.closeDesk .sheet {
+  position: absolute;
+  left: 50%;
+  top: 7cqh;
+  width: min(34rem, 84cqw);
+  margin-left: calc(min(34rem, 84cqw) / -2);
+  transform: rotate(5deg);
 }
 
 /* ---------- the evidence beside the page ---------- */
@@ -274,6 +340,12 @@
 .seed dd {
   margin: 0;
   font-family: var(--mono);
+}
+
+.seed small {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--color-muted);
 }
 
 .seed .sum {
@@ -306,17 +378,16 @@
 }
 
 .times span {
-  min-width: 4.5ch;
+  min-width: 6ch;
   text-align: right;
 }
 
 .scroll {
-  overflow-x: auto;
+  container-type: inline-size;
 }
 
 .marks {
   width: 100%;
-  min-width: 27rem;
   border-collapse: collapse;
   font-size: var(--fs-sm);
 }
@@ -395,19 +466,17 @@
   background: var(--fill);
 }
 
+/* In the page's own ink: solid, grey, hatched. */
 .pay [data-who="best"] {
-  --fill: var(--color-accent);
-  --on: var(--color-accent-ink);
+  --fill: var(--color-ink);
 }
 
 .pay [data-who="b"] {
-  --fill: var(--color-ink);
-  --on: var(--color-on-ink);
+  --fill: var(--color-hatch);
 }
 
 .pay [data-who="copies"] {
-  --fill: var(--color-hatch);
-  --on: var(--color-ink);
+  --fill: repeating-linear-gradient(-45deg, var(--color-sheet) 0 4px, var(--color-hatch) 4px 5px);
 }
 
 .payRow {
@@ -427,12 +496,21 @@
   min-width: 0;
   padding-left: var(--space-xs);
   background: var(--fill);
-  color: var(--on);
+  color: var(--color-ink);
   font: 500 var(--fs-sm) / 2.4rem var(--mono);
+}
+
+.payRow i + i {
+  border-left: 1px solid var(--color-ink);
+}
+
+.payRow i[data-who="best"] {
+  color: var(--color-on-ink);
 }
 
 .command {
   display: flex;
+  flex-wrap: wrap; /* a refused copy says so on its own row */
   align-items: center;
   gap: var(--space-sm);
   max-width: 34rem;
@@ -442,8 +520,12 @@
   background: var(--color-sheet);
 }
 
+.command [role="status"]:not(:global(.visually-hidden)) {
+  flex: 0 0 100%;
+}
+
 .command code {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   font-size: var(--fs-sm);
   line-height: 1.5;
@@ -451,7 +533,32 @@
 }
 
 /* ---------- sizes ---------- */
-@media (max-width: 75rem) {
+/* Three answers and a name in under 29rem: the values wrap, nothing is cut. */
+@container (max-width: 29rem) {
+  .marks th,
+  .marks td {
+    padding-right: var(--space-xs);
+  }
+
+  .marks tbody th {
+    max-width: 5.5rem;
+    white-space: normal;
+  }
+
+  .marks tbody td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Past the frame's own width the margins grow, not the column: an even split keeps the headline on two lines. */
+@media (min-width: 90.01rem) {
+  .story {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 90rem) {
   .hero,
   .beats {
     padding-right: var(--space-lg);
@@ -463,6 +570,20 @@
     display: block;
   }
 
+  .close {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .closeText {
+    min-height: 0;
+    padding-inline: var(--gutter);
+    padding-block: var(--space-2xl) var(--space-lg);
+  }
+
+  .closeDesk {
+    height: 26rem;
+  }
+
   .hero,
   .beats {
     padding-inline: var(--gutter);
@@ -470,7 +591,8 @@
 
   .hero {
     min-height: 0;
-    padding-block: var(--space-xl) var(--space-lg);
+    gap: var(--space-md);
+    padding-block: var(--space-lg) var(--space-md);
   }
 
   .beat {
@@ -516,25 +638,6 @@
     grid-template-columns: 6rem minmax(0, 1fr);
   }
 
-  .marks {
-    min-width: 0;
-  }
-
-  .marks th,
-  .marks td {
-    padding-right: var(--space-xs);
-  }
-
-  .marks tbody th {
-    max-width: 5.5rem;
-    white-space: normal;
-  }
-
-  .marks tbody td {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
   .seed dd {
     font-size: var(--fs-sm);
   }
@@ -570,21 +673,23 @@
 
   /* 0: close on the invoice number, which the slip reads. */
   :global(html.js) .story[data-step="0"] .sheet {
-    --k: 2.5;
+    --k: 2.1;
     --x: 0.345;
     --y: 0.105;
-    --oy: -14cqh;
+    --oy: -18cqh;
   }
 
-  /* 1: the whole page as it was sent, on its side. */
-  :global(html.js) .story[data-step="1"] .sheet {
-    --r: 90deg;
+  /* 5: the whole page again, with room under it for the stamp. */
+  :global(html.js) .story[data-step="5"] .sheet {
+    --k: 0.93;
+    --oy: -2.5cqh;
   }
 
-  /* 2: turned upright, a little nearer. */
+  /* 1: the whole page, as the seed draws it. */
+  /* 2: on its side, as the miners received it. */
   :global(html.js) .story[data-step="2"] .sheet {
-    --k: 1.35;
-    --y: 0.33;
+    --r: 90deg;
+    --k: 0.94;
   }
 
   /* 3: the header, where the three answers differ. */
@@ -597,12 +702,12 @@
 
   /* 4: row 21. */
   :global(html.js) .story[data-step="4"] .sheet {
-    --k: 2.5;
-    --x: 0.74;
+    --k: 2.1;
+    --x: 0.72;
     --y: 0.682;
   }
 
-  :global(html.js) .pencil path {
+  :global(html.js) .story .pencil path {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
     opacity: 0;
@@ -626,27 +731,33 @@
     --wait: 840ms;
   }
 
-  :global(html.js) .stamp {
+  :global(html.js) .story .stamp {
     opacity: 0;
-    transform: rotate(-6deg) scale(1.22);
+    transform: var(--at) rotate(-6deg) scale(1.22);
     transition: opacity 120ms linear;
   }
 
   :global(html.js) .story[data-step="5"] .stamp {
     opacity: 1;
-    transform: rotate(-6deg);
+    transform: var(--at) rotate(-6deg);
     transition:
       opacity 60ms linear 1250ms,
       transform var(--dur-short) var(--ease-stamp) 1250ms;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) and (max-width: 60rem) {
+/* A narrow window that is tall enough: the page stays above the text. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 60rem) and (min-height: 34.01rem) {
   :global(html.js) .stage {
     position: sticky;
     top: var(--slab);
     height: 46svh;
     border-block: 1px solid var(--color-ink);
+  }
+
+  /* Focus moved by the keyboard lands below the page, not under it. */
+  :global(html.js) .beats :is(a, button) {
+    scroll-margin-top: calc(46svh + var(--space-md));
   }
 
   :global(html.js) .story[data-step="0"] .sheet {
@@ -658,5 +769,83 @@
 
   :global(html.js) .story[data-step="3"] .sheet {
     --k: 2.1;
+  }
+}
+
+/* A phone on its side, or a laptop at 200% zoom: beside the text, as on a desktop. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 60rem) and (max-height: 34rem) {
+  :global(html.js) .story {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  :global(html.js) .stage {
+    position: sticky;
+    top: var(--slab);
+    height: calc(100svh - var(--slab));
+  }
+
+  :global(html.js) .slip {
+    display: none;
+  }
+
+  :global(html.js) .hero h1 {
+    font-size: 2.5rem;
+  }
+}
+
+/* On paper the browser cannot break a size container across pages: it prints nothing at all. */
+@media print {
+  .story,
+  .close,
+  .desk,
+  .closeDesk,
+  .scroll {
+    container-type: normal !important;
+  }
+
+  .stage {
+    position: relative !important;
+    top: 0 !important;
+    height: 22rem !important;
+  }
+
+  .sheet {
+    width: 11rem !important;
+    margin-left: 0 !important;
+    transform: none !important;
+  }
+
+  .closeDesk .sheet {
+    left: 2rem;
+    top: 2rem;
+  }
+
+  .slip {
+    display: none;
+  }
+
+  .pencil path,
+  .stamp {
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .stamp {
+    white-space: nowrap;
+  }
+
+  .stamp b {
+    font-size: 1.25rem;
+  }
+
+  .sheet .stamp {
+    top: 82%;
+  }
+
+  .hero,
+  .beat {
+    min-height: 0;
+    break-inside: avoid;
   }
 }

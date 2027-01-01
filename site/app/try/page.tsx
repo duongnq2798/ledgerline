@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AsOf } from "@/components/AsOf";
 import { CommandBlock } from "@/components/CommandBlock";
 import { LedgerTable } from "@/components/LedgerTable";
@@ -11,8 +12,10 @@ import recorded from "@/content/recorded-call.json";
 import samples from "@/content/try-samples.json";
 import notice from "@/components/Notice.module.css";
 import { type Sample, TryDesk } from "@/components/TryDesk";
+import desk from "@/components/TryDesk.module.css";
 import { uploadsOpen } from "@/lib/config";
 import type { Check, Json } from "@/lib/extraction";
+import { curly } from "@/lib/format";
 import { getGateway } from "@/lib/vps";
 
 export const revalidate = 60;
@@ -22,7 +25,7 @@ const MiB = 1024 * 1024;
 
 /** What is true of content/recorded-call.json, which is the gateway's answer byte for byte. */
 const RECORDED_CAPTION =
-  `A recorded call: the gateway's answer, pretty-printed. Recorded 2026-12-11 17:42 UTC from the public gateway: POST /v1/extract?schema_id=receipt.v1 with an API key. The upload was a generated receipt, not a real person's document (sha256 ${recorded.upload.sha256}). Request ${recorded.served_by.request_id}, served by uid 11. Its latency, 0.011 s, was answered from the miner's 30-minute memory because an identical image had just been sent; that miner's median latency in the published logs is 4.8 s (accuracy.miner.median_latency_s).`;
+  `A recorded call: the gateway’s answer, pretty-printed. Recorded 2026-12-11 17:42 UTC from the public gateway: POST /v1/extract?schema_id=receipt.v1 with an API key. The upload was a generated receipt, not a real person’s document (sha256 ${recorded.upload.sha256}). Request ${recorded.served_by.request_id}, served by uid 11. Its latency, 0.011 s, was answered from the miner’s 30-minute memory because an identical image had just been sent; that miner’s median latency in the published logs is 4.8 s (accuracy.miner.median_latency_s).`;
 
 /** The samples in page order, told by what happened to each (test/extraction.test.ts pins the
  * three outcomes these words claim). */
@@ -78,10 +81,14 @@ export default async function TryPage() {
       <SiteHeader current="try" />
       <main id="main" className="wrap">
         <PageHead title="Try an invoice">
-          Pick a sample or send your own. See what a miner read beside the document, and whether the
-          numbers add up.
+          {live
+            ? "Pick a sample or send your own. See what a miner read beside the document, and whether the numbers add up."
+            : "Pick a sample and see what a miner read beside the document, and whether the numbers add up."}
         </PageHead>
 
+        <noscript>
+          <p className="small muted">The buttons here need JavaScript.</p>
+        </noscript>
         <TryDesk
           samples={SAMPLES}
           live={live}
@@ -92,10 +99,10 @@ export default async function TryPage() {
             gw.state === "open" ? (
               <>
                 <p>
-                  Send your own document from <a href={`${gw.url}/`}>the gateway&apos;s upload page</a>.
+                  Send your own document from <a href={`${gw.url}/`}>the gateway&rsquo;s upload page</a>.
                 </p>
                 <p className="small muted">
-                  It is plain HTTP on the validator&apos;s server, so your file crosses the network
+                  It is plain HTTP on the validator&rsquo;s server, so your file crosses the network
                   unencrypted. {facts.banner}
                 </p>
               </>
@@ -105,7 +112,7 @@ export default async function TryPage() {
                   {gw.state === "not-open"
                     ? "The public endpoint is not open yet"
                     : gw.state === "failing"
-                      ? "The gateway's health check failed"
+                      ? "The gateway’s health check failed"
                       : "The gateway is not answering"}
                 </p>
                 {gw.state !== "not-open" && (
@@ -114,7 +121,18 @@ export default async function TryPage() {
                     <AsOf at={gw.fetchedAt} verb={gw.state === "unreachable" && gw.stale ? "last read" : "checked"} />
                   </p>
                 )}
-                <p className="small">Nothing can be read right now. The samples show recorded answers.</p>
+                <p>
+                  The samples show answers recorded in real rounds. You can also correct a miner&rsquo;s answer yourself, and score it
+                  by the validator&rsquo;s own rules.
+                </p>
+                <p className={desk.next}>
+                  <Link className={desk.button} href="/be-the-miner">
+                    Score an answer
+                  </Link>
+                  <a className={desk.button} href="#api">
+                    See what the API returns
+                  </a>
+                </p>
               </>
             )
           }
@@ -146,8 +164,8 @@ export default async function TryPage() {
           </p>
           <CommandBlock caption="A request (set KEY to your API key)" text={curl} copyLabel="the curl command" />
           <p className="muted">
-            The answer is JSON with <code>result</code> (the fields), <code>confidence</code> (per field, when the miner gives one), <code>served_by</code> (the miner&apos;s hotkey, uid, latency and
-            every miner tried), <code>accuracy</code> (that miner&apos;s measured accuracy on generated
+            The answer is JSON with <code>result</code> (the fields), <code>confidence</code> (per field, when the miner gives one), <code>served_by</code> (the miner&rsquo;s hotkey, uid, latency and
+            every miner tried), <code>accuracy</code> (that miner&rsquo;s measured accuracy on generated
             documents of the same type, from the published logs: there is no ground truth for an
             upload), <code>upload</code> (size, sha256, and what was sent on) and the privacy{" "}
             <code>notice</code>.
@@ -184,12 +202,12 @@ export default async function TryPage() {
             </li>
             <li>
               Without an API key (the upload page): {d.ipPerHour} extractions per hour from one address,
-              and only the first {d.dailyCalls - d.keyedReserve} of the day&apos;s {d.dailyCalls} miner
+              and only the first {d.dailyCalls - d.keyedReserve} of the day&rsquo;s {d.dailyCalls} miner
               calls.
             </li>
             <li>
               With an API key: {d.keyDaily} extractions per day per key, the same {d.ipPerHour} per hour
-              from one address, and the last {d.keyedReserve} of the day&apos;s {d.dailyCalls} miner
+              from one address, and the last {d.keyedReserve} of the day&rsquo;s {d.dailyCalls} miner
               calls are kept for keys.
             </li>
             <li>
@@ -215,7 +233,7 @@ export default async function TryPage() {
                 <td>
                   <code>{code}</code>
                 </td>
-                <td>{when}</td>
+                <td>{curly(String(when))}</td>
               </tr>
             ))}
           </LedgerTable>
@@ -223,7 +241,7 @@ export default async function TryPage() {
 
         <section className="section" aria-labelledby="privacy">
           <h2 id="privacy">Privacy</h2>
-          <p>{facts.privacy}</p>
+          <p>{curly(facts.privacy)}</p>
           {live && <p>
             A file sent from this page reaches this site over HTTPS. A photo is scaled and its metadata
             removed in your browser first. The site keeps nothing and passes the file on to the server

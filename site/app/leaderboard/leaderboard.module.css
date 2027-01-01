@@ -15,6 +15,120 @@
   margin-top: 0.25rem;
 }
 
+.down {
+  padding-bottom: var(--space-2xl);
+}
+
 .note {
   margin: 0;
+}
+
+/* The home page's desk (Story.module.css), with one ruled strip of the ledger on it. */
+.desk {
+  padding-block: var(--space-lg) var(--space-xl);
+  background: radial-gradient(90% 160% at 30% 0%, var(--color-desk-lit), var(--color-desk) 46%, var(--color-desk-deep));
+  color: var(--color-on-ink);
+}
+
+.desk + div > :global(.section):first-child {
+  border-top: 0;
+}
+
+.deskTitle {
+  margin-bottom: var(--space-sm);
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.deskTitle span {
+  display: inline-block;
+  margin-left: var(--space-md);
+  font-weight: 400;
+  font-size: var(--fs-sm);
+}
+
+.slip {
+  display: grid;
+  gap: var(--space-md) var(--space-xl);
+  padding: var(--space-md) var(--space-lg);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-lift);
+}
+
+.who b {
+  display: block;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: var(--fs-2xl);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.who span,
+.entries dt {
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+}
+
+.entries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm) var(--space-lg);
+  margin: 0;
+}
+
+.entries div {
+  border-top: 1px solid var(--color-rule);
+  padding-top: var(--space-xs);
+}
+
+.entries dd {
+  width: max-content;
+  margin: 0;
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: var(--fs-xl);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* Ruled off twice, as a bookkeeper closes a total. */
+.share dd {
+  border-bottom: 5px double var(--color-ink);
+}
+
+@media (min-width: 60rem) {
+  .slip {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+    align-items: center;
+  }
+
+  .entries {
+    display: flex;
+    gap: 0;
+  }
+
+  .entries div {
+    flex: 1;
+    padding: var(--space-2xs) var(--space-md);
+    white-space: nowrap;
+    border-top: 0;
+    border-left: 1px solid var(--color-rule);
+  }
+}
+
+@media (min-width: 64rem) {
+  .split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: var(--space-xl);
+  }
+
+  .split > p {
+    grid-column: 2;
+  }
 }

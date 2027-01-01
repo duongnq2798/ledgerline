@@ -322,6 +322,12 @@ async function factsFor(entries: readonly Entry[]): Promise<(RoundFacts | null)[
   return out.reverse();
 }
 
+/** One published round's facts for its own page, or null (see factsFor). The log is the one its stamp
+ * reads, from the same cache entry, so the page costs one log. */
+export async function getRoundFacts(entry: Entry): Promise<RoundFacts | null> {
+  return (await factsFor([entry]))[0] ?? null;
+}
+
 /** One block of older rounds, kept for good once built. A cached function cannot read other cached
  * entries, so the logs are read outside it and handed over: a miss without them throws, and a
  * throw is not cached. */

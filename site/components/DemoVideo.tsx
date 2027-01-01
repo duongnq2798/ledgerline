@@ -49,6 +49,7 @@ export function DemoVideo({
     const d = dialog.current;
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !d || typeof d.showModal !== "function") return;
     e.preventDefault();
+    if (video.current) video.current.poster = poster; // a poster in the markup is fetched with the page
     d.showModal();
     // Started by the click itself, so the browser lets it play with sound; if it refuses, the
     // player's own controls are there.
@@ -87,12 +88,12 @@ export function DemoVideo({
               <Cross />
             </button>
           </div>
-          <video ref={video} className={s.video} src={src} poster={poster} controls playsInline preload="none" width={1920} height={1080}>
+          <video ref={video} className={s.video} src={src} controls playsInline preload="none" width={1920} height={1080}>
             <track kind="captions" src={captions} srcLang="en" label="English" />
             <a href={src}>Download the video</a>
           </video>
           <p className={s.foot}>
-            English captions are in the player&apos;s menu. AI voice, made with elevenlabs.io. <a href={src}>Open the video file</a>
+            English captions are in the player&rsquo;s menu. AI voice, made with elevenlabs.io. <a href={src}>Open the video file</a>
             {youtube !== "" && (
               <>
                 {" · "}

@@ -37,14 +37,17 @@ export interface Exhibit {
   width: number;
   height: number;
   rows: number;
+  tier: string;
   values: number;
   timeoutS: number;
   miners: number;
+  /** The end of the validator's hash chain, committed on chain before the first round. */
+  chainAnchor: string;
+  /** What this round revealed: hashed `round` times it is chainAnchor. */
   chainValue: string;
   drandRound: number;
   drandRandomness: string;
   seed: string;
-  truthSha256: string;
   marks: Mark[];
   best: Reader;
   vlm: Reader;
@@ -64,7 +67,7 @@ function fail(what: string): never {
 const HEX = /^[0-9a-f]{64}$/;
 
 export function parseExhibit(x: typeof raw): Exhibit {
-  for (const k of ["chain_value", "drand_randomness", "seed", "truth_sha256"] as const) if (!HEX.test(x[k])) fail(`${k} is not a sha256`);
+  for (const k of ["chain_anchor", "chain_value", "drand_randomness", "seed", "truth_sha256"] as const) if (!HEX.test(x[k])) fail(`${k} is not a sha256`);
   if (!/^\/specimen\/[a-z0-9-]+\.webp$/.test(x.image)) fail("image is not under /specimen/");
   const at = (uid: number | undefined): Reader => {
     const r = x.readers.find((m) => m.uid === uid);
@@ -85,8 +88,8 @@ export function parseExhibit(x: typeof raw): Exhibit {
   if (x.pay.some((p) => Math.abs(p.best + p.copies + p.vlm_b - 1) > 1e-9)) fail("the pay leaves someone out");
   return {
     round: x.round, page: x.doc_index + 1, pages: x.doc_count, image: x.image, width: x.image_width, height: x.image_height,
-    rows: x.rows, values: x.values, timeoutS: x.timeout_s, miners: x.readers.length, chainValue: x.chain_value,
-    drandRound: x.drand_round, drandRandomness: x.drand_randomness, seed: x.seed, truthSha256: x.truth_sha256,
+    rows: x.rows, tier: x.tier, values: x.values, timeoutS: x.timeout_s, miners: x.readers.length, chainAnchor: x.chain_anchor, chainValue: x.chain_value,
+    drandRound: x.drand_round, drandRandomness: x.drand_randomness, seed: x.seed,
     marks: x.marks.map((m) => ({ field: m.field, truth: m.truth, box: m.box as unknown as Box })),
     best, vlm, vlmB: at(x.groups.vlm_b[0]), copies: x.groups.copies, sharedMistakes: shared.size,
     check: { ok: x.check.ok, skip: x.check.skip, fail: x.check.fail },
@@ -99,7 +102,7 @@ export const exhibit: Exhibit = parseExhibit(raw);
 
 export const FIELD_LABEL: Record<string, string> = {
   invoice_number: "Invoice no.",
-  "seller.tax_id": "Seller's tax ID",
-  "buyer.tax_id": "Buyer's tax ID",
+  "seller.tax_id": "Seller’s tax ID",
+  "buyer.tax_id": "Buyer’s tax ID",
   issue_date: "Date",
 };

@@ -10,7 +10,7 @@ import s from "./page.module.css";
 
 export const metadata: Metadata = {
   title: "Score an answer",
-  description: "Correct a real miner's answer to a published document and score it by the validator's own rules.",
+  description: "Correct a real miner’s answer to a published document and score it by the validator’s own rules.",
 };
 
 const code = (path: string) => `${REPO_URL}/blob/main/${path}`;
@@ -22,23 +22,26 @@ export default function BeTheMiner() {
       <SiteHeader current="miner" />
       <main id="main" className="wrap">
         <PageHead title="Score an answer">
-          Read a document, fix a real miner&apos;s answer to it, and see what the validator would score yours.
+          Read a document, fix a real miner&rsquo;s answer to it, and see what the validator would score yours.
         </PageHead>
 
+        <noscript>
+          <p className="small muted">The buttons here need JavaScript.</p>
+        </noscript>
         <MinerDesk />
         <p className={`small muted ${s.source}`}>
           The documents are generated, so the truth is known. They are document {DOCS[0]!.doc_index} of{" "}
           <Link href={`/rounds/${DOCS[0]!.round}`}>round {DOCS[0]!.round}</Link> and document {DOCS[1]!.doc_index} of{" "}
           <Link href={`/rounds/${DOCS[1]!.round}`}>round {DOCS[1]!.round}</Link>, counted from 0. Both rounds are closed and
           published, and ran formula <code>{DOCS[0]!.formula}</code>. Your answer is scored in your browser and sent nowhere. The page repeats{" "}
-          <a href={code("ledgerline/score/document.py")}>the validator&apos;s scoring code</a> in TypeScript, and{" "}
+          <a href={code("ledgerline/score/document.py")}>the validator&rsquo;s scoring code</a> in TypeScript, and{" "}
           <a href={code("tests/test_site_score.py")}>a test</a> compares the two on {COMPARED} answers.
         </p>
 
         <section className="section" aria-labelledby="pay">
           <h2 id="pay">From a score to pay</h2>
           <p className="muted">
-            One document is not a payday. This is how round {PAY.round} went for uid {PAY.uid}, the miner whose answer you started from. It is one of ours: we run {ours(DOCS[0]!)} of the round&apos;s {DOCS[0]!.standings.length} miners.
+            One document is not a payday. This is how round {PAY.round} went for uid {PAY.uid}, the miner whose answer you started from. It is one of ours: we run {ours(DOCS[0]!)} of the round&rsquo;s {DOCS[0]!.standings.length} miners.
           </p>
           <ol className={s.steps}>
             <li>
@@ -71,7 +74,7 @@ export default function BeTheMiner() {
                 <h3>Skill decides the weight</h3>
                 <p>
                   The top miner takes 40% first, and keeps it until another beats it by a clear margin. Then all of them, the top one included, share the other 60% by skill cubed. Hotkeys that
-                  answer alike are grouped and share one weight. This is uid {PAY.uid}&apos;s part of the miners&apos; weight in that round.
+                  answer alike are grouped and share one weight. This is uid {PAY.uid}&rsquo;s part of the miners&rsquo; weight in that round.
                 </p>
               </div>
             </li>
