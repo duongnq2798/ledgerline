@@ -92,7 +92,14 @@
   color: var(--paper);
 }
 
-.muted .chip {
+/* Someone else's miner: the filled chip, so a row that is not ours is found at a glance. */
+.outside {
+  border-color: var(--color-ink);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.muted .chip:not(.outside) {
   color: var(--paper-2);
 }
 

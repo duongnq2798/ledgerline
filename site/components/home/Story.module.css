@@ -1,0 +1,662 @@
+/* One page, followed from its seed to its stamp. The base rules draw the finished, still page: it is
+   what a reader without JavaScript or with reduced motion sees. Everything that moves is in the last
+   block, and moves only transform, opacity and the pencil's dash. */
+.story {
+  --desk: #494A31;
+  --desk-lit: #5D5D40;
+  --desk-deep: #34361F;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  border-bottom: 1px solid var(--color-ink);
+}
+
+.hero,
+.beats {
+  grid-column: 1;
+  padding-left: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+  padding-right: var(--space-2xl);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-lg);
+  min-height: calc(100svh - var(--slab));
+  padding-block: var(--space-xl);
+}
+
+.hero h1 {
+  font-size: clamp(2.75rem, 5.4vw, 5.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+.beats {
+  margin: 0;
+  list-style: none;
+}
+
+.beat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: var(--space-lg);
+  min-height: 92svh;
+  padding-block: var(--space-xl);
+}
+
+.beat h2 {
+  max-width: 14ch;
+  font-size: var(--fs-section);
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+}
+
+.beat > p {
+  max-width: 46ch;
+  font-size: var(--fs-lead);
+  line-height: 1.45;
+  color: var(--color-ink-2);
+}
+
+.beat > .after {
+  font-size: var(--fs-md);
+  color: var(--color-muted);
+}
+
+.after a {
+  color: var(--color-ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ---------- the desk ---------- */
+.stage {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: var(--slab);
+  height: calc(100svh - var(--slab));
+  margin: 0;
+  overflow: clip;
+  background: radial-gradient(120% 90% at 30% 10%, var(--desk-lit), var(--desk) 46%, var(--desk-deep));
+  color: var(--color-on-ink);
+}
+
+.desk {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.stage figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: var(--space-xs) var(--space-md);
+  background: var(--color-ink);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+/* The camera: turn and size the sheet, then bring the point (--x, --y) of it to the middle of the
+   desk, moved by (--ox, --oy). */
+.sheet {
+  --r: 0deg;
+  --k: 1;
+  --x: 0.5;
+  --y: 0.49;
+  --ox: 0cqw;
+  --oy: 0cqh;
+  position: relative;
+  width: calc(min(96cqh, 96cqw) * 788 / 1380);
+  aspect-ratio: 788 / 1380;
+  transform: translate(var(--ox), var(--oy)) rotate(var(--r)) scale(var(--k))
+    translate(calc((0.5 - var(--x)) * 100%), calc((0.5 - var(--y)) * 100%));
+}
+
+/* The paper's four corners in the photo, a hair inside its edge. */
+.page,
+.shadow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(4.35% 1.4%, 98.5% 1.05%, 97.35% 93.9%, 1.2% 95.35%);
+}
+
+.shadow {
+  inset: 1.6% -1.2% -1.6% 1.2%;
+  clip-path: none;
+}
+
+.shadow::before {
+  content: "";
+  position: absolute;
+  inset: 1.4% 2% 5% 2.5%;
+  background: rgba(20, 17, 10, 0.55);
+  filter: blur(14px);
+}
+
+.pencil {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pencil path {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.6;
+  stroke-linecap: butt;
+}
+
+.pencil path + path {
+  stroke-width: 1.7;
+}
+
+/* ---------- the slip: three answers ---------- */
+.slip {
+  position: absolute;
+  left: var(--space-xl);
+  bottom: var(--space-xl);
+  width: min(27rem, calc(100% - 2 * var(--space-lg)));
+  padding: var(--space-md) var(--space-lg);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  box-shadow: 0 1px 2px rgba(20, 17, 10, 0.4), 0 22px 40px -18px rgba(20, 17, 10, 0.7);
+}
+
+.slip p {
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+}
+
+.slip ul {
+  display: grid;
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slip li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-block: var(--space-xs);
+  border-top: 1px solid var(--color-rule);
+  font-size: var(--fs-sm);
+}
+
+.slip code {
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.slip li > span {
+  color: var(--color-muted);
+}
+
+.verdict {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: var(--color-error);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.verdict[data-ok="true"] {
+  stroke: var(--color-green);
+}
+
+.wrong mark {
+  padding: 0 0.08em;
+  border-radius: 2px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.none {
+  color: var(--color-muted);
+}
+
+/* ---------- the stamp ---------- */
+.stamp {
+  position: absolute;
+  right: 9%;
+  bottom: 15%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--space-sm) var(--space-lg);
+  border: 3px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  transform: rotate(-6deg);
+}
+
+.stamp b {
+  font: 600 clamp(2rem, 7cqw, 3.5rem) / 1 var(--serif);
+  letter-spacing: 0.01em;
+}
+
+.stamp span {
+  font: 500 var(--fs-sm) / 1.2 var(--mono);
+}
+
+/* ---------- the evidence beside the page ---------- */
+.seed,
+.times {
+  margin: 0;
+  max-width: 30rem;
+}
+
+.seed > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-block: var(--space-sm);
+  border-top: 1px solid var(--color-rule);
+}
+
+.seed dd {
+  margin: 0;
+  font-family: var(--mono);
+}
+
+.seed .sum {
+  border-top: 2px solid var(--color-ink);
+  font-weight: 500;
+}
+
+.times > div {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-md);
+  padding-block: var(--space-sm);
+  border-top: 1px solid var(--color-rule);
+}
+
+.times dd {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-family: var(--mono);
+}
+
+/* The track is the 20 seconds a miner has. */
+.times i {
+  flex: 1;
+  height: 12px;
+  margin-right: var(--space-md);
+  background: linear-gradient(var(--color-ink), var(--color-ink)) left / calc(var(--part) * 100%) 100% no-repeat var(--color-grid);
+}
+
+.times span {
+  min-width: 4.5ch;
+  text-align: right;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.marks {
+  width: 100%;
+  min-width: 27rem;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.marks th,
+.marks td {
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
+  border-top: 1px solid var(--color-rule);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.marks thead th,
+.marks thead td {
+  border-top: 0;
+  font-weight: 500;
+}
+
+.marks small {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.marks tbody th {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.marks tbody td {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.marks .sum th,
+.marks .sum td {
+  border-top: 2px solid var(--color-ink);
+  font-weight: 500;
+}
+
+.marks .sum td {
+  font-size: var(--fs-lg);
+}
+
+.pay {
+  display: grid;
+  gap: var(--space-xs);
+  max-width: 34rem;
+  margin: 0;
+}
+
+.pay figcaption {
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-lg);
+  margin: var(--space-2xs) 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.key li::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: var(--space-xs);
+  border: 1px solid var(--color-ink);
+  background: var(--fill);
+}
+
+.pay [data-who="best"] {
+  --fill: var(--color-accent);
+  --on: var(--color-accent-ink);
+}
+
+.pay [data-who="b"] {
+  --fill: var(--color-ink);
+  --on: var(--color-on-ink);
+}
+
+.pay [data-who="copies"] {
+  --fill: var(--color-hatch);
+  --on: var(--color-ink);
+}
+
+.payRow {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: center;
+}
+
+.payRow > div {
+  display: flex;
+  height: 2.5rem;
+  border: 1px solid var(--color-ink);
+}
+
+.payRow i {
+  flex-basis: 0;
+  min-width: 0;
+  padding-left: var(--space-xs);
+  background: var(--fill);
+  color: var(--on);
+  font: 500 var(--fs-sm) / 2.4rem var(--mono);
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  max-width: 34rem;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background: var(--color-sheet);
+}
+
+.command code {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- sizes ---------- */
+@media (max-width: 75rem) {
+  .hero,
+  .beats {
+    padding-right: var(--space-lg);
+  }
+}
+
+@media (max-width: 60rem) {
+  .story {
+    display: block;
+  }
+
+  .hero,
+  .beats {
+    padding-inline: var(--gutter);
+  }
+
+  .hero {
+    min-height: 0;
+    padding-block: var(--space-xl) var(--space-lg);
+  }
+
+  .beat {
+    min-height: 0;
+    gap: var(--space-md);
+    padding-block: var(--space-2xl);
+  }
+
+  .beat h2 {
+    max-width: 18ch;
+  }
+
+  .stage {
+    position: relative;
+    top: auto;
+    z-index: 2;
+    height: 76svh;
+  }
+
+  .slip {
+    left: var(--space-sm);
+    right: var(--space-sm);
+    bottom: var(--space-sm);
+    width: auto;
+    padding: var(--space-xs) var(--space-md);
+  }
+
+  .slip code {
+    font-size: var(--fs-md);
+  }
+
+  .stage figcaption {
+    display: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  .times > div {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+  }
+
+  .payRow {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+
+  .marks {
+    min-width: 0;
+  }
+
+  .marks th,
+  .marks td {
+    padding-right: var(--space-xs);
+  }
+
+  .marks tbody th {
+    max-width: 5.5rem;
+    white-space: normal;
+  }
+
+  .marks tbody td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .seed dd {
+    font-size: var(--fs-sm);
+  }
+
+  .command {
+    align-items: start;
+  }
+}
+
+/* Still page: the slip would cover it, and the beats say the same. */
+.slip {
+  visibility: hidden;
+}
+
+/* ---------- motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html.js) .slip {
+    visibility: visible;
+    transition:
+      opacity var(--dur-short) var(--ease-out),
+      transform var(--dur-long) var(--ease-out);
+  }
+
+  :global(html.js) .story:not([data-step="0"]) .slip {
+    opacity: 0;
+    transform: translateY(16px);
+    pointer-events: none;
+  }
+
+  :global(html.js) .sheet {
+    transition: transform var(--dur-story) var(--ease-in-out);
+  }
+
+  /* 0: close on the invoice number, which the slip reads. */
+  :global(html.js) .story[data-step="0"] .sheet {
+    --k: 2.5;
+    --x: 0.345;
+    --y: 0.105;
+    --oy: -14cqh;
+  }
+
+  /* 1: the whole page as it was sent, on its side. */
+  :global(html.js) .story[data-step="1"] .sheet {
+    --r: 90deg;
+  }
+
+  /* 2: turned upright, a little nearer. */
+  :global(html.js) .story[data-step="2"] .sheet {
+    --k: 1.35;
+    --y: 0.33;
+  }
+
+  /* 3: the header, where the three answers differ. */
+  :global(html.js) .story[data-step="3"] .sheet {
+    --k: 1.95;
+    --x: 0.43;
+    --y: 0.16;
+    --oy: -4cqh;
+  }
+
+  /* 4: row 21. */
+  :global(html.js) .story[data-step="4"] .sheet {
+    --k: 2.5;
+    --x: 0.74;
+    --y: 0.682;
+  }
+
+  :global(html.js) .pencil path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition:
+      stroke-dashoffset 0s 160ms,
+      opacity 160ms linear;
+  }
+
+  :global(html.js) .story[data-step="0"] [data-on~="0"] path,
+  :global(html.js) .story[data-step="3"] [data-on~="3"] path,
+  :global(html.js) .story[data-step="4"] [data-on~="4"] path,
+  :global(html.js) .story[data-step="5"] [data-on~="5"] path {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transition:
+      stroke-dashoffset var(--dur-long) var(--ease-in-out) var(--wait, 520ms),
+      opacity 1ms linear var(--wait, 520ms);
+  }
+
+  :global(html.js) .pencil g path + path {
+    --wait: 840ms;
+  }
+
+  :global(html.js) .stamp {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1.22);
+    transition: opacity 120ms linear;
+  }
+
+  :global(html.js) .story[data-step="5"] .stamp {
+    opacity: 1;
+    transform: rotate(-6deg);
+    transition:
+      opacity 60ms linear 1250ms,
+      transform var(--dur-short) var(--ease-stamp) 1250ms;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 60rem) {
+  :global(html.js) .stage {
+    position: sticky;
+    top: var(--slab);
+    height: 46svh;
+    border-block: 1px solid var(--color-ink);
+  }
+
+  :global(html.js) .story[data-step="0"] .sheet {
+    --k: 2.9;
+    --x: 0.33;
+    --y: 0.085;
+    --oy: -24cqh;
+  }
+
+  :global(html.js) .story[data-step="3"] .sheet {
+    --k: 2.1;
+  }
+}

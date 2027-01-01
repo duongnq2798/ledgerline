@@ -1,13 +1,13 @@
 import type { Who } from "@/lib/desk";
 
 /** Categorical slots on the desk's dark card (#1B1815), checked with the palette validator: all
- * four pass contrast, colour-vision separation and the lightness band. A miner keeps its colour in
+ * five pass contrast, colour-vision separation and the lightness band. A miner keeps its colour in
  * every panel; copies wear their original's. */
 const OURS: Record<string, string> = { "VLM-b": "#FC6B33", VLM: "#3D9BE0" };
-const OUTSIDE = ["#B58900", "#C46BD6"];
+const OUTSIDE = ["#B58900", "#C46BD6", "#2AA876"];
 export const QUIET = "#7D756D";
 
-/** hotkey -> colour. Outside miners take the last two slots in the order given (those in the record
+/** hotkey -> colour. Outside miners take the last three slots in the order given (those in the record
  * first, so a newcomer never repaints them); later ones go quiet. */
 export function colours(who: readonly Who[]): Map<string, string> {
   const outside = who.filter((w) => w.kind === "outside");

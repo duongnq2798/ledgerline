@@ -83,6 +83,10 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-micro: 120ms;
   --dur-short: 220ms;
+  --dur-long: 420ms;
+  --dur-story: 800ms;
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-stamp: linear(0, 0.55 22%, 0.92 42%, 1.035 58%, 1.01 74%, 0.995 86%, 1);
   --slab: 64px;
   --container: 1440px;
   --gutter: 64px;

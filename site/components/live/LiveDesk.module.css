@@ -751,7 +751,7 @@
 .table .cell[data-level="none"] {
   background: repeating-linear-gradient(135deg, #1B1815 0 4px, #35302B 4px 5px);
   color: var(--d-muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .table .cell[data-state="waiting"],
@@ -759,10 +759,10 @@
   background: #211D1A;
 }
 
-/* Hidden from sight only: the finished table stays there for a screen reader. */
+/* Still to come in the replay: the number stays, faint, so the table never looks empty. */
 .table .cell[data-state="waiting"] span,
 .table .cell[data-state="asking"] span {
-  opacity: 0;
+  opacity: 0.28;
 }
 
 .table td[data-pending] > * {
@@ -1053,7 +1053,7 @@
   }
 
   .table .docHead {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
   }
 
   .table .cell {

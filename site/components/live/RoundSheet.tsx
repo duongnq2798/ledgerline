@@ -10,7 +10,8 @@ import { useMotion } from "./useNow";
 const LANES = 2; // the validator's `query.per_miner`
 const PLAY_S = 13; // the replay takes about this long on screen until only floor miners are left
 const RUSH = 6; // and then runs this much faster
-const HOLD_S = 9; // and the finished round stays this long before it plays again
+const TICK_MS = 160;
+const TAPE = 13; // answers on the tape, and how many are in when a replay starts
 
 const level = (score: number) => (score < 200 ? 0 : score < 500 ? 1 : score < 800 ? 2 : score < 950 ? 3 : 4);
 const avg = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
@@ -34,24 +35,33 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
   const lead = useMemo(() => Math.max(0, ...answers.filter((x) => desk.who[round.m[x.row]![0]]!.kind !== "floor").map((x) => x.end)), [answers, desk, round]);
   const speed = Math.max(1, Math.round((lead || length) / PLAY_S));
   const [t, setT] = useState<number | null>(null); // seconds into the round; null = finished
-  const [paused, setPaused] = useState(false);
+  const [running, setRunning] = useState(false);
   const [seen, setSeen] = useState(false);
+  const played = useRef(0); // the round that has played by itself: once, when it first comes into view
   const [point, setPoint] = useState<[number, number] | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const clock = useRef(0);
 
   useEffect(() => {
-    const io = new IntersectionObserver((es) => setSeen(es.some((e) => e.isIntersecting)), { threshold: 0.15 });
+    const io = new IntersectionObserver((es) => setSeen(es.some((e) => e.isIntersecting)), { threshold: 0.35 });
     io.observe(box.current!);
     return () => io.disconnect();
   }, []);
 
-  // A new round starts its replay from the first request.
+  // The tape is full from the first moment, so neither the tape nor the table starts empty.
+  const start = answers[Math.min(TAPE, answers.length) - 1]?.end ?? 0;
   useEffect(() => {
-    clock.current = 0;
-  }, [round]);
+    if (!motion) {
+      setT(null);
+      setRunning(false);
+    } else if (seen && length > 0 && played.current !== round.r) {
+      played.current = round.r;
+      clock.current = start;
+      setRunning(true);
+    }
+  }, [motion, seen, length, round, start]);
 
-  const playing = motion && seen && !paused && length > 0;
+  const playing = running && seen;
   useEffect(() => {
     if (!playing) return;
     let last = performance.now();
@@ -59,14 +69,13 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
       const now = performance.now();
       clock.current += ((now - last) / 1000) * speed * (lead && clock.current > lead && clock.current < length ? RUSH : 1); // hidden tabs throttle the timer, not the clock
       last = now;
-      if (clock.current > length + HOLD_S * speed) clock.current = 0;
-      setT(clock.current >= length ? null : clock.current);
-    }, 90);
+      if (clock.current >= length) {
+        setT(null);
+        setRunning(false);
+      } else setT(clock.current);
+    }, TICK_MS);
     return () => window.clearInterval(id);
   }, [playing, length, speed, lead]);
-  useEffect(() => {
-    if (!motion) setT(null);
-  }, [motion]);
 
   const order = useMemo(() => {
     const pay = new Map<string, number>();
@@ -88,7 +97,7 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
   }, [desk]);
   const span = useMemo(() => new Map(answers.map((x) => [`${x.row}:${x.doc}`, x])), [answers]);
   const came = t === null ? answers.length : answers.filter((x) => x.end <= t).length;
-  const tape = answers.slice(Math.max(0, came - 13), came).reverse();
+  const tape = answers.slice(Math.max(0, came - TAPE), came).reverse();
 
   const team = round.m.filter((m) => desk.who[m[0]]!.kind !== "outside").length;
 
@@ -117,11 +126,11 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
                 type="button"
                 className={s.ctl}
                 onClick={() => {
-                  if (paused && t === null) clock.current = 0;
-                  setPaused(!paused);
+                  if (t === null) clock.current = start;
+                  setRunning(!running);
                 }}
               >
-                {paused ? "Play" : "Pause"}
+                {running ? "Pause" : t === null ? "Replay" : "Play"}
               </button>
             )}
           </div>

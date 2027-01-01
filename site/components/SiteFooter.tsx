@@ -87,9 +87,9 @@ export function SiteFooter() {
             </div>
           </nav>
         </div>
-        <p className={s.word} aria-hidden="true">
-          Ledgerline
-        </p>
+        <div className={s.wordBox} aria-hidden="true">
+          <p className={s.word}>Ledgerline</p>
+        </div>
         <div className={s.legal}>
           <p>
             Built for the 2026 Bittensor Global Hackathon, Track 1. <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT License</a>. No

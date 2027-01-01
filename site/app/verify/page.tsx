@@ -86,7 +86,11 @@ export default async function VerifyPage() {
             ]}
           />
           {newest && newest.round !== specimen && (
-            <p className="measure">{`For the latest round (${newest.round}), replace ${specimen} with ${newest.round}.`}</p>
+            <CommandBlock
+              caption={`The newest public round, ${newest.round}. Add --chain on Linux or macOS.`}
+              text={verifyCommand(newest.round)}
+              copyLabel={`the command that verifies round ${newest.round}`}
+            />
           )}
           <p className="small muted measure">
             {transcript.exit === quickTranscript.exit ? `Both are real runs, exit code ${transcript.exit}.` : "Both are real runs."}{" "}

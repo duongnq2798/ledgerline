@@ -65,10 +65,16 @@
   outline-color: var(--color-accent);
 }
 
+.wordBox {
+  container-type: inline-size;
+  margin-top: var(--space-2xl);
+}
+
+/* The name runs from margin to margin at every width: 22.4 is 100 over its width in ems. */
 .word {
   max-width: none;
-  margin-top: var(--space-xl);
-  font: 600 clamp(4rem, 13vw, 12rem) / 0.9 var(--serif);
+  margin-left: -0.06em;
+  font: 600 22.4cqi / 0.9 var(--serif);
   letter-spacing: -0.045em;
   overflow-wrap: break-word;
 }

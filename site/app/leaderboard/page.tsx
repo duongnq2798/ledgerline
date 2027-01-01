@@ -45,8 +45,8 @@ export default async function LeaderboardPage() {
                     {board.data.dropped > 0 && ` (${board.data.dropped} malformed rows not shown)`}.
                   </span>
                   <span className={s.line}>
-                    Rows with a role are the demo fleet run by the Ledgerline team (roles from deploy/supervisord.conf.template). A
-                    row without a role is an outside miner.
+                    Rows marked outside miner are run by other people. Every other role is a miner of the Ledgerline team (roles
+                    from deploy/supervisord.conf.template).
                   </span>
                   <span className={s.line}>{weightsCaption(board.data)}</span>
                 </>

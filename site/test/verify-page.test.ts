@@ -250,7 +250,8 @@ describe("verify page order", () => {
     expect(chain).toContain("Recorded run of this command, 2026-12-12 19:44 UTC, Linux.");
     expect(html).not.toContain("yours prints its own numbers");
     const after = html.slice(html.lastIndexOf('data-tab="chain"'));
-    expect(after).toContain("For the latest round (8), replace 135 with 8.");
+    expect(after).toContain("The newest public round, 8."); // its own command, ready to copy
+    expect(after).toContain("the command that verifies round 8");
     expect(html).toMatch(/…\d+ more lines…/);
     expect(html).not.toContain("more check lines");
     const { gapNote } = await import("@/lib/transcript");
