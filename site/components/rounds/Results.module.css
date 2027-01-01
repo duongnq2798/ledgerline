@@ -1,0 +1,157 @@
+.results {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.note {
+  max-width: 76ch;
+  color: var(--color-muted);
+}
+
+.key {
+  max-width: none;
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+}
+
+.key span {
+  white-space: nowrap;
+}
+
+/* A soft edge on the right while there is more to scroll to, as on LedgerTable. */
+.scroll {
+  overflow-x: auto;
+  background:
+    linear-gradient(to left, var(--color-paper) 30%, transparent) right center / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, var(--color-hatch), transparent) right center / 0.75rem 100% no-repeat scroll;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--space-sm) 0 var(--space-sm) var(--space-sm);
+  border-top: 1px solid var(--color-rule);
+  text-align: right;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.table thead th {
+  border-top: 0;
+  font-weight: 500;
+}
+
+.table small {
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.table thead small {
+  display: block;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table tbody small {
+  margin-left: var(--space-2xs);
+}
+
+/* The documents stay in view while the miners pass. */
+.table tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-left: 0;
+  padding-right: var(--space-sm);
+  background: var(--color-paper);
+  text-align: left;
+}
+
+.table td {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.table td[data-level="full"] {
+  font-weight: 500;
+}
+
+.table td[data-level="none"] {
+  color: var(--color-muted);
+}
+
+/* The total, under a heavy line. */
+.table tfoot th,
+.table tfoot td {
+  border-top: 2px solid var(--color-ink);
+  font-weight: 500;
+}
+
+.table tfoot td {
+  font-size: var(--fs-md);
+}
+
+@media (max-width: 60rem) {
+  .table th,
+  .table td {
+    padding-left: var(--space-md);
+  }
+
+  .table tr > :first-child {
+    padding-right: var(--space-xs);
+  }
+
+  .table tbody th small {
+    display: block;
+    margin-left: 0;
+  }
+
+  .table tfoot th {
+    white-space: normal;
+  }
+}
+
+/* The last column in view is cut, so the table says it goes on. */
+@media (max-width: 40rem) {
+  .table th,
+  .table td {
+    padding-left: 1.375rem;
+  }
+}
+
+@media print {
+  .scroll {
+    overflow: visible;
+  }
+
+  .table {
+    font-size: 9px;
+  }
+
+  .table small,
+  .table tfoot td {
+    font-size: inherit;
+  }
+
+  .table th,
+  .table td {
+    padding: 4px 0 4px 4px;
+  }
+
+  .table tfoot {
+    display: table-row-group;
+  }
+
+  .table tr {
+    break-inside: avoid;
+  }
+}

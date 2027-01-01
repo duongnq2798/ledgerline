@@ -1,7 +1,8 @@
-/** The home page's run card (design/v2/c, the signature): the two committed real runs of
- * `ledgerline verify --round 135`, with and without --chain, read line by line. Pure: the card
+/** Recorded runs of `ledgerline verify`, read line by line: the two of round 135, with and without
+ * --chain, and GitHub's run of a newer round, which the home page's run card prints. Pure: the card
  * shows an excerpt of each run in its own words, and the counts of the whole run, so the excerpt
  * never hides a FAIL. */
+import github from "@/content/github-run.json";
 import { transcriptSource, quickTranscriptSource } from "./transcript";
 
 export type Mark = "ok" | "skip" | "FAIL";
@@ -51,8 +52,13 @@ export const EXCERPT = [
   "chain_link", "chain_log_hash", "chain_drand", "seed", "ground_truth", "images", "signatures", "rescore", "clusters", "payout", "u16",
 ] as const;
 
-export function excerpt(run: Run): RunLine[] {
-  return EXCERPT.map((n) => {
+/** The lines of GitHub's run on the card: what the seed hangs on, then one check per rule. */
+export const GITHUB_EXCERPT = [
+  "chain_anchor", "chain_link", "chain_drand", "seed", "ground_truth", "images", "signatures", "rescore", "skills", "clusters", "payout",
+] as const;
+
+export function excerpt(run: Run, names: readonly string[] = EXCERPT): RunLine[] {
+  return names.map((n) => {
     const l = run.lines.find((x) => x.name === n);
     if (!l) throw new Error(`run card: no ${n} line`);
     return l;
@@ -66,3 +72,6 @@ export function countLine(run: Run): string {
 
 export const chainRun: Run = parseRun(transcriptSource);
 export const quickRun: Run = parseRun(quickTranscriptSource);
+/** GitHub's machine, twice a day or so (.github/workflows/verify-live.yml); scripts/site_github_run.py. */
+export const githubRun: Run = parseRun(github.text);
+export const githubRunUrl: string = github.url;

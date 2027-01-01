@@ -37,10 +37,10 @@
 
 /* What the bars show, said first (F17): the strongest line of the section, in the display voice. */
 .moral {
-  max-width: 30ch;
+  max-width: 44ch;
   font-family: var(--serif);
-  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
-  line-height: 1.15;
+  font-size: var(--fs-title);
+  line-height: 1.25;
   text-wrap: balance;
   color: var(--paper);
 }

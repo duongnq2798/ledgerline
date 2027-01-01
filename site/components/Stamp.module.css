@@ -1,21 +1,31 @@
-/* The stamp (spec §4): a bordered, rotated mono badge. Colour never carries the verdict alone:
-   the word is always printed. */
+/* One stamp for the whole site, the one on the home page's sheet: the verdict, its round, one
+   border. Colour never carries the verdict alone: the word is always printed. */
 .stamp {
-  display: inline-grid;
-  justify-items: start;
-  gap: 0.125rem;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3xs);
+  width: fit-content;
+  max-width: none;
   margin: 0;
-  padding: 0.625rem 1rem 0.75rem;
-  border: 2px solid currentColor;
-  border-radius: 6px;
-  outline: 1px solid currentColor;
-  outline-offset: 3px;
-  font-family: var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  line-height: 1.2;
+  padding: var(--space-sm) var(--space-lg);
+  border: 3px solid currentColor;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
   transform: rotate(-6deg);
   color: var(--pending);
+}
+
+.stamp b {
+  font: 600 var(--fs-2xl) / 1 var(--serif);
+  letter-spacing: 0.01em;
+}
+
+.stamp span {
+  font: 500 var(--fs-sm) / 1.2 var(--mono);
+}
+
+.large b {
+  font-size: clamp(2rem, 4vw, 3.25rem);
 }
 
 /* The inline form for table cells: the same word and colour, no rotation. It sits before the
@@ -40,67 +50,40 @@
   color: var(--mismatch);
 }
 
-.round,
-.sha {
-  font-size: var(--text-xs);
+/* A MATCH is pressed in orange with ink type. The inline form keeps the green of the ticks. */
+.stamp.MATCH {
+  border-color: var(--color-ink);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
-.sha {
-  text-transform: none;
-  letter-spacing: 0.02em;
-}
-
-.word {
-  font-size: var(--text-lg);
-  font-weight: 500;
-  letter-spacing: 0.1em;
-}
-
-.large .word {
-  font-size: var(--text-xl);
-}
-
-/* The stamp as a link to its round. The ring sits well outside the stamp's own double rule, so
-   it reads as focus and not as part of the stamp, and clears the rotated corners. */
+/* The stamp as a link to its round. The ring clears the rotated corners. */
 .link {
-  display: inline-block;
+  display: block;
+  width: fit-content;
   text-decoration: none;
   color: inherit;
 }
 
 .link:focus-visible {
-  outline: 2px solid var(--paper);
-  outline-offset: 1rem;
-  border-radius: 8px;
+  outline-offset: var(--space-md);
 }
 
-.link:hover .word {
+.link:hover b {
   text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
 }
 
-/* The one-time press (spec §4 motion): plays once when the page paints. */
+/* Pressed once, when the page paints. */
 @media (prefers-reduced-motion: no-preference) {
   .stamp {
-    animation: press 200ms ease-out both;
+    animation: press var(--dur-short) var(--ease-stamp) both;
   }
 }
 
 @keyframes press {
   from {
-    transform: rotate(-6deg) scale(1.04);
+    transform: rotate(-6deg) scale(1.1);
   }
-  to {
-    transform: rotate(-6deg) scale(1);
-  }
-}
-
-/* The working paper's stamp (design/v2/c): a MATCH is pressed in tangerine with ink type, the same
-   stamp the home page's run card ends on. The inline cell form keeps the green tick colour. */
-.stamp.MATCH {
-  background: var(--color-accent);
-  color: var(--color-ink);
-  border-color: var(--color-ink);
-  outline-color: var(--color-accent);
 }

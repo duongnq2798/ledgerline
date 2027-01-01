@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import record from "@/content/record.json";
 import { pct } from "@/lib/board";
 import { MINER_COMMAND } from "@/lib/config";
 import { parseShareStory, parseSpecimen, roles, shareStory, specimen, type ShareStory } from "@/lib/content";
+import { exhibit } from "@/lib/exhibit";
 import { homeLive, receiptVerdictFor } from "@/lib/home";
 import { verifyCommand } from "@/lib/judge";
+import { countLine, githubRun, githubRunUrl } from "@/lib/runcard";
 import { gapNote } from "@/lib/transcript";
 import type { Leaderboard, RoundIndex } from "@/lib/parse";
 import type { Live, RoundStamp } from "@/lib/vps";
@@ -67,10 +68,10 @@ describe("payoutSentence (F1: why the operator keeps its share)", () => {
     // ledgerline/score/weights.py winner_pool_weights: 40% to the top cluster, 60% by cluster
     // skill^3, a cluster's skill is its best member's, members split equally.
     expect(payoutSentence(shareStory)).toBe(
-      "Why the operator still has 70.9%: a cluster is paid once, at its best member's skill. The top cluster gets 40% of " +
-        "the miners' emission, and the other 60% is split across clusters in proportion to skill cubed. vlm's cluster has " +
-        "the highest skill and is the top one; its five hotkeys split what one of them would earn alone, so, at the " +
-        "precision shown, the four copies add nothing.",
+      "Why the operator kept 70.9% in round 135: a cluster is paid once, at its best member’s skill. The top cluster gets 40% of " +
+        "the miners’ emission, and the other 60% is split across clusters in proportion to skill cubed. vlm’s cluster had " +
+        "the highest skill then and was the top one; its five hotkeys split what one of them would have earned alone, so, at the " +
+        "precision shown, the four copies added nothing.",
     );
   });
 
@@ -98,8 +99,8 @@ describe("shareSentence", () => {
     if (!story.ok) return;
     const b = raw.before, a = raw.after;
     expect(shareSentence(story.data)).toBe(
-      `When noisy was linked, the operator's total share fell from ${pct(b.operator_share)} to ${pct(a.operator_share)}, ` +
-        `and vlm-b's rose from ${pct(b.vlm_b_share)} to ${pct(a.vlm_b_share)}.`,
+      `When noisy was linked, the operator’s total share fell from ${pct(b.operator_share)} to ${pct(a.operator_share)}, ` +
+        `and vlm-b’s rose from ${pct(b.vlm_b_share)} to ${pct(a.vlm_b_share)}.`,
     );
     // The module's parsed copy is the same file.
     expect(shareSentence(shareStory)).toBe(shareSentence(story.data));
@@ -110,10 +111,10 @@ describe("shareSentence", () => {
     s.before = { ...s.before, operatorShare: 0.5, vlmBShare: 0.5, noisyLinked: true };
     s.after = { ...s.after, operatorShare: 0.6, vlmBShare: 0.4 };
     expect(shareSentence(s)).toBe(
-      `From round ${s.before.round} to round ${s.after.round}, the operator's total share rose from 50.0% to 60.0%, and vlm-b's fell from 50.0% to 40.0%.`,
+      `From round ${s.before.round} to round ${s.after.round}, the operator’s total share rose from 50.0% to 60.0%, and vlm-b’s fell from 50.0% to 40.0%.`,
     );
     s.after = { ...s.after, operatorShare: 0.5, vlmBShare: 0.5 };
-    expect(shareSentence(s)).toMatch(/operator's total share stayed at 50\.0%, and vlm-b's stayed at 50\.0%\.$/);
+    expect(shareSentence(s)).toMatch(/operator’s total share stayed at 50\.0%, and vlm-b’s stayed at 50\.0%\.$/);
   });
 });
 
@@ -337,60 +338,54 @@ describe("the home page with the VPS down", () => {
     vi.doUnmock("@/lib/vps");
     const text = shown(html);
 
-    // The sections, in the order of the working paper.
-    const ids = ["h-hero", "h-rules", "h-board", "h-try", "h-record", "h-start", "h-evidence", "h-close"].map((id) => html.indexOf(`id="${id}"`));
+    // The story first, then (past the live desk, which is down here) the checks, the business, the start.
+    const ids = ["h-hero", "h-record", "h-try", "h-start", "h-close"].map((id) => html.indexOf(`id="${id}"`));
     expect(ids.every((i) => i >= 0)).toBe(true);
     expect([...ids].sort((a, b) => a - b)).toEqual(ids);
-    expect(html).toContain(">Check the validator&#x27;s math.</h1>");
+    expect(html).toContain(">Check the validator’s math.</h1>");
     // The brief's main action is Run a miner: the first filled button.
     const firstPrimary = html.match(/<a class="[^"]*primary[^"]*" href="([^"]+)">([^<]+)<\/a>/);
     expect(firstPrimary?.[1]).toBe("/docs/mining");
     expect(firstPrimary?.[2]).toBe("Run a miner");
     // The one command, where the page tells people how to start, with its button and the script to read.
-    const start = html.slice(html.indexOf('id="h-start"'), html.indexOf('id="h-evidence"'));
+    const start = html.slice(html.indexOf('id="h-start"'), html.indexOf('id="h-close"'));
     expect(start).toContain(`<code>${MINER_COMMAND}</code>`);
     expect(start).toContain('aria-label="Copy the command that sets up a miner"');
     expect(start).toContain('href="/miner.sh"');
 
-    // The signature: the recorded run with --chain, its excerpt in the tool's words, the whole run's counts.
-    expect(text).toContain(`${verifyCommand(135)} --chain`);
+    // The story: one page of round 1043, read by three miners, each wrong value marked in words too.
+    expect(text).toContain("Made from a seed nobody could pick");
+    expect(text).toContain("INV/25/8733 (wrong)");
+    expect(text).toContain("166 of 166");
+    expect(text).toContain("0.417");
+    expect(text).toContain("Round 1043, document 4 of 8, one of its hard ones, drawn again from the seed.");
+    expect(text).toContain("own check of this round, chain included: 27 ok, 3 skipped, 0 failed.");
+    // What the chain holds and what the round revealed are two values, each under its own name.
+    expect(text).toContain(`Committed on chain${exhibit.chainAnchor.slice(0, 16)}…`);
+    expect(text).toContain(`${exhibit.chainValue.slice(0, 16)}…`);
+    expect(text).toContain("Uid 11 is our miner and the other four are test copies of it");
+
+    // A real run on GitHub's machine, in the tool's words, with the whole run's counts and its page.
+    expect(text).toContain(`${verifyCommand(null)} --chain`);
     expect(text).toContain("chain_link: H^i(s_i) = the committed s_0");
-    expect(text).toContain("31 checks: 29 ok, 2 skip, 0 FAIL");
-    expect(text).toContain("Recorded 2026-12-12 19:44 UTC, Linux.");
-    expect(html).toContain('role="switch" aria-checked="true"');
+    expect(text).toContain(countLine(githubRun));
+    expect(text).toMatch(/recorded 20\d\d-\d\d-\d\d \d\d:\d\d UTC, Linux/);
+    expect(html).toContain(`href="${githubRunUrl}"`);
 
-    // A's field diff on the committed specimen, the one partly wrong field marked.
-    expect(text).toContain(`Round ${specimen.round}, document ${specimen.docIndex} of ${specimen.docCount}`);
-    expect(html).toContain("<mark>a</mark>");
-    expect(text).toContain("0.90");
+    expect(text).toContain(`${exhibit.seed.slice(0, 16)}…`);
 
-    // The rules: every number from the published round-135 log.
-    expect(text).toContain("27866d70f7a828e0…");
-    expect(text).toContain("llr 15.94, 16 rare mistakes");
-    expect(text).toContain("Answers at least 90% identical on at least 20 shared documents in the last 50 rounds.");
-    expect(html).toContain("τ = ln 1000</code>");
-    expect(text).toMatch(/not linked \(LLR 0\.52 on 46 shared rare mistakes, threshold 6\.91\)/);
-    expect(text).toContain("The live perturbed copy changes only letter case, spacing and Unicode form");
-
-    // The emission window: the committed share story.
-    expect(text).toContain(`operator ${pct(shareStory.before.operatorShare)}`);
-    expect(text).toContain("+9.7 points to vlm-b");
-
-    // The try window: the recorded gateway call, labelled as recorded.
-    expect(text).toContain("Recorded call · testnet");
-    expect(text).toContain("uid 11 honest VLM");
-    expect(text).toContain("no ground truth for an upload");
+    // The business: a published round's document and the answer a miner gave to it, labelled as ours.
+    expect(html).toContain('src="/samples/round-000691-doc-3.webp"');
+    expect(text).toContain("Công ty TNHH Xuất nhập khẩu Việt Hoàng");
+    expect(text).toContain("read by miner 12, ours,");
     expect(text).toContain("Path to revenue: gateway (not open yet) → API keys (when the gateway opens)");
-    expect(text).toContain("No firm has agreed to a pilot yet.");
+    expect(text).toContain("our two miners scored 0.920 and 0.869; on generated ones, 0.970 and 0.975");
 
-    // Down: the notice in place of the live desk, the board and the strip; no live chip, no live figure.
-    expect(html.match(/The validator&#x27;s public files are not reachable/g)).toHaveLength(3);
-    expect(text).not.toContain("Live on testnet");
+    // Down: the notice in place of the live desk and the strip; no live chip, no live figure.
+    expect(html.match(/The validator’s public files are not reachable/g)).toHaveLength(2);
+    expect(text).not.toMatch(/Latest (checked )?round \d/);
     expect(text).not.toContain("Rounds published");
     expect(text).not.toContain("Top skill");
-    // The dated record says when it was read.
-    expect(text).toMatch(/The whole record, read \d{1,2} [A-Z][a-z]+ 202\d at round \d+/);
-    expect(text).toContain(`at round ${record.round}`);
     // Limits at every width: the close's limits line is plain text.
     expect(text).toContain("Testnet only, netuid 697, unaudited.");
   });
@@ -426,14 +421,12 @@ describe("the home page with the VPS up", () => {
     vi.doUnmock("@/lib/vps");
     const text = shown(html);
 
-    expect(html).toMatch(/> · <\/span>latest checked round 135 · MATCH<\/span>/);
+    expect(text).toContain("Latest checked round 135 recomputed · MATCH");
     expect(html).toContain('aria-label="Round 135: MATCH"');
     expect(html).toContain('aria-label="Round 136: NOT CHECKED"');
     expect(text).toContain("MISMATCH in rounds 135–136");
-    expect(text).toContain("135 to 136");
-    expect(text).toContain("2 rounds, 8 documents each");
-    expect(text).toContain("Live: 1 MATCH of the newest 2 rounds.");
-    expect(html.match(/The validator&#x27;s public files are not reachable/g)).toHaveLength(1);
+    expect(text).toContain("Miners and skill. http://vps.test/leaderboard.json could not be read (fetch failed).");
+    expect(html).not.toContain("The validator’s public files are not reachable");
     // The live desk is in the first HTML, so it is there before (and without) any script.
     expect(text).toContain("The subnet, right now");
     expect(html).toContain('href="/rounds/878"');
@@ -485,8 +478,8 @@ describe("receiptVerdictFor (stamps only for real verdicts)", () => {
   });
 
   it("presses no stamp when the round has no verdict yet, and says why", () => {
-    const v = receiptVerdictFor(135, index, { ...stamp(135, "NOT CHECKED", "none"), stamp: { word: "NOT CHECKED", detail: "The validator's self-check has no result for this round yet" } });
-    expect(v).toEqual({ kind: "none", note: "Round 135 has no self-check verdict: the validator's self-check has no result for this round yet." });
+    const v = receiptVerdictFor(135, index, { ...stamp(135, "NOT CHECKED", "none"), stamp: { word: "NOT CHECKED", detail: "The validator’s self-check has no result for this round yet" } });
+    expect(v).toEqual({ kind: "none", note: "Round 135 has no self-check verdict: the validator’s self-check has no result for this round yet." });
   });
 
   it("presses no stamp when the index is down or lacks the round", () => {

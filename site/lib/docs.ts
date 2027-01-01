@@ -150,9 +150,16 @@ export function renderDoc(markdown: string): RenderedDoc {
   const renderer = new marked.Renderer();
   renderer.heading = function ({ tokens: inline, depth }: Tokens.Heading) {
     const inner = this.parser.parseInline(inline);
-    const id = slugify(plain(inner));
+    const id = slugify(plain(inner).replace(/\u2019/g, "'"));
     if (depth === 2) toc.push({ id, text: plain(inner) });
     return `<h${depth} id="${id}"><a class="anchor" href="#${id}">${inner}</a></h${depth}>\n`;
+  };
+  // The apostrophe the rest of the site prints; code keeps its own.
+  renderer.text = function (t) {
+    return marked.Renderer.prototype.text
+      .call(this, t)
+      .replace(/([A-Za-z])&#39;(?=(?:s|t|re|ll|ve|d)\b)/g, "$1\u2019")
+      .replace(/s&#39;(?= [a-z])/g, "s\u2019");
   };
   renderer.table = function (t: Tokens.Table) {
     const html = marked.Renderer.prototype.table.call(this, t);

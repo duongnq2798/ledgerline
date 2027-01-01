@@ -110,6 +110,9 @@ describe("the leaderboard page's story link", () => {
     const { default: LeaderboardPage } = await import("@/app/leaderboard/page");
     const html = renderToStaticMarkup(await LeaderboardPage());
     vi.doUnmock("@/lib/vps");
+    // No data, no line on the desk; the rest of the page still reads.
+    expect(html).not.toContain("Highest share of the weight");
+    expect(html).toContain("public files are not reachable");
     expect(html).toContain("Link check and the recompute of round 133");
     expect(html).not.toContain(`Replay of round ${shareStory.after.round}`);
     expect(html).toContain(`href="/rounds/${shareStory.after.round}"`);
@@ -133,5 +136,32 @@ describe("the leaderboard page's story link", () => {
     expect(html).toContain("so the drand pulse is what makes each round");
     expect(html).not.toContain("together with one of its pulses");
     expect(html).not.toContain("seed is committed with a");
+    expect(html).toMatch(/Highest share of the weight set at round \d+/);
+  });
+});
+
+describe("the first line of the ledger", () => {
+  const b = fixture();
+
+  it("is the cluster with the highest share, told by its most skilled member", async () => {
+    const { leaderOf } = await import("@/app/leaderboard/Leader");
+    const view = boardView(b, {});
+    const top = view.groups[0]!;
+    expect(leaderOf(view)).toMatchObject({ uid: top.members[0]!.row.uid, who: "run by someone else", linked: 3, share: top.share });
+    const ours = boardView(b, { [top.members[0]!.row.hotkey]: "honest VLM" });
+    expect(leaderOf(ours)!.who).toBe("ours, honest VLM");
+  });
+  it("names the round its weight was set in, not the newest one", async () => {
+    const { Leader } = await import("@/app/leaderboard/Leader");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const text = (round: number, weightsRound: number) =>
+      renderToStaticMarkup(Leader({ view: boardView(b, {}), round, weightsRound })!).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text(1067, 1065)).toContain("weight set at round 1065 Skill, answers and latency: round 1067");
+    expect(text(1068, 1068)).not.toContain("latency: round");
+  });
+  it("names nobody when there are no rows or no weight", async () => {
+    const { leaderOf } = await import("@/app/leaderboard/Leader");
+    expect(leaderOf(boardView({ ...b, rows: [] }, {}))).toBeNull();
+    for (const weightU16 of [null, 0]) expect(leaderOf(boardView({ ...b, rows: b.rows.map((r) => ({ ...r, weightU16 })) }, {}))).toBeNull();
   });
 });

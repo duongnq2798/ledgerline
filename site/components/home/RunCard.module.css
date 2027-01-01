@@ -97,42 +97,6 @@
   font-size: var(--fs-sm);
 }
 
-.copyWord {
-  display: inline-block;
-  min-width: 4.5ch;
-}
-
-.sw {
-  position: relative;
-  width: 28px;
-  height: 16px;
-  border-radius: 8px;
-  background: var(--color-ink-line);
-  flex-shrink: 0;
-  transition: background-color var(--dur-short) var(--ease-out);
-}
-
-.sw::before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 6px;
-  background: var(--color-on-ink);
-  transition: transform var(--dur-short) var(--ease-out);
-}
-
-.ctl[aria-checked="true"] .sw {
-  background: var(--color-accent);
-}
-
-.ctl[aria-checked="true"] .sw::before {
-  transform: translateX(12px);
-  background: var(--color-ink);
-}
-
 .body {
   position: relative;
   flex: 1;
@@ -200,12 +164,12 @@
   min-height: 48px;
   padding: 0 var(--space-lg);
   border-radius: var(--radius-pill);
+  border: 3px solid var(--color-ink);
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  box-shadow: inset 0 0 0 2px var(--color-ink);
   font: 600 var(--fs-xl) / 1 var(--serif);
-  letter-spacing: 0.02em;
-  transform: rotate(-2deg);
+  letter-spacing: 0.01em;
+  transform: rotate(-4deg);
 }
 
 .stamp[data-word="MISMATCH"] {
@@ -239,37 +203,53 @@
   font-family: var(--mono);
 }
 
-/* The one reveal: the lines land in order, then the stamp presses. Hidden only once the page's
-   script has run (html.js), so without JavaScript the run is shown at rest. */
-:global(html.js) .out li,
-:global(html.js) .stamp {
+/* The one reveal: the lines land in order, then the stamp presses (RunCard.tsx lifts them first). */
+.out li,
+.stamp {
   transition:
     opacity var(--dur-short) var(--ease-out),
     transform var(--dur-short) var(--ease-out);
   transition-delay: calc(var(--i, 0) * 35ms);
 }
 
-:global(html.js) .card[data-landed="false"] .out li {
+.card[data-landed="false"] .out li {
   opacity: 0;
   transform: translateY(6px);
   transition: none;
 }
 
-:global(html.js) .card[data-landed="false"] .stamp {
+.card[data-landed="false"] .stamp {
   opacity: 0;
-  transform: rotate(-2deg) scale(1.18);
+  transform: rotate(-4deg) scale(1.18);
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :global(html.js) .card[data-landed="false"] .out li,
-  :global(html.js) .card[data-landed="false"] .stamp {
+  .card[data-landed="false"] .out li,
+  .card[data-landed="false"] .stamp {
     opacity: 1;
     transform: none;
   }
 
-  :global(html.js) .card[data-landed="false"] .stamp {
-    transform: rotate(-2deg);
+  .card[data-landed="false"] .stamp {
+    transform: rotate(-4deg);
+  }
+
+  /* Nothing to replay. */
+  .ctl {
+    display: none;
+  }
+}
+
+@media print {
+  .card {
+    break-inside: avoid;
+  }
+
+  .card[data-landed="false"] .out li,
+  .card[data-landed="false"] .stamp {
+    opacity: 1;
+    transform: none;
   }
 }
 

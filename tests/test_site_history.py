@@ -50,10 +50,13 @@ def test_no_lines_while_our_first_miners_ran():
     assert (row["miners"], row["asked"]) == ({}, 8)
 
 
-def test_a_gap_is_an_error():
+def test_a_round_that_was_never_published_is_a_hole_not_a_guess():
     row = round_row(_log(), ROLES_MAP)
+    got = build_history({7: row, 9: row}, ROLES_MAP)
+    assert (got["from"], got["to"], got["base"]) == (7, 9, [300, None, 300])
+    assert [m["score"] for m in got["miners"]] == [[750, None, 750], [500, None, 500]]
     with pytest.raises(ValueError):
-        build_history({7: row, 9: row}, ROLES_MAP)
+        build_history({}, ROLES_MAP)
 
 
 def test_the_committed_file_draws_none_of_our_own_miners_as_outside():

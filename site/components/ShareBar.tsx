@@ -58,14 +58,14 @@ export function ShareBar({ story, legend = true, specimenRound }: { story: Share
   const payout = payoutSentence(story);
   return (
     <figure className={s.figure}>
-      {legend && <ShareLegend story={story} />}
       <p className={s.moral}>{lead}</p>
       <Bar side={before} title={`${round(before)}, ${linked(before)}`} />
       <Bar side={after} title={`${round(after)}, ${linked(after)}`} mark={before.operatorShare} />
       {payout && <p className={s.payout}>{payout}</p>}
+      {legend && <ShareLegend story={story} />}
       <figcaption className={s.caption}>
-        Shares of the miners&apos; emission, from the published logs of rounds {before.round} and {after.round}. The dashed line
-        marks where the operator&apos;s share ended in round {before.round}.
+        Shares of the miners&rsquo; emission, from the published logs of rounds {before.round} and {after.round}. The dashed line
+        marks where the operator&rsquo;s share ended in round {before.round}.
       </figcaption>
     </figure>
   );

@@ -78,23 +78,24 @@ def round_row(log: dict, roles: dict[str, str]) -> dict:
 
 
 def build_history(rows: dict[int, dict], roles: dict[str, str]) -> dict:
-    """The file: one value per round from the first to the last, null where there is none."""
-    rounds = sorted(rows)
-    if not rounds or rounds != list(range(rounds[0], rounds[-1] + 1)):
-        raise ValueError("the rounds have a gap or there are none")
+    """The file: one value per round from the first to the last, null where there is none. A round
+    that was never published (995, while the server restarted) is null for everyone."""
+    if not rows:
+        raise ValueError("there are no rounds")
+    rounds = range(min(rows), max(rows) + 1)
     formulas: list[list] = []
-    for n in rounds:
+    for n in sorted(rows):
         if not formulas or formulas[-1][1] != rows[n]["formula"]:
             formulas.append([n, rows[n]["formula"]])
-    uid = {h: v[0] for n in rounds for h, v in rows[n]["miners"].items()}
+    uid = {h: v[0] for n in sorted(rows) for h, v in rows[n]["miners"].items()}
     miners = []
     for hotkey in sorted(uid, key=lambda h: (uid[h], h)):
-        seen = [rows[n]["miners"].get(hotkey) for n in rounds]
+        seen = [rows[n]["miners"].get(hotkey) if n in rows else None for n in rounds]
         miners.append({"uid": uid[hotkey], "hotkey": hotkey, "role": roles.get(hotkey), **{
             key: [v and v[k] for v in seen] for k, key in ((1, "score"), (2, "skill"), (3, "share"))}})
-    return {"from": rounds[0], "to": rounds[-1], "asked": sum(rows[n]["asked"] for n in rounds),
-            "answers": sum(rows[n]["answers"] for n in rounds),
-            "formulas": formulas, "base": [rows[n]["base"] for n in rounds], "miners": miners}
+    return {"from": rounds[0], "to": rounds[-1], "asked": sum(r["asked"] for r in rows.values()),
+            "answers": sum(r["answers"] for r in rows.values()),
+            "formulas": formulas, "base": [rows[n]["base"] if n in rows else None for n in rounds], "miners": miners}
 
 
 def _log(client: httpx.Client, n: int, sha256: str, cache: Path) -> dict:

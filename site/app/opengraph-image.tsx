@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og";
 // Built once at build time. It carries no live figure, so it can never show a stale or invented
 // number. Fonts are the OFL woff files in assets/fonts (next/og reads ttf, otf and woff, not woff2).
 // The working paper (design/v2/c): manila ground, quad ruling, ink type, the tangerine MATCH stamp.
-export const alt = "Ledgerline: check the validator's math. A Bittensor subnet on testnet, netuid 697.";
+export const alt = "Ledgerline: check the validator’s math. A Bittensor subnet on testnet, netuid 697.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -49,7 +49,7 @@ export default async function Image() {
           Ledgerline
         </div>
         <div style={{ display: "flex", maxWidth: 980, fontFamily: "Red Hat Display", fontSize: 112, lineHeight: 1, letterSpacing: -4 }}>
-          Check the validator&apos;s math.
+          Check the validator’s math.
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, fontFamily: "Red Hat Mono", fontSize: 26 }}>

@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { code, full } from "@/components/live/codes";
 import { colours } from "@/components/live/color";
-import { merge } from "@/components/live/LiveDesk";
+import { LiveDesk, merge } from "@/components/live/LiveDesk";
+import { states } from "@/components/live/RoundSheet";
 import history from "@/content/history.json";
 import roles from "@/content/roles.json";
 import {
@@ -13,6 +16,7 @@ import {
 import type { RoundIndex } from "@/lib/parse";
 
 const past = history as History;
+const there = (round: number) => past.miners.filter((m) => m.skill[round - past.from] !== null); // who had a line in that round
 // Round 878 as published on 2026-12-28, its answer bodies and signatures cut out.
 const log = JSON.parse(gunzipSync(readFileSync("test/fixtures/round-000878.lite.json.gz")).toString("utf8")) as Record<string, unknown>;
 const real = roundFacts(log)!;
@@ -95,7 +99,8 @@ describe("the long chart", () => {
     const d = desk([later(real, past.to), later(real, past.to + 1)]);
     const c = longChart(d, past, "skill");
     expect([c.from, c.to]).toEqual([15, past.to + 1]);
-    expect(c.series.map((s) => s.who.uid)).toEqual([11, 12, 14]);
+    expect(c.series.map((s) => s.who.uid)).toEqual(past.miners.map((m) => m.uid));
+    expect(past.miners.slice(0, 3).map((m) => m.uid)).toEqual([11, 12, 14]);
     for (const s of c.series) expect(s.values).toHaveLength(past.to + 1 - 15 + 1);
     expect(c.series[1]!.values.at(-1)).toBeCloseTo(0.9336, 3);
   });
@@ -136,7 +141,8 @@ describe("rounds after the committed record", () => {
   it("fill the space between the record and the live rounds", () => {
     const c = longChart(joined, past, "share");
     expect(c.to).toBe(past.to + 96);
-    for (const s of c.series) expect(s.values.slice(-96).every((v) => v !== null)).toBe(true);
+    // Round 878's miners; those who came later have no answer in a copy of it.
+    for (const s of c.series.filter((x) => real.miners.some((m) => m.hotkey === x.who.hotkey))) expect(s.values.slice(-96).every((v) => v !== null)).toBe(true);
     expect(c.series[1]!.values.at(-90)).toBeCloseTo(c.series[1]!.values.at(-1)!, 4);
   });
   it("count towards the totals, which say when a round is missing", () => {
@@ -146,7 +152,8 @@ describe("rounds after the committed record", () => {
   });
   it("are the same figures the committed record has for the same round", () => {
     const one = pastOf([real], roles)!;
-    for (const m of past.miners) {
+    expect(there(878)).toHaveLength(3);
+    for (const m of there(878)) {
       const x = one.miners.find((y) => y.hotkey === m.hotkey)!;
       for (const k of ["score", "skill", "share"] as const) expect(Math.abs(x[k][0]! - m[k][878 - past.from]!)).toBeLessThanOrEqual(3);
       expect(x.role).toBe(m.role);
@@ -168,7 +175,7 @@ describe("the committed record", () => {
   });
   it("agrees with the real log it was built from", () => {
     const i = 878 - past.from;
-    for (const m of past.miners) {
+    for (const m of there(878)) {
       const live = real.miners.find((x) => x.hotkey === m.hotkey)!;
       expect(m.skill[i]).toBe(live.skill);
       expect(m.score[i]! - live.scores.reduce((a, b) => a + b, 0) / 8).toBeLessThan(1);
@@ -235,6 +242,31 @@ describe("the payload", () => {
   });
 });
 
+describe("the desk on the page", () => {
+  it("opens the three panels its button names, after the button", () => {
+    const html = renderToStaticMarkup(createElement(LiveDesk, { initial: desk([real]), history: past }));
+    const at = (x: string) => {
+      expect(html.split(x).length, x).toBe(2);
+      return html.indexOf(x);
+    };
+    expect(html).toContain("Show three more panels");
+    const order = [at('id="desk-long"'), at('id="desk-sheet"'), at('aria-controls="desk-more"'), at('id="desk-more"'), at('id="desk-cloud"'), at('id="desk-cond"'), at('id="desk-params"')];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+  it("shows the finished round before any script runs", () => {
+    const html = renderToStaticMarkup(createElement(LiveDesk, { initial: desk([real]), history: past }));
+    expect(html).toContain('data-state="in"');
+    expect(html).not.toMatch(/data-state="(asking|waiting)"/);
+  });
+  it("gives a row of the replay new props only when one of its answers moves", () => {
+    const row = [{ row: 0, doc: 0, start: 0, end: 4 }, { row: 0, doc: 1, start: 0, end: 2 }, { row: 0, doc: 2, start: 2, end: 5 }];
+    expect(states(row, 1)).toBe("asking asking waiting");
+    expect(states(row, 1.9)).toBe(states(row, 1));
+    expect(states(row, 2)).toBe("asking in asking");
+    expect(states(row, null)).toBe("in in in");
+  });
+});
+
 describe("the desk's colours", () => {
   const css = readFileSync("components/live/LiveDesk.module.css", "utf8");
   const token = (n: string) => new RegExp(`--d-${n}: (#[0-9A-F]{6})`).exec(css)![1]!;
@@ -247,6 +279,11 @@ describe("the desk's colours", () => {
   it("text reaches 4.5:1 on every surface, and the lines' colours 3:1 on the card", () => {
     for (const bg of ["bg", "card", "raise"]) for (const fg of ["text", "muted", "hot", "good", "bad"]) expect(ratio(token(fg), token(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     for (const c of colours(everyone(desk([real]), past)).values()) expect(ratio(c, token("card")), c).toBeGreaterThanOrEqual(3);
+  });
+  it("gives every answer still to come the same ink, whatever it will score", () => {
+    const rule = /\.cell\[data-state="waiting"\],\s*\.table \.cell\[data-state="asking"\] \{([^}]*)\}/.exec(css)!;
+    expect(rule[1]).toContain("color: var(--d-text)");
+    expect(rule.index).toBeGreaterThan(css.indexOf('.cell[data-level="none"]')); // equal weight, so the later rule wins
   });
   it("scores can be read on every step of the heat scale", () => {
     const steps = [...css.matchAll(/data-level="(\d)"\] \{\s*background: (#[0-9A-F]{6});(?:\s*color: (#[0-9A-F]{6});)?/g)];

@@ -3,7 +3,7 @@ import { dataUrl, MINING_URL, REPO_URL, VIDEO_LINK } from "@/lib/config";
 import s from "./SiteFooter.module.css";
 
 /** The mast (design/v2/c): what the site is, its pages in four groups by what a visitor came to do,
- * then the wordmark large on ink and the credit. Each page says where its own data came from. */
+ * then the credit. Each page says where its own data came from. */
 export function SiteFooter() {
   return (
     <footer className={s.mast}>
@@ -87,9 +87,6 @@ export function SiteFooter() {
             </div>
           </nav>
         </div>
-        <p className={s.word} aria-hidden="true">
-          Ledgerline
-        </p>
         <div className={s.legal}>
           <p>
             Built for the 2026 Bittensor Global Hackathon, Track 1. <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT License</a>. No

@@ -18,25 +18,18 @@ export interface RunView {
 // One line lands every 35 ms (RunCard.module.css); the stamp presses after the last.
 const STAMP_DELAY = 3; // lines' worth of pause before the stamp
 
-/** The signature (design/v2/c): a real recorded run printed on the working paper, its checks landing
- * in order onto the MATCH stamp. The --chain switch swaps between the two committed runs, so the
- * chain checks read "skip: no chain read" when it is off, in the tool's own words, never passed.
- * Without JavaScript, and under reduced motion, everything is shown at rest. */
-export function RunCard({ chain, quick }: { chain: RunView; quick: RunView }) {
-  const [on, setOn] = useState(true);
-  const [landed, setLanded] = useState(false);
-  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+/** A real recorded run printed on the working paper, its checks landing in order onto the MATCH stamp.
+ * The server sends the finished run, and only a card that is still below the screen is lifted to
+ * land later: without JavaScript, under reduced motion or with a slow script nothing is missing. */
+export function RunCard({ run, where, href }: { run: RunView; where: string; href: string }) {
+  const [landed, setLanded] = useState(true);
   const ref = useRef<HTMLElement>(null);
-  const timer = useRef<number | undefined>(undefined);
-  const run = on ? chain : quick;
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setLanded(true);
-      return;
-    }
+    if (!el || !("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+    setLanded(false);
     const io = new IntersectionObserver(
       (es) => {
         if (es.some((e) => e.isIntersecting)) {
@@ -44,29 +37,16 @@ export function RunCard({ chain, quick }: { chain: RunView; quick: RunView }) {
           io.disconnect();
         }
       },
-      { rootMargin: "0px 0px -10% 0px" },
+      { rootMargin: "0px 0px -25% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
   /** Print the run again: lift every line, then let them land on the next frame. */
   function reprint() {
     setLanded(false);
     requestAnimationFrame(() => requestAnimationFrame(() => setLanded(true)));
-  }
-
-  async function copyCommand() {
-    window.clearTimeout(timer.current);
-    try {
-      await navigator.clipboard.writeText(run.command);
-      setCopy("copied");
-    } catch {
-      setCopy("failed");
-    }
-    timer.current = window.setTimeout(() => setCopy("idle"), 2000);
   }
 
   const n = run.lines.length;
@@ -75,21 +55,8 @@ export function RunCard({ chain, quick }: { chain: RunView; quick: RunView }) {
       <div className={s.head}>
         <div className={s.top}>
           <p className={s.kind}>
-            <b>Recompute</b> <span>round {run.round}, netuid 697</span>
+            <b>Round {run.round}</b> <span>{where}</span>
           </p>
-          <button
-            className={s.ctl}
-            type="button"
-            role="switch"
-            aria-checked={on}
-            onClick={() => {
-              setOn(!on);
-              reprint();
-            }}
-          >
-            <span className={s.sw} aria-hidden="true" />
-            <code>--chain</code>
-          </button>
           <button className={s.ctl} type="button" onClick={reprint}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -97,16 +64,6 @@ export function RunCard({ chain, quick }: { chain: RunView; quick: RunView }) {
             </svg>
             Replay
           </button>
-          <button className={s.ctl} type="button" onClick={copyCommand} aria-label="Copy the command">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-            </svg>
-            <span className={s.copyWord}>{copy === "copied" ? "Copied" : copy === "failed" ? "Select it" : "Copy"}</span>
-          </button>
-          <span role="status" className="visually-hidden">
-            {copy === "copied" ? "Command copied" : copy === "failed" ? "Could not copy: select the command and copy it" : ""}
-          </span>
         </div>
         <code className={s.cmd}>
           <span className={s.ps} aria-hidden="true">
@@ -135,12 +92,14 @@ export function RunCard({ chain, quick }: { chain: RunView; quick: RunView }) {
             {run.verdict}
           </span>
           <span className={s.exit}>
-            exit <code>{run.exit}</code>: the weights the validator set
+            exit <code>{run.exit}</code>
           </span>
         </div>
       </div>
       <figcaption className={s.foot}>
-        <span>An excerpt in the tool&apos;s own words. Recorded {run.captured}.</span>
+        <span>
+          An excerpt in the tool&rsquo;s own words, recorded {run.captured}. <a href={href}>The whole run</a>
+        </span>
         <output>{run.count}</output>
       </figcaption>
     </figure>

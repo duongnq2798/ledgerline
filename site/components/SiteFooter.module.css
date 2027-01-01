@@ -1,4 +1,4 @@
-/* The mast (design/v2/c): ink ground, the pages in four groups, then the wordmark set large. */
+/* The mast (design/v2/c): ink ground, the pages in four groups. */
 .mast {
   margin-top: var(--section-gap-s);
   padding-block: var(--space-2xl) var(--space-xl);
@@ -51,7 +51,7 @@
 .groups a {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   color: var(--color-on-ink);
   text-decoration: none;
   transition: color var(--dur-short) var(--ease-out);
@@ -63,14 +63,6 @@
 
 .mast :focus-visible {
   outline-color: var(--color-accent);
-}
-
-.word {
-  max-width: none;
-  margin-top: var(--space-xl);
-  font: 600 clamp(4rem, 13vw, 12rem) / 0.9 var(--serif);
-  letter-spacing: -0.045em;
-  overflow-wrap: break-word;
 }
 
 .legal {

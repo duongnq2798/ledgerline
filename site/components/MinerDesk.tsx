@@ -39,7 +39,7 @@ export const WORDS: Record<string, { tab: string; alt: string; story: string }> 
   "commercial_invoice.v1": {
     tab: "An export invoice",
     alt: "A photographed commercial invoice in US dollars with three rows",
-    story: "Four of its values are wrong. The invoice's own total is wrong too, on purpose: copy what is printed.",
+    story: "Four of its values are wrong. The invoice’s own total is wrong too, on purpose: copy what is printed.",
   },
 };
 
@@ -158,7 +158,7 @@ function Standings({ doc, score, open }: { doc: DeskDoc; score: number; open: bo
   return (
     <table className={s.standings}>
       <caption>
-        The round&apos;s {doc.standings.length} miners on this document, from the public log. We run {ours(doc)} of them.
+        The round&rsquo;s {doc.standings.length} miners on this document, from the public log. We run {ours(doc)} of them.
       </caption>
       <thead>
         <tr>
@@ -301,7 +301,7 @@ export function MinerDesk() {
         <form ref={form} className={s.sheet} onSubmit={submit} noValidate>
           <div className={s.result}>
             <h2 ref={heading} tabIndex={-1} className={s.score}>
-              <span className={s.who}>{result ? "Your answer scores" : `uid ${doc.draft_uid}'s answer scored`}</span>{" "}
+              <span className={s.who}>{result ? "Your answer scores" : `uid ${doc.draft_uid}’s answer scored`}</span>{" "}
               <span className={s.total}>{score3(result ? result.score.docAcc : draftScore)}</span>
             </h2>
             {result ? (

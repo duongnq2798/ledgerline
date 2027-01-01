@@ -130,7 +130,7 @@ describe("rows and figures", () => {
 describe("the desk as first served", () => {
   const html = renderToStaticMarkup(h(MinerDesk));
   it("shows the miner's answer and its score, no marks and no truth", () => {
-    expect(html).toContain("uid 12&#x27;s answer scored");
+    expect(html).toContain("uid 12’s answer scored");
     expect(html).toContain(">0.675<");
     expect(html).toContain('value="219,040"');
     expect(html).not.toContain("219,840");

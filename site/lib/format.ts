@@ -35,6 +35,9 @@ export function fixed4(x: number): string {
   return x.toFixed(4);
 }
 
+/** Generated text with the apostrophe the pages print. */
+export const curly = (text: string) => text.replace(/([A-Za-z])'(?=(?:s|t|re|ll|ve|d)\b)/g, "$1\u2019");
+
 /** Is a fetch older than `maxMs` at `now`? An unreadable time counts as stale. */
 export function isStale(fetchedAt: string, now: Date, maxMs: number): boolean {
   const ms = now.getTime() - new Date(fetchedAt).getTime();

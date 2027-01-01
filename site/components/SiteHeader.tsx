@@ -45,7 +45,7 @@ export function SiteHeader({ current }: { current: Section }) {
         Skip to content
       </a>
       <div className={`container ${s.bar}`}>
-        <Link className={s.brand} href="/" aria-current={current === "home" ? "page" : undefined}>
+        <Link className={s.brand} href="/" prefetch={current === "home" ? false : undefined} aria-current={current === "home" ? "page" : undefined}>
           <Mark />
           <b className={s.wordmark}>Ledgerline</b>
           <span className={s.net}>subnet 697, testnet</span>

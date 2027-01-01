@@ -8,11 +8,8 @@
 }
 
 .kicker {
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-accent-text);
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
 }
 
 .title {
@@ -177,56 +174,54 @@
   text-align: right;
 }
 
-/* Start here: the role table. */
+/* Start here: what a reader wants, and the page for it, on ruled lines. */
 .roles {
-  display: grid;
-  gap: var(--space-md);
-  margin: var(--space-lg) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-@media (min-width: 48rem) {
-  .roles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .role {
   display: grid;
-  gap: var(--space-xs);
-  align-content: start;
-  height: 100%;
-  padding: var(--space-lg);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-card);
-  background: var(--color-sheet);
+  gap: var(--space-2xs) var(--space-lg);
+  padding-block: var(--space-lg);
+  border-bottom: 1px solid var(--color-rule);
+  color: var(--color-muted);
   text-decoration: none;
-  transition: border-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
-}
-
-.role:hover {
-  border-color: var(--paper);
-  box-shadow: var(--shadow-card);
 }
 
 .role b {
+  display: block;
+  margin-bottom: var(--space-2xs);
   font-family: var(--serif);
   font-weight: 600;
-  font-size: var(--text-lg);
+  font-size: var(--fs-title);
+  line-height: 1.2;
   letter-spacing: -0.02em;
+  color: var(--color-ink);
 }
 
-.role span {
-  color: var(--paper-2);
-  font-size: var(--text-sm);
+.roles li:last-child .role {
+  border-bottom: 0;
 }
 
-.role em {
-  font-style: normal;
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-  color: var(--color-accent-text);
+.role:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.roleText {
+  display: block;
+  max-width: 60ch;
+  color: var(--color-ink-2);
+}
+
+@media (min-width: 48rem) {
+  .role {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: baseline;
+  }
 }
 
 .facts {

@@ -2,7 +2,6 @@
  * (ledgerline/validator/logs.py write_leaderboard). */
 
 import { pct } from "./board";
-import { NETUID } from "./config";
 import type { ShareSide, ShareStory, Specimen, SpecimenField } from "./content";
 import type { Leaderboard, LeaderboardRow } from "./parse";
 import type { StampWord } from "./verdict";
@@ -75,13 +74,16 @@ export function selfCheckFigure(c: { matches: number; mismatches: number; none: 
     : { value: `${c.matches} MATCH`, note: ["0 MISMATCH", ...rest].join(", ") };
 }
 
-/** The live status chip (spec §3.1): "Live on testnet · netuid 697 · latest round 140 · MATCH",
- * so it never reads as the receipt's own round. `newest` false (a newer round is published but not
+/** 8, 9 and 10. */
+export const listed = (n: readonly number[]) => (n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`);
+
+/** The live status chip (spec §3.1): "Latest round 140 recomputed · MATCH", so the
+ * word says what matched. `newest` false (a newer round is published but not
  * checked yet) reads "latest checked round". No current verdict (null, or the stamp's NOT CHECKED)
  * reads "not checked". */
 export function statusText(round: number, word: string | null, newest = true): string {
   const verdict = word === null || word === "NOT CHECKED" ? "not checked" : word;
-  return `Live on testnet · netuid ${NETUID} · ${newest ? "latest round" : "latest checked round"} ${round} · ${verdict}`;
+  return `${newest ? "Latest round" : "Latest checked round"} ${round}${verdict === "not checked" ? "" : " recomputed"} · ${verdict}`;
 }
 
 /** A self-check verdict as the home page's MATCH strip prints it: the stamp's word, or NOT
@@ -121,7 +123,7 @@ export function glyphFor(word: CellWord): string {
 /** The MATCH strip's title (F3, F5): the latest rounds it shows, and how many of them carry a
  * verdict for their current log. "Each" only when all of them do. */
 export function selfCheckTitle(verdicts: number, total: number): string {
-  if (verdicts <= 0) return "The validator's self-check";
+  if (verdicts <= 0) return "The validator’s self-check";
   if (verdicts >= total)
     return total === 1 ? "The latest round, recomputed by the validator itself" : `The latest ${total} rounds, each recomputed by the validator itself`;
   return `${verdicts} of the latest ${total} round${total === 1 ? "" : "s"}, recomputed by the validator itself`;
@@ -191,7 +193,7 @@ const move = (from: number, to: number) =>
 export function shareSentence(story: ShareStory): string {
   const { before: b, after: a } = story;
   const lead = !b.noisyLinked && a.noisyLinked ? "When noisy was linked" : `From round ${b.round} to round ${a.round}`;
-  return `${lead}, the operator's total share ${move(b.operatorShare, a.operatorShare)}, and vlm-b's ${move(b.vlmBShare, a.vlmBShare)}.`;
+  return `${lead}, the operator’s total share ${move(b.operatorShare, a.operatorShare)}, and vlm-b’s ${move(b.vlmBShare, a.vlmBShare)}.`;
 }
 
 /** The exact-copy row's evidence (F19): who sits in the honest VLM's cluster, by role, so the
@@ -253,12 +255,12 @@ export function receiptExplainer(s: Specimen, verdict: ReceiptVerdict): string {
   if (verdict.kind === "none") return `${intro} The table is ${table}.`;
   const stamp =
     verdict.label !== undefined
-      ? `this site could not confirm round ${s.round}'s self-check`
+      ? `this site could not confirm round ${s.round}’s self-check`
       : verdict.word === "MATCH"
-        ? `the validator replayed round ${s.round}'s published log and got the same scores and weights`
+        ? `the validator replayed round ${s.round}’s published log and got the same scores and weights`
         : verdict.word === "MISMATCH"
-          ? `the validator replayed round ${s.round}'s published log and at least one check failed`
-          : `round ${s.round}'s self-check has no verdict yet`;
+          ? `the validator replayed round ${s.round}’s published log and at least one check failed`
+          : `round ${s.round}’s self-check has no verdict yet`;
   return `${intro} The stamp means ${stamp}; the table is ${table}.`;
 }
 
@@ -321,7 +323,7 @@ export function shareLegend(story: ShareStory): [string, string][] {
     out.push(["noisy", "the copy that changes some of its answers, so only the LLR link on shared rare mistakes can catch it"]);
   const floors = rows.filter((r) => r.role.startsWith("floor")).length;
   if (floors > 0)
-    out.push(["floor", `${floors === 1 ? "the floor miner, whose answers are" : `the ${countWord(floors)} floor miners, whose answers are`} no better than the validator's OCR baseline`]);
+    out.push(["floor", `${floors === 1 ? "the floor miner, whose answers are" : `the ${countWord(floors)} floor miners, whose answers are`} no better than the validator’s OCR baseline`]);
   return out;
 }
 
@@ -355,10 +357,10 @@ export function payoutSentence(story: ShareStory): string | null {
   if (a.operatorShare - WINNER_SHARE <= a.vlmBShare) return null;
   const pool = Math.round(WINNER_SHARE * 100);
   return (
-    `Why the operator still has ${pct(a.operatorShare)}: a cluster is paid once, at its best member's skill. ` +
-    `The top cluster gets ${pool}% of the miners' emission, and the other ${100 - pool}% is split across clusters in proportion to skill cubed. ` +
-    `vlm's cluster has the highest skill and is the top one; its ${countWord(op.length)} hotkeys split what one of them would earn alone, ` +
-    `so, at the precision shown, the ${plural(op.length - 1, "copy adds", "copies add")} nothing.`
+    `Why the operator kept ${pct(a.operatorShare)} in round ${a.round}: a cluster is paid once, at its best member’s skill. ` +
+    `The top cluster gets ${pool}% of the miners’ emission, and the other ${100 - pool}% is split across clusters in proportion to skill cubed. ` +
+    `vlm’s cluster had the highest skill then and was the top one; its ${countWord(op.length)} hotkeys split what one of them would have earned alone, ` +
+    `so, at the precision shown, the ${plural(op.length - 1, "copy", "copies")} added nothing.`
   );
 }
 
@@ -372,6 +374,6 @@ export function shareMoral(story: ShareStory): string | null {
   if (fall < 0.0005) return null;
   const pts = (fall * 100).toFixed(1);
   if (Math.abs(a.vlmBShare - b.vlmBShare - fall) < 0.0015)
-    return `Linking noisy moved ${pts} points of the miners' emission from the operator to vlm-b, our second honest miner.`;
-  return `Linking noisy cut the operator's share by ${pts} points.`;
+    return `Linking the noisy copy moved ${pts} points of the miners’ emission from the operator to vlm\u2011b, our second honest miner.`;
+  return `Linking the noisy copy cut the operator’s share by ${pts} points.`;
 }

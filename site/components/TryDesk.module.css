@@ -277,6 +277,19 @@
   font-weight: 500;
 }
 
+/* The next step while uploads are closed: links that look like the desk's buttons. */
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .form input,
 .form select {
   width: 100%;

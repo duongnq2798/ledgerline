@@ -21,12 +21,12 @@ export const TERMS = {
   drand: {
     name: "drand",
     meaning:
-      "A public randomness beacon. Each round's seed mixes the next value of the validator's hash chain, whose anchor s_0 is committed on chain, with a drand pulse the chain stores separately. The validator knows its hash chain in advance, so the drand pulse is what makes each round's seed unpredictable to miners.",
+      "A public randomness beacon. Each round’s seed mixes the next value of the validator’s hash chain, whose anchor s_0 is committed on chain, with a drand pulse the chain stores separately. The validator knows its hash chain in advance, so the drand pulse is what makes each round’s seed unpredictable to miners.",
   },
   "commit-reveal": {
     name: "commit-reveal",
     meaning:
-      "The validator sends its weights to the chain hidden (the commit); the chain makes them readable two tempos later (the reveal), so no one can copy them in between. A round's log is published after the reveal.",
+      "The validator sends its weights to the chain hidden (the commit); the chain makes them readable two tempos later (the reveal), so no one can copy them in between. A round’s log is published after the reveal.",
   },
   LLR: {
     name: "LLR link",
@@ -43,12 +43,12 @@ export const TERMS = {
   },
   uid: {
     name: "uid",
-    meaning: "A hotkey's slot number on the subnet: miner 11 is the hotkey in slot 11.",
+    meaning: "A hotkey’s slot number on the subnet: miner 11 is the hotkey in slot 11.",
   },
   "floor miner": {
     name: "floor miner",
     meaning:
-      "One of our demo miners whose answers are no better than the validator's own OCR baseline (baseline, random, prior and oversize answers), so its skill is 0.",
+      "One of our demo miners whose answers are no better than the validator’s own OCR baseline (baseline, random, prior and oversize answers), so its skill is 0.",
   },
 } as const;
 

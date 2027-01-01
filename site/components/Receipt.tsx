@@ -136,7 +136,7 @@ export function Receipt({ specimen, verdict, max = 6 }: { specimen: Specimen; ve
 
       {/* F29: a visible caption, so the ticks read as the self-check's results, not as checks run now. */}
       <p className={s.linesCap} id={`lines-${round}`}>
-        {matched ? `From the validator's self-check of round ${round}` : `What the validator's self-check of round ${round} replays`}
+        {matched ? `From the validator’s self-check of round ${round}` : `What the validator’s self-check of round ${round} replays`}
       </p>
       <ul className={s.lines} aria-labelledby={`lines-${round}`}>
         {lines.map((line, k) => (
@@ -184,7 +184,7 @@ export function Receipt({ specimen, verdict, max = 6 }: { specimen: Specimen; ve
         <span className={s.footLine}>
           {specimen.imageMatchesLog
             ? "The image is byte-identical to the image the miners received."
-            : "The image is regenerated from the round's logged seed."}{" "}
+            : "The image is regenerated from the round’s logged seed."}{" "}
           {amounts && "Amounts are integers in minor units (cents), as the schema stores them."}
         </span>
       </figcaption>

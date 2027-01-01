@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type PointerEvent, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, useMemo, useRef, useState } from "react";
 import { type Desk, type History, longChart, type Metric, roundTime, smooth, type Who } from "@/lib/desk";
 import s from "./LiveDesk.module.css";
 
@@ -76,6 +76,7 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
   function look(from: number, to: number) {
     const f = Math.max(all.from, Math.min(from, all.to - MIN_SPAN + 1));
     const t = Math.min(all.to, Math.max(to, f + MIN_SPAN - 1));
+    setHover(null); // a reading kept after a tap belongs to the window it was made in
     setSpan(t - f + 1);
     setEnd(t === all.to ? null : t);
   }
@@ -119,6 +120,11 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
     else look(a, Math.min(all.to, Math.max(b + by, a + MIN_SPAN - 1)));
   }
 
+  function point(e: PointerEvent<HTMLDivElement>) {
+    const box = e.currentTarget.getBoundingClientRect();
+    setHover(Math.round(((e.clientX - box.left) / box.width) * (n - 1)));
+  }
+
   const i = hover === null ? null : Math.max(0, Math.min(n - 1, hover));
   const r = i === null ? b : a + i;
   const read = i ?? n - 1;
@@ -146,6 +152,7 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
                   type="button"
                   aria-pressed={on}
                   onClick={() => {
+                    setHover(null);
                     setEnd(null);
                     setSpan(rounds); // "All" keeps growing as rounds open
                   }}
@@ -157,7 +164,7 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
           </div>
         </div>
       </div>
-      <p className={s.readout}>
+      <p className={s.readout} style={{ "--lines": lines.length + 1 } as CSSProperties}>
         <b>Round {r}</b>
         <span className={s.when}>
           {day(roundTime(desk.anchor, r))} {clock(roundTime(desk.anchor, r))} UTC
@@ -188,11 +195,9 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
         </div>
         <div
           className={s.area}
-          onPointerMove={(e) => {
-            const box = e.currentTarget.getBoundingClientRect();
-            setHover(Math.round(((e.clientX - box.left) / box.width) * (n - 1)));
-          }}
-          onPointerLeave={() => setHover(null)}
+          onPointerMove={point}
+          onPointerDown={point}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)} // a finger lifts, its reading stays
         >
           <svg viewBox={`0 0 ${Math.max(1, n - 1)} 1`} preserveAspectRatio="none" role="img" aria-label={`${METRICS.find((m) => m.id === metric)!.label} of each miner, rounds ${a} to ${b}. Newest: ${lines.map((l) => `${label(l.who)} ${l.raw[b - all.from] == null ? "no value" : show(l.raw[b - all.from]!)}`).join(", ")}.`}>
             {[0, 0.25, 0.5, 0.75, 1].map((y) => (
@@ -205,7 +210,12 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
           </svg>
           {marks.map((m) => (
             <span key={m.r} className={s.formula} data-flip={m.r - a > n * 0.88 || undefined} style={{ left: at(m.r) }}>
-              {m.named && <span>{m.f.split("-")[0]} rules</span>}
+              {m.named && (
+                <span>
+                  {m.f.split("-")[0]}
+                  <span className={s.rules}> rules</span>
+                </span>
+              )}
             </span>
           ))}
           {i !== null && <span className={s.cross} style={{ left: at(r) }} />}
@@ -249,9 +259,9 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
       </div>
       <figcaption className={s.foot}>
         Rounds {a} to {b}
-        {every > 1 && `. Lines are ${every}-round means, the figures above are the round's own`}.
-        {silent > 0 && a < all.from + silent && ` Rounds ${all.from} to ${all.from + silent - 1} ran the team's first two miners, since retired.`}
-        {metric === "share" && " Weights go on chain every third round."} Drag the window to move through the record.
+        {every > 1 && `. Lines are ${every}-round means, the figures above are the round’s own`}.
+        {silent > 0 && a < all.from + silent && ` Rounds ${all.from} to ${all.from + silent - 1} ran the team’s first two miners, since retired.`}
+        {metric === "share" && " Weights go on chain every third round."} {n === size ? "Drag an edge to look closer." : "Drag the window to move through the record."}
       </figcaption>
     </figure>
   );

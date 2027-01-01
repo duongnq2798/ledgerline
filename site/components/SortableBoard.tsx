@@ -20,7 +20,9 @@ function Row({ m }: { m: BoardRow }) {
   return (
     <tr className={m.muted ? s.muted : undefined}>
       <td className="n">{r.uid}</td>
-      <td className={s.role}>{m.role !== null && <span className={s.chip}>{m.role}</span>}</td>
+      <td className={s.role}>
+        <span className={m.role === null ? `${s.chip} ${s.outside}` : s.chip}>{m.role ?? "outside miner"}</span>
+      </td>
       <td className="n">
         {/* The raw value is in the title (hover) and in text for screen readers; keyboard and touch
             readers get it from the hidden text. */}
@@ -78,9 +80,11 @@ export function SortableBoard({
     <th scope="col" className={numeric ? "n" : undefined} aria-sort={view.aria[key]}>
       {hydrated ? (
         <button type="button" className={s.sort} onClick={() => setSort(key)} ref={key === "uid" ? first : undefined}>
-          {label}
-          <span aria-hidden="true" className={s.arrow}>
-            {sort === key ? (key === "uid" ? "↑" : "↓") : ""}
+          <span className={s.word}>
+            {label}
+            <span aria-hidden="true" className={s.arrow}>
+              {sort === key ? (key === "uid" ? "↑" : "↓") : ""}
+            </span>
           </span>
         </button>
       ) : (
