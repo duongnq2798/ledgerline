@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type Answer, type Desk, type DeskMiner, type DeskRound, replay, schemaName, schemaShort, type Who } from "@/lib/desk";
 import { code, full } from "./codes";
@@ -300,7 +299,7 @@ export function RoundSheet({ desk, paint }: { desk: Desk; paint: ReadonlyMap<str
             ))}
           </span>{" "}
           0 to 1, brighter is more accurate. Hatched: no valid answer (error, late or over the size limits). Grey names: floor miners,
-          built to earn 0. <Link href={`/rounds/${round.r}`}>Open round {round.r}</Link>
+          built to earn 0. <a href={`/rounds/${round.r}`}>Open round {round.r}</a>
         </p>
       </section>
       <section className={`${s.card} ${s.tape}`} aria-labelledby="desk-tape">

@@ -11,7 +11,7 @@ const SHORT: Record<string, string> = {
   connect: "down",
   bad_signature: "sig",
 };
-const FULL: Record<string, string> = { cap: "over the size limits", no_axon: "no address on chain", schema: "not the schema asked for" };
+const FULL: Record<string, string> = { cap: "over a limit, or not valid JSON", no_axon: "no address on chain", schema: "not the schema asked for" };
 
 // An HTTP status in a grid of three-digit scores would read as a score, so the cell says "err".
 export const code = (why: string): string => SHORT[why] ?? "err";

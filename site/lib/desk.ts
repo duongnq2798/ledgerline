@@ -90,7 +90,7 @@ export function roundFacts(log: unknown): RoundFacts | null {
     for (const id of ids) {
       const r = by.get(id);
       if (!r || !isNum(r.score) || !isNum(r.latency_s) || !isStr(r.reason, 100_000)) return null;
-      scores.push(int(r.score, 1000));
+      scores.push(r.score < 1 ? Math.min(999, int(r.score, 1000)) : 1000); // 0.9996 is not a full score
       lat.push(int(r.latency_s, 100));
       why.push(r.reason === "" ? "" : shortReason(r.reason));
     }

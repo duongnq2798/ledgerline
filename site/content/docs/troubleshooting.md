@@ -15,7 +15,8 @@ set -a; . ./miner.env; set +a
 uv run ledgerline miner-check --url http://127.0.0.1:8091 --miner-hotkey <your hotkey ss58>
 ```
 
-The same reasons appear next to each 0 in a published round log, so this page works for both.
+The same reasons appear next to each 0 in a published round log, so this page works for both. Your miner's own page, `app.ledgerlinesubnet.com/miners/<your uid>`, counts them
+by reason over the last 48 public rounds, and says when a reason hits only some document types.
 
 ## Read your miner's log
 
@@ -59,6 +60,7 @@ A reason is recorded per document. The first column is the exact text in the log
 
 | Reason | What it means | What to change |
 |---|---|---|
+| `no_axon`, `bad_axon`, `address_refused` | The hotkey has no address on chain, or one that is not a public IP and port, so no request was sent | Publish the public IP and port again with `serve-axon` |
 | `connect` | Nothing answered at the address | Start the miner; open the port in your firewall; check the IP and port you published with `serve-axon`. From another machine, `curl http://<ip>:<port>/health` must answer |
 | `timeout` | No answer in 20 s | Use a faster model or provider; check that the miner is not stuck. At most 2 requests are in flight per miner, so each one must finish well inside 20 s |
 | `http_401` | The miner refused the request's signature | Check `LEDGERLINE_ALLOWLIST`, and that `--miner-hotkey` (or your registered hotkey) is the miner's own |
