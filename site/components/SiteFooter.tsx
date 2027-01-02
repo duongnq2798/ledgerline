@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { dataUrl, MINING_URL, REPO_URL, VIDEO_LINK } from "@/lib/config";
+import { APP } from "@/lib/hosts";
 import s from "./SiteFooter.module.css";
 
 /** The mast (design/v2/c): what the site is, its pages in four groups by what a visitor came to do,
@@ -17,6 +18,9 @@ export function SiteFooter() {
             <div>
               <h2 id="foot-check">Check</h2>
               <ul aria-labelledby="foot-check">
+                <li>
+                  <a href={APP}>Dashboard</a>
+                </li>
                 <li>
                   <Link href="/leaderboard">Leaderboard</Link>
                 </li>

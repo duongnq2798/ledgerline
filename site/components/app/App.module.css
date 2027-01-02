@@ -1,0 +1,1316 @@
+/* The dashboard: the live desk's dark panel as a whole page, with a menu. Colours and panel styles
+   come from LiveDesk.module.css (`.desk`); what is here is the frame and the dashboard's own parts.
+   Its character is the account book's: ruled lines, tabular figures, a double rule under a total. */
+.shell.shell {
+  container: none;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100dvh;
+  padding: 0;
+  /* The site's own components (the copy button) in the panel's colours. */
+  --ink: #14110F;
+  --ink-raised: #26221E;
+  --paper: #F2EEE6;
+  --paper-2: #BBB7AF;
+  --rule-strong: #7D756D;
+  --pending: #FFC48A;
+}
+
+html:has(.shell) {
+  scroll-padding-top: 80px; /* the bar */
+  color-scheme: dark;
+  background: #14110F;
+}
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shell .skip {
+  z-index: 30;
+}
+
+/* ---------- the menu ---------- */
+.side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  height: 100dvh;
+  padding: 0 var(--space-md) var(--space-md);
+  overflow-y: auto;
+  border-right: 1px solid var(--d-line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--d-line) transparent;
+}
+
+.brand {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 64px;
+  padding-inline: var(--space-xs);
+  color: var(--d-text);
+  text-decoration: none;
+}
+
+.brand b {
+  font: 600 var(--fs-lg) / 1 var(--serif);
+  letter-spacing: -0.02em;
+}
+
+.net {
+  padding: var(--space-sm);
+  border: 1px solid var(--d-line);
+  border-radius: var(--radius-card);
+  background: var(--d-card);
+  font: 400 var(--fs-xs) / 1.4 var(--sans);
+  color: var(--d-muted);
+}
+
+.net p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.net p i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--d-hot);
+}
+
+.net b {
+  font: 500 var(--fs-sm) / 1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--d-text);
+}
+
+/* The rounds as pages of the book: written, sealed, and the next one filling. */
+.pages {
+  display: flex;
+  gap: 2px;
+  height: 20px;
+  margin-block: var(--space-sm);
+}
+
+.pages span {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--d-muted);
+}
+
+.pages [data-page="sealed"] {
+  border: 1px solid #6B635B;
+  background: transparent;
+}
+
+.pages [data-page="next"] {
+  background: var(--d-line);
+}
+
+.pages [data-bad] {
+  background: var(--d-bad);
+}
+
+.pages i {
+  position: absolute;
+  inset: 0;
+  background: var(--d-hot);
+  transform-origin: bottom;
+}
+
+.nav {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.nav p {
+  margin-bottom: var(--space-2xs);
+  padding-inline: var(--space-xs);
+  font-size: var(--fs-xs);
+  color: var(--d-muted);
+}
+
+.nav ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 36px;
+  padding-inline: var(--space-xs);
+  border-radius: var(--radius-pill);
+  color: var(--d-muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.nav a:hover {
+  background: var(--d-card);
+  color: var(--d-text);
+}
+
+.nav a[aria-current="page"] {
+  background: var(--d-raise);
+  color: var(--d-text);
+}
+
+.nav a[aria-current="page"] .icon {
+  color: var(--d-hot);
+}
+
+.sideFoot {
+  display: flex;
+  gap: var(--space-md);
+  margin-top: auto;
+  padding-inline: var(--space-xs);
+}
+
+.sideFoot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--d-muted);
+  font-size: var(--fs-xs);
+}
+
+.sideFoot a:hover {
+  color: var(--d-text);
+}
+
+/* ---------- the page and its bar ---------- */
+.page {
+  container: desk / inline-size;
+  min-width: 0;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 64px;
+  padding-inline: var(--space-xl);
+  border-bottom: 1px solid var(--d-line);
+  background: var(--d-bg);
+}
+
+.barBrand,
+.menu {
+  display: none;
+}
+
+.crumbs ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-sm);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.crumbs li + li::before {
+  content: "/";
+  margin-inline: var(--space-xs);
+  color: var(--d-muted);
+}
+
+.crumbs a {
+  color: var(--d-muted);
+}
+
+.crumbs a:hover {
+  color: var(--d-text);
+}
+
+.barEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-left: auto;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-pill);
+  background: var(--d-hot);
+  color: #14110F;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cta:hover {
+  background: #FF8A57;
+}
+
+.main {
+  max-width: 88rem;
+  margin-inline: auto;
+  padding: var(--space-xl) var(--space-xl) var(--space-2xl);
+}
+
+.down {
+  max-width: 60rem;
+  margin-inline: auto;
+  padding: var(--space-2xl) var(--space-md);
+}
+
+/* ---------- a page's head: what it is, and its one figure ---------- */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-lg) var(--space-xl);
+  margin-bottom: var(--space-lg);
+}
+
+.head > div:first-child {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+.head h1 {
+  font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.head h1 small {
+  font-size: 0.5em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--d-muted);
+}
+
+.headText {
+  max-width: 60ch;
+  margin-top: var(--space-sm);
+  color: var(--d-muted);
+  text-wrap: pretty;
+}
+
+.bigSwatch {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.28em;
+  border-radius: 3px;
+  vertical-align: 0.1em;
+}
+
+.hotkey {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+.hotkey code {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 var(--fs-xs) / 1.5 var(--mono);
+  color: var(--d-text);
+  overflow-wrap: anywhere;
+}
+
+/* The figure an accountant would draw a double rule under. */
+.total {
+  flex: none;
+  width: 22rem;
+  max-width: 100%;
+}
+
+.total a,
+.next a {
+  color: var(--d-text);
+  text-decoration: underline;
+  text-decoration-color: var(--d-hot);
+  text-underline-offset: 0.22em;
+}
+
+.totalLabel,
+.totalNote {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--d-muted);
+}
+
+.totalValue {
+  font: 500 clamp(2.75rem, 2rem + 2vw, 3.75rem) / 1.1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  color: var(--d-text);
+}
+
+.doubleRule {
+  display: block;
+  height: 7px;
+  margin-block: var(--space-2xs) var(--space-xs);
+  border-bottom: 2px solid var(--d-muted);
+  background: linear-gradient(var(--d-line), var(--d-line)) top / 100% 2px no-repeat;
+}
+
+.doubleRule i {
+  display: block;
+  height: 2px;
+  background: var(--d-hot);
+  transform-origin: left;
+}
+
+.note {
+  max-width: none;
+  margin-bottom: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--d-line);
+  border-radius: var(--radius-card);
+  font-size: var(--fs-sm);
+  color: var(--d-text);
+}
+
+/* ---------- panels ---------- */
+.stack {
+  margin-top: var(--space-md);
+}
+
+.cardTitle {
+  font-size: 1.125rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.cardFoot {
+  margin-top: auto;
+  padding-top: var(--space-sm);
+}
+
+.whole > *,
+.lead > * {
+  grid-column: 1 / -1;
+}
+
+.halves.halves > * {
+  grid-column: 1 / -1;
+}
+
+.swatch {
+  flex: none;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+@container desk (min-width: 56rem) {
+  .halves.halves > * {
+    grid-column: span 6;
+  }
+}
+
+@container desk (min-width: 70rem) {
+  .lead.lead > :first-child {
+    grid-column: span 8;
+  }
+
+  .lead.lead > :last-child {
+    grid-column: span 4;
+  }
+}
+
+/* Ten rounds fit beside the menu, not eleven: the oldest public one steps out. */
+@container desk (min-width: 60rem) and (max-width: 82rem) {
+  .strip li:first-child,
+  .strip li:nth-child(2)::before {
+    display: none;
+  }
+}
+
+/* ---------- who earns the round ---------- */
+.standings ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.standings li {
+  border-top: 1px solid var(--d-line);
+}
+
+.standings li a {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px var(--space-xs);
+  margin-inline: calc(-1 * var(--space-xs));
+  padding: 9px var(--space-xs);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-sm);
+  color: var(--d-text);
+  text-decoration: none;
+}
+
+.standings li a:hover {
+  background: var(--d-raise);
+}
+
+.standings small {
+  font-size: var(--fs-xs);
+  color: var(--d-muted);
+}
+
+.who b {
+  font-weight: 500;
+}
+
+.standShare {
+  font: 500 var(--fs-md) / 1.2 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.standBar {
+  grid-column: 2;
+  height: 4px;
+  background: var(--d-line);
+}
+
+.standBar i {
+  display: block;
+  height: 100%;
+}
+
+.standSkill {
+  font: 400 0.75rem / 1.2 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--d-muted);
+}
+
+.standings [data-quiet] .who,
+.standings [data-quiet] .standShare {
+  color: var(--d-muted);
+}
+
+/* ---------- a ruled table: the miners, a miner's rounds ---------- */
+.boardCard {
+  margin-top: var(--space-md);
+}
+
+.board {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.board th,
+.board td {
+  padding: 10px var(--space-sm);
+  text-align: right;
+  font-weight: 400;
+}
+
+.board th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.board tr > :last-child {
+  padding-right: 0;
+}
+
+.board thead th {
+  padding-top: 0;
+  font-size: var(--fs-xs);
+  color: var(--d-muted);
+  vertical-align: bottom;
+}
+
+.board td {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.board tbody tr[data-first] > * {
+  border-top: 1px solid var(--d-line);
+}
+
+.board tbody tr:hover > * {
+  background: var(--d-raise);
+}
+
+.board tbody th a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+  color: var(--d-text);
+  text-decoration: none;
+}
+
+.board tbody th a b {
+  text-decoration: underline;
+  text-decoration-color: var(--d-line);
+  text-underline-offset: 0.22em;
+}
+
+.board tbody th a:hover b {
+  text-decoration-color: var(--d-hot);
+}
+
+.phoneOnly.phoneOnly {
+  display: none;
+}
+
+.board b {
+  font-weight: 500;
+}
+
+.board th small {
+  display: block;
+  padding-left: 16px;
+  font-size: var(--fs-xs);
+  color: var(--d-muted);
+}
+
+.board th small:empty {
+  display: none;
+}
+
+.board [data-quiet] > *,
+.board [data-quiet] th a {
+  color: var(--d-muted);
+}
+
+.shareCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.shareCell > span {
+  min-width: 5.5ch;
+}
+
+.shareCell > i {
+  order: -1;
+  width: 72px;
+  height: 4px;
+  background: var(--d-line);
+}
+
+.shareCell i i {
+  display: block;
+  height: 100%;
+}
+
+.spark {
+  display: inline-block;
+  width: 110px;
+  height: 22px;
+  vertical-align: middle;
+  overflow: visible;
+}
+
+.spark path {
+  fill: none;
+  stroke-width: 1.75px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---------- finding a miner ---------- */
+.find {
+  display: grid;
+  gap: var(--space-xs);
+  width: 19rem;
+  max-width: 100%;
+}
+
+.find label {
+  font-size: var(--fs-xs);
+  color: var(--d-muted);
+}
+
+.find input {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: var(--space-sm);
+  border: 1px solid #7D756D;
+  border-radius: var(--radius-pill);
+  background: var(--d-card);
+  color: var(--d-text);
+  font: 400 var(--fs-md) / 1 var(--sans);
+}
+
+.find input::placeholder {
+  color: var(--d-muted);
+  opacity: 1;
+}
+
+.find button {
+  flex: 1;
+}
+
+.empty {
+  gap: var(--space-sm);
+  align-items: start;
+  padding: var(--space-lg);
+  border-style: dashed;
+}
+
+.empty h2 {
+  font-size: var(--fs-lg);
+}
+
+.empty p {
+  display: flow-root;
+  max-width: 62ch;
+  color: var(--d-muted);
+}
+
+.empty a,
+.reasons a {
+  margin-right: var(--space-md);
+  color: var(--d-text);
+  text-decoration: underline;
+  text-decoration-color: var(--d-hot);
+  text-underline-offset: 0.22em;
+}
+
+/* ---------- a miner's facts ---------- */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px; /* the rules between are the ground showing through */
+  margin: 0 0 var(--space-md);
+  overflow: hidden;
+  border: 1px solid var(--d-line);
+  border-radius: var(--radius-card);
+  background: var(--d-line);
+}
+
+/* On the overview the strip of rounds hangs from the tiles. */
+.facts.joined {
+  margin-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+/* A short last row stretches, so no cell is left empty. */
+.facts > div {
+  flex: 1 1 min(11rem, 50% - 1px);
+  padding: var(--space-md);
+  background: var(--d-card);
+}
+
+.facts dt,
+.facts dd {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--d-muted);
+}
+
+.facts dt + dd {
+  margin-block: var(--space-2xs);
+  font: 400 1.5rem / 1.15 var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  color: var(--d-text);
+}
+
+/* ---------- where the points go ---------- */
+.next {
+  margin-bottom: var(--space-md);
+}
+
+.next ul {
+  display: grid;
+  gap: var(--space-xs);
+  max-width: 84ch;
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--d-muted);
+  list-style: none;
+}
+
+.next b {
+  font-weight: 500;
+  color: var(--d-text);
+}
+
+.facts a {
+  color: var(--d-text);
+  text-decoration-color: var(--d-hot);
+  text-underline-offset: 0.22em;
+}
+
+/* ---------- every answer ---------- */
+.keyList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-sm);
+  margin: 0;
+  padding: 0;
+  font-size: 0.75rem;
+  color: var(--d-muted);
+  list-style: none;
+}
+
+.keyList li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.keyList i {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+}
+
+/* The dark steps carry an edge, so that the worst answers do not fade into the card. */
+.answers [data-step="0"] {
+  background: #2B2420;
+  box-shadow: inset 0 0 0 1px #7D756D;
+}
+
+.answers [data-step="1"] {
+  background: #4F2D1E;
+  box-shadow: inset 0 0 0 1px #9C6A52;
+}
+
+.answers [data-step="2"] {
+  background: #7C3B20;
+  box-shadow: inset 0 0 0 1px #A9603F;
+}
+
+.answers [data-step="3"] {
+  background: #B04B22;
+}
+
+.answers [data-step="4"] {
+  background: #DE6433;
+}
+
+.answers [data-step="5"] {
+  background: #FFB08D;
+}
+
+.answers [data-step="none"] {
+  background: repeating-linear-gradient(135deg, var(--d-bad) 0 1.5px, transparent 1.5px 4px);
+  box-shadow: inset 0 0 0 1px var(--d-bad);
+}
+
+.answerRead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-md);
+  max-width: none;
+  min-height: 2rem;
+  font: 400 var(--fs-sm) / 1.5 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--d-muted);
+}
+
+.answerRead b {
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--d-text);
+}
+
+.answerRead b[data-bad] {
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
+  color: var(--d-bad);
+}
+
+.answerRead a,
+.laneBest a {
+  color: var(--d-text);
+  text-decoration-color: var(--d-hot);
+  text-underline-offset: 0.22em;
+}
+
+.lanes {
+  display: grid;
+  gap: 2px;
+  margin-top: var(--space-xs);
+}
+
+.lane,
+.laneHead,
+.stepRow {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr) 3.25rem 7rem;
+  align-items: center;
+  column-gap: var(--space-sm);
+  font-size: var(--fs-xs);
+}
+
+.laneHead {
+  color: var(--d-muted);
+}
+
+.laneHead > span:nth-child(2) {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+}
+
+.laneHead i {
+  font-style: normal;
+}
+
+.laneHead > :nth-child(n + 3),
+.laneMean,
+.laneBest {
+  text-align: right;
+}
+
+.laneName {
+  white-space: nowrap;
+}
+
+.laneName small {
+  font-size: 1em;
+  color: var(--d-muted);
+}
+
+.squares {
+  display: flex;
+  height: 20px;
+}
+
+/* The gap is the slot's padding, so the squares keep their own edge. */
+.squares > span {
+  flex: 1;
+  display: flex;
+  gap: 1px;
+  min-width: 0;
+  padding: 1px;
+}
+
+.squares i {
+  flex: 1;
+  border-radius: 2px;
+}
+
+.squares i:not([data-k]) {
+  background: radial-gradient(circle, var(--d-line) 1px, transparent 1.5px);
+}
+
+.squares i[data-k] {
+  cursor: pointer;
+}
+
+.squares i[data-on] {
+  outline: 2px solid var(--d-text);
+}
+
+.laneMean,
+.laneBest {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.laneBest {
+  color: var(--d-muted);
+}
+
+.stepRow label {
+  font-size: var(--fs-xs);
+  color: var(--d-muted);
+}
+
+/* A plain rail: a place on it, not progress. */
+.stepper {
+  appearance: none;
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  background: linear-gradient(#7D756D, #7D756D) center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+
+.stepper::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 20px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--d-text);
+}
+
+.stepper::-moz-range-thumb {
+  width: 10px;
+  height: 20px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--d-text);
+}
+
+/* ---------- failures and speed ---------- */
+.reasons {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reasons li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: var(--space-sm);
+  padding-block: var(--space-sm);
+  border-top: 1px solid var(--d-line);
+  font-size: var(--fs-sm);
+}
+
+.reasons b {
+  font: 500 var(--fs-lg) / 1.2 var(--mono);
+  text-align: right;
+}
+
+.reasons code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--fs-xs);
+  color: var(--d-bad);
+}
+
+.speed {
+  position: relative;
+  display: flex;
+  height: 8rem;
+  border-bottom: 1px solid var(--d-muted);
+}
+
+.speed > i {
+  flex: 1;
+  display: flex;
+  align-items: end;
+  padding-inline: 1px;
+}
+
+.speed > i[data-late] {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(242, 238, 230, 0.05) 6px 7px);
+}
+
+.speed b {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+}
+
+.speed [data-late] b {
+  background: var(--d-muted);
+}
+
+.speedMark {
+  position: absolute;
+  inset-block: 0;
+  padding-left: 6px;
+  border-left: 2px dashed var(--d-text);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-shadow: 0 0 3px var(--d-card), 0 0 3px var(--d-card);
+}
+
+.speedMark[data-flip] {
+  padding: 0 6px 0 0;
+  border: 0;
+  border-right: 2px dashed var(--d-text);
+  transform: translateX(-100%);
+}
+
+.speedAxis {
+  position: relative;
+  height: 1.5rem;
+  margin-top: var(--space-2xs);
+  font: 400 0.75rem / 1.5 var(--mono);
+  color: var(--d-muted);
+}
+
+.speedAxis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.speedAxis span:first-child {
+  transform: none;
+}
+
+.speedAxis span:last-child {
+  transform: translateX(-100%);
+}
+
+/* ---------- narrower ---------- */
+@media (max-width: 64rem) {
+  .shell.shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    display: none;
+  }
+
+  .bar {
+    padding-inline: var(--space-lg);
+  }
+
+  .barBrand,
+  .menu {
+    display: block;
+  }
+
+  .main {
+    padding: var(--space-lg) var(--space-lg) var(--space-2xl);
+  }
+
+  .menu summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--space-md);
+    border: 1px solid var(--d-line);
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .menu summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .menu:not([open]) .whenOpen,
+  .menu[open] .whenShut {
+    display: none;
+  }
+
+  .sheetMenu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: min(22rem, 100%);
+    max-height: calc(100dvh - 64px);
+    padding: var(--space-md) var(--space-lg) var(--space-lg);
+    overflow-y: auto;
+    border: 1px solid var(--d-line);
+    background: var(--d-bg);
+  }
+
+  .nav a,
+  .sideFoot a {
+    min-height: 44px;
+  }
+
+  .sideFoot {
+    margin-top: var(--space-md);
+  }
+}
+
+@container desk (max-width: 56rem) {
+  .shareCell > i {
+    display: none;
+  }
+
+  .spark {
+    width: 72px;
+  }
+}
+
+@container desk (max-width: 40rem) {
+  /* The board as cards: a miner per card, its figures under their own names. */
+  .board,
+  .board tbody,
+  .board tr {
+    display: block;
+  }
+
+  .board thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .board tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-xs) var(--space-sm);
+    padding-block: var(--space-sm);
+  }
+
+  .board tbody tr[data-first] {
+    border-top: 1px solid var(--d-line);
+  }
+
+  .board tbody tr[data-first] > * {
+    border-top: 0;
+  }
+
+  .board tbody tr:hover > * {
+    background: none;
+  }
+
+  .board tbody th,
+  .board tbody td {
+    padding: 0;
+    text-align: left;
+  }
+
+  .board tbody th {
+    grid-column: 1 / -1;
+  }
+
+  .board tbody th a {
+    min-height: 44px;
+    margin-block: -8px;
+  }
+
+  .board td::before {
+    content: attr(data-label);
+    display: block;
+    font: 400 0.75rem / 1.4 var(--sans);
+    color: var(--d-muted);
+  }
+
+  .find,
+  .total {
+    width: 100%;
+  }
+
+  /* A miner's rounds stay a table, with the figures that change from round to round. */
+  .board.ledger tbody tr {
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    align-items: center;
+    padding-block: 4px;
+  }
+
+  .board.ledger tbody th {
+    grid-column: auto;
+  }
+
+  .board.ledger tbody th a {
+    margin-block: 0;
+  }
+
+  .board.ledger td[colspan] {
+    grid-column: span 3;
+  }
+
+  .board.ledger td:nth-of-type(1),
+  .board.ledger td:nth-of-type(3),
+  .board.ledger td:nth-of-type(4) {
+    display: none;
+  }
+
+  .phoneOnly.phoneOnly {
+    display: block;
+    padding: 0;
+  }
+
+  .spark {
+    margin-top: 6px;
+    border-bottom: 1px solid var(--d-line);
+  }
+}
+
+@container desk (max-width: 48rem) {
+  .lane,
+  .laneHead {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .lane {
+    margin-top: var(--space-xs);
+  }
+
+  .laneHead > span:nth-child(2) {
+    display: none;
+  }
+
+  .lane > span:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .stepRow {
+    grid-template-columns: auto minmax(0, 1fr);
+    margin-top: var(--space-xs);
+  }
+
+  .stepper {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 40rem) {
+  .bar {
+    gap: var(--space-xs);
+    padding-inline: var(--space-md);
+  }
+
+  .main {
+    padding-inline: var(--space-md);
+  }
+
+  .crumbs {
+    display: none;
+  }
+}
+
+/* The menu button must stay in the window: the rest of the bar gives way first. */
+@media (max-width: 48rem) {
+  .cta,
+  .barEnd > :first-child > span {
+    display: none;
+  }
+
+  .barEnd > :first-child {
+    min-width: 0;
+    border: 0;
+    padding-inline: 0;
+  }
+}

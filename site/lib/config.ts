@@ -66,6 +66,12 @@ export function siteOrigin(): URL {
   return new URL(host ? `https://${host}` : `http://localhost:${process.env.PORT ?? 3000}`);
 }
 
+/** The main site's home page, as the dashboard links it: its own address in production, because "/" is
+ * the dashboard itself on the app host. */
+export function homeUrl(): string {
+  return process.env.VERCEL_PROJECT_PRODUCTION_URL ? siteOrigin().origin : "/";
+}
+
 /** The site's own copy of the published round files (app/data/rounds): what /verify tells a
  * judge to download from. The VPS URL stays the source of truth. */
 export function dataUrl(): string {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { byCondition, clockAt, countdown, type Desk, DESK_ROUNDS, type History, everyone, opensAt, schemaName, totals } from "@/lib/desk";
+import { APP } from "@/lib/hosts";
 import { Cloud } from "./Cloud";
 import { colours } from "./color";
 import { LongChart } from "./LongChart";
@@ -38,7 +39,7 @@ export function merge(old: Desk, next: Desk): Desk {
  * fails keeps what is shown; its age is in the header. The page and the first answer can both come
  * from a cache that nobody has woken for hours, so an old answer is asked for again in seconds, and
  * `settled` is false until an answer is recent or a few tries have shown that none is. */
-function useDesk(initial: Desk): { desk: Desk; fresh: boolean; settled: boolean } {
+export function useDesk(initial: Desk): { desk: Desk; fresh: boolean; settled: boolean } {
   const [desk, setDesk] = useState(initial);
   const [fresh, setFresh] = useState(false);
   const [settled, setSettled] = useState(false);
@@ -178,7 +179,7 @@ function Tiles({ desk, history }: { desk: Desk; history: History }) {
 
 /** Rounds as links of one chain: public logs that name the log before them, rounds whose log is
  * still sealed, and the round that has not started. */
-function Chain({ desk }: { desk: Desk }) {
+export function Chain({ desk }: { desk: Desk }) {
   const now = useNow(Date.parse(desk.fetchedAt));
   const c = clockAt(desk.anchor, desk.open, now);
   const strip = useRef<HTMLOListElement>(null);
@@ -219,14 +220,14 @@ function Chain({ desk }: { desk: Desk }) {
         </li>
       </ol>
       <p className={s.foot}>
-        Each public log carries the hash of the log before it. A round stays sealed for two tempos, then its whole log opens.
+        Each public log carries the hash of the log before it. A round stays sealed for about 2.5 hours, then its whole log opens.
         Times in UTC.
       </p>
     </div>
   );
 }
 
-function Status({ desk, fresh, settled }: { desk: Desk; fresh: boolean; settled: boolean }) {
+export function Status({ desk, fresh, settled }: { desk: Desk; fresh: boolean; settled: boolean }) {
   const now = useNow(Date.parse(desk.fetchedAt));
   const { late } = clockAt(desk.anchor, desk.open, now);
   const age = Math.max(0, Math.round((now - Date.parse(desk.fetchedAt)) / 1000));
@@ -251,7 +252,7 @@ function Status({ desk, fresh, settled }: { desk: Desk; fresh: boolean; settled:
   );
 }
 
-function Conditions({ desk }: { desk: Desk }) {
+export function Conditions({ desk }: { desk: Desk }) {
   const { schemas, tiers, cell } = useMemo(() => byCondition(desk), [desk]);
   if (schemas.length === 0) return null;
   return (
@@ -259,7 +260,7 @@ function Conditions({ desk }: { desk: Desk }) {
       <div className={s.cardHead}>
         <div>
           <h3 id="desk-cond">By document and condition</h3>
-          <p>Mean score of the miners with skill over {desk.rounds.length} rounds. Hard documents leave the most room to win.</p>
+          <p>Mean score of the miners with skill, our copies left out, over {desk.rounds.length} rounds. Hard documents leave the most room to win.</p>
         </div>
       </div>
       <table className={s.heat}>
@@ -364,9 +365,9 @@ interface Drawn {
 /** merge() hands on the same `rounds` while the logs are the same, so the large panels are drawn
  * again only for a new log, not for every answer of /api/live. */
 const sameLogs = (a: Drawn, b: Drawn) => a.desk.rounds === b.desk.rounds && a.paint === b.paint;
-const Chart = memo(LongChart, sameLogs);
-const Dots = memo(Cloud, sameLogs);
-const Sheet = memo(RoundSheet, sameLogs);
+export const Chart = memo(LongChart, sameLogs);
+export const Dots = memo(Cloud, sameLogs);
+export const Sheet = memo(RoundSheet, sameLogs);
 
 /** The home page's live desk: the subnet as its public logs show it, now. */
 export function LiveDesk({ initial, history }: { initial: Desk; history: History }) {
@@ -380,7 +381,8 @@ export function LiveDesk({ initial, history }: { initial: Desk; history: History
           <h2 id="h-live">The subnet, right now</h2>
           <p>
             Every 30 minutes the validator makes 8 new documents, asks every miner to read them, and scores the answers. Scores and
-            shares come from the public round logs, the clock from the schedule committed on chain.
+            shares come from the public round logs, the clock from the schedule committed on chain.{" "}
+            <a href={APP}>Open the dashboard</a>
           </p>
         </div>
         <Status desk={desk} fresh={fresh} settled={settled} />

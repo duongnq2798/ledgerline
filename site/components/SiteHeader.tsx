@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MINING_URL, REPO_URL } from "@/lib/config";
+import { APP } from "@/lib/hosts";
 import { FoldMenu } from "./FoldMenu";
 import { Mark } from "./Mark";
 import s from "./SiteHeader.module.css";
@@ -18,6 +19,10 @@ const LINKS: [Exclude<Section, "home">, string, string][] = [
 function Links({ current }: { current: Section }) {
   return (
     <>
+      <li>
+        {/* On its own host (lib/hosts.ts), so a plain link. */}
+        <a href={APP}>Dashboard</a>
+      </li>
       {LINKS.map(([key, href, label]) => (
         <li key={key}>
           <Link href={href} aria-current={current === key ? "page" : undefined}>
@@ -37,7 +42,7 @@ function Links({ current }: { current: Section }) {
 /** The slab: an ink bar across the top of every page (design/v2/c). Rendered by each page (not the
  * layout) so the current page is marked without client JS. It stays in reach while the page scrolls,
  * except on /be-the-miner, whose document and button bar already hold the top and the bottom. The
- * wordmark shows at every width; below 68rem the links fold into a native <details> menu. */
+ * wordmark shows at every width; below 74rem the links fold into a native <details> menu. */
 export function SiteHeader({ current }: { current: Section }) {
   return (
     <header className={current === "miner" ? s.slab : `${s.slab} ${s.stay}`} data-stay={current === "miner" ? undefined : ""}>

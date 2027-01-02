@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { hostRedirects, hostRewrites } from "./lib/hosts";
 
 // Spec §8. Scripts stay 'unsafe-inline', not nonce-based: a nonce makes every page render per
 // request and defeats the 60 s cache. The site injects no user content and loads no third-party
@@ -17,6 +18,8 @@ const csp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  redirects: async () => hostRedirects(),
+  rewrites: async () => ({ beforeFiles: hostRewrites(), afterFiles: [], fallback: [] }),
   async headers() {
     return [
       {

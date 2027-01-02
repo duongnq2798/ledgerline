@@ -1,7 +1,8 @@
 "use client";
 
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useMemo, useRef, useState } from "react";
-import { type Desk, type History, longChart, type Metric, roundTime, smooth, type Who } from "@/lib/desk";
+import { type Desk, type History, longChart, type LongChart as LongChartData, type Metric, roundTime, smooth, type Who } from "@/lib/desk";
+import { QUIET } from "./color";
 import s from "./LiveDesk.module.css";
 
 const METRICS: { id: Metric; label: string; says: string }[] = [
@@ -37,24 +38,47 @@ function path(values: readonly (number | null)[]): string {
   return d;
 }
 
+/** The chart of one miner: its line on top of the others. A copy or a floor miner has no line in the
+ * record, so it gets the desk's rounds, with its own share. */
+export function focusOn(all: LongChartData, desk: Desk, metric: Metric, focus: Who | undefined): LongChartData {
+  if (!focus) return all;
+  let own = all.series.find((x) => x.who.hotkey === focus.hotkey);
+  if (!own) {
+    own = { who: focus, values: all.base.map(() => null) };
+    for (const r of desk.rounds) {
+      const m = r.m.find((x) => desk.who[x[0]]!.hotkey === focus.hotkey);
+      if (m) own.values[r.r - all.from] = metric === "score" ? m[4].reduce((a, b) => a + b, 0) / m[4].length / 1000 : metric === "skill" ? m[1] / 10_000 : m[2] / 1_000_000;
+    }
+  }
+  return { ...all, series: [...all.series.filter((x) => x.who.hotkey !== focus.hotkey), own] };
+}
+
 /** Every published round: the lines above, and below them the whole record with the window that is
  * being looked at. Drag the window, or its edges, to move through it. */
-export function LongChart({ desk, history, paint }: { desk: Desk; history: History; paint: ReadonlyMap<string, string> }) {
-  const [metric, setMetric] = useState<Metric>("share");
-  const [span, setSpan] = useState(Infinity);
+export function LongChart({ desk, history, paint, focus }: { desk: Desk; history: History; paint: ReadonlyMap<string, string>; focus?: Who }) {
+  const [metric, setMetric] = useState<Metric>(focus ? "skill" : "share");
   const [end, setEnd] = useState<number | null>(null); // null follows the newest round
   const [hover, setHover] = useState<number | null>(null);
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef<{ part: "move" | "from" | "to"; x: number; from: number; to: number } | null>(null);
 
-  const all = useMemo(() => longChart(desk, history, metric), [desk, history, metric]);
+  const all = useMemo(() => focusOn(longChart(desk, history, metric), desk, metric, focus), [desk, history, metric, focus]);
   const size = all.to - all.from + 1;
+  // One miner's chart opens on that miner's own rounds, not on the whole record.
+  const [span, setSpan] = useState(() => {
+    const first = focus ? all.series.at(-1)!.values.findIndex((v) => v !== null) : -1;
+    return first > 0 ? Math.max(MIN_SPAN, size - first) : Infinity;
+  });
   const b = Math.min(all.to, end ?? all.to);
   const a = Math.max(all.from, b - Math.min(span, size) + 1);
   const n = b - a + 1;
   const every = n <= 60 ? 1 : 2 * Math.round(n / 120) + 1;
   const cut = (v: readonly (number | null)[]) => smooth(v, every).slice(a - all.from, b - all.from + 1);
-  const lines = all.series.map((x) => ({ who: x.who, colour: paint.get(x.who.hotkey)!, values: cut(x.values), raw: x.values }));
+  // On its own page a miner without a colour of its own stands out from the grey of the others.
+  const ink = (w: Who) => (w.hotkey === focus?.hotkey && paint.get(w.hotkey) === QUIET ? "#F2EEE6" : paint.get(w.hotkey)!);
+  const lines = all.series.map((x) => ({ who: x.who, colour: ink(x.who), values: cut(x.values), raw: x.values }));
+  const named = focus ? lines.filter((l) => l.who.hotkey === focus.hotkey) : lines; // the others are only drawn
+  const back = (who: Who) => (focus && who.hotkey !== focus.hotkey) || undefined;
   const base = metric === "score" ? cut(all.base) : null;
   // A miner that leads a cluster is drawn with its copies' share added to its own.
   const copies = metric === "share" && desk.who.some((w) => w.kind === "copy");
@@ -132,8 +156,8 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
     <figure className={`${s.card} ${s.long}`} aria-labelledby="desk-long">
       <div className={s.cardHead}>
         <div>
-          <h3 id="desk-long">Every round since round {all.from}</h3>
-          <p>{METRICS.find((m) => m.id === metric)!.says}</p>
+          {focus ? <h2 id="desk-long">uid {focus.uid}, round by round</h2> : <h3 id="desk-long">Every round since round {all.from}</h3>}
+          <p>{metric === "share" && focus && (focus.kind === "copy" || focus.kind === "floor") ? "This miner’s own part of its group’s share" : METRICS.find((m) => m.id === metric)!.says}</p>
         </div>
         <div className={s.switches}>
           <div className={s.seg} role="group" aria-label="What the chart shows">
@@ -164,12 +188,12 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
           </div>
         </div>
       </div>
-      <p className={s.readout} style={{ "--lines": lines.length + 1 } as CSSProperties}>
+      <p className={s.readout} style={{ "--lines": named.length + 1 } as CSSProperties}>
         <b>Round {r}</b>
         <span className={s.when}>
           {day(roundTime(desk.anchor, r))} {clock(roundTime(desk.anchor, r))} UTC
         </span>
-        {lines.map((l) => {
+        {named.map((l) => {
           const v = l.raw[r - all.from]; // the round's own value, not the smoothed line
           return (
             <span key={l.who.hotkey} className={s.key}>
@@ -178,6 +202,12 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
             </span>
           );
         })}
+        {focus && lines.length > named.length && (
+          <span className={s.key}>
+            <i className={s.others} aria-hidden="true" />
+            other miners
+          </span>
+        )}
         {base && (
           <span className={s.key}>
             <i className={s.dash} aria-hidden="true" />
@@ -199,13 +229,13 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
           onPointerDown={point}
           onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)} // a finger lifts, its reading stays
         >
-          <svg viewBox={`0 0 ${Math.max(1, n - 1)} 1`} preserveAspectRatio="none" role="img" aria-label={`${METRICS.find((m) => m.id === metric)!.label} of each miner, rounds ${a} to ${b}. Newest: ${lines.map((l) => `${label(l.who)} ${l.raw[b - all.from] == null ? "no value" : show(l.raw[b - all.from]!)}`).join(", ")}.`}>
+          <svg viewBox={`0 0 ${Math.max(1, n - 1)} 1`} preserveAspectRatio="none" role="img" aria-label={`${METRICS.find((m) => m.id === metric)!.label} of each miner, rounds ${a} to ${b}. Newest: ${named.map((l) => `${label(l.who)} ${l.raw[b - all.from] == null ? "no value" : show(l.raw[b - all.from]!)}`).join(", ")}.`}>
             {[0, 0.25, 0.5, 0.75, 1].map((y) => (
               <line key={y} x1={0} x2={n - 1} y1={y} y2={y} className={s.gridline} />
             ))}
             {base && <path d={path(base)} className={s.baseline} />}
             {lines.map((l) => (
-              <path key={l.who.hotkey} d={path(l.values)} className={s.line} style={{ stroke: l.colour }} />
+              <path key={l.who.hotkey} d={path(l.values)} className={s.line} data-back={back(l.who)} style={{ stroke: l.colour }} />
             ))}
           </svg>
           {marks.map((m) => (
@@ -219,7 +249,7 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
             </span>
           ))}
           {i !== null && <span className={s.cross} style={{ left: at(r) }} />}
-          {lines.map((l) => {
+          {named.map((l) => {
             const v = l.values[read];
             if (v === null || v === undefined) return null;
             return <span key={l.who.hotkey} className={i === null ? `${s.dot} ${s.dotLive}` : s.dot} style={{ left: at(r), top: `${(1 - v) * 100}%`, background: l.colour, color: l.colour }} />;
@@ -236,7 +266,7 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
       <div ref={track} className={s.brush} onPointerDown={grab} onPointerMove={pull} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
         <svg viewBox={`0 0 ${Math.max(1, size - 1)} 1`} preserveAspectRatio="none" aria-hidden="true">
           {all.series.map((x) => (
-            <path key={x.who.hotkey} d={path(smooth(x.values, 9))} className={s.mini} style={{ stroke: paint.get(x.who.hotkey) }} />
+            <path key={x.who.hotkey} d={path(smooth(x.values, 9))} className={s.mini} data-back={back(x.who)} style={{ stroke: ink(x.who) }} />
           ))}
         </svg>
         <div className={s.pane} data-full={n === size || undefined} style={{ left: place(a), right: `calc(100% - ${place(b)})` }}>
@@ -260,7 +290,8 @@ export function LongChart({ desk, history, paint }: { desk: Desk; history: Histo
       <figcaption className={s.foot}>
         Rounds {a} to {b}
         {every > 1 && `. Lines are ${every}-round means, the figures above are the round’s own`}.
-        {silent > 0 && a < all.from + silent && ` Rounds ${all.from} to ${all.from + silent - 1} ran the team’s first two miners, since retired.`}
+        {focus && (focus.kind === "copy" || focus.kind === "floor") && ` This chart keeps our copies and floor miners for the last ${desk.rounds.length} rounds only.`}
+        {!focus && silent > 0 && a < all.from + silent && ` Rounds ${all.from} to ${all.from + silent - 1} ran the team’s first two miners, since retired.`}
         {metric === "share" && " Weights go on chain every third round."} {n === size ? "Drag an edge to look closer." : "Drag the window to move through the record."}
       </figcaption>
     </figure>

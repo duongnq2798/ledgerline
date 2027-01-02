@@ -10,6 +10,8 @@
   --d-hot: #FC6B33;
   --d-good: #63C383;
   --d-bad: #FF8A7A;
+  /* The panels below follow the room they have, which beside a menu is not the window's. */
+  container: desk / inline-size;
   padding-block: var(--space-2xl) var(--space-3xl);
   background: var(--d-bg);
   color: var(--d-text);
@@ -39,6 +41,14 @@
   max-width: 68ch;
   margin-top: var(--space-sm);
   color: var(--d-muted);
+}
+
+.head p a {
+  color: var(--d-text);
+  text-decoration: underline;
+  text-decoration-color: var(--d-hot);
+  text-underline-offset: 0.22em;
+  white-space: nowrap;
 }
 
 .status {
@@ -304,6 +314,7 @@
   margin-bottom: var(--space-sm);
 }
 
+.cardHead h2,
 .cardHead h3 {
   font-size: 1.125rem;
   line-height: 1.25;
@@ -449,6 +460,10 @@ button.more {
   border-radius: 1px;
 }
 
+.key .others {
+  background: #5E564F;
+}
+
 .key .dash {
   height: 0;
   border-top: 2px dashed var(--d-muted);
@@ -525,6 +540,12 @@ button.more {
 
 .line {
   stroke-width: 2px;
+}
+
+.line[data-back],
+.mini[data-back] {
+  stroke: #5E564F !important;
+  stroke-width: 1.25px;
 }
 
 .baseline {
@@ -1071,7 +1092,7 @@ button.more {
 }
 
 /* ---------- narrower ---------- */
-@media (max-width: 87.5rem) {
+@container desk (max-width: 87.5rem) {
   .chain {
     gap: 8px;
   }
@@ -1108,7 +1129,7 @@ button.more {
   }
 }
 
-@media (max-width: 78.5rem) {
+@container desk (max-width: 78.5rem) {
   .tiles {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
@@ -1139,7 +1160,7 @@ button.more {
 }
 
 /* The tape runs in two columns while it has the full width. */
-@media (min-width: 48.01rem) and (max-width: 78.5rem) {
+@container desk (min-width: 48.01rem) and (max-width: 78.5rem) {
   .facts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1153,7 +1174,7 @@ button.more {
   }
 }
 
-@media (max-width: 48rem) {
+@container desk (max-width: 48rem) {
   .cond,
   .params {
     grid-column: 1 / -1;
@@ -1245,20 +1266,20 @@ button.more {
 }
 
 /* One miner per line: a line each and one for the round, whichever of the three is shown. */
-@media (max-width: 30rem) {
+@container desk (max-width: 30rem) {
   .long .readout {
     min-height: calc(var(--lines) * (1.5em + 2px));
   }
 }
 
 /* The label stands just left of the newest dots: on a phone "v6" says it. */
-@media (max-width: 40rem) {
+@container desk (max-width: 40rem) {
   .rules {
     display: none;
   }
 }
 
-@media (max-width: 22rem) {
+@container desk (max-width: 22rem) {
   .xAxis span:nth-child(even) {
     display: none;
   }

@@ -189,7 +189,7 @@
   }
 }
 
-@media (max-width: 68rem) {
+@media (max-width: 74rem) {
   .nav,
   .cta {
     display: none;
